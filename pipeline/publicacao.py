@@ -15,6 +15,7 @@ import argparse, json, os, re, sys
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import palavroes
 
 LIM_TIT = {'longo': 70, 'short': 60}
 
@@ -133,6 +134,10 @@ def montar(item, tipo, t_final, erros, avisos, nome):
     if tipo == 'short' and len(desc) > 400:
         avisos.append(f'{nome}: descrição de short com {len(desc)} caracteres (ideal até 300)')
     p['descricao_final'] = desc
+    # nenhum palavrão em título, descrição, tags ou hashtags (Henrique, 30/11/2026)
+    ruins = palavroes.nos_textos({k: p.get(k) for k in ('titulos', 'descricao_final', 'tags', 'hashtags', 'palavras_chave')})
+    if ruins:
+        erros.append(f'{nome}: palavrão no texto de publicação (' + ', '.join(f'{c}: "{w}"' for c, w in ruins) + ')')
     return p
 
 

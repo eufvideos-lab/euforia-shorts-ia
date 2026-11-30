@@ -21,6 +21,7 @@ com o tempo de cada palavra, e devolve um plano de cortes em JSON. Você não v�
 6. **Sem sobreposição** entre os shorts do mesmo vídeo.
 7. **Cortes internos (opcional):** pode remover frases do meio que desviam do assunto, sempre frase inteira. Liste em `remover`.
 8. **Proibido:** trecho com dado médico/jurídico/financeiro que fique errado ou perigoso fora de contexto; trecho que exponha terceiros; trecho com piada interna.
+9. **Nenhum palavrão** (regra do Flau, 30/11/2026), nem quando está no vídeo original já publicado. No `palavras.txt` o palavrão vem marcado com 🚫. A frase inteira em que ele aparece vai para `remover` (a emenda cai na pausa, como qualquer corte; nunca bipe) ou você escolhe outro trecho, se tirar a frase quebra o sentido. Nada de trocar a palavra em `correcoes` ("p*rra"): o áudio continua com ela. Título, gancho e cartões também sem palavrão. A máquina rejeita o plano que mantém palavrão; se for falso positivo (não é palavrão naquele contexto), ponha o índice em `"palavroes_ok": [i]` no short.
 
 ## Correção da transcrição
 A transcrição automática erra. Corrija pelo contexto e pela lista de `nomes_proprios`

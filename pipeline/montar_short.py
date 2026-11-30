@@ -11,7 +11,9 @@ Uso:
 - N: índice do short dentro do plano
 - brolls.json (opcional): {"busca do broll": "arquivo.mp4"} com os clipes já baixados
 """
-import argparse, json, re, subprocess, sys, unicodedata
+import argparse, json, os, re, subprocess, sys, unicodedata
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import palavroes
 
 PONTO_FINAL = ('.', '?', '!')
 FRACAS = {'a','o','as','os','e','de','do','da','dos','das','em','no','na','nos','nas','um','uma','que','para','pra','com','por','se','ao','mas','sem','sua','seu','tua','teu','meu','minha'}
@@ -161,6 +163,7 @@ def main():
     tr = json.load(open(a.transcricao)); plano = json.load(open(a.plano))
     sh = plano['shorts'][a.n]
     pal = alinhar_pontuacao(tr['text'], tr['words'])
+    orig = [p['t'] for p in pal]
     for c in plano.get('correcoes', []):
         p = pal[c['i']]
         pont = re.search(r'[.,?!;:]+$', p['t'])
@@ -174,6 +177,24 @@ def main():
     remover = set()
     for r0, r1 in sh.get('remover', []):
         remover.update(range(r0, r1 + 1))
+    idx = [i for i in range(ini, fim + 1) if i not in remover]
+    if sh.get('gancho_movido'):
+        idx += [i for i in range(sh['gancho_movido'][0], sh['gancho_movido'][1] + 1) if i not in idx]
+    # Nenhum palavrão (Henrique, 30/11/2026): nem na fala, nem na legenda, nem em título/cartão. Vale também com
+    # --forcar. Confere a palavra corrigida e a original (trocar "porra" por "p*rra" na legenda não tira do áudio).
+    ok = sh.get('palavroes_ok', [])
+    ruins = dict(palavroes.nas_palavras(orig, idx, ok))
+    ruins.update(palavroes.nas_palavras([p['t'] for p in pal], idx, ok))
+    ruins = sorted(ruins.items())
+    if ruins:
+        frases = sorted({palavroes.frase(pal, i, 't', 's', 'e') for i, _ in ruins})
+        sys.exit('PLANO REJEITADO: tem palavrão na fala (' + ', '.join(f'palavra {i} "{w}"' for i, w in ruins) +
+                 '). Tire a frase inteira em "remover" (' + ', '.join(f'[{a}, {b}]' for a, b in frases) +
+                 ') ou escolha outro trecho; nunca bipe. Se não for palavrão nesse contexto, ponha o índice em "palavroes_ok".')
+    texto_ruim = palavroes.nos_textos({k: v for k, v in sh.items() if k not in ('por_que', 'gancho', 'brolls')})
+    if texto_ruim:
+        sys.exit('PLANO REJEITADO: palavrão no texto do short (' + ', '.join(f'{c}: "{w}"' for c, w in texto_ruim) +
+                 '). Reescreva sem palavrão.')
     idx = [i for i in range(ini, fim + 1) if i not in remover]
     if sh.get('gancho_movido'):
         g0, g1 = sh['gancho_movido']

@@ -4,7 +4,8 @@
 Transcreve de novo o áudio JÁ CORTADO e compara com o que o plano manda falar. Barra a entrega quando acha:
 - palavra comida numa emenda (some do áudio ou sobra pedaço: "gundo", "ultrapassar");
 - frase repetida (a 1ª tomada ficou: "E uma briga imensa começa... E uma briga imensa começa...");
-- pedaço de menos de 0,5 s entre cortes (frame solto).
+- pedaço de menos de 0,5 s entre cortes (frame solto);
+- palavrão no áudio do corte (regra do Henrique, 30/11/2026: nenhum palavrão em nenhuma peça).
 Cada um desses foi um pedido de ajuste da Lorena entre 06 e 19/11.
 
 Uso:
@@ -17,6 +18,7 @@ import difflib, json, os, re, subprocess, sys, unicodedata
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import palavroes
 
 CURTAS = {'a', 'o', 'e', 'de', 'do', 'da', 'que', 'um', 'uma', 'é', 'eu', 'se', 'em', 'no', 'na', 'os', 'as', 'pra',
           'para', 'com', 'não', 'nao', 'ele', 'ela', 'tá', 'ta', 'né', 'ne', 'aí', 'ai', 'só', 'so', 'mas', 'por'}
@@ -76,6 +78,10 @@ def comparar(esperado, ouvido, emendas, curtos, janela=1.6):
                         k = j
                     break
         k += 1
+    # palavrão que ficou no corte (Henrique, 30/11/2026: nenhum palavrão em nenhuma peça)
+    for k, w in palavroes.nas_palavras([x['w'] for x in ouvido]):
+        probs.append({'tipo': 'palavrão', 't': round(ouvido[k]['t'], 2),
+                      'texto': f'"{w}" no áudio: tire a frase inteira do plano e corte de novo (nunca bipe)'})
     for a, b in curtos:
         probs.append({'tipo': 'frame solto', 't': round(a, 2), 'texto': f'pedaço de {b - a:.2f} s entre cortes'})
     return probs
@@ -149,7 +155,8 @@ def main():
               ensure_ascii=False, indent=1)
     linhas = [f'# Conferência da fala ({len(emendas)} emendas ouvidas)', '']
     linhas += [f"- {fmt(p['t'])} · {p['tipo']}: {p['texto']}" for p in probs] or ['Nenhum problema: nenhuma palavra comida, '
-                                                                                  'nenhuma frase repetida, nenhum frame solto.']
+                                                                                  'nenhuma frase repetida, nenhum frame solto, '
+                                                                                  'nenhum palavrão.']
     open(os.path.join(pasta, base + '.md'), 'w').write('\n'.join(linhas) + '\n')
     print('\n'.join(linhas))
     sys.exit(2 if probs else 0)

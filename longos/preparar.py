@@ -9,7 +9,7 @@ os comandos de corte aparecem marcados com ⛔ no palavras.txt; texto.json traz 
 relatorio.md, o que saiu e o que foi corrigido. Sem --roteiro/--cliente usa roteiro.txt e cliente.json da pasta."""
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
-import ponte
+import ponte, palavroes
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import texto as T
 
@@ -54,12 +54,13 @@ rel = T.rodar(pasta, roteiro, cliente)
 W = json.load(open(tr_path))['words']
 cmd = {k for c in rel['comandos'] if not c.get('duvida') for k in range(c['ini'], c['fim'] + 1)}
 duv = {k for c in rel['comandos'] if c.get('duvida') for k in range(c['ini'], c['fim'] + 1)}
+ruins = {i for i, _ in palavroes.nas_palavras([w['word'] for w in W])}  # 🚫 palavrão: nunca entra (30/11/2026)
 
 linhas, atual = [], []
 for i, w in enumerate(W):
     if not w['word']:  # palavra juntada na anterior pela correção ("alto liderança" → "autoliderança")
         continue
-    marca = '⛔' if i in cmd else ('⚠' if i in duv else '')
+    marca = '⛔' if i in cmd else ('⚠' if i in duv else '🚫' if i in ruins else '')
     atual.append(f"{marca}{i}:{w['word']}[{w['start']:.1f}]")
     prox = W[i + 1]['start'] if i + 1 < len(W) else None
     if w['word'].endswith(('.', '?', '!')) or (prox is not None and prox - w['end'] > 0.7) or len(atual) >= 25:
@@ -69,6 +70,7 @@ if atual:
 with open(os.path.join(pasta, 'palavras.txt'), 'w') as f:
     f.write(f"BRUTO: {info['largura']}x{info['altura']}, {info['duracao']:.0f}s. Uma linha por frase/respiro.\n")
     f.write("⛔ = comando de gravação (corta, de novo, errei...): nunca entra num trecho; ⚠ = talvez seja comando.\n")
+    f.write(f"🚫 = PALAVRÃO ({len(ruins)} no bruto): a frase inteira fica fora dos trechos (nunca bipe).\n")
     if rel['frases']:
         ok = sum(1 for x in rel['frases'] if x['status'] != 'nao_achada')
         f.write(f"ROTEIRO: {ok} de {len(rel['frases'])} frases achadas (última tomada boa de cada uma).\n")
@@ -79,4 +81,4 @@ with open(os.path.join(pasta, 'palavras.txt'), 'w') as f:
     f.write('\n'.join(linhas) + '\n')
 subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'enquadrar.py'), pasta])
 print(f'OK: {len(W)} palavras, {len(linhas)} linhas em palavras.txt; {len(rel["comandos"])} comandos de corte, '
-      f'{len(rel["correcoes"])} palavras corrigidas (ver relatorio.md)')
+      f'{len(rel["correcoes"])} palavras corrigidas, {len(ruins)} palavrões 🚫 (ver relatorio.md)')

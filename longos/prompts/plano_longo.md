@@ -88,6 +88,11 @@ Você recebe `palavras.txt` (cada palavra como `índice:palavra[tempo]`, uma fra
 - **⛔ = comando de gravação** ("corta", "de novo", "errei", "vou repetir"). Ele e a tomada errada que vem antes
   dele nunca entram num trecho. `cortar.py` para se algum trecho mantiver um ⛔. Se for fala de verdade (ex.: "corte
   de gastos"), ponha o índice em `"ignorar_comandos": [123]`. ⚠ = talvez seja comando: confira o contexto.
+- **🚫 = palavrão (regra do Flau, 30/11/2026): nenhum palavrão em nenhuma peça**, nem em corte de episódio já
+  publicado. A frase inteira com 🚫 fica fora dos `trechos` (a emenda cai na pausa, nunca bipe); se tirar a frase
+  quebra o sentido, escolha outro trecho. `texto.py PASTA --limpar-plano` tira essas frases sozinho. `cortar.py` para
+  se algum trecho mantiver palavrão ou se ele aparecer em texto da tela (título, textos-chave, cartões, lowers). Falso
+  positivo (não é palavrão naquele contexto): `"palavroes_ok": [123]`.
 - **Com roteiro:** a linha "TRECHOS SUGERIDOS PELO ROTEIRO" traz a última tomada boa de cada frase, escolhida de trás
   para frente (a regravação depois de um "corta" sempre ganha, mesmo quando a pessoa volta várias frases). Use como
   base dos `trechos` e mude só o necessário (gancho na frente, fala boa que não está no roteiro, respiros). Frase

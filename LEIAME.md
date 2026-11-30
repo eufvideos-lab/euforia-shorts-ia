@@ -37,6 +37,12 @@ Ficha dos modelos no Notion: Central do Flau › Projeto: Edição e Postagem co
 ## Tempo medido (07/10/2026, servidor de 2 núcleos)
 - Short de 24 s: ~4 min de render. Num PC com 8 núcleos deve cair para ~1 min.
 
+**Nenhum palavrão (30/11/2026, regra do Flau):** vale para shorts, longos, cortes de episódio, legendas, cartões,
+títulos e descrições, mesmo quando o palavrão está no original publicado. `pipeline/palavroes.py` é a lista única;
+o `palavras.txt` marca 🚫, `montar_short.py` e `longos/cortar.py` rejeitam o plano que mantém palavrão (a frase inteira
+sai, a emenda cai na pausa, nunca bipe), `conferir_fala.py` ouve o corte pronto e barra, `publicacao.py` barra título e
+descrição. Conferir qualquer arquivo: `python3 pipeline/palavroes.py transcricao.json`. Teste: `python3 longos/testes/teste_palavroes.py`.
+
 ---
 
 # Máquina de Vídeos Longos (formato Padrão)
