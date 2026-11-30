@@ -148,6 +148,39 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
 .res{grid-column:1/3;background:var(--roxo);color:#fff;border-radius:32px;padding:40px 54px;display:flex;align-items:center;gap:40px}
 .res .big{font-family:'Poppins';font-size:110px;font-weight:900;color:var(--ciano);line-height:1;min-width:200px;text-align:center}
 .res p{font-size:40px;line-height:1.35;font-weight:700}
+/* pautas */
+.pt{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:22px}
+.pt button{font-family:'Poppins';text-align:left;border:none;cursor:pointer;background:#fff;border-radius:22px;padding:18px 20px 16px;min-height:178px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 28px rgba(33,23,63,.07);border-top:10px solid var(--roxo);transition:transform .15s,opacity .25s}
+.pt button:hover{transform:translateY(-5px)}
+.pt button.v{border-top-color:var(--ciano)}
+.pt button.apagado{opacity:.22}
+.pt .nn{display:flex;justify-content:space-between;align-items:center}
+.pt .nn b{font-size:40px;font-weight:900;color:var(--roxo);line-height:1}
+.pt .st{font-size:15px;font-weight:800;padding:6px 12px;border-radius:99px;background:var(--ciano);color:var(--roxox);letter-spacing:1px;text-transform:uppercase}
+.pt .st.g{background:#E4DEF4;color:var(--roxo)}
+.pt .tt{font-size:20px;font-weight:800;line-height:1.22;color:var(--txt);text-transform:uppercase}
+.pt .pl{font-family:'Nunito Sans';font-size:17px;font-weight:700;color:var(--txt2);margin-top:auto}
+.filt{display:flex;gap:12px;flex-wrap:wrap;margin-top:16px}
+.filt button{font-family:'Poppins';font-size:21px;font-weight:700;border-radius:99px;padding:12px 24px;border:3px solid var(--roxo);background:#fff;color:var(--roxo);cursor:pointer}
+.filt button.on{background:var(--roxo);color:#fff}
+.modal{position:absolute;inset:0;background:rgba(27,19,54,.72);display:none;align-items:center;justify-content:center;z-index:5}
+.modal.on{display:flex}
+.modal .cx{background:#fff;border-radius:36px;padding:64px 72px;width:1400px;position:relative;animation:up .35s both}
+.modal .cx .k{margin-bottom:12px}
+.modal .cx h3{font-size:58px;text-transform:uppercase;color:var(--roxox);line-height:1.1}
+.modal .cx p{font-size:36px;line-height:1.4;color:var(--txt2);margin-top:22px}
+.modal .cx ul{list-style:none;display:flex;gap:18px;margin-top:34px}
+.modal .cx li{flex:1;background:var(--claro);border-radius:20px;padding:22px 26px;font-size:26px;font-weight:700;line-height:1.3;color:var(--roxo)}
+.modal .cx li b{display:block;font-family:'Poppins';font-size:18px;letter-spacing:3px;color:var(--txt2);margin-bottom:6px}
+.modal .fecha{position:absolute;right:30px;top:24px;width:64px;height:64px;border-radius:50%;border:none;background:var(--claro);font-size:34px;cursor:pointer;color:var(--roxo)}
+.blocos{display:grid;grid-template-columns:repeat(5,1fr);gap:24px;margin-top:60px}
+.blocos div{background:#fff;border-radius:28px;padding:36px 32px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 32px rgba(33,23,63,.07);min-height:420px}
+.blocos div.feito{background:var(--roxo);color:#fff}
+.blocos small{font-family:'Poppins';font-size:22px;font-weight:800;letter-spacing:3px;text-transform:uppercase;color:var(--roxo)}
+.blocos .feito small{color:var(--cianoc)}
+.blocos b{font-family:'Poppins';font-size:46px;font-weight:900;line-height:1;color:var(--ciano)}
+.blocos span{font-size:22px;font-weight:700;line-height:1.3;text-transform:uppercase}
+.blocos .feito span{color:#fff}
 /* lista */
 .lst{display:flex;flex-direction:column;gap:18px;margin-top:40px;max-width:1150px}
 .lst div{display:flex;gap:30px;align-items:center;background:#fff;border-radius:24px;padding:20px 36px;box-shadow:0 12px 30px rgba(33,23,63,.06)}
@@ -367,6 +400,22 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
  </div>
 </section>
 
+<!-- 15b PAUTAS DO CONTRATO -->
+<section class="s claro" id="sPautas" style="padding-top:90px;padding-bottom:70px">
+ <p class="k up">As pautas do contrato · clique em cada uma</p>
+ <h2 class="up d1" style="font-size:58px">12 vídeos do plano + o vídeo de apresentação</h2>
+ <div class="filt up d1" id="filt"><button class="on" data-f="">Todas</button><button data-f="Comece por aqui">Comece por aqui</button><button data-f="Cultura e RH estratégico">Cultura e RH</button><button data-f="Contratar sem errar">Contratar sem errar</button><button data-f="Neurociência na gestão">Neurociência</button><button data-f="Liderança na prática">Liderança</button></div>
+ <div class="pt up d2" id="pt"><button class="pc" data-i="0" data-pl="Comece por aqui"><span class="nn"><b>00</b><span class="st">Aprovado</span></span><span class="tt">Aline Parise e a gRHow: RH com neurociência para a empresa que cresceu</span><span class="pl">Comece por aqui</span></button><button class="pc" data-i="1" data-pl="Cultura e RH estratégico"><span class="nn"><b>01</b><span class="st g">Gravado</span></span><span class="tt">Por que a cultura da empresa desanda quando o time cresce</span><span class="pl">Cultura e RH estratégico</span></button><button class="pc" data-i="2" data-pl="Contratar sem errar"><span class="nn"><b>02</b><span class="st g">Gravado</span></span><span class="tt">Contratação errada: 3 custos escondidos que o dono não vê</span><span class="pl">Contratar sem errar</span></button><button class="pc" data-i="3" data-pl="Neurociência na gestão"><span class="nn"><b>03</b></span><span class="tt">Neurociência no trabalho é autoajuda? Pare de acreditar nisso</span><span class="pl">Neurociência na gestão</span></button><button class="pc v" data-i="4" data-pl="Comece por aqui"><span class="nn"><b>04</b></span><span class="tt">Como uma empresa cliente organizou a cultura do time com o RHPower</span><span class="pl">Comece por aqui · Venda</span></button><button class="pc" data-i="5" data-pl="Liderança na prática"><span class="nn"><b>05</b></span><span class="tt">5 erros do líder recém-promovido que afastam o time</span><span class="pl">Liderança na prática</span></button><button class="pc" data-i="6" data-pl="Cultura e RH estratégico"><span class="nn"><b>06</b></span><span class="tt">Riscos psicossociais na NR-1, explicado para a pequena empresa</span><span class="pl">Cultura e RH estratégico</span></button><button class="pc" data-i="7" data-pl="Contratar sem errar"><span class="nn"><b>07</b></span><span class="tt">4 passos para atrair bons profissionais sem aumentar o salário</span><span class="pl">Contratar sem errar</span></button><button class="pc v" data-i="8" data-pl="Comece por aqui"><span class="nn"><b>08</b></span><span class="tt">Por que eu juntei RH e neurociência</span><span class="pl">Comece por aqui · Venda</span></button><button class="pc" data-i="9" data-pl="Neurociência na gestão"><span class="nn"><b>09</b></span><span class="tt">Feedback sem defensiva: o que usar para o time ouvir de verdade</span><span class="pl">Neurociência na gestão</span></button><button class="pc" data-i="10" data-pl="Liderança na prática"><span class="nn"><b>10</b></span><span class="tt">Como saber se o seu time está desengajado antes do pedido de demissão</span><span class="pl">Liderança na prática</span></button><button class="pc" data-i="11" data-pl="Cultura e RH estratégico"><span class="nn"><b>11</b></span><span class="tt">RH interno ou consultoria de RH? 3 perguntas antes de decidir</span><span class="pl">Cultura e RH estratégico</span></button><button class="pc v" data-i="12" data-pl="Comece por aqui"><span class="nn"><b>12</b></span><span class="tt">Consultoria de RH remota funciona? 3 dúvidas antes de contratar</span><span class="pl">Comece por aqui · Venda</span></button></div>
+ <div class="modal" id="mod"><div class="cx"><button class="fecha" id="modX">×</button><p class="k" id="mK"></p><h3 id="mT"></h3><p id="mD"></p><ul id="mC"></ul></div></div>
+</section>
+
+<!-- 15c BLOCOS DE GRAVAÇÃO -->
+<section class="s claro">
+ <p class="k up">Ordem de gravação</p>
+ <h2 class="up d1">Em blocos de 3: <span style="color:var(--roxo)">um bloco, um mês de canal</span></h2>
+ <div class="blocos"><div class="up d2 feito"><small>Bloco 1</small><b>00 · 01 · 02</b><span>Gravados ✓</span></div><div class="up d3 "><small>Bloco 2</small><b>03 · 04 · 05</b><span style="font-size:19px;color:var(--txt2)">Neurociência no trabalho é autoajuda? Pare de acreditar nisso</span><span style="font-size:19px;color:var(--txt2)">Como uma empresa cliente organizou a cultura do time com o RHPower</span><span style="font-size:19px;color:var(--txt2)">5 erros do líder recém-promovido que afastam o time</span></div><div class="up d4 "><small>Bloco 3</small><b>06 · 07 · 08</b><span style="font-size:19px;color:var(--txt2)">Riscos psicossociais na NR-1, explicado para a pequena empresa</span><span style="font-size:19px;color:var(--txt2)">4 passos para atrair bons profissionais sem aumentar o salário</span><span style="font-size:19px;color:var(--txt2)">Por que eu juntei RH e neurociência</span></div><div class="up d5 "><small>Bloco 4</small><b>09 · 10 · 11</b><span style="font-size:19px;color:var(--txt2)">Feedback sem defensiva: o que usar para o time ouvir de verdade</span><span style="font-size:19px;color:var(--txt2)">Como saber se o seu time está desengajado antes do pedido de demissão</span><span style="font-size:19px;color:var(--txt2)">RH interno ou consultoria de RH? 3 perguntas antes de decidir</span></div><div class="up d6 "><small>Bloco 5</small><b>12</b><span style="font-size:19px;color:var(--txt2)">Consultoria de RH remota funciona? 3 dúvidas antes de contratar</span></div></div>
+</section>
+
 <!-- 16 ESCOLHER DIA E ESTREIA -->
 <section class="s claro">
  <p class="k up">Vamos decidir agora</p>
@@ -413,7 +462,7 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
  <div class="g3">
   <div class="card up d2"><div class="r">Hoje</div><h3>Decidir</h3><ul><li>Dia fixo do vídeo longo</li><li>Data da estreia</li></ul></div>
   <div class="card up d3"><div class="r">Nossa equipe</div><h3>Produzir</h3><ul><li>Vídeos 01 e 02 no padrão do 00</li><li>Shorts, capas e carrosséis</li><li>Tudo agendado antes da estreia</li></ul></div>
-  <div class="card up d4"><div class="r">Você</div><h3>Aprovar e gravar</h3><ul><li>Aprovar cada peça antes de ir ao ar</li><li>Gravar o próximo lote de roteiros</li></ul></div>
+  <div class="card up d4"><div class="r">Você</div><h3>Aprovar e gravar</h3><ul><li>Aprovar cada peça antes de ir ao ar</li><li>Aprovar as pautas e gravar o bloco 2</li></ul></div>
  </div>
 </section>
 
@@ -501,6 +550,18 @@ var etapas=[['Shorts e carrosséis','O empresário descobre a Aline: um short ou
 var fb=document.querySelectorAll('#fun button');
 function fun(n){fb.forEach(function(b,j){b.classList.toggle('on',j==n)});document.getElementById('funT').textContent=etapas[n][0];document.getElementById('funD').textContent=etapas[n][1]}
 fb.forEach(function(b){b.onclick=function(){fun(+b.dataset.i)}});fun(0);
+
+// pautas
+var PA=[["00", "Comece por aqui", "Aline Parise e a gRHow: RH com neurociência para a empresa que cresceu", "Quem é a Aline, o que a gRHow faz e para quem: o dono que tem time, mas ainda não tem RH estratégico.", ["Neurogestão em uma frase", "A empresa que só tem departamento pessoal", "O que você vai encontrar neste canal"], "ok"], ["01", "Cultura e RH estratégico", "Por que a cultura da empresa desanda quando o time cresce", "O que muda quando o dono deixa de estar em todas as conversas e como os combinados se perdem.", ["O dono não está mais em todas as conversas", "O combinado que só existe na cabeça do dono", "O primeiro sinal de que a cultura escapou"], "grav"], ["02", "Contratar sem errar", "Contratação errada: 3 custos escondidos que o dono não vê", "Tempo do gestor, efeito no time que fica e o recomeço da seleção.", ["As horas do gestor que ninguém conta", "O que o time sente quando alguém não encaixa", "Voltar à estaca zero na seleção"], "grav"], ["03", "Neurociência na gestão", "Neurociência no trabalho é autoajuda? Pare de acreditar nisso", "O que a neurociência estuda de fato, onde ela ajuda uma decisão de gestão e o que é exagero de palestra.", ["O que a neurociência estuda de verdade", "Onde ela entra numa decisão de gestão", "O exagero que dá má fama ao tema"], ""], ["04", "Comece por aqui · Venda", "Como uma empresa cliente organizou a cultura do time com o RHPower", "Um caso real da gRHow, com autorização: o antes, o que mudou e o depois.", ["O problema que a empresa tinha", "O que mudou na rotina do time", "O que o dono fez diferente"], ""], ["05", "Liderança na prática", "5 erros do líder recém-promovido que afastam o time", "Do bom técnico que vira chefe: centralizar, não dar retorno, virar amigo demais, fugir de conversa difícil, não combinar prioridade.", ["O melhor técnico nem sempre vira bom líder", "Ser amigo do time ou ser líder", "A conversa difícil que ele adia"], ""], ["06", "Cultura e RH estratégico", "Riscos psicossociais na NR-1, explicado para a pequena empresa", "O que a norma pede, o que é gestão de pessoas e o que fica com SST e jurídico.", ["O que são riscos psicossociais", "Por que isso é assunto de gestão", "O primeiro passo para a pequena empresa"], ""], ["07", "Contratar sem errar", "4 passos para atrair bons profissionais sem aumentar o salário", "Vaga bem escrita, o que o candidato pesquisa, entrevista que também apresenta a empresa e retorno a quem não passou.", ["A vaga que ninguém tem vontade de ler", "O que o candidato procura sobre a sua empresa", "A entrevista que também vende a empresa"], ""], ["08", "Comece por aqui · Venda", "Por que eu juntei RH e neurociência", "A trajetória da Aline e o estudo que deu origem ao RHPower.", ["O que eu via de errado no RH tradicional", "O estudo que virou método", "O que muda quando o RH olha para o cérebro"], ""], ["09", "Neurociência na gestão", "Feedback sem defensiva: o que usar para o time ouvir de verdade", "Por que o feedback é recebido como ameaça e uma estrutura simples: fato, impacto e pedido.", ["Por que o time se defende no feedback", "Fato, impacto e pedido", "A hora errada de dar feedback"], ""], ["10", "Liderança na prática", "Como saber se o seu time está desengajado antes do pedido de demissão", "Sinais do dia a dia que o líder pode notar e o que fazer primeiro.", ["O silêncio nas reuniões", "Só o combinado mínimo", "A primeira conversa que o líder deve ter"], ""], ["11", "Cultura e RH estratégico", "RH interno ou consultoria de RH? 3 perguntas antes de decidir", "Tamanho do time, o que precisa ser resolvido agora e quem sustenta a rotina de pessoas.", ["Departamento pessoal não é RH", "O que precisa ser resolvido agora", "Quem cuida da rotina de pessoas"], ""], ["12", "Comece por aqui · Venda", "Consultoria de RH remota funciona? 3 dúvidas antes de contratar", "Remoto funciona para cultura? Minha empresa é pequena demais? Como sei que deu resultado?", ["Cultura se constrói a distância?", "Pequena demais para ter RH?", "Como medir se funcionou"], ""]];
+document.querySelectorAll('#pt .pc').forEach(function(b){b.onclick=function(){var x=PA[+b.dataset.i];
+ document.getElementById('mK').textContent='Pauta '+x[0]+' · '+x[1];document.getElementById('mT').textContent=x[2];document.getElementById('mD').textContent=x[3];
+ document.getElementById('mC').innerHTML=x[4].map(function(c,k){return '<li><b>SHORT '+'ABC'[k]+'</b>'+c+'</li>'}).join('');
+ document.getElementById('mod').classList.add('on')}});
+document.getElementById('modX').onclick=function(e){e.stopPropagation();document.getElementById('mod').classList.remove('on')};
+document.getElementById('mod').onclick=function(e){if(e.target.id=='mod')this.classList.remove('on')};
+document.querySelectorAll('#filt button').forEach(function(b){b.onclick=function(){var f=b.dataset.f;
+ document.querySelectorAll('#filt button').forEach(function(x){x.classList.toggle('on',x==b)});
+ document.querySelectorAll('#pt .pc').forEach(function(c){c.classList.toggle('apagado',!!f&&c.dataset.pl!=f)})}});
 
 // dia e estreia
 var diaSel=null,nomes=['segunda','terça','quarta','quinta','sexta'];
