@@ -20,6 +20,7 @@ minuto:segundo, grava um .txt por vídeo (o que a equipe copia e cola no YouTube
 - No máximo 1 palavra em CAPS (ou nenhuma). Sem emoji no título do longo; no short pode 1 no fim.
 - Respeite o tom da ficha (cliente técnico/sóbrio: nada de "CHOCANTE", "você não vai acreditar").
 - As 3 opções exploram ângulos diferentes (benefício, curiosidade, erro/medo), não sinônimos.
+- **Nenhum palavrão** em título, descrição, tags ou hashtags (Flau, 30/11/2026), mesmo que a fala tenha. `publicacao.py` barra.
 
 **Descrição do longo** (até 5000 caracteres; o que importa está nas 2 primeiras linhas, que aparecem na busca)
 1. Linhas 1–2: o gancho com a palavra-chave principal e o que a pessoa vai aprender. Frases curtas.

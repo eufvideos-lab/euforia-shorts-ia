@@ -89,6 +89,9 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
      `conferencia_props_<n>.md` diz o minuto. Corrija o plano (comece/termine uma palavra antes ou depois, tire a 1ª
      tomada repetida) e rode `produzir.py ... --shorts <n>` só daquele short. Até 2 tentativas; se ainda acusar, entregue
      com "🔎 Revisão obrigatória (Lorena): conferência da fala" no log e o problema escrito.
+     **Palavrão (30/11/2026) nunca vai para entrega**, nem com revisão: se a conferência acusar "palavrão", tire a frase
+     inteira em `remover` (ou troque o trecho) e refaça. Se não der, não entregue aquele short: escreva no log e no
+     #ia-status, e o pedido volta para a diretoria.
    - Tire 6 quadros (ffmpeg) de cada arquivo em `saida/` e olhe. Legenda errada, legenda dupla, B-roll sem relação ou
      tela preta = refaça aquele short antes de entregar.
 9a. **Título, descrição e SEO** (16/11/2026; substitui o Gemini que a equipe usava): leia `prompts/publicacao.md` e

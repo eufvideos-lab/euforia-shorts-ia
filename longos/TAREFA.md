@@ -22,13 +22,13 @@ Status "Editar" ou "Ajustar" no quadro 🎞️ Pedidos de Vídeos Longos IA. Tud
 ENTRADA DO STUDIO (1twie2jOhRBxclY1sbXpLKqQIYJk5q5yu). Para cada `.json` ali (o `.mp4` de mesmo nome é o corte):
 leia o json (`id`, `cliente`, `titulo`, `observacoes`, `enviado_por`) e crie um pedido no quadro com Status "Editar", o
 cliente, o título, "Vídeo bruto" = link do `.mp4` e nas "Observações para a máquina":
-"CORTE DO STUDIO (feito à mão por <enviado_por>): NÃO tire nenhum trecho da fala, só os comandos ⛔ se houver.
+"CORTE DO STUDIO (feito à mão por <enviado_por>): NÃO tire nenhum trecho da fala, só os comandos ⛔ e as frases com palavrão 🚫 se houver.
 ID DO STUDIO: <id>
 <observacoes>" (sem `id` no json, sem a linha do ID). Com `id`, avise o Studio na hora:
 `python3 pipeline/studio_status.py <id> 1`. Depois mova o `.json` e o `.mp4` para a subpasta `_recebidos` (crie se não houver; update_file com
 parentId). Cliente que não bate com nenhuma ficha: não crie o pedido, avise no #ia-status e deixe os arquivos lá.
 No pedido com "CORTE DO STUDIO", o plano mantém toda a fala (um segmento do início ao fim; o `texto.py
---limpar-plano` só tira os comandos) e segue o resto igual (textos, lowers, cartões, B-roll, trilha, tela final).
+--limpar-plano` só tira os comandos e as frases com palavrão) e segue o resto igual (textos, lowers, cartões, B-roll, trilha, tela final).
 **Pós-produção ao vivo no Studio (17/11/2026).** Quem mandou o corte acompanha o andamento no Studio. Se as
 Observações têm "ID DO STUDIO: <id>", atenda esse pedido ANTES de qualquer outro (a pessoa está esperando) e rode
 `python3 pipeline/studio_status.py <id> <passo>` em cada etapa: 2 antes de transcrever (passo 3), 3 antes do plano
@@ -85,7 +85,7 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    EP 5"): prepare o episódio uma vez e rode `python3 longos/derivar.py pedidos/<id-curto> <nome>` para cada corte; os
    passos 6 a 11 rodam em cada subpasta `pedidos/<id-curto>/cortes/<nome>` e cada corte é entregue como um vídeo.
 6. `python3 longos/texto.py pedidos/<id-curto> --limpar-plano` (tira do plano cada "corta"/"de novo"/"deixa eu voltar"
-   com o pedaço errado e a 1ª passada das regravações; lista o que tirou: cole no log). Depois
+   com o pedaço errado, a frase inteira de cada palavrão 🚫 e a 1ª passada das regravações; lista o que tirou: cole no log). Depois
    `python3 longos/cortar.py pedidos/<id-curto>` (corta e aplica o zoom; ~16 min para um bruto de 14 min).
    O corte agora cai pelo som da palavra (pipeline/emenda.py, 19/11/2026), não pelo tempo da transcrição.
    Se parar com "pedaço solto de menos de 0,5 s", junte o trecho curto ao vizinho ou tire do plano.
@@ -93,7 +93,8 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    Ela transcreve de novo o áudio JÁ CORTADO e compara com o plano. Código 2 = achou palavra comida numa emenda, frase
    repetida (1ª tomada que ficou) ou frame solto; o `conferencia.md` diz o minuto e o texto. Corrija o plano (trecho
    começa/termina uma palavra antes ou depois; tire a 1ª tomada) e rode `cortar.py` de novo; depois a conferência de
-   novo. Até 2 voltas. Se ainda acusar, siga, ponha "🔎 Revisão obrigatória (Lorena): conferência da fala" na 1ª linha
+   novo. Até 2 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
+   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status. Para os outros problemas: se ainda acusar, siga, ponha "🔎 Revisão obrigatória (Lorena): conferência da fala" na 1ª linha
    do log e cole o `conferencia.md`. Cole a conferência no log sempre (mesmo "Nenhum problema").
 6b. (No modelo Podcast o olhar não se aplica; o comando só grava um olhar.json vazio.)
    `python3 longos/olhar.py pedidos/<id-curto>`: lista os trechos em que a pessoa não olha para a câmera. Cubra

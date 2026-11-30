@@ -11,6 +11,7 @@ import json, os, subprocess, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
 import emenda as EM
+import palavroes
 from concurrent.futures import ThreadPoolExecutor
 
 pasta = sys.argv[1]
@@ -29,6 +30,20 @@ if os.path.exists(_tx) and '--forcar' not in sys.argv:
             f'palavra {c["ini"]} "{c["texto"]}" ({c["t"]:.1f}s)' for c in ruins) +
             '. Tire o pedaço errado e o comando do trecho (veja relatorio.md); se for fala de verdade, ponha o índice em '
             '"ignorar_comandos" no plano.')
+# Nenhum palavrão (Henrique, 30/11/2026), nem em corte de episódio já publicado. Vale também com --forcar: a frase
+# inteira sai do trecho (longos/texto.py --limpar-plano faz isso sozinho) ou se escolhe outro trecho. Nunca bipe.
+_mantidas = [k for a, b in plano['trechos'] for k in range(a, b + 1)]
+_ruins = palavroes.nas_palavras([w.get('orig') or w['word'] for w in W], _mantidas, plano.get('palavroes_ok', [])) + \
+    palavroes.nas_palavras([w['word'] for w in W], _mantidas, plano.get('palavroes_ok', []))
+if _ruins:
+    _fr = sorted({palavroes.frase(W, k) for k, _ in _ruins})
+    raise SystemExit('o plano mantém palavrão: ' + '; '.join(
+        f'palavra {a}–{b} ({W[a]["start"]:.1f}s): "' + ' '.join(w['word'] for w in W[a:b + 1] if w['word'])[:90] + '"'
+        for a, b in _fr) + '. Tire essas frases dos trechos (python3 longos/texto.py PASTA --limpar-plano faz sozinho) '
+        'ou escolha outro trecho; se não for palavrão nesse contexto, ponha o índice em "palavroes_ok" no plano.')
+_txt = palavroes.nos_textos({k: v for k, v in plano.items() if k not in ('brolls', 'fontes', 'paleta', 'trechos')})
+if _txt:
+    raise SystemExit('palavrão no texto da tela: ' + ', '.join(f'{c}: "{w}"' for c, w in _txt) + '. Reescreva sem palavrão.')
 sys.argv = [a for a in sys.argv if a != '--forcar']
 SR = 16000
 audio = EM.carregar(bruto, SR)

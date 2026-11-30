@@ -18,6 +18,8 @@ cliente.json (copiado da ficha do cliente; todas as chaves são opcionais):
      "palavras_corte": ["corta", "corte", "de novo", "errei", "vou repetir", "deixa eu repetir", "pera"]}
 """
 import difflib, json, os, re, sys, unicodedata
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
+import palavroes
 
 CORTE_PADRAO = ['corta', 'corte', 'de novo', 'errei', 'vou repetir', 'deixa eu repetir', 'deixa eu voltar', 'vou voltar', 'pera', 'vou de novo',
                 'vamos de novo', 'gravando de novo']
@@ -426,10 +428,11 @@ def rodar(pasta, roteiro=None, cliente=None):
     return rel
 
 
-def limpar_trechos(trechos, rel, W, max_regravacao=25):
+def limpar_trechos(trechos, rel, W, max_regravacao=25, ok=()):
     """Tira dos trechos do plano o que nunca deve ir ao ar: cada comando de gravação (com o pedaço interrompido logo
-    antes dele e o complemento "do começo"/"daqui" logo depois) e a 1ª passada das regravações curtas (até 25
-    palavras; as maiores ficam só no relatório, para o plano decidir). Devolve (trechos_novos, removidos)."""
+    antes dele e o complemento "do começo"/"daqui" logo depois), a frase inteira de cada palavrão (fora os índices
+    em `ok`) e a 1ª passada das regravações curtas (até 25 palavras; as maiores ficam só no relatório, para o plano
+    decidir). Devolve (trechos_novos, removidos)."""
     tirar = {}
     for c in rel.get('comandos', []):
         if c.get('duvida'):
@@ -443,6 +446,11 @@ def limpar_trechos(trechos, rel, W, max_regravacao=25):
             b += 1
         for k in range(a, b + 1):
             tirar[k] = f'comando "{c["texto"]}" ({fmt(c["t"])})'
+    # palavrão (30/11/2026): a frase inteira sai, a emenda cai na pausa antes e depois dela
+    for k, w in palavroes.nas_palavras([x.get('orig') or x['word'] for x in W], ok=ok):
+        a, b = palavroes.frase(W, k)
+        for j in range(a, b + 1):
+            tirar.setdefault(j, f'palavrão "{w}"')
     cmds = [c for c in rel.get('comandos', []) if not c.get('duvida')]
     for r in rel.get('regravacoes_provaveis', []):
         # com um "corta"/"de novo" dentro ou no fim da 1ª passada, ela sai inteira, de qualquer tamanho
@@ -489,7 +497,7 @@ if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument('pasta'); ap.add_argument('--roteiro'); ap.add_argument('--cliente')
-    ap.add_argument('--limpar-plano', action='store_true', help='tira do plano.json os comandos e as 1ªs passadas')
+    ap.add_argument('--limpar-plano', action='store_true', help='tira do plano.json os comandos, as frases com palavrão e as 1ªs passadas')
     a = ap.parse_args()
     rot = a.roteiro or (os.path.join(a.pasta, 'roteiro.txt') if os.path.exists(os.path.join(a.pasta, 'roteiro.txt')) else None)
     cli = a.cliente or (os.path.join(a.pasta, 'cliente.json') if os.path.exists(os.path.join(a.pasta, 'cliente.json')) else None)
@@ -498,7 +506,7 @@ if __name__ == '__main__':
         pp = os.path.join(a.pasta, 'plano.json')
         plano = json.load(open(pp))
         W = json.load(open(os.path.join(a.pasta, 'transcricao.json')))['words']
-        novos, rem = limpar_trechos(plano['trechos'], r, W)
+        novos, rem = limpar_trechos(plano['trechos'], r, W, ok=plano.get('palavroes_ok', []))
         if rem:
             json.dump(plano, open(os.path.join(a.pasta, 'plano_antes_limpeza.json'), 'w'), ensure_ascii=False, indent=1)
             g = int(plano.get('gancho', 1))

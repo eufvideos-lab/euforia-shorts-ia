@@ -5,7 +5,7 @@ Gera na pasta: fonte.mp4, audio.mp3, transcricao.json, planos.json, palavras.txt
 (folha de contato dos B-rolls que já existem no vídeo, para o Claude ver o que cada um mostra)."""
 import json, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ponte, analise
+import ponte, analise, palavroes
 from montar_short import alinhar_pontuacao
 
 pasta, file_id = sys.argv[1], sys.argv[2]
@@ -34,9 +34,10 @@ info['tarjas'] = [t for t in analise.tarjas(fonte, info) if analise.tarja_no_rec
 json.dump(info, open(os.path.join(pasta, 'planos.json'), 'w'), ensure_ascii=False, indent=1)
 
 # texto para o Claude: palavras com índice e tempo, uma frase por linha
+ruins = {i for i, _ in palavroes.nas_palavras([w['t'] for w in pal])}  # 🚫 palavrão: nunca entra (30/11/2026)
 linhas, atual = [], []
 for i, w in enumerate(pal):
-    atual.append(f"{i}:{w['t']}[{w['s']:.1f}]")
+    atual.append(f"{'🚫' if i in ruins else ''}{i}:{w['t']}[{w['s']:.1f}]")
     if w['t'].endswith(('.', '?', '!')):
         linhas.append(' '.join(atual)); atual = []
 if atual:
@@ -45,6 +46,8 @@ brolls = [p for p in info['planos'] if p['tipo'] == 'broll' and p['fim'] - p['in
 with open(os.path.join(pasta, 'palavras.txt'), 'w') as f:
     f.write(f"VÍDEO: {W}x{H}, {dur:.0f}s, trilha de fundo: {'sim' if info['tem_trilha'] else 'não'}\n")
     f.write(f"B-ROLLS JÁ NO VÍDEO (tempo de origem, s): " + '; '.join(f"#{k} {p['ini']:.1f}-{p['fim']:.1f}" for k, p in enumerate(brolls)) + '\n')
+    if ruins:
+        f.write(f"🚫 = PALAVRÃO ({len(ruins)}): nenhum short pode ter. Tire a frase inteira em \"remover\" ou escolha outro trecho.\n")
     if info['tarjas']:
         f.write("TARJAS DA EDIÇÃO (nome, Inscreva-se; o short NÃO pode pegar estes tempos): "
                 + '; '.join(f"{t['ini']:.1f}-{t['fim']:.1f}" for t in info['tarjas']) + '\n')
