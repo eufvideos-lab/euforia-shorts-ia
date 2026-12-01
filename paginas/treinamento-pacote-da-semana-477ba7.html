@@ -112,13 +112,26 @@ slide('', `<div class="eyebrow">Caso real 2 · acontecendo agora</div>
 <div class="fim"><b>Hoje</b><span>32 dias sem postar. "Bem tendenciosa a cancelar."</span></div>
 </div>`);
 
-slide('dark', `<div class="eyebrow">O que os dois casos têm em comum</div>
+slide('', `<div class="eyebrow">Caso real 3 · novembro</div>
+<h2>A cliente que <em>gravou e ficou sem vídeo</em></h2>
+<div class="tl">
+<div><b>05–16/11</b><span>Ela gravou os vídeos 10, 11 e 12. Tudo no Drive.</span></div>
+<div><b>11/11</b><span>Card marcado "Postado". O vídeo nunca esteve no ar.</span></div>
+<div><b>12/11</b><span>Shorts pausados na grade. Ninguém religou.</span></div>
+<div><b>13/11</b><span>Ela aprovou o vídeo. Ficou 12 dias parado.</span></div>
+<div><b>17/11</b><span>"Cliente ainda não gravou". Os vídeos estavam no Drive.</span></div>
+<div class="fim"><b>30/11</b><span>Esperou meia hora na call e pediu para encerrar.</span></div>
+</div>`);
+
+slide('dark', `<div class="eyebrow">O que os três casos têm em comum</div>
 <h2>Ninguém errou sozinho.<br><em>Ninguém era o dono.</em></h2>
-<div class="grid g4">
+<div class="grid g3">
 <div class="card"><div class="n">1</div><h3>Coisa solta</h3><p>Um vídeo aqui, um short ali. Nunca a semana inteira.</p></div>
 <div class="card"><div class="n">2</div><h3>Promessa vazia</h3><p>"Segue agora" sem a peça pronta.</p></div>
 <div class="card"><div class="n">3</div><h3>Feito de mentira</h3><p>Card fechado sem o resultado no ar.</p></div>
 <div class="card"><div class="n">4</div><h3>Sem cacique</h3><p>Ninguém olhando o cliente do começo ao fim.</p></div>
+<div class="card"><div class="n">5</div><h3>Achismo</h3><p>"Não gravou" sem abrir o Drive para conferir.</p></div>
+<div class="card"><div class="n">6</div><h3>Pausa esquecida</h3><p>Pausou na grade e ninguém voltou para religar.</p></div>
 </div>`);
 
 slide('fire', `<div class="eyebrow">A mudança</div>
@@ -192,7 +205,7 @@ slide('', `<div class="eyebrow">Como vamos virar a chave</div>
 </div>`);
 
 slide('fire', `<div class="eyebrow">Agora é com você</div>
-<h2>Quiz: <em>10 situações reais</em></h2>
+<h2>Quiz: <em>13 situações reais</em></h2>
 <p class="lead">Aconteceram aqui. Escolha o que você faria.</p>`);
 
 const Q = [
@@ -225,7 +238,16 @@ const Q = [
   'Fora do painel ninguém vê, ninguém cobra, ninguém lembra.'],
  ['A entrega da semana de um cliente não saiu. De quem é a responsabilidade?',
   ['De quem estava editando.', 'Do cliente, que demorou a aprovar.', 'Do dono do cliente. E ele precisa saber antes de o cliente perceber.'], 2,
-  'Dono é quem responde pelo resultado, não só pela sua parte.']
+  'Dono é quem responde pelo resultado, não só pela sua parte.'],
+ ['O card diz que o vídeo do cliente vai ao ar amanhã. Você acha que ele ainda não gravou.',
+  ['Marco "cliente ainda não gravou".', 'Abro a pasta de brutos no Drive. Se o vídeo estiver lá, peço na máquina hoje.', 'Pergunto no grupo se ele gravou.'], 1,
+  'No caso real, os vídeos estavam no Drive havia dias. O canal ficou sem vídeo e a cliente cobrou.'],
+ ['O cliente escreve no grupo: "vídeo aprovado, está ótimo!".',
+  ['Respondo "obrigado!" e sigo o dia.', 'Subo e agendo na data da grade hoje, confiro no canal e fecho o card com o link.', 'Espero o card aparecer na minha fila.'], 1,
+  'A aprovação ficou 12 dias parada porque ninguém puxou. Aprovou, sobe.'],
+ ['Você pausou os horários de um cliente na grade porque faltava material.',
+  ['Deixo pausado até alguém pedir para voltar.', 'Aviso o dono do cliente, combino a data de volta e coloco o lembrete no painel.', 'Despauso quando lembrar.'], 1,
+  'A pausa de 12/11 nunca foi desfeita. Foram três semanas sem shorts no canal.']
 ];
 let acertos = 0; const resp = {};
 Q.forEach((q, i) => slide('q', `<div class="eyebrow">Situação ${i + 1} de ${Q.length}</div><h2>${q[0]}</h2>
@@ -252,7 +274,7 @@ function ir(n) { at = Math.max(0, Math.min(els.length - 1, n)); els.forEach((e, 
   document.getElementById('cont').textContent = (at + 1) + '/' + els.length;
   if (els[at].querySelector('#placar')) { document.getElementById('placar').textContent = acertos + '/' + Q.length;
     const f = Object.keys(resp).length;
-    document.getElementById('placarTxt').textContent = f < Q.length ? 'Você pulou ' + (Q.length - f) + ' situação(ões). Volte e responda.' : acertos === Q.length ? 'Você já pensa como dono. Agora é fazer igual na segunda-feira.' : acertos >= 7 ? 'Quase lá. Reveja as que errou: cada uma delas já custou caro aqui.' : 'Vale refazer com calma. Cada situação dessas já aconteceu de verdade.'; }
+    document.getElementById('placarTxt').textContent = f < Q.length ? 'Você pulou ' + (Q.length - f) + ' situação(ões). Volte e responda.' : acertos === Q.length ? 'Você já pensa como dono. Agora é fazer igual na segunda-feira.' : acertos >= Q.length - 3 ? 'Quase lá. Reveja as que errou: cada uma delas já custou caro aqui.' : 'Vale refazer com calma. Cada situação dessas já aconteceu de verdade.'; }
   try { history.replaceState(null, '', '#' + (at + 1)); } catch (e) {} }
 deck.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return;
   const i = +b.dataset.q, k = +b.dataset.k, certa = Q[i][2]; if (resp[i] !== undefined) return; resp[i] = k;
