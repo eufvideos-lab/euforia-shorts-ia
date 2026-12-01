@@ -34,6 +34,11 @@ h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
 .pill.on{color:var(--preto);background:var(--laranja);border-color:var(--laranja)}
 .pill .bolinha{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
 .pill.on .bolinha{animation:pisca 1.2s infinite}
+button.pill{cursor:pointer;font-family:Inter}
+button.pill:hover{border-color:var(--laranja)}
+.pill.off{opacity:.45}
+body.vivo .so-replay{display:none!important}
+.status-vivo{font-size:12px;color:var(--suave);margin-left:auto}
 @keyframes pisca{50%{opacity:.25}}
 
 /* placar */
@@ -108,7 +113,7 @@ h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
 .esteira{margin-top:16px;background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px}
 .esteira h2{font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:10px}
 .esteira h2 small{font:500 12px Inter;letter-spacing:0;text-transform:none;color:var(--suave)}
-.trilhos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+.trilhos{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;position:relative}
 .caixa{background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:10px;min-height:150px;position:relative;
   background-image:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.025) 18px 20px);background-size:40px 100%;}
 .caixa.anda{animation:esteira 1.2s linear infinite}
@@ -164,27 +169,28 @@ h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
       <div><h1>Fábrica Euforia</h1><small>As máquinas trabalhando, ao vivo</small></div>
     </div>
     <div class="modo">
-      <span class="pill on" id="pillReplay"><span class="bolinha"></span>Replay com dados reais</span>
-      <span class="pill" title="Liga quando o fluxo de dados ao vivo estiver no ar"><span class="bolinha"></span>Ao vivo · em breve</span>
+      <button class="pill" id="pillVivo" title="Lê os cards e o n8n a cada minuto"><span class="bolinha"></span>Ao vivo</button>
+      <button class="pill" id="pillReplay" title="Repete 30/11 e 01/12 acelerado"><span class="bolinha"></span>Replay</button>
     </div>
     <div class="relogio"><div class="hora" id="hora">--:--</div><div class="dia" id="dia">--</div></div>
   </header>
 
   <section class="placar" id="placar">
-    <div class="num laranja"><b id="nPecas">0</b><span>peças prontas para revisão</span></div>
-    <div class="num"><b id="nGrupos">0</b><span>clientes esperando viraram card</span></div>
-    <div class="num"><b id="nPromessas">0</b><span>promessas capturadas nos grupos</span></div>
-    <div class="num"><b id="nTrav">0</b><span>travas por falta de material</span></div>
-    <div class="num"><b>0</b><span>erros nas automações hoje</span></div>
+    <div class="num laranja"><b id="nPecas">0</b><span>peças prontas para revisão hoje</span></div>
+    <div class="num"><b id="nGrupos">0</b><span>clientes esperando viraram card hoje</span></div>
+    <div class="num"><b id="nPromessas">0</b><span>promessas capturadas hoje</span></div>
+    <div class="num"><b id="nTrav">0</b><span>travas e alertas hoje</span></div>
+    <div class="num"><b id="nExtra">0</b><span id="lExtra">erros nas automações hoje</span></div>
   </section>
 
   <div class="controles">
-    <button class="btn" id="bPlay">⏸ Pausar</button>
-    <button class="btn" data-vel="120">2 min/s</button>
-    <button class="btn sel" data-vel="600">10 min/s</button>
-    <button class="btn" data-vel="1800">30 min/s</button>
+    <button class="btn so-replay" id="bPlay">⏸ Pausar</button>
+    <button class="btn so-replay" data-vel="120" >2 min/s</button>
+    <button class="btn sel so-replay" data-vel="600" >10 min/s</button>
+    <button class="btn so-replay" data-vel="1800" >30 min/s</button>
     <div class="linha-tempo" id="linha"><div class="trilho"></div><div class="feito" id="feito"></div><div class="cab" id="cabeca"></div></div>
     <div class="rotulo-tempo" id="rotulo"></div>
+    <div class="status-vivo" id="statusVivo"></div>
   </div>
 
   <div class="principal">
@@ -197,6 +203,7 @@ h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
           <div class="caixa" id="cx-prod"><div class="tit">Produzindo <b>0</b></div><div class="pecas"></div></div>
           <div class="caixa" id="cx-rev"><div class="tit">Revisão · Lorena <b>0</b></div><div class="pecas"></div></div>
           <div class="caixa" id="cx-cli"><div class="tit">Cliente aprova <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-post"><div class="tit">Postagem · Ismael <b>0</b></div><div class="pecas"></div></div>
         </div>
       </section>
     </div>
@@ -206,7 +213,8 @@ h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
     </aside>
   </div>
 
-  <p class="nota">Protótipo. O replay usa o que as máquinas realmente fizeram de segunda 30/11, 8h, até terça 01/12, 11h20 (horário de Recife), tirado dos cards do Entregas e das execuções do n8n. Os números do placar contam o que já passou no replay. Na versão ao vivo, a tela lê o mesmo banco a cada 15 segundos e mostra o que está acontecendo agora.</p>
+  <p class="nota" id="notaVivo">Ao vivo: a tela lê os cards do Entregas, a Gerente IA, a Isa, o Flau IA e o Ouvido a cada minuto, sem mexer em nenhuma máquina. O que aparece é o que já ficou registrado (status do card, linha no Obs, conversa respondida). A cópia dos cards atrasa 2 a 3 minutos, e a tela não mostra o vídeo sendo editado naquele segundo. Valores, contratos e conteúdo das conversas nunca aparecem aqui.</p>
+  <p class="nota" id="notaReplay">Replay: repete, acelerado, o que as máquinas realmente fizeram de segunda 30/11, 8h, até terça 01/12, 11h20 (horário de Recife), tirado dos cards do Entregas e das execuções do n8n. Os números do placar contam o dia que está passando no replay. Para voltar ao que está acontecendo agora, toque em Ao vivo.</p>
 </div>
 
 <script>
@@ -237,15 +245,15 @@ const SETORES=[
  ['Olhos · vigiam os grupos e o canal',['gerente','promessas','trava','auditor','ouvido']],
  ['Cérebro · decide e conversa com a diretoria',['flau','isa','escritorio']],
  ['Produção · fazem as peças',['shorts','longos','carrosseis','canva','agenda','grade','painel']],
- ['Equipe · onde a peça encontra gente',['lorena','equipe']]
+ ['Equipe e clientes · onde a peça encontra gente',['edicao','lorena','cliente','postagem','equipe']]
 ];
 const EST={
  gerente:{n:'Gerente IA',p:'Lê os grupos de clientes a cada 2 min',ic:'olho',ocioso:'Lendo os grupos de WhatsApp',ritmo:2},
  promessas:{n:'Caçadora de promessas',p:'Promessa feita no grupo vira card',ic:'alvo',ocioso:'Procurando compromissos nos grupos',ritmo:10},
  trava:{n:'Trava de fechamento',p:'Card Feito sem prova volta',ic:'cadeado',ocioso:'Conferindo cards marcados Feito',ritmo:10},
- auditor:{n:'Auditor de canais',p:'Confere o YouTube x cards · 7h30 e 16h30',ic:'lupa',ocioso:'Dormindo até a próxima ronda',dorme:true},
+ auditor:{n:'Auditor de canais',p:'Confere o YouTube x cards · 7h30 e 16h30',ic:'lupa',ocioso:'Dormindo até a próxima ronda',dorme:true,agenda:['07:30','16:30']},
  ouvido:{n:'Ouvido',p:'Transcreve os áudios do WhatsApp',ic:'orelha',ocioso:'Esperando áudio novo',ritmo:2},
- flau:{n:'Flau IA',p:'Cérebro · resumo em áudio 8h, 13h e 17h',ic:'cerebro',ocioso:'Pensando na próxima rodada',dorme:true},
+ flau:{n:'Flau IA',p:'Cérebro · resumo em áudio 8h, 13h e 17h',ic:'cerebro',ocioso:'Pensando na próxima rodada',dorme:true,agenda:['08:00','13:00','17:00']},
  isa:{n:'Isa',p:'Fala com o Henrique no WhatsApp',ic:'onda',ocioso:'Ouvindo o WhatsApp da diretoria',ritmo:0.083},
  escritorio:{n:'Escritório',p:'Claude completo · pacotes, apresentações, urgências',ic:'monitor',ocioso:'Esperando o próximo pedido'},
  shorts:{n:'Máquina de Shorts',p:'Corta, legenda e faz a capa',ic:'celular',ocioso:'Esperando pedido'},
@@ -255,13 +263,16 @@ const EST={
  agenda:{n:'Apresentações de call',p:'Call nova na agenda vira apresentação',ic:'agenda',ocioso:'Olhando a agenda'},
  grade:{n:'Grade de postagem',p:'Cria os cards da semana',ic:'grade',ocioso:'Esperando a virada da semana'},
  painel:{n:'Balcão do painel',p:'Pedidos da equipe vão para a máquina certa',ic:'balcao',ocioso:'Esperando pedido da equipe'},
+ edicao:{n:'Edição',p:'Daniel e equipe editam e mandam para revisão',ic:'filme',ocioso:'Editando',gente:true},
  lorena:{n:'Lorena',p:'Revisão de tudo antes do cliente',ic:'pessoa',ocioso:'Revisando',gente:true},
+ cliente:{n:'Clientes',p:'Aprovam a peça antes de postar',ic:'pessoa',ocioso:'Avaliando o pacote',gente:true},
+ postagem:{n:'Postagem',p:'Ismael agenda e posta no canal',ic:'celular',ocioso:'Conferindo a grade',gente:true},
  equipe:{n:'Equipe nos grupos',p:'Rômulo responde pelo painel',ic:'equipe',ocioso:'Sem cliente esperando',gente:true}
 };
 
 /* ---------- eventos reais (horário de Recife) ---------- */
 // st = estação · c = cliente · t = texto · d = minutos trabalhando · pc = peças [id,rótulo,caixa] · fila = item na bancada da equipe
-const EVENTOS=[
+const REPLAY=[
  ['2026-11-30 08:32','flau','','1º resumo em áudio no grupo da Diretoria, com 2 propostas aguardando o "faz"',6],
  ['2026-11-30 11:05','promessas','Sentra','Promessa no grupo virou card: gravação da Call de Estratégia de 07/12',2],
  ['2026-11-30 11:15','gerente','Além do CNPJ','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Além do CNPJ'],
@@ -328,10 +339,10 @@ const EVENTOS=[
  ['2026-12-01 11:10','escritorio','Betânia Machado','Apresentação de 14 telas pronta',8,[['bet-ap','Apresentação · Betânia','rev']]],
  ['2026-12-01 11:20','escritorio','Betânia Machado','Apresentação refeita no padrão novo da marca, 15 telas, mesmo link',4]
 ].map((e,i)=>({i,ts:new Date(e[0].replace(' ','T')+':00-03:00').getTime(),st:e[1],c:e[2],t:e[3],d:e[4]||2,pc:e[5]||null,fila:e[6]||null,tipo:e[7]||null}));
-EVENTOS.sort((a,b)=>a.ts-b.ts);
-
-const INICIO=new Date('2026-11-30T08:20:00-03:00').getTime();
-const FIM=new Date('2026-12-01T11:25:00-03:00').getTime();
+REPLAY.sort((a,b)=>a.ts-b.ts);
+const R_INICIO=new Date('2026-11-30T08:20:00-03:00').getTime();
+const R_FIM=new Date('2026-12-01T11:25:00-03:00').getTime();
+let EVENTOS=REPLAY, INICIO=R_INICIO, FIM=R_FIM;
 const MIN=60000;
 
 /* ---------- montar o chão ---------- */
@@ -359,7 +370,9 @@ let estado={};      // id -> {ate, cli, txt, desde, trava}
 let contagem={};    // id -> n no dia
 let pecas={};       // pid -> {rot, cx}
 let pendEquipe={};  // nome -> ts
-let placar={pecas:0,grupos:0,prom:0,trav:0};
+let placar={};      // dia -> {pecas,grupos,prom,trav}
+let vivo=false, SNAP=null, fila=[], vistos=new Set();
+const pl=ts=>placar[diaKey(ts)]||(placar[diaKey(ts)]={pecas:0,grupos:0,prom:0,trav:0});
 
 function horaRecife(ts){return (new Date(ts).getUTCHours()+21)%24}
 function hhmm(ts){const d=new Date(ts);return d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Recife'})}
@@ -367,23 +380,24 @@ function diaTxt(ts){return new Date(ts).toLocaleDateString('pt-BR',{weekday:'lon
 function diaKey(ts){return new Date(ts).toLocaleDateString('pt-BR',{timeZone:'America/Recife'})}
 
 function reset(){
-  estado={};contagem={};pecas={};pendEquipe={};placar={pecas:0,grupos:0,prom:0,trav:0};prox=0;
+  estado={};contagem={};pecas={};pendEquipe={};placar={};prox=0;
   document.getElementById('lista').innerHTML='<div class="vazio">A fábrica está ligando…</div>';
 }
 
 function aplicar(ev,animar){
   const e=EST[ev.st];
-  estado[ev.st]={ate:ev.ts+ev.d*MIN,desde:ev.ts,cli:ev.c,txt:ev.t,trava:ev.tipo==='trava'};
+  const t0=ev.vis||ev.ts;estado[ev.st]={ate:t0+ev.d*MIN,desde:t0,cli:ev.c,txt:ev.t,trava:ev.tipo==='trava'};
   const k=ev.st+'|'+diaKey(ev.ts);contagem[k]=(contagem[k]||0)+1;
   if(ev.pc){for(const [pid,rot,cx] of ev.pc){
     const nova=!pecas[pid];
     pecas[pid]={rot:rot||(pecas[pid]&&pecas[pid].rot)||pid,cx,nova:animar&&nova,mudou:animar};
-    if(cx==='rev'&&!ev.st.startsWith('lorena'))placar.pecas++;
+    if(cx==='rev'&&!ev.st.startsWith('lorena'))pl(ev.ts).pecas++;
   }}
-  if(ev.st==='lorena'){estado.lorena.ate=ev.ts+3*MIN}
-  if(ev.fila){pendEquipe[ev.fila]=ev.ts;placar.grupos++}
-  if(ev.st==='promessas')placar.prom++;
-  if(ev.tipo==='trava'&&ev.st!=='trava')placar.trav++;
+  if(ev.st==='lorena'){estado.lorena.ate=t0+3*MIN}
+  if(ev.fila){pendEquipe[ev.fila]=ev.ts;pl(ev.ts).grupos++}
+  if(vivo&&ev.st==='gerente'&&/^Cliente esperando/.test(ev.t))pl(ev.ts).grupos++;
+  if(ev.st==='promessas')pl(ev.ts).prom++;
+  if(ev.tipo==='trava'&&(vivo||ev.st!=='trava'))pl(ev.ts).trav++;
   if(animar){addFeed(ev,true);faiscas(e.el);}
 }
 
@@ -415,8 +429,9 @@ function irPara(ts){
 
 /* ---------- desenhar ---------- */
 function proximaRonda(id){
-  const n=EVENTOS.find(x=>x.st===id&&x.ts>agora);
-  return n?'próxima: '+hhmm(n.ts):'';
+  const ag=EST[id].agenda;if(!ag)return'';
+  const h=hhmm(agora);const n=ag.find(x=>x>h)||ag[0];
+  return 'próxima: '+n;
 }
 function desenhar(){
   document.getElementById('hora').textContent=hhmm(agora);
@@ -425,7 +440,7 @@ function desenhar(){
   const hora=horaRecife(agora);const noite=(hora<7||hora>=20);
   for(const id in EST){
     const e=EST[id],el=e.el,s=estado[id];
-    const trab=s&&agora<Math.max(s.ate,s.desde+4500*vel);
+    const trab=s&&agora<Math.max(s.ate,s.desde+(vivo?20000:4500*vel));
     const travada=s&&s.trava&&agora<s.ate+90*MIN;
     el.classList.toggle('trab',!!trab&&!e.gente);
     el.classList.toggle('travada',!trab&&!!travada);
@@ -433,25 +448,35 @@ function desenhar(){
     if(e.gente){
       if(id==='equipe'){
         // card some da bancada depois de 25 min (a equipe respondeu pelo painel)
-        for(const k in pendEquipe)if(agora-pendEquipe[k]>25*MIN)delete pendEquipe[k];
-        const nomes=Object.keys(pendEquipe);
+        let nomes;
+        if(vivo){nomes=((SNAP&&SNAP.esperando)||[]).filter(x=>!/^avisos/i.test(x.nome)).map(x=>x.nome+' · '+tempo(agora-x.desde));}
+        else{for(const k in pendEquipe)if(agora-pendEquipe[k]>25*MIN)delete pendEquipe[k];nomes=Object.keys(pendEquipe);}
         el.classList.toggle('trab',nomes.length>0);
         ltx=nomes.length?'cliente esperando':'em dia';
         txt=nomes.length?`${nomes.length} grupo${nomes.length>1?'s':''} esperando resposta`:'Nenhum cliente esperando agora';
         el.querySelector('.fila-mini').innerHTML=nomes.map(n=>`<span>${n}</span>`).join('');
+      }else if(id!=='lorena'){
+        el.classList.toggle('trab',!!trab);
+        ltx=trab?'agora':'esperando';
+        if(trab){cli=s.cli;txt=s.txt}else txt=e.ocioso;
+        el.querySelector('.fila-mini').innerHTML='';
       }else{
-        const rev=Object.values(pecas).filter(p=>p.cx==='rev').length;
+        const rev=vivo&&SNAP?SNAP.esteira.rev.length:Object.values(pecas).filter(p=>p.cx==='rev').length;
         el.classList.toggle('trab',!!trab);
         ltx=trab?'liberando':(rev?'na fila dela':'livre');
         if(trab){cli=s.cli;txt=s.txt}else txt=rev?`${rev} peça${rev>1?'s':''} esperando revisão`:'Nada para revisar';
         el.querySelector('.fila-mini').innerHTML='';
       }
+    }else if(!trab&&vivo&&SNAP&&SNAP.agoraFaz&&SNAP.agoraFaz[id]){
+      const f=SNAP.agoraFaz[id];el.classList.add('trab');
+      ltx='trabalhando';cli=f.c;txt=f.t;
+      el.querySelector('.barra i').style.width=(30+((agora/1000)%60)/60*60)+'%';
     }else if(trab){
       ltx='trabalhando';cli=s.cli;txt=s.txt;
       el.querySelector('.barra i').style.width=Math.min(100,(agora-s.desde)/(s.ate-s.desde)*100)+'%';
     }else{
       el.querySelector('.barra i').style.width='0%';
-      if(travada){ltx='falta material';cli=s.cli;txt='Parou e avisou: '+s.txt.toLowerCase();}
+      if(travada){ltx=id==='trava'?'alerta':'falta material';cli=s.cli;txt=(id==='trava'?'':'Parou e avisou: ')+(id==='trava'?s.txt:s.txt.toLowerCase());}
       else if(e.ritmo&&!(noite&&id!=='isa')){ltx='de olho';txt=e.ocioso;}
       else{ltx=e.dorme||noite?'dormindo':'esperando';txt=e.ocioso;}
     }
@@ -464,8 +489,9 @@ function desenhar(){
     el.querySelector('.ult').textContent=(!trab&&e.dorme&&proximaRonda(id))?' · '+proximaRonda(id):'';
   }
   // esteira
-  const cx={fila:[],prod:[],rev:[],cli:[]};
-  for(const pid in pecas)cx[pecas[pid].cx].push([pid,pecas[pid]]);
+  const cx={fila:[],prod:[],rev:[],cli:[],post:[]};
+  if(vivo&&SNAP){for(const k in cx)cx[k]=SNAP.esteira[k].slice().reverse().map(x=>{const p=pecas[x.id]||(pecas[x.id]={rot:x.rot});p.cx=k;return [x.id,p];});}
+  else for(const pid in pecas)if(cx[pecas[pid].cx])cx[pecas[pid].cx].push([pid,pecas[pid]]);
   for(const k in cx){
     const box=document.getElementById('cx-'+k);
     box.querySelector('.tit b').textContent=cx[k].length;
@@ -474,31 +500,40 @@ function desenhar(){
     box.querySelector('.pecas').innerHTML=lista.map(([pid,p])=>`<span class="peca${p.nova?' nova':''}" title="${p.rot}"><i>●</i>${p.rot}</span>`).join('')+(cx[k].length>max?`<span class="mais">+${cx[k].length-max}</span>`:'');
     lista.forEach(([,p])=>p.nova=false);
   }
-  document.getElementById('nPecas').textContent=placar.pecas;
-  document.getElementById('nGrupos').textContent=placar.grupos;
-  document.getElementById('nPromessas').textContent=placar.prom;
-  document.getElementById('nTrav').textContent=placar.trav;
+  const P=pl(agora);
+  document.getElementById('nPecas').textContent=P.pecas;
+  document.getElementById('nGrupos').textContent=P.grupos;
+  document.getElementById('nPromessas').textContent=P.prom;
+  document.getElementById('nTrav').textContent=P.trav;
+  if(vivo&&SNAP){document.getElementById('nExtra').textContent=SNAP.msgs_hora;document.getElementById('lExtra').textContent='mensagens nos grupos na última hora';}
+  else{document.getElementById('nExtra').textContent=0;document.getElementById('lExtra').textContent='erros nas automações hoje';}
   // linha do tempo
-  const pct=(agora-INICIO)/(FIM-INICIO)*100;
+  const pct=Math.min(100,(agora-INICIO)/(FIM-INICIO)*100);
   document.getElementById('feito').style.width=pct+'%';
   document.getElementById('cabeca').style.left=pct+'%';
   document.getElementById('rotulo').textContent=new Date(agora).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Recife'})+' · '+hhmm(agora);
 }
 
 /* linha do tempo: marcas de eventos e noite */
-(function(){
+function montarLinha(){
   const l=document.getElementById('linha');
-  const n=document.createElement('div');n.className='noite';
-  const a=new Date('2026-11-30T20:00:00-03:00').getTime(),b=new Date('2026-12-01T07:00:00-03:00').getTime();
-  n.style.left=((a-INICIO)/(FIM-INICIO)*100)+'%';n.style.width=((b-a)/(FIM-INICIO)*100)+'%';n.title='Noite';l.insertBefore(n,l.firstChild.nextSibling);
+  l.querySelectorAll('.tick,.noite').forEach(x=>x.remove());
+  // noite das 20h às 7h (Recife) dentro da janela
+  const d0=new Date(INICIO-3*3600e3);d0.setUTCHours(20+3,0,0,0);
+  for(let a=d0.getTime()-86400e3;a<FIM;a+=86400e3){const b=a+11*3600e3;if(b<INICIO)continue;
+    const n=document.createElement('div');n.className='noite';n.title='Noite';
+    const x0=Math.max(a,INICIO),x1=Math.min(b,FIM);
+    n.style.left=((x0-INICIO)/(FIM-INICIO)*100)+'%';n.style.width=((x1-x0)/(FIM-INICIO)*100)+'%';l.insertBefore(n,l.firstChild.nextSibling);}
   for(const ev of EVENTOS){const t=document.createElement('div');t.className='tick';t.style.left=((ev.ts-INICIO)/(FIM-INICIO)*100)+'%';l.appendChild(t);}
-  l.addEventListener('click',e=>{const r=l.getBoundingClientRect();irPara(INICIO+(FIM-INICIO)*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
-})();
+}
+document.getElementById('linha').addEventListener('click',e=>{if(vivo)return;const l=e.currentTarget,r=l.getBoundingClientRect();irPara(INICIO+(FIM-INICIO)*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
 
 /* ---------- laço ---------- */
 function passo(t){
   const dt=t-ultimoReal;ultimoReal=t;
-  if(tocando){
+  if(vivo){
+    agora=Date.now();FIM=agora;
+  }else if(tocando){
     // pula a madrugada mais rápido quando nada acontece
     const hora=horaRecife(agora);
     agora+=dt*vel*((hora>=21||hora<7)?12:1);
@@ -512,7 +547,61 @@ function passo(t){
 document.getElementById('bPlay').onclick=function(){tocando=!tocando;this.textContent=tocando?'⏸ Pausar':'▶ Continuar';};
 document.querySelectorAll('[data-vel]').forEach(b=>b.onclick=()=>{vel=+b.dataset.vel;document.querySelectorAll('[data-vel]').forEach(x=>x.classList.toggle('sel',x===b));});
 
-irPara(INICIO);
+/* ---------- ao vivo ---------- */
+const FONTE='https://n8n.grupoeuforia.tech/webhook/fabrica-ao-vivo';
+function tempo(ms){const m=Math.max(1,Math.round(ms/60000));return m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min'}
+function chave(e){return e.st+'|'+e.c+'|'+e.t+'|'+Math.floor(e.ts/60000)}
+function limpar(lista){
+  const ult={},out=[];
+  for(const x of lista){
+    if(!EST[x.st]||/:\s*$/.test(x.t))continue;
+    const k=x.st+'|'+x.c+'|'+x.t;
+    if(ult[k]&&x.ts-ult[k]<15*MIN)continue;ult[k]=x.ts;
+    out.push({ts:x.ts,st:x.st,c:x.c||'',t:x.t,d:x.d||2,pc:x.pc||null,fila:null,tipo:x.tipo||null});
+  }
+  return out;
+}
+async function buscar(primeira){
+  try{
+    const r=await fetch(FONTE,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const j=await r.json();SNAP=j;
+    const evs=limpar(j.eventos||[]);
+    if(primeira||!vivo){
+      vivo=true;document.body.classList.add('vivo');
+      EVENTOS=evs;INICIO=Date.now()-26*3600e3;FIM=Date.now();
+      vistos=new Set(evs.map(chave));
+      irPara(Date.now());montarLinha();
+    }else{
+      for(const e of evs){const k=chave(e);if(vistos.has(k))continue;vistos.add(k);EVENTOS.push(e);fila.push(e);}
+      EVENTOS=EVENTOS.filter(e=>e.ts>Date.now()-26*3600e3);INICIO=Date.now()-26*3600e3;montarLinha();
+    }
+    marcarModo();
+    document.getElementById('statusVivo').textContent='Atualizado '+hhmm(Date.now())+(j.copia_ha_seg!=null&&j.copia_ha_seg>600?' · cópia dos cards atrasada '+tempo(j.copia_ha_seg*1000):'');
+  }catch(err){
+    document.getElementById('statusVivo').textContent='Sem conexão com a fábrica. Tentando de novo em 1 min.';
+    if(primeira)entrarReplay();
+  }
+}
+// eventos novos entram um por um, com faísca
+setInterval(()=>{if(!vivo||!fila.length)return;const e=fila.shift();e.ts=Math.min(e.ts,Date.now());e.vis=Date.now();aplicar(e,true);},1500);
+function entrarReplay(){
+  vivo=false;document.body.classList.remove('vivo');fila=[];
+  EVENTOS=REPLAY;INICIO=R_INICIO;FIM=R_FIM;montarLinha();irPara(INICIO);marcarModo();
+  document.getElementById('statusVivo').textContent='';
+}
+function marcarModo(){
+  document.getElementById('pillVivo').classList.toggle('on',vivo);
+  document.getElementById('pillReplay').classList.toggle('on',!vivo);
+  document.getElementById('notaVivo').style.display=vivo?'':'none';
+  document.getElementById('notaReplay').style.display=vivo?'none':'';
+  document.querySelector('.topo small').textContent=vivo?'As máquinas trabalhando, ao vivo':'Replay de 30/11 e 01/12, acelerado';
+}
+document.getElementById('pillVivo').onclick=()=>{if(!vivo)buscar(true);};
+document.getElementById('pillReplay').onclick=()=>{if(vivo)entrarReplay();};
+setInterval(()=>{if(vivo)buscar(false);},60000);
+
+montarLinha();irPara(INICIO);marcarModo();
+buscar(true);
 requestAnimationFrame(passo);
 </script>
 </body>
