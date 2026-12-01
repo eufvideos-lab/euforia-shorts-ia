@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fábrica Euforia ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --preto:#050505; --off:#F2EFEA; --laranja:#FF6518; --brasa:#C2410C;
+  --bg:#050505; --painel:#0E0E0E; --painel2:#151515; --linha:#262626; --texto:#F2EFEA; --suave:#9A958E; --fraco:#5E5A55;
+  --ok:#3DDC84; --alerta:#FFB020; --erro:#FF4D4D;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--texto);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:linear-gradient(var(--painel) 1px,transparent 1px),linear-gradient(90deg,var(--painel) 1px,transparent 1px);background-size:40px 40px;background-color:var(--bg)}
+h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
+.wrap{max-width:1680px;margin:0 auto;padding:18px 20px 28px}
+
+/* topo */
+.topo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:12px}
+.play{width:34px;height:34px;background:var(--laranja);clip-path:polygon(18% 8%,92% 50%,18% 92%);}
+.marca h1{font-size:22px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;line-height:1}
+.marca small{display:block;color:var(--suave);font-size:12px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;margin-top:4px}
+.relogio{margin-left:auto;text-align:right}
+.relogio .hora{font-family:Archivo;font-weight:900;font-size:34px;letter-spacing:1px;line-height:1}
+.relogio .dia{color:var(--suave);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.modo{display:flex;gap:8px;align-items:center}
+.pill{border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--suave);background:var(--painel)}
+.pill.on{color:var(--preto);background:var(--laranja);border-color:var(--laranja)}
+.pill .bolinha{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.pill.on .bolinha{animation:pisca 1.2s infinite}
+@keyframes pisca{50%{opacity:.25}}
+
+/* placar */
+.placar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
+.num{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px 14px}
+.num b{font-family:Archivo;font-weight:900;font-size:28px;display:block;line-height:1.1}
+.num span{color:var(--suave);font-size:12px}
+.num.laranja b{color:var(--laranja)}
+
+/* controles */
+.controles{display:flex;align-items:center;gap:10px;background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-bottom:16px;flex-wrap:wrap}
+.btn{background:var(--painel2);color:var(--texto);border:1px solid var(--linha);border-radius:8px;padding:7px 12px;font:600 13px Inter;cursor:pointer}
+.btn:hover{border-color:var(--laranja)}
+.btn.sel{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.linha-tempo{flex:1;min-width:220px;position:relative;height:30px;cursor:pointer}
+.linha-tempo .trilho{position:absolute;left:0;right:0;top:13px;height:4px;background:var(--linha);border-radius:4px}
+.linha-tempo .feito{position:absolute;left:0;top:13px;height:4px;background:var(--laranja);border-radius:4px}
+.linha-tempo .tick{position:absolute;top:8px;width:2px;height:14px;background:var(--fraco);border-radius:2px}
+.linha-tempo .cab{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--off);border:3px solid var(--laranja)}
+.linha-tempo .noite{position:absolute;top:10px;height:10px;background:rgba(255,255,255,.04);border-radius:3px}
+.rotulo-tempo{color:var(--suave);font-size:12px;min-width:120px;text-align:right}
+
+/* layout */
+.principal{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+.chao{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.setor{grid-column:1/-1;color:var(--suave);font:700 11px Archivo;letter-spacing:2.5px;text-transform:uppercase;margin:6px 2px -2px;display:flex;align-items:center;gap:10px}
+.setor::after{content:"";flex:1;height:1px;background:var(--linha)}
+
+/* estação */
+.est{position:relative;background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px;overflow:hidden;min-height:168px;transition:border-color .3s, box-shadow .3s, transform .3s}
+.est.trab{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja),0 0 28px rgba(255,101,24,.18)}
+.est.travada{border-color:var(--alerta)}
+.est.pulso{transform:translateY(-2px)}
+.est .cab{display:flex;gap:12px;align-items:center}
+.robo{width:52px;height:52px;flex:none;border-radius:12px;background:var(--painel2);border:1px solid var(--linha);display:grid;place-items:center;position:relative}
+.robo svg{width:30px;height:30px;stroke:var(--off);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.est.trab .robo{background:var(--laranja);border-color:var(--laranja)}
+.est.trab .robo svg{stroke:var(--preto)}
+.engr{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:var(--preto);border:1px solid var(--linha);display:grid;place-items:center}
+.engr svg{width:14px;height:14px;stroke:var(--fraco);stroke-width:2}
+.est.trab .engr svg{stroke:var(--laranja);animation:gira 1.4s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.est h3{font-size:16px;font-weight:800;letter-spacing:.2px;line-height:1.15}
+.est .papel{color:var(--suave);font-size:12px;margin-top:2px}
+.luz{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--suave)}
+.luz i{width:9px;height:9px;border-radius:50%;background:var(--fraco)}
+.est.trab .luz{color:var(--laranja)} .est.trab .luz i{background:var(--laranja);animation:pisca .8s infinite}
+.est.vigia .luz i{background:var(--ok)}
+.est.travada .luz{color:var(--alerta)} .est.travada .luz i{background:var(--alerta)}
+.est.dorme .luz i{background:var(--fraco)}
+.fazendo{margin-top:12px;min-height:40px;font-size:13px;line-height:1.4}
+.fazendo .cli{font-weight:700;color:var(--off);text-transform:uppercase;font-size:12px;letter-spacing:.5px;display:block}
+.fazendo .txt{color:#D6D1CA}
+.est.dorme .fazendo .txt,.est.vigia .fazendo .txt{color:var(--suave)}
+.barra{height:4px;background:var(--linha);border-radius:4px;margin-top:10px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--laranja);border-radius:4px}
+.rodape-est{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--fraco);font-size:11px}
+.rodape-est b{color:var(--suave);font-weight:600}
+.scan{position:absolute;left:0;right:0;height:40px;top:-40px;background:linear-gradient(180deg,transparent,rgba(255,101,24,.10),transparent);pointer-events:none;opacity:0}
+.est.trab .scan{opacity:1;animation:scan 2.2s linear infinite}
+@keyframes scan{to{top:100%}}
+.faisca{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--laranja);pointer-events:none;animation:faisca .9s ease-out forwards}
+@keyframes faisca{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+
+/* bancada humana */
+.est.gente{background:var(--painel2);border-style:dashed}
+.est.gente .robo{border-radius:50%}
+.fila-mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.fila-mini span{font-size:11px;background:var(--preto);border:1px solid var(--linha);border-radius:6px;padding:3px 7px;color:#D6D1CA}
+
+/* esteira */
+.esteira{margin-top:16px;background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px}
+.esteira h2{font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.esteira h2 small{font:500 12px Inter;letter-spacing:0;text-transform:none;color:var(--suave)}
+.trilhos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;position:relative}
+.caixa{background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:10px;min-height:150px;position:relative;
+  background-image:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.025) 18px 20px);background-size:40px 100%;}
+.caixa.anda{animation:esteira 1.2s linear infinite}
+@keyframes esteira{to{background-position:40px 0}}
+.caixa .tit{display:flex;justify-content:space-between;align-items:baseline;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;color:var(--suave);margin-bottom:8px}
+.caixa .tit b{font-size:20px;color:var(--off)}
+.pecas{display:flex;flex-wrap:wrap;gap:6px}
+.peca{font-size:11px;font-weight:600;border-radius:7px;padding:5px 8px;background:var(--painel2);border:1px solid var(--linha);color:var(--off);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s}
+.peca i{font-style:normal;color:var(--laranja);margin-right:4px}
+.peca.nova{animation:entra .6s ease-out}
+@keyframes entra{from{transform:scale(.6);opacity:0}}
+.mais{font-size:11px;color:var(--suave);padding:5px 4px}
+
+/* feed */
+.feed{background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.feed h2{font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.feed h2 i{width:8px;height:8px;border-radius:50%;background:var(--laranja);animation:pisca 1.2s infinite}
+.lista{overflow:auto;flex:1;padding-right:4px}
+.ev{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--linha);animation:desce .5s ease-out}
+@keyframes desce{from{opacity:0;transform:translateY(-8px)}}
+.ev .h{font:700 12px Archivo;color:var(--suave);padding-top:1px}
+.ev .q{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--laranja)}
+.ev .q.gente{color:var(--ok)} .ev .q.trava{color:var(--alerta)}
+.ev .c{font-weight:700;font-size:12px}
+.ev .t{font-size:13px;color:#D6D1CA;line-height:1.35}
+.vazio{color:var(--fraco);font-size:13px;padding:20px 0;text-align:center}
+
+/* rodapé */
+.nota{margin-top:18px;color:var(--fraco);font-size:12px;line-height:1.5;max-width:980px}
+
+
+@media (max-width:1000px){.principal{grid-template-columns:1fr}.feed{position:static;max-height:320px;order:-1}.placar{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){
+  .wrap{padding:14px 16px 24px}
+  .chao{grid-template-columns:1fr 1fr;gap:8px}
+  .est{min-height:150px;padding:11px}
+  .robo{width:40px;height:40px}.robo svg{width:24px;height:24px}
+  .est h3{font-size:14px}
+  .placar{grid-template-columns:1fr 1fr}
+  .trilhos{grid-template-columns:1fr 1fr}
+  .relogio{margin-left:0;text-align:left}
+  .relogio .hora{font-size:28px}
+}
+@media (max-width:420px){.chao{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topo">
+    <div class="marca">
+      <div class="play"></div>
+      <div><h1>Fábrica Euforia</h1><small>As máquinas trabalhando, ao vivo</small></div>
+    </div>
+    <div class="modo">
+      <span class="pill on" id="pillReplay"><span class="bolinha"></span>Replay com dados reais</span>
+      <span class="pill" title="Liga quando o fluxo de dados ao vivo estiver no ar"><span class="bolinha"></span>Ao vivo · em breve</span>
+    </div>
+    <div class="relogio"><div class="hora" id="hora">--:--</div><div class="dia" id="dia">--</div></div>
+  </header>
+
+  <section class="placar" id="placar">
+    <div class="num laranja"><b id="nPecas">0</b><span>peças prontas para revisão</span></div>
+    <div class="num"><b id="nGrupos">0</b><span>clientes esperando viraram card</span></div>
+    <div class="num"><b id="nPromessas">0</b><span>promessas capturadas nos grupos</span></div>
+    <div class="num"><b id="nTrav">0</b><span>travas por falta de material</span></div>
+    <div class="num"><b>0</b><span>erros nas automações hoje</span></div>
+  </section>
+
+  <div class="controles">
+    <button class="btn" id="bPlay">⏸ Pausar</button>
+    <button class="btn" data-vel="120">2 min/s</button>
+    <button class="btn sel" data-vel="600">10 min/s</button>
+    <button class="btn" data-vel="1800">30 min/s</button>
+    <div class="linha-tempo" id="linha"><div class="trilho"></div><div class="feito" id="feito"></div><div class="cab" id="cabeca"></div></div>
+    <div class="rotulo-tempo" id="rotulo"></div>
+  </div>
+
+  <div class="principal">
+    <div>
+      <div class="chao" id="chao"></div>
+      <section class="esteira">
+        <h2>Esteira de peças <small>cada etiqueta é uma peça real de um cliente, andando pela fábrica</small></h2>
+        <div class="trilhos">
+          <div class="caixa" id="cx-fila"><div class="tit">Na fila <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-prod"><div class="tit">Produzindo <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-rev"><div class="tit">Revisão · Lorena <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-cli"><div class="tit">Cliente aprova <b>0</b></div><div class="pecas"></div></div>
+        </div>
+      </section>
+    </div>
+    <aside class="feed">
+      <h2><i></i>O que acabou de acontecer</h2>
+      <div class="lista" id="lista"><div class="vazio">A fábrica está ligando…</div></div>
+    </aside>
+  </div>
+
+  <p class="nota">Protótipo. O replay usa o que as máquinas realmente fizeram de segunda 30/11, 8h, até terça 01/12, 11h20 (horário de Recife), tirado dos cards do Entregas e das execuções do n8n. Os números do placar contam o que já passou no replay. Na versão ao vivo, a tela lê o mesmo banco a cada 15 segundos e mostra o que está acontecendo agora.</p>
+</div>
+
+<script>
+/* ---------- ícones ---------- */
+const IC={
+  olho:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  onda:'<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/>',
+  cerebro:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h0V4z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h0V4z"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  celular:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/><path d="M10 8l4 2.5-4 2.5z"/>',
+  filme:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+  pilha:'<rect x="4" y="8" width="13" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/>',
+  paleta:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.2-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/>',
+  agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  lupa:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+  orelha:'<path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 9a2 2 0 0 1 4 0"/>',
+  grade:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  balcao:'<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  equipe:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 20a5 5 0 0 1 7-4.6"/>'
+};
+const ENGR='<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
+
+/* ---------- estações ---------- */
+const SETORES=[
+ ['Olhos · vigiam os grupos e o canal',['gerente','promessas','trava','auditor','ouvido']],
+ ['Cérebro · decide e conversa com a diretoria',['flau','isa','escritorio']],
+ ['Produção · fazem as peças',['shorts','longos','carrosseis','canva','agenda','grade','painel']],
+ ['Equipe · onde a peça encontra gente',['lorena','equipe']]
+];
+const EST={
+ gerente:{n:'Gerente IA',p:'Lê os grupos de clientes a cada 2 min',ic:'olho',ocioso:'Lendo os grupos de WhatsApp',ritmo:2},
+ promessas:{n:'Caçadora de promessas',p:'Promessa feita no grupo vira card',ic:'alvo',ocioso:'Procurando compromissos nos grupos',ritmo:10},
+ trava:{n:'Trava de fechamento',p:'Card Feito sem prova volta',ic:'cadeado',ocioso:'Conferindo cards marcados Feito',ritmo:10},
+ auditor:{n:'Auditor de canais',p:'Confere o YouTube x cards · 7h30 e 16h30',ic:'lupa',ocioso:'Dormindo até a próxima ronda',dorme:true},
+ ouvido:{n:'Ouvido',p:'Transcreve os áudios do WhatsApp',ic:'orelha',ocioso:'Esperando áudio novo',ritmo:2},
+ flau:{n:'Flau IA',p:'Cérebro · resumo em áudio 8h, 13h e 17h',ic:'cerebro',ocioso:'Pensando na próxima rodada',dorme:true},
+ isa:{n:'Isa',p:'Fala com o Henrique no WhatsApp',ic:'onda',ocioso:'Ouvindo o WhatsApp da diretoria',ritmo:0.083},
+ escritorio:{n:'Escritório',p:'Claude completo · pacotes, apresentações, urgências',ic:'monitor',ocioso:'Esperando o próximo pedido'},
+ shorts:{n:'Máquina de Shorts',p:'Corta, legenda e faz a capa',ic:'celular',ocioso:'Esperando pedido'},
+ longos:{n:'Máquina de Longos',p:'Edita o vídeo do YouTube',ic:'filme',ocioso:'Esperando bruto'},
+ carrosseis:{n:'Máquina de Carrosséis',p:'Texto e slides do Instagram',ic:'pilha',ocioso:'Esperando pedido'},
+ canva:{n:'Editáveis no Canva',p:'Thumbs e capas automáticas',ic:'paleta',ocioso:'Esperando pedido'},
+ agenda:{n:'Apresentações de call',p:'Call nova na agenda vira apresentação',ic:'agenda',ocioso:'Olhando a agenda'},
+ grade:{n:'Grade de postagem',p:'Cria os cards da semana',ic:'grade',ocioso:'Esperando a virada da semana'},
+ painel:{n:'Balcão do painel',p:'Pedidos da equipe vão para a máquina certa',ic:'balcao',ocioso:'Esperando pedido da equipe'},
+ lorena:{n:'Lorena',p:'Revisão de tudo antes do cliente',ic:'pessoa',ocioso:'Revisando',gente:true},
+ equipe:{n:'Equipe nos grupos',p:'Rômulo responde pelo painel',ic:'equipe',ocioso:'Sem cliente esperando',gente:true}
+};
+
+/* ---------- eventos reais (horário de Recife) ---------- */
+// st = estação · c = cliente · t = texto · d = minutos trabalhando · pc = peças [id,rótulo,caixa] · fila = item na bancada da equipe
+const EVENTOS=[
+ ['2026-11-30 08:32','flau','','1º resumo em áudio no grupo da Diretoria, com 2 propostas aguardando o "faz"',6],
+ ['2026-11-30 11:05','promessas','Sentra','Promessa no grupo virou card: gravação da Call de Estratégia de 07/12',2],
+ ['2026-11-30 11:15','gerente','Além do CNPJ','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Além do CNPJ'],
+ ['2026-11-30 13:03','escritorio','Andrezza Amaral','Produção direta 🔴: conferiu a pasta no Drive e faltou material',8,null,null,'trava'],
+ ['2026-11-30 13:25','escritorio','Andrezza Amaral','Grade de postagem atualizada: vídeo remarcado para quarta 02/12',6],
+ ['2026-11-30 13:33','escritorio','Eliana Biasoli','Apresentação: página 20 trocada para vídeo horizontal',6],
+ ['2026-11-30 13:58','escritorio','Eliana Biasoli','Apresentação da Consultoria Audiovisual publicada em link secreto',20,[['eli-ap','Apresentação · Eliana','rev']]],
+ ['2026-11-30 14:05','gerente','Consult Serviços','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-11-30 14:06','gerente','Karina Casarin','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Karina'],
+ ['2026-11-30 14:07','promessas','Andrezza Amaral','Promessa capturada: pacote completo para aprovação até 01/12',2],
+ ['2026-11-30 14:08','promessas','Leonardo Bueno','Promessa capturada: agentes de IA rodando até 04/12',2],
+ ['2026-11-30 14:20','escritorio','Andrezza Amaral','3 shorts do pacote da semana prontos, com capa e legenda',14,[['and-s1','Short 1 · Andrezza','rev'],['and-s2','Short 2 · Andrezza','rev'],['and-s3','Short 3 · Andrezza','rev']]],
+ ['2026-11-30 14:25','escritorio','Andrezza Amaral','Pacote da semana fechado: longo, thumb, carrossel de 8 slides e 3 shorts',5,[['and-lg','Longo · Andrezza','rev'],['and-car','Carrossel · Andrezza','rev']]],
+ ['2026-11-30 14:25','painel','João Vitor','Lorena pediu ajuste nos shorts. Foi para a Máquina de Shorts',2,[['jv-sh','Shorts (ajuste) · João Vitor','prod']]],
+ ['2026-11-30 14:26','shorts','João Vitor','Refazendo os shorts 1 e 3 com o ajuste da Lorena',24],
+ ['2026-11-30 14:31','lorena','Andrezza Amaral','Lorena revisou e liberou o short 1 para a cliente aprovar no portal',2,[['and-s1','','cli']]],
+ ['2026-11-30 14:33','lorena','Andrezza Amaral','Lorena liberou os shorts 2 e 3 para a cliente aprovar',2,[['and-s2','','cli'],['and-s3','','cli']]],
+ ['2026-11-30 14:50','shorts','João Vitor','Shorts 1 e 3 refeitos e prontos para a Lorena',2,[['jv-sh','','rev']]],
+ ['2026-11-30 14:55','gerente','Giuliano Alcantara','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Giuliano'],
+ ['2026-11-30 14:56','gerente','João Vitor','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'João Vitor'],
+ ['2026-11-30 15:20','gerente','Karina Casarin','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Karina'],
+ ['2026-11-30 15:38','painel','Giuliano Alcantara','Ismael pediu um carrossel. Foi para a Máquina de Carrosséis',2,[['gi-car','Carrossel · Giuliano','prod']]],
+ ['2026-11-30 15:39','carrosseis','Giuliano Alcantara','Escrevendo e montando os slides do carrossel',19],
+ ['2026-11-30 15:40','gerente','Giuliano Alcantara','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Giuliano'],
+ ['2026-11-30 15:50','gerente','Adriana Loch','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Adriana'],
+ ['2026-11-30 15:58','carrosseis','Giuliano Alcantara','Carrossel pronto para a revisão da Lorena',2,[['gi-car','','rev']]],
+ ['2026-11-30 16:05','promessas','Giuliano Alcantara','Promessa capturada: Call de Estratégia em 03/12',2],
+ ['2026-11-30 16:06','promessas','Giuliano Alcantara','Promessa capturada: datas de publicação do carrossel e dos reels',2],
+ ['2026-11-30 16:15','gerente','Maíra Trajano','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Maíra'],
+ ['2026-11-30 16:30','auditor','Todos os clientes ativos','Ronda da tarde: canal do YouTube de cada cliente x cards Postado e Agendado',30],
+ ['2026-11-30 17:00','flau','','Resumo da tarde em áudio no grupo da Diretoria',6],
+ ['2026-11-30 17:20','gerente','Valicir Trebien','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Valicir'],
+ ['2026-11-30 17:45','gerente','Valicir Trebien','Cliente escreveu de novo. Card criado para a equipe',2,null,'Valicir'],
+ ['2026-11-30 17:50','escritorio','Além do CNPJ','Produção direta parada: o bruto do episódio novo está fora do Drive',5,null,null,'trava'],
+ ['2026-11-30 17:55','escritorio','Nova Acrópole','Conferiu o canal x Entregas e deixou o relatório no card',5],
+ ['2026-11-30 18:00','escritorio','Priscilia Queiroz','Produção direta 🔴: 2 shorts com capa, título e descrição',4,[['pq-s1','Short · Priscilia','rev'],['pq-s2','Short · Priscilia','rev']]],
+ ['2026-11-30 18:05','escritorio','Nova Acrópole','Falta bruto novo: precisa de palestra nova para os longos de 01 e 03/12',5,null,null,'trava'],
+ ['2026-11-30 18:10','escritorio','Felipe Alcantara','Pacote de reposição montado: 7 longos, 21 shorts e 9 carrosséis',10,[['fe-pac','Pacote Felipe · aguarda OK da Direção','fila']]],
+ ['2026-11-30 18:22','escritorio','Elis, Junior e Betânia','3 shorts e 3 capas prontos, conferidos e com título',3,[['eli-s','Short · Elis Sarlo','rev'],['jun-s','Short · Junior Campos','rev'],['bet-s','Short · Betânia','rev']]],
+ ['2026-11-30 18:25','escritorio','Maíra Trajano','Vídeo 2 pronto (14 min, 1080p) com a abertura nova',15,[['mai-lg','Longo · Maíra','rev']]],
+ ['2026-12-01 07:30','auditor','Todos os clientes ativos','Ronda da manhã: canal do YouTube de cada cliente x cards',30],
+ ['2026-12-01 08:05','gerente','Gustavo Bonfadini','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Dr. Gustavo'],
+ ['2026-12-01 08:06','gerente','Karina Casarin','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Karina'],
+ ['2026-12-01 08:20','gerente','Consult Serviços','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-12-01 08:50','gerente','Consult Serviços','Cliente escreveu de novo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-12-01 09:00','gerente','Consult Serviços','Cliente escreveu de novo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-12-01 09:10','gerente','Christian Metz','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Christian'],
+ ['2026-12-01 09:30','gerente','Christian Metz','Cliente escreveu de novo. Card criado para a equipe',2,null,'Christian'],
+ ['2026-12-01 09:42','flau','','Lendo grupos, produção e atrasos para o resumo da manhã',5],
+ ['2026-12-01 09:47','flau','','Resumo da manhã em áudio no grupo da Diretoria',2],
+ ['2026-12-01 09:54','painel','Meryele Queiroz','Rômulo pediu editáveis no Canva. Foi para o Escritório',2,[['mer-cv','Editáveis · Meryele','prod']]],
+ ['2026-12-01 10:05','gerente','Além do CNPJ','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Além do CNPJ'],
+ ['2026-12-01 10:06','promessas','Consult Serviços','Promessa capturada: retorno sobre o webinar hoje',2],
+ ['2026-12-01 10:20','trava','Giuliano Alcantara','Card marcado Feito sem prova voltou para Aprovado: falta o link da postagem',2,null,null,'trava'],
+ ['2026-12-01 10:21','painel','Cintia Silva','Rômulo pediu editáveis no Canva. Foi para o Escritório',2,[['cin-cv','Editáveis · Cintia','prod']]],
+ ['2026-12-01 10:22','escritorio','Gustavo Bonfadini','Produção direta 🔴: limpando o longo de 03/12 e cortando 2 verticais',18],
+ ['2026-12-01 10:28','canva','Gustavo Bonfadini','Thumb e capas automáticas pedidas pelo Escritório',8,[['gus-th','Thumb e capas · Dr. Gustavo','prod']]],
+ ['2026-12-01 10:40','escritorio','Gustavo Bonfadini','Longo de 03/12 com título e capítulos + 2 cortes verticais. Nada enviado ao cliente',4,[['gus-lg','Longo · Dr. Gustavo','rev'],['gus-s1','Short · Dr. Gustavo','rev'],['gus-s2','Short · Dr. Gustavo','rev']]],
+ ['2026-12-01 10:54','painel','Elis Sarlo','Ismael pediu shorts. Foi para a Máquina de Shorts',2,[['eli-sh2','Shorts · Elis Sarlo','prod']]],
+ ['2026-12-01 10:55','shorts','Elis Sarlo','Recebeu o pedido e está separando os cortes',25],
+ ['2026-12-01 11:00','grade','9 clientes','Cards da semana criados: shorts e vídeos de 02 a 09/12',3,[['g1','Shorts · Giuliano','fila'],['g2','Vídeo · Aline Parise','fila'],['g3','Vídeo · Andrezza','fila'],['g4','Shorts · Priscilia','fila'],['g5','Shorts · Dr. Gustavo','fila'],['g6','Shorts · João Victor','fila'],['g7','Vídeo · Junior Campos','fila'],['g8','Vídeo · Além do CNPJ','fila'],['g9','Shorts · Além do CNPJ','fila'],['g10','Shorts · Giuliano','fila'],['g11','Shorts · Giuliano','fila']]],
+ ['2026-12-01 11:05','agenda','Betânia Machado','Call de Estratégia de 03/12 entrou na agenda: card de apresentação criado',2],
+ ['2026-12-01 11:06','escritorio','Betânia Machado','Montando a apresentação da Call de Estratégia',4],
+ ['2026-12-01 11:10','escritorio','Betânia Machado','Apresentação de 14 telas pronta',8,[['bet-ap','Apresentação · Betânia','rev']]],
+ ['2026-12-01 11:20','escritorio','Betânia Machado','Apresentação refeita no padrão novo da marca, 15 telas, mesmo link',4]
+].map((e,i)=>({i,ts:new Date(e[0].replace(' ','T')+':00-03:00').getTime(),st:e[1],c:e[2],t:e[3],d:e[4]||2,pc:e[5]||null,fila:e[6]||null,tipo:e[7]||null}));
+EVENTOS.sort((a,b)=>a.ts-b.ts);
+
+const INICIO=new Date('2026-11-30T08:20:00-03:00').getTime();
+const FIM=new Date('2026-12-01T11:25:00-03:00').getTime();
+const MIN=60000;
+
+/* ---------- montar o chão ---------- */
+const chao=document.getElementById('chao');
+for(const [nome,ids] of SETORES){
+  const s=document.createElement('div');s.className='setor';s.textContent=nome;chao.appendChild(s);
+  for(const id of ids){
+    const e=EST[id];
+    const el=document.createElement('div');
+    el.className='est'+(e.gente?' gente':'');el.id='est-'+id;
+    el.innerHTML=`<div class="scan"></div>
+      <div class="cab"><div class="robo"><svg viewBox="0 0 24 24">${IC[e.ic]}</svg>${e.gente?'':'<div class="engr">'+ENGR+'</div>'}</div>
+      <div><h3>${e.n}</h3><div class="papel">${e.p}</div></div></div>
+      <div class="fazendo"><span class="cli"></span><span class="txt"></span></div>
+      ${e.gente?'<div class="fila-mini"></div>':'<div class="barra"><i></i></div>'}
+      <div class="rodape-est"><div class="luz"><i></i><span class="ltx">parada</span></div><span>hoje <b class="cont">0</b><span class="ult"></span></span></div>`;
+    chao.appendChild(el);
+    e.el=el;
+  }
+}
+
+/* ---------- estado ---------- */
+let agora=INICIO, vel=600, tocando=true, prox=0, ultimoReal=performance.now();
+let estado={};      // id -> {ate, cli, txt, desde, trava}
+let contagem={};    // id -> n no dia
+let pecas={};       // pid -> {rot, cx}
+let pendEquipe={};  // nome -> ts
+let placar={pecas:0,grupos:0,prom:0,trav:0};
+
+function horaRecife(ts){return (new Date(ts).getUTCHours()+21)%24}
+function hhmm(ts){const d=new Date(ts);return d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Recife'})}
+function diaTxt(ts){return new Date(ts).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'America/Recife'})}
+function diaKey(ts){return new Date(ts).toLocaleDateString('pt-BR',{timeZone:'America/Recife'})}
+
+function reset(){
+  estado={};contagem={};pecas={};pendEquipe={};placar={pecas:0,grupos:0,prom:0,trav:0};prox=0;
+  document.getElementById('lista').innerHTML='<div class="vazio">A fábrica está ligando…</div>';
+}
+
+function aplicar(ev,animar){
+  const e=EST[ev.st];
+  estado[ev.st]={ate:ev.ts+ev.d*MIN,desde:ev.ts,cli:ev.c,txt:ev.t,trava:ev.tipo==='trava'};
+  const k=ev.st+'|'+diaKey(ev.ts);contagem[k]=(contagem[k]||0)+1;
+  if(ev.pc){for(const [pid,rot,cx] of ev.pc){
+    const nova=!pecas[pid];
+    pecas[pid]={rot:rot||(pecas[pid]&&pecas[pid].rot)||pid,cx,nova:animar&&nova,mudou:animar};
+    if(cx==='rev'&&!ev.st.startsWith('lorena'))placar.pecas++;
+  }}
+  if(ev.st==='lorena'){estado.lorena.ate=ev.ts+3*MIN}
+  if(ev.fila){pendEquipe[ev.fila]=ev.ts;placar.grupos++}
+  if(ev.st==='promessas')placar.prom++;
+  if(ev.tipo==='trava'&&ev.st!=='trava')placar.trav++;
+  if(animar){addFeed(ev,true);faiscas(e.el);}
+}
+
+function addFeed(ev,animar){
+  const l=document.getElementById('lista');
+  const v=l.querySelector('.vazio');if(v)v.remove();
+  const d=document.createElement('div');d.className='ev';if(!animar)d.style.animation='none';
+  const cls=EST[ev.st].gente?'gente':(ev.tipo==='trava'?'trava':'');
+  d.innerHTML=`<div class="h">${hhmm(ev.ts)}</div><div><div class="q ${cls}">${EST[ev.st].n}</div>${ev.c?`<div class="c">${ev.c}</div>`:''}<div class="t">${ev.t}</div></div>`;
+  l.prepend(d);
+  while(l.children.length>60)l.lastChild.remove();
+}
+
+function faiscas(el){
+  const r=el.querySelector('.robo');
+  for(let i=0;i<8;i++){const f=document.createElement('span');f.className='faisca';
+    const a=Math.random()*Math.PI*2,dist=20+Math.random()*26;
+    f.style.left=(r.offsetLeft+26)+'px';f.style.top=(r.offsetTop+26)+'px';
+    f.style.setProperty('--dx',Math.cos(a)*dist+'px');f.style.setProperty('--dy',Math.sin(a)*dist+'px');
+    el.appendChild(f);setTimeout(()=>f.remove(),950);}
+  el.classList.add('pulso');setTimeout(()=>el.classList.remove('pulso'),300);
+}
+
+function irPara(ts){
+  reset();agora=ts;
+  while(prox<EVENTOS.length&&EVENTOS[prox].ts<=agora){aplicar(EVENTOS[prox],false);addFeed(EVENTOS[prox],false);prox++;}
+  desenhar();
+}
+
+/* ---------- desenhar ---------- */
+function proximaRonda(id){
+  const n=EVENTOS.find(x=>x.st===id&&x.ts>agora);
+  return n?'próxima: '+hhmm(n.ts):'';
+}
+function desenhar(){
+  document.getElementById('hora').textContent=hhmm(agora);
+  document.getElementById('dia').textContent=diaTxt(agora);
+  const hojeK=diaKey(agora);
+  const hora=horaRecife(agora);const noite=(hora<7||hora>=20);
+  for(const id in EST){
+    const e=EST[id],el=e.el,s=estado[id];
+    const trab=s&&agora<Math.max(s.ate,s.desde+4500*vel);
+    const travada=s&&s.trava&&agora<s.ate+90*MIN;
+    el.classList.toggle('trab',!!trab&&!e.gente);
+    el.classList.toggle('travada',!trab&&!!travada);
+    let ltx,cli='',txt;
+    if(e.gente){
+      if(id==='equipe'){
+        // card some da bancada depois de 25 min (a equipe respondeu pelo painel)
+        for(const k in pendEquipe)if(agora-pendEquipe[k]>25*MIN)delete pendEquipe[k];
+        const nomes=Object.keys(pendEquipe);
+        el.classList.toggle('trab',nomes.length>0);
+        ltx=nomes.length?'cliente esperando':'em dia';
+        txt=nomes.length?`${nomes.length} grupo${nomes.length>1?'s':''} esperando resposta`:'Nenhum cliente esperando agora';
+        el.querySelector('.fila-mini').innerHTML=nomes.map(n=>`<span>${n}</span>`).join('');
+      }else{
+        const rev=Object.values(pecas).filter(p=>p.cx==='rev').length;
+        el.classList.toggle('trab',!!trab);
+        ltx=trab?'liberando':(rev?'na fila dela':'livre');
+        if(trab){cli=s.cli;txt=s.txt}else txt=rev?`${rev} peça${rev>1?'s':''} esperando revisão`:'Nada para revisar';
+        el.querySelector('.fila-mini').innerHTML='';
+      }
+    }else if(trab){
+      ltx='trabalhando';cli=s.cli;txt=s.txt;
+      el.querySelector('.barra i').style.width=Math.min(100,(agora-s.desde)/(s.ate-s.desde)*100)+'%';
+    }else{
+      el.querySelector('.barra i').style.width='0%';
+      if(travada){ltx='falta material';cli=s.cli;txt='Parou e avisou: '+s.txt.toLowerCase();}
+      else if(e.ritmo&&!(noite&&id!=='isa')){ltx='de olho';txt=e.ocioso;}
+      else{ltx=e.dorme||noite?'dormindo':'esperando';txt=e.ocioso;}
+    }
+    el.classList.toggle('vigia',!trab&&!travada&&!!e.ritmo&&!(noite&&id!=='isa'));
+    el.classList.toggle('dorme',!trab&&!travada&&!e.ritmo&&!e.gente);
+    el.querySelector('.ltx').textContent=ltx;
+    el.querySelector('.cli').textContent=cli;
+    el.querySelector('.txt').textContent=txt;
+    el.querySelector('.cont').textContent=contagem[id+'|'+hojeK]||0;
+    el.querySelector('.ult').textContent=(!trab&&e.dorme&&proximaRonda(id))?' · '+proximaRonda(id):'';
+  }
+  // esteira
+  const cx={fila:[],prod:[],rev:[],cli:[]};
+  for(const pid in pecas)cx[pecas[pid].cx].push([pid,pecas[pid]]);
+  for(const k in cx){
+    const box=document.getElementById('cx-'+k);
+    box.querySelector('.tit b').textContent=cx[k].length;
+    box.classList.toggle('anda',k==='prod'&&cx[k].length>0);
+    const max=10;const lista=cx[k].slice(-max);
+    box.querySelector('.pecas').innerHTML=lista.map(([pid,p])=>`<span class="peca${p.nova?' nova':''}" title="${p.rot}"><i>●</i>${p.rot}</span>`).join('')+(cx[k].length>max?`<span class="mais">+${cx[k].length-max}</span>`:'');
+    lista.forEach(([,p])=>p.nova=false);
+  }
+  document.getElementById('nPecas').textContent=placar.pecas;
+  document.getElementById('nGrupos').textContent=placar.grupos;
+  document.getElementById('nPromessas').textContent=placar.prom;
+  document.getElementById('nTrav').textContent=placar.trav;
+  // linha do tempo
+  const pct=(agora-INICIO)/(FIM-INICIO)*100;
+  document.getElementById('feito').style.width=pct+'%';
+  document.getElementById('cabeca').style.left=pct+'%';
+  document.getElementById('rotulo').textContent=new Date(agora).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Recife'})+' · '+hhmm(agora);
+}
+
+/* linha do tempo: marcas de eventos e noite */
+(function(){
+  const l=document.getElementById('linha');
+  const n=document.createElement('div');n.className='noite';
+  const a=new Date('2026-11-30T20:00:00-03:00').getTime(),b=new Date('2026-12-01T07:00:00-03:00').getTime();
+  n.style.left=((a-INICIO)/(FIM-INICIO)*100)+'%';n.style.width=((b-a)/(FIM-INICIO)*100)+'%';n.title='Noite';l.insertBefore(n,l.firstChild.nextSibling);
+  for(const ev of EVENTOS){const t=document.createElement('div');t.className='tick';t.style.left=((ev.ts-INICIO)/(FIM-INICIO)*100)+'%';l.appendChild(t);}
+  l.addEventListener('click',e=>{const r=l.getBoundingClientRect();irPara(INICIO+(FIM-INICIO)*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
+})();
+
+/* ---------- laço ---------- */
+function passo(t){
+  const dt=t-ultimoReal;ultimoReal=t;
+  if(tocando){
+    // pula a madrugada mais rápido quando nada acontece
+    const hora=horaRecife(agora);
+    agora+=dt*vel*((hora>=21||hora<7)?12:1);
+    while(prox<EVENTOS.length&&EVENTOS[prox].ts<=agora){aplicar(EVENTOS[prox],true);prox++;}
+    if(agora>=FIM+8*MIN){irPara(INICIO);}
+  }
+  desenhar();
+  requestAnimationFrame(passo);
+}
+
+document.getElementById('bPlay').onclick=function(){tocando=!tocando;this.textContent=tocando?'⏸ Pausar':'▶ Continuar';};
+document.querySelectorAll('[data-vel]').forEach(b=>b.onclick=()=>{vel=+b.dataset.vel;document.querySelectorAll('[data-vel]').forEach(x=>x.classList.toggle('sel',x===b));});
+
+irPara(INICIO);
+requestAnimationFrame(passo);
+</script>
+</body>
+</html>
