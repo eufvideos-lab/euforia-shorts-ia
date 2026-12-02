@@ -81,6 +81,72 @@ p.lead{font-size:clamp(20px,2.4vw,36px);line-height:1.3;margin-top:clamp(18px,3v
 .big{font-family:Archivo;font-weight:900;font-size:clamp(56px,9vw,150px);line-height:.9;color:var(--laranja)}
 svg text{font-family:Inter,sans-serif}
 @media (max-width:820px){.lst div{grid-template-columns:1fr;gap:2px}}
+/* exemplos clicáveis */
+.ex-tag{display:inline-block;background:var(--laranja);color:var(--preto);font-family:Archivo;font-weight:900;text-transform:uppercase;letter-spacing:.1em;font-size:clamp(11px,1vw,14px);border-radius:999px;padding:5px 12px;margin-left:10px;vertical-align:middle}
+.xb{font:inherit;font-family:Archivo;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(14px,1.3vw,19px);border:2px solid var(--preto);background:#fff;color:var(--preto);border-radius:999px;padding:10px 20px;cursor:pointer}
+.xb:hover{background:#fff3ea} .xb.on{background:var(--preto);color:var(--off)}
+.dark .xb{background:#141312;color:var(--off);border-color:#4a4640} .dark .xb.on{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.xrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(16px,3vh,30px);align-items:center}
+.xmsg{margin-top:clamp(14px,2.4vh,24px);font-size:clamp(17px,1.8vw,26px);font-weight:600;line-height:1.3;min-height:2.6em;max-width:44em}
+.xmsg b{font-family:Archivo;font-weight:900;text-transform:uppercase}
+.xmsg.ok b{color:var(--ok)} .xmsg.no b{color:var(--erro)} .dark .xmsg.ok b{color:#5fd08f} .dark .xmsg.no b{color:#ff8a80}
+/* calendário 48h */
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:clamp(16px,3vh,28px);max-width:1200px}
+.cal div{border:2px solid var(--linha);border-radius:14px;background:#fff;padding:10px 12px;min-height:clamp(78px,11vh,120px);transition:all .25s}
+.cal small{font-family:Archivo;font-weight:800;font-size:clamp(11px,1vw,14px);text-transform:uppercase;letter-spacing:.08em;color:var(--cinza)}
+.cal strong{display:block;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(14px,1.4vw,20px);margin-top:6px;line-height:1.05}
+.cal div.m{border-color:var(--preto)} .cal div.d{background:var(--laranja);border-color:var(--laranja)} .cal div.f{background:var(--preto);color:var(--off);border-color:var(--preto)} .cal div.f small{color:#a8a299}
+/* pasta */
+.pasta{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,24px);margin-top:clamp(16px,3vh,28px);max-width:1150px}
+.pasta>div{border:2px solid var(--preto);border-radius:18px;background:#fff;padding:clamp(14px,1.6vw,24px)}
+.pasta h3{font-size:clamp(18px,1.8vw,26px);text-transform:uppercase;margin-bottom:10px}
+.arq{display:flex;align-items:center;gap:12px;width:100%;font:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);padding:9px 2px;cursor:pointer;font-size:clamp(15px,1.5vw,21px);font-weight:600;color:var(--preto)}
+.arq i{font-style:normal;width:28px;height:28px;border-radius:8px;border:2px solid var(--preto);display:grid;place-items:center;font-weight:900;flex:none}
+.arq.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.arq.ok{color:var(--cinza)}
+.medidor{height:16px;border-radius:9px;background:var(--linha);overflow:hidden;margin-top:clamp(14px,2.4vh,22px);max-width:1150px}
+.medidor i{display:block;height:100%;width:0;background:var(--laranja);transition:width .3s}
+/* jornada */
+.trilha{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:clamp(18px,3vh,32px);max-width:1250px}
+.trilha div{border:2px solid #2c2a27;border-radius:16px;padding:12px;min-height:clamp(120px,19vh,190px);background:#141312;position:relative;transition:all .25s}
+.trilha small{font-family:Archivo;font-weight:800;font-size:clamp(11px,1vw,14px);text-transform:uppercase;letter-spacing:.08em;color:var(--laranja)}
+.trilha strong{display:block;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(15px,1.5vw,22px);margin:6px 0;line-height:1.05}
+.trilha span{font-size:clamp(13px,1.2vw,17px);line-height:1.3;color:#a8a299}
+.trilha div.feito{border-color:#3d3a35;opacity:.6}
+.trilha div.agora{background:var(--laranja);border-color:var(--laranja);color:var(--preto);transform:translateY(-6px)}
+.trilha div.agora small,.trilha div.agora span{color:var(--preto)}
+/* whatsapp */
+.zap{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(14px,2vw,28px);margin-top:clamp(16px,3vh,28px);max-width:1200px;align-items:start}
+.tela{background:#e9e1d6;border-radius:22px;border:2px solid var(--preto);padding:14px;min-height:clamp(240px,40vh,380px)}
+.tela .top{font-family:Archivo;font-weight:800;font-size:clamp(13px,1.2vw,17px);border-bottom:1px solid #cfc5b7;padding-bottom:8px;margin-bottom:10px}
+.bal{background:#fff;border-radius:14px 14px 14px 4px;padding:10px 14px;font-size:clamp(13px,1.25vw,17px);line-height:1.35;max-width:92%;margin-bottom:8px;white-space:pre-line}
+.bal.eu{background:#d6f5c9;border-radius:14px 14px 4px 14px;margin-left:auto}
+.bal u{color:#1a5fb4}
+.bal.hide{display:none}
+.cardp{background:#fff;border:2px solid var(--preto);border-radius:18px;padding:16px}
+.cardp h3{font-size:clamp(17px,1.6vw,24px);text-transform:uppercase}
+.st{display:inline-block;margin-top:10px;border-radius:999px;padding:6px 14px;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(12px,1.1vw,16px);background:#efe9e0}
+.st.ag{background:#f3e3d0} .st.ap{background:#fff0b3} .st.po{background:#d5f0df}
+/* agenda */
+.agenda{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:clamp(16px,3vh,28px);max-width:1250px}
+.agenda div{border-radius:10px;min-height:clamp(64px,10vh,96px);padding:6px;font-size:clamp(11px,1vw,14px);font-weight:700;line-height:1.15;background:#fff;border:2px solid var(--linha)}
+.agenda div b{display:block;font-family:Archivo;font-weight:900;font-size:clamp(12px,1.1vw,16px);color:var(--cinza)}
+.agenda .resp{background:#efe9e0;border-color:#efe9e0} .agenda .call{background:var(--preto);color:var(--off);border-color:var(--preto)} .agenda .call b{color:var(--laranja)}
+.agenda .nova{background:var(--laranja);border-color:var(--laranja)} .agenda .nova b{color:var(--preto)}
+/* destinos */
+.dest{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.4vw,20px);margin-top:clamp(14px,2.4vh,24px);max-width:1200px}
+.dest div{border:2px solid var(--preto);border-radius:18px;background:#fff;padding:14px;min-height:clamp(110px,18vh,190px);transition:all .25s}
+.dest h3{font-size:clamp(17px,1.6vw,24px);text-transform:uppercase}
+.dest p{font-size:clamp(13px,1.2vw,17px);color:var(--cinza);margin-top:4px}
+.dest div.acende{background:var(--laranja);border-color:var(--laranja)}
+.dest div.acende p{color:var(--preto)}
+.dest ul{list-style:none;margin-top:8px;font-size:clamp(13px,1.2vw,17px);font-weight:600;display:grid;gap:4px}
+/* semana por pessoa */
+.pess{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,20px);margin-top:clamp(14px,2.4vh,24px);max-width:1250px}
+.pess div{border:2px solid var(--preto);border-radius:18px;background:#fff;padding:14px;min-height:clamp(120px,20vh,200px)}
+.pess h3{font-size:clamp(17px,1.6vw,24px);text-transform:uppercase}
+.pess p{font-size:clamp(15px,1.45vw,21px);line-height:1.3;margin-top:6px;font-weight:500}
+@media (max-width:820px){.cal{grid-template-columns:repeat(5,1fr)}.cal strong{font-size:11px}.pasta,.zap,.dest,.pess{grid-template-columns:1fr}.trilha{grid-template-columns:1fr 1fr}.agenda{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -158,6 +224,23 @@ slide('', `<div class="eyebrow">O que tem dentro</div>
 </div>
 <p class="lead">O cliente abre um link e vê a semana toda. Aprova de uma vez.</p>`);
 
+slide('', `<div class="eyebrow">Na prática · a pasta <span class="ex-tag">Clique</span></div>
+<h2>Completo <em>ou não vai</em>.</h2>
+<div class="pasta">
+<div><h3>▶ YOUTUBE</h3>
+<button class="arq" data-x="arq"><i></i>Vídeo longo editado</button>
+<button class="arq" data-x="arq"><i></i>Thumb em caixa alta</button>
+<button class="arq" data-x="arq"><i></i>Título e descrição com SEO</button>
+<button class="arq" data-x="arq"><i></i>3 shorts com capa</button></div>
+<div><h3>◎ INSTAGRAM</h3>
+<button class="arq" data-x="arq"><i></i>Carrossel</button>
+<button class="arq" data-x="arq"><i></i>Story de divulgação</button>
+<button class="arq" data-x="arq"><i></i>Reels dos shorts</button>
+<button class="arq" data-x="arq"><i></i>Textos e datas de cada post</button></div>
+</div>
+<div class="medidor"><i id="xMed"></i></div>
+<div class="xmsg no" id="xPasta"><b>Faltam 8 peças.</b> Ainda não vai ao cliente.</div>`);
+
 slide('', `<div class="eyebrow">O ritmo</div>
 <h2>Pronto <em>48 horas antes</em>.</h2>
 <div class="week">
@@ -168,6 +251,12 @@ slide('', `<div class="eyebrow">O ritmo</div>
 <div><small>Dia D</small><strong>No ar</strong><span>Posta na data da grade. Confere no canal.</span></div>
 </div>
 <p class="lead muted">D = dia do vídeo longo do cliente. Longo na sexta? Pacote fechado na quarta.</p>`);
+
+slide('', `<div class="eyebrow">Na prática · 48 horas <span class="ex-tag">Clique</span></div>
+<h2>Escolha o dia do <em>vídeo longo</em>.</h2>
+<div class="xrow" id="xDias"><button class="xb" data-x="dia" data-d="0">Seg 14/12</button><button class="xb" data-x="dia" data-d="1">Ter 15/12</button><button class="xb" data-x="dia" data-d="2">Qua 16/12</button><button class="xb" data-x="dia" data-d="3">Qui 17/12</button><button class="xb on" data-x="dia" data-d="4">Sex 18/12</button></div>
+<div class="cal" id="xCal"></div>
+<div class="xmsg" id="xCalMsg"></div>`);
 
 slide('dark', `<div class="eyebrow">As 5 regras</div>
 <h2>O padrão <em>Euforia</em></h2>
@@ -199,6 +288,19 @@ slide('', `<div class="eyebrow">Quem faz o quê</div>
 </div>
 <p class="lead">A diretoria decide o que é difícil.</p>`);
 
+slide('dark', `<div class="eyebrow">Na prática · a jornada de um pacote <span class="ex-tag">Clique</span></div>
+<h2>Um pacote, <em>passo a passo</em>.</h2>
+<div class="trilha" id="xTrilha">
+<div><small>1 · Máquina</small><strong>Produz</strong><span>Longo, shorts, carrossel e thumb, pedidos pelo painel.</span></div>
+<div><small>2 · Ismael</small><strong>Confere</strong><span>O pacote inteiro. Cliente vermelho primeiro.</span></div>
+<div><small>3 · Rômulo</small><strong>Manda no grupo</strong><span>O link da pasta, pelo painel, no mesmo dia.</span></div>
+<div><small>4 · Cliente</small><strong>Aprova</strong><span>Um OK para a semana toda.</span></div>
+<div><small>5 · Ismael</small><strong>Agenda</strong><span>YouTube e Instagram da semana inteira.</span></div>
+<div><small>6 · Auditor</small><strong>Confere no canal</strong><span>Não está no ar? Ele avisa sozinho.</span></div>
+</div>
+<div class="xrow"><button class="xb on" data-x="trilha">Próximo passo →</button><button class="xb" data-x="trilha0">Recomeçar</button></div>
+<div class="xmsg" id="xTrilhaMsg">Toque em "Próximo passo" e acompanhe o pacote.</div>`);
+
 slide('dark', `<div class="eyebrow">Os donos perguntam toda segunda</div>
 <h2>4 perguntas</h2>
 <div class="tl">
@@ -228,6 +330,26 @@ slide('', `<div class="eyebrow">Aprovação do cliente</div>
 </div>
 <p class="lead">Peça pronta não espera em fila.</p>`);
 
+slide('', `<div class="eyebrow">Na prática · o grupo do cliente <span class="ex-tag">Clique</span></div>
+<h2>O link vai <em>no mesmo dia</em>.</h2>
+<div class="zap">
+<div class="tela"><div class="top">Grupo · Dra. Ana (exemplo) × Grupo Euforia</div>
+<div class="bal eu hide" id="xB1">Oi, Dra. Ana! O pacote da semana de 14/12 está pronto para você aprovar:
+
+<u>Pasta do pacote · semana 14/12</u>
+
+Tem o vídeo longo, os 3 shorts, o carrossel e o story. Se estiver tudo certo, é só responder OK.
+
+Érica, time de suporte, Grupo Euforia</div>
+<div class="bal hide" id="xB2">Ficou ótimo! OK para a semana toda 👏</div>
+<div class="bal eu hide" id="xB3">Perfeito! Já está tudo agendado. Na sexta conferimos no canal.
+
+Érica, time de suporte, Grupo Euforia</div></div>
+<div class="cardp"><small class="muted">Card no painel</small><h3>DRA. ANA · PACOTE SEMANAL 14/12</h3><span class="st" id="xSt">Em revisão</span>
+<div class="xrow"><button class="xb on" data-x="zap">Próximo →</button><button class="xb" data-x="zap0">Recomeçar</button></div>
+<div class="xmsg" id="xZapMsg" style="font-size:clamp(15px,1.4vw,20px)">Ismael está conferindo o pacote.</div></div>
+</div>`);
+
 slide('dark', `<div class="eyebrow">Por que atrasa</div>
 <h2>Postar no dia é<br><em>o modo mais caro</em>.</h2>
 <p class="lead">Peça por peça, cliente por cliente, no dia. Qualquer imprevisto vira atraso. O problema não é produzir: é a peça pronta que não sai.</p>`);
@@ -246,12 +368,17 @@ slide('', `<div class="eyebrow">A mudança que cria as 48h</div>
 slide('', `<div class="eyebrow">A semana</div>
 <h2>Cada dia tem <em>uma tarefa</em>.</h2>
 <div class="week">
-<div><small>Seg e ter</small><strong>Produzir</strong><span>Máquinas fazem os pacotes da semana seguinte. Daniel faz ajustes.</span></div>
+<div><small>Seg e ter</small><strong>Produzir</strong><span>Máquinas fazem os pacotes da semana seguinte. Ajuste simples, Ismael ou Daniel fazem na hora.</span></div>
 <div><small>Ter e qua</small><strong>Revisar</strong><span>Ismael confere. O que passa vai ao grupo no mesmo dia.</span></div>
 <div class="hot"><small>Qua e qui</small><strong>Agendar</strong><span>Cliente aprova. Ismael agenda a semana seguinte inteira.</span></div>
 <div><small>Sexta</small><strong>Sobra</strong><span>Ajustes, quem aprovou tarde e conferência do auditor.</span></div>
 <div><small>Sempre</small><strong>Responder</strong><span>Rômulo nos grupos, pelo painel.</span></div>
 </div>`);
+
+slide('', `<div class="eyebrow">Na prática · a semana de cada um <span class="ex-tag">Clique</span></div>
+<h2>Toque no dia. <em>Veja quem faz o quê.</em></h2>
+<div class="xrow"><button class="xb on" data-x="sem" data-d="0">Seg</button><button class="xb" data-x="sem" data-d="1">Ter</button><button class="xb" data-x="sem" data-d="2">Qua</button><button class="xb" data-x="sem" data-d="3">Qui</button><button class="xb" data-x="sem" data-d="4">Sex</button></div>
+<div class="pess" id="xSem"></div>`);
 
 slide('', `<div class="eyebrow">Começa esta semana</div>
 <h2>A diretoria <em>adianta o pacote</em>.</h2>
@@ -273,14 +400,42 @@ slide('', `<div class="eyebrow">Agenda de calls</div>
 </div>
 <p class="lead">Exemplo: quarta já tem call às 16h? A próxima entra às 17h15, e das 14h às 16h fica livre para responder os clientes.</p>`);
 
+slide('', `<div class="eyebrow">Na prática · agenda de quarta à tarde <span class="ex-tag">Clique</span></div>
+<h2>Onde entra a <em>call nova</em>?</h2>
+<div id="xDia" style="display:flex;gap:4px;margin-top:clamp(16px,3vh,28px);max-width:1250px;min-height:clamp(90px,14vh,130px)">
+<div style="flex:120;background:#efe9e0;border-radius:12px;padding:10px"><b style="font-family:Archivo">14h às 16h</b><br>Responder os clientes</div>
+<div style="flex:60;background:var(--preto);color:var(--off);border-radius:12px;padding:10px"><b style="font-family:Archivo;color:var(--laranja)">16h</b><br>Call já marcada</div>
+<div style="flex:15;background:#fff;border:2px dashed var(--linha);border-radius:12px;padding:6px;font-size:13px">15 min</div>
+<div id="xSlot" style="flex:60;background:#fff;border:2px dashed var(--preto);border-radius:12px;padding:10px;font-family:Archivo;font-weight:900;font-size:clamp(20px,2.4vw,34px)">?</div>
+</div>
+<div class="xrow"><span style="font-weight:700">O cliente pediu call na quarta. Você oferece:</span></div>
+<div class="xrow"><button class="xb" data-x="call" data-c="0">14h30</button><button class="xb" data-x="call" data-c="1">17h</button><button class="xb" data-x="call" data-c="2">17h15</button><button class="xb" data-x="call" data-c="3">O horário que ele quiser</button></div>
+<div class="xmsg" id="xCallMsg"></div>`);
+
 slide('', `<div class="eyebrow">O cliente pediu mudança na call</div>
 <h2>Cada pedido tem <em>destino certo</em>.</h2>
 <div class="grid g3">
 <div class="card"><h3>Estratégia, página, roteiro</h3><p>Vai para o Escritório.</p></div>
-<div class="card"><h3>Vídeo, short, carrossel, thumb</h3><p>Vai para o Daniel, e o Ismael confere antes de ir.</p></div>
+<div class="card"><h3>Vídeo, short, carrossel, thumb</h3><p>Vai para a máquina, pelo painel. Bem simples? Ismael ou Daniel ajustam na hora.</p></div>
 <div class="card"><h3>Data, cronograma, postagem</h3><p>Vai para o Ismael.</p></div>
 </div>
 <p class="lead">Rômulo registra no painel ao fim da call. Sem repassar no Discord.</p>`);
+
+slide('', `<div class="eyebrow">Na prática · o que o cliente pediu na call <span class="ex-tag">Clique</span></div>
+<h2>Para onde <em>vai</em>?</h2>
+<div class="xrow" id="xPed">
+<button class="xb" data-x="ped" data-p="0">Roteiro sobre aposentadoria</button>
+<button class="xb" data-x="ped" data-p="1">Trocar a cor da thumb</button>
+<button class="xb" data-x="ped" data-p="2">Vídeo de terça para quinta</button>
+<button class="xb" data-x="ped" data-p="3">Cortar um trecho do short</button>
+<button class="xb" data-x="ped" data-p="4">Página para o curso dele</button>
+<button class="xb" data-x="ped" data-p="5">Carrossel às 18h</button></div>
+<div class="dest" id="xDest">
+<div><h3>Escritório</h3><p>Estratégia, página, roteiro</p><ul></ul></div>
+<div><h3>Máquina</h3><p>Vídeo, short, carrossel, thumb. Bem simples? Ismael ou Daniel ajustam na hora.</p><ul></ul></div>
+<div><h3>Ismael</h3><p>Data, cronograma, postagem</p><ul></ul></div>
+</div>
+<div class="xmsg" id="xPedMsg">Toque em cada pedido.</div>`);
 
 slide('dark', `<div class="eyebrow">O placar</div>
 <h2>Cada um tem <em>um número</em>.</h2>
@@ -530,6 +685,41 @@ deck.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b
 document.getElementById('prox').onclick = () => ir(at + 1);
 document.getElementById('ant').onclick = () => ir(at - 1);
 document.addEventListener('keydown', e => { if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); ir(at + 1); } if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); ir(at - 1); } });
+
+/* exemplos clicáveis */
+const X$ = id => document.getElementById(id);
+const DIAS = ['Seg','Ter','Qua','Qui','Sex'], DATAS = ['07/12','08/12','09/12','10/12','11/12','14/12','15/12','16/12','17/12','18/12'];
+const ETAPA = {4:['Pedir','m'],3:['Conferir','m'],2:['Pacote fechado','f'],1:['Ajustar','m'],0:['No ar','d']};
+function cal(d){ const D = 5 + d; let h=''; for (let i=0;i<10;i++){ const e = ETAPA[D-i]; h += '<div class="'+(e?e[1]:'')+'"><small>'+DIAS[i%5]+' '+DATAS[i]+'</small>'+(e?'<strong>'+e[0]+'</strong>':'')+'</div>'; }
+  X$('xCal').innerHTML = h; const f = D-2, p = D-4;
+  X$('xCalMsg').innerHTML = '<b>Vídeo '+DIAS[d].toLowerCase()+' '+DATAS[D]+':</b> tudo pedido até '+DIAS[p%5].toLowerCase()+' '+DATAS[p]+'. Pacote fechado '+DIAS[f%5].toLowerCase()+' '+DATAS[f]+'.'; }
+const SEM = [
+ ['Produzem os pacotes da semana seguinte.','Posta o que é de hoje e confere no canal.','Responde os grupos e faz as calls do dia.','Ajustes simples na hora. O resto vai para a máquina.'],
+ ['Terminam os pacotes.','Começa a conferir. O que passa vai ao grupo hoje.','Manda no grupo os pacotes conferidos, pelo painel.','Ajustes simples na hora. O resto vai para a máquina.'],
+ ['Fazem os ajustes que o cliente pediu.','Confere o resto e agenda o que já foi aprovado.','Lembra com gentileza quem ainda não respondeu.','Ajustes simples do cliente na hora.'],
+ ['Ficam livres para urgência.','Agenda a semana seguinte inteira.','Grupos e calls do dia.','Últimos ajustes.'],
+ ['Sobra para o que atrasou.','Olha só o que o auditor acusou.','Responde quem aprovou tarde.','Apoia a postagem.']];
+function sem(d){ X$('xSem').innerHTML = ['Máquinas','Ismael','Rômulo','Daniel'].map((n,i)=>'<div><h3>'+n+'</h3><p>'+SEM[d][i]+'</p></div>').join(''); }
+const TR = ['A máquina produziu o pacote: longo, shorts, carrossel e thumb.','Ismael conferiu tudo de uma vez. Erro simples ele mesmo ajusta; o resto volta para a máquina.','Rômulo mandou o link no grupo, pelo painel, no mesmo dia.','O cliente deu um OK para a semana toda.','Ismael agendou a semana inteira no YouTube e no Instagram.','O auditor conferiu no canal. Tudo no ar, ninguém precisou correr.'];
+let tr = -1; function trilha(n){ tr = n; [...X$('xTrilha').children].forEach((e,i)=>{ e.className = i<tr?'feito':i===tr?'agora':''; }); X$('xTrilhaMsg').textContent = tr<0 ? 'Toque em "Próximo passo" e acompanhe o pacote.' : TR[tr]; }
+const ZP = [['Em revisão','','Ismael está conferindo o pacote.'],['Conferido','','Ismael conferiu. Pode ir ao cliente hoje.'],['Aguardando cliente','ag','Rômulo mandou o link no grupo, pelo painel.'],['Aprovado','ap','A cliente aprovou a semana inteira.'],['Agendado · semana toda','po','Ismael agendou tudo. Na sexta o auditor confere.']];
+let zp = 0; function zap(n){ zp = n; const z = ZP[zp]; X$('xSt').textContent = z[0]; X$('xSt').className = 'st ' + z[1]; X$('xZapMsg').textContent = z[2];
+  X$('xB1').classList.toggle('hide', zp<2); X$('xB2').classList.toggle('hide', zp<3); X$('xB3').classList.toggle('hide', zp<4); }
+const CALL = [[0,'Não. Das 14h às 16h é a hora de responder os clientes.'],[0,'Não. Falta o intervalo de 15 minutos depois da call das 16h.'],[1,'Isso. Colada na call das 16h, com 15 minutos de intervalo. As 2 horas de responder ficam livres.'],[0,'Não. Call tem hora marcada. Você oferece o horário certo.']];
+const PED = [[0,'Roteiro é do Escritório.'],[1,'Trocar a cor da thumb é simples: Ismael ou Daniel ajustam na hora.'],[2,'Mudar data é com o Ismael, dono do cronograma.'],[1,'Ajuste de short vai para a máquina pelo painel. Ismael confere antes de ir.'],[0,'Página é do Escritório.'],[2,'Horário de postagem é com o Ismael.']];
+deck.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+  if (x==='dia'){ b.parentNode.querySelectorAll('.xb').forEach(y=>y.classList.toggle('on', y===b)); cal(+b.dataset.d); }
+  if (x==='sem'){ b.parentNode.querySelectorAll('.xb').forEach(y=>y.classList.toggle('on', y===b)); sem(+b.dataset.d); }
+  if (x==='arq'){ b.classList.toggle('ok'); b.querySelector('i').textContent = b.classList.contains('ok')?'✓':''; const all = els[at].querySelectorAll('.arq'), ok = els[at].querySelectorAll('.arq.ok').length;
+    X$('xMed').style.width = (100*ok/all.length)+'%'; const m = X$('xPasta');
+    if (ok===all.length){ m.className='xmsg ok'; m.innerHTML='<b>Pacote completo.</b> Ismael confere e vai ao grupo hoje.'; } else { m.className='xmsg no'; m.innerHTML='<b>Faltam '+(all.length-ok)+' peça'+(all.length-ok>1?'s':'')+'.</b> Ainda não vai ao cliente.'; } }
+  if (x==='trilha') trilha(Math.min(5, tr+1)); if (x==='trilha0') trilha(-1);
+  if (x==='zap') zap(Math.min(4, zp+1)); if (x==='zap0') zap(0);
+  if (x==='call'){ const c = CALL[+b.dataset.c]; b.parentNode.querySelectorAll('.xb').forEach(y=>y.classList.toggle('on', y===b)); const m = X$('xCallMsg'); m.className = 'xmsg ' + (c[0]?'ok':'no'); m.innerHTML = '<b>'+(c[0]?'Certo. ':'Não. ')+'</b>'+c[1].replace(/^(Isso|Não)\. /,''); const s = X$('xSlot');
+    if (c[0]){ s.style.background='var(--laranja)'; s.style.border='2px solid var(--laranja)'; s.textContent='17h15 · call nova'; } else { s.style.background='#fbe6e4'; s.style.border='2px dashed var(--erro)'; s.textContent='?'; } }
+  if (x==='ped'){ const p = PED[+b.dataset.p]; const ds = X$('xDest').children; [...ds].forEach((d,i)=>d.classList.toggle('acende', i===p[0])); if (!b.disabled){ ds[p[0]].querySelector('ul').insertAdjacentHTML('beforeend','<li>✓ '+b.textContent+'</li>'); b.disabled = true; b.style.opacity = .4; } X$('xPedMsg').textContent = p[1]; }
+});
+cal(4); sem(0);
 ir((parseInt(location.hash.slice(1)) || 1) - 1);
 </script>
 </body>
