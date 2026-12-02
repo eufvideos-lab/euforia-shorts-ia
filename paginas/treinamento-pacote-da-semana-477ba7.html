@@ -245,7 +245,7 @@ slide('', `<div class="eyebrow">Na prática · a pasta <span class="ex-tag">Cliq
 slide('', `<div class="eyebrow">O ritmo</div>
 <h2>Pronto <em>48 horas antes</em>.</h2>
 <div class="week">
-<div><small>Até D-4</small><strong>Pedir</strong><span>Tudo pedido na máquina, pelo painel.</span></div>
+<div><small>Até D-4</small><strong>Pedir</strong><span>Pacote completo pedido na máquina, com o link do bruto.</span></div>
 <div><small>D-3</small><strong>Revisar</strong><span>Ismael confere o pacote inteiro.</span></div>
 <div class="hot"><small>D-2</small><strong>Pacote fechado</strong><span>Vai para o cliente aprovar. Nunca sexta no fim do dia.</span></div>
 <div><small>D-1</small><strong>Ajustar</strong><span>Sobra um dia para ajuste, sem correria.</span></div>
@@ -274,10 +274,19 @@ slide('', `<div class="eyebrow">Como dá tempo</div>
 <h2>Use a <em>máquina</em>.</h2>
 <div class="grid g3">
 <div class="card"><h3>Antes</h3><p>Começar cada peça do zero. Uma por vez. Sempre atrasado.</p></div>
-<div class="card"><h3>Agora</h3><p>Pede pelo painel: longo, shorts, carrossel, thumb, ajuste. A máquina produz.</p></div>
+<div class="card"><h3>Agora</h3><p>Pede o pacote completo pelo painel. A máquina faz tudo a partir do vídeo bruto.</p></div>
 <div class="card"><h3>Seu papel</h3><p>Olho de especialista: revisar, dar o toque final e garantir que saiu.</p></div>
 </div>
 <p class="lead">Quem não pede na máquina está escolhendo atrasar.</p>`);
+
+slide('fire', `<div class="eyebrow">O que a máquina precisa</div>
+<h2>Tudo começa no <em>bruto</em>.</h2>
+<div class="grid g3">
+<div class="card"><div class="n">1</div><h3>Bruto na pasta certa</h3><p>Pasta do cliente › ARQUIVOS BRUTOS › VÍDEO 07. Um vídeo, uma pasta.</p></div>
+<div class="card"><div class="n">2</div><h3>Link no pedido</h3><p>Cola o link do bruto no pedido do pacote. Sem link, não tem pedido.</p></div>
+<div class="card"><div class="n">3</div><h3>A máquina faz tudo</h3><p>Longo, shorts, thumb, carrossel e textos. Ismael confere.</p></div>
+</div>
+<p class="lead">Bruto na pasta errada é pacote atrasado.</p>`);
 
 slide('', `<div class="eyebrow">Quem faz o quê</div>
 <h2>Cada parte tem um <em>dono</em>.</h2>
@@ -292,7 +301,7 @@ slide('', `<div class="eyebrow">Quem faz o quê</div>
 slide('dark', `<div class="eyebrow">Na prática · a jornada de um pacote <span class="ex-tag">Clique</span></div>
 <h2>Um pacote, <em>passo a passo</em>.</h2>
 <div class="trilha" id="xTrilha">
-<div><small>1 · Máquina</small><strong>Produz</strong><span>Longo, shorts, carrossel e thumb, pedidos pelo painel.</span></div>
+<div><small>1 · Máquina</small><strong>Produz</strong><span>O pacote completo, a partir do bruto. Pedido pelo painel com o link.</span></div>
 <div><small>2 · Ismael</small><strong>Confere</strong><span>O pacote inteiro. Cliente vermelho primeiro.</span></div>
 <div><small>3 · Rômulo</small><strong>Manda no grupo</strong><span>O link da pasta, pelo painel, no mesmo dia.</span></div>
 <div><small>4 · Cliente</small><strong>Aprova</strong><span>Um OK para a semana toda.</span></div>
@@ -735,7 +744,7 @@ const SEM = [
  ['Ficam livres para urgência.','Agenda a semana seguinte inteira.','Grupos e calls do dia.','Últimos ajustes.'],
  ['Sobra para o que atrasou.','Olha só o que o auditor acusou.','Responde quem aprovou tarde.','Apoia a postagem.']];
 function sem(d){ X$('xSem').innerHTML = ['Máquinas','Ismael','Rômulo','Daniel'].map((n,i)=>'<div><h3>'+n+'</h3><p>'+SEM[d][i]+'</p></div>').join(''); }
-const TR = ['A máquina produziu o pacote: longo, shorts, carrossel e thumb.','Ismael conferiu tudo de uma vez. Erro simples ele mesmo ajusta; o resto volta para a máquina.','Rômulo mandou o link no grupo, pelo painel, no mesmo dia.','O cliente deu um OK para a semana toda.','Ismael agendou a semana inteira no YouTube e no Instagram.','O auditor conferiu no canal. Tudo no ar, ninguém precisou correr.'];
+const TR = ['O bruto estava na pasta certa e o link foi no pedido. A máquina produziu o pacote completo: longo, shorts, carrossel e thumb.','Ismael conferiu tudo de uma vez. Erro simples ele mesmo ajusta; o resto volta para a máquina.','Rômulo mandou o link no grupo, pelo painel, no mesmo dia.','O cliente deu um OK para a semana toda.','Ismael agendou a semana inteira no YouTube e no Instagram.','O auditor conferiu no canal. Tudo no ar, ninguém precisou correr.'];
 let tr = -1; function trilha(n){ tr = n; [...X$('xTrilha').children].forEach((e,i)=>{ e.className = i<tr?'feito':i===tr?'agora':''; }); X$('xTrilhaMsg').textContent = tr<0 ? 'Toque em "Próximo passo" e acompanhe o pacote.' : TR[tr]; }
 const ZP = [['Em revisão','','Ismael está conferindo o pacote.'],['Conferido','','Ismael conferiu. Pode ir ao cliente hoje.'],['Aguardando cliente','ag','Rômulo mandou o link no grupo, pelo painel.'],['Aprovado','ap','A cliente aprovou a semana inteira.'],['Agendado · semana toda','po','Ismael agendou tudo. Na sexta o auditor confere.']];
 let zp = 0; function zap(n){ zp = n; const z = ZP[zp]; X$('xSt').textContent = z[0]; X$('xSt').className = 'st ' + z[1]; X$('xZapMsg').textContent = z[2];
