@@ -75,6 +75,7 @@ p.lead{font-size:clamp(20px,2.4vw,36px);line-height:1.3;margin-top:clamp(18px,3v
 .dark .lst div{border-color:#2c2a27}
 .lst b{font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(15px,1.5vw,22px)}
 .lst .r{color:var(--laranja)}
+.lst.foco{gap:4px}.lst.foco div{font-size:clamp(14px,1.25vw,19px);padding-bottom:5px}.lst.foco span b{font-family:Archivo;font-weight:900;text-transform:none;font-size:inherit}
 .chips{margin-top:clamp(16px,3vh,32px);display:flex;flex-wrap:wrap;gap:8px;max-width:1250px}
 .chips span{border:2px solid currentColor;border-radius:999px;padding:5px 14px;font-weight:600;font-size:clamp(14px,1.3vw,19px)}
 .chips span.r{background:var(--laranja);border-color:var(--laranja);color:var(--preto)}
@@ -558,9 +559,9 @@ slide('fire', `<div class="eyebrow">Relatório da semana · 01/12</div>
 <p class="lead">Canal do YouTube, grupos e contratos. Conferido direto no canal, não pelo status do card.</p>`);
 
 slide("", `<div class="eyebrow">O retrato de hoje</div>
-<h2>73 clientes ativos.<br><em>28 com canal conferido.</em></h2>
-<svg viewBox="0 0 1100 70" style="width:100%;max-width:1200px;margin-top:clamp(22px,4vh,44px)" role="img" aria-label="Clientes por situação"><rect x="0.0" y="0" width="132.6" height="70" rx="8" fill="#1f7a45"/><text x="67.8" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">9</text><rect x="135.6" y="0" width="162.8" height="70" rx="8" fill="#FF6518"/><text x="218.5" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#050505">11</text><rect x="301.4" y="0" width="117.5" height="70" rx="8" fill="#b3261e"/><text x="361.6" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">8</text><rect x="421.9" y="0" width="117.5" height="70" rx="8" fill="#6b6660"/><text x="482.2" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">8</text><rect x="542.5" y="0" width="524.4" height="70" rx="8" fill="#d9d4cc"/><text x="806.2" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#050505">35</text><rect x="1069.9" y="0" width="27.1" height="70" rx="8" fill="#050505"/></svg>
-<div class="chips"><span style="border-color:#1f7a45;background:#1f7a45;color:#F2EFEA">No ritmo · 9</span><span style="border-color:#FF6518;background:#FF6518;color:#050505">Atenção · 11</span><span style="border-color:#b3261e;background:#b3261e;color:#F2EFEA">Parado ou com problema · 8</span><span style="border-color:#6b6660;background:#6b6660;color:#F2EFEA">Em produção, canal não confirmado · 8</span><span style="border-color:#d9d4cc;background:#d9d4cc;color:#050505">Ainda não lançado · 35</span><span style="border-color:#050505;background:#050505;color:#F2EFEA">Saindo · 2</span></div>
+<h2>70 clientes ativos.<br><em>26 com canal conferido.</em></h2>
+<svg viewBox="0 0 1100 70" style="width:100%;max-width:1200px;margin-top:clamp(22px,4vh,44px)" role="img" aria-label="Clientes por situação"><rect x="0.0" y="0" width="138.4" height="70" rx="8" fill="#1f7a45"/><text x="70.7" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">9</text><rect x="141.4" y="0" width="169.9" height="70" rx="8" fill="#FF6518"/><text x="227.9" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#050505">11</text><rect x="314.3" y="0" width="91.3" height="70" rx="8" fill="#b3261e"/><rect x="408.6" y="0" width="122.7" height="70" rx="8" fill="#6b6660"/><text x="471.4" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">8</text><rect x="534.3" y="0" width="531.3" height="70" rx="8" fill="#d9d4cc"/><text x="801.4" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#050505">34</text><rect x="1068.6" y="0" width="28.4" height="70" rx="8" fill="#050505"/></svg>
+<div class="chips"><span style="border-color:#1f7a45;background:#1f7a45;color:#F2EFEA">No ritmo · 9</span><span style="border-color:#FF6518;background:#FF6518;color:#050505">Atenção · 11</span><span style="border-color:#b3261e;background:#b3261e;color:#F2EFEA">Parado ou com problema · 6</span><span style="border-color:#6b6660;background:#6b6660;color:#F2EFEA">Em produção, canal não confirmado · 8</span><span style="border-color:#d9d4cc;background:#d9d4cc;color:#050505">Ainda não lançado · 34</span><span style="border-color:#050505;background:#050505;color:#F2EFEA">Saindo · 2</span></div>
 <p class="lead">Conferido direto no canal do YouTube, não pelo status do card.</p>`);
 
 slide("dark", `<div class="eyebrow">Últimos 30 dias, nos canais conferidos</div>
@@ -569,12 +570,12 @@ slide("dark", `<div class="eyebrow">Últimos 30 dias, nos canais conferidos</div
 <div class="card"><div class="n">101</div><h3>Longos</h3><p>Em 21 canais. Na semana passada, 30.</p></div>
 <div class="card"><div class="n">149</div><h3>Shorts</h3><p>Na semana passada, 38.</p></div>
 <div class="card"><div class="n">9</div><h3>No ritmo</h3><p>Longo e short no ar na última semana.</p></div>
-<div class="card"><div class="n">8</div><h3>Parados</h3><p>Sem vídeo há 14 dias ou mais, ou com card "Postado" sem o vídeo no ar.</p></div>
+<div class="card"><div class="n">6</div><h3>Parados</h3><p>Sem vídeo há 14 dias ou mais, ou com card "Postado" sem o vídeo no ar.</p></div>
 </div>`);
 
 slide("", `<div class="eyebrow">Parados · prioridade 1</div>
 <h2>Dias sem <em>nenhum vídeo</em> no canal.</h2>
-<svg viewBox="0 0 1150 312" style="width:100%;max-width:1150px;margin-top:clamp(18px,3vh,36px)" role="img" aria-label="Dias sem postar"><text x="0" y="32" font-size="22" font-weight="700" fill="currentColor">Sueli da Rocha</text><rect x="290" y="8" width="716" height="34" rx="6" fill="#FF6518"/><text x="1016" y="33" font-size="22" font-weight="800" fill="currentColor">113 dias</text><text x="0" y="84" font-size="22" font-weight="700" fill="currentColor">Anselmo Hudson</text><rect x="290" y="60" width="608" height="34" rx="6" fill="#FF6518"/><text x="908" y="85" font-size="22" font-weight="800" fill="currentColor">96 dias</text><text x="0" y="136" font-size="22" font-weight="700" fill="currentColor">Natureza Brilhando</text><rect x="290" y="112" width="272" height="34" rx="6" fill="#FF6518"/><text x="572" y="137" font-size="22" font-weight="800" fill="currentColor">43 dias</text><text x="0" y="188" font-size="22" font-weight="700" fill="currentColor">Fatos Lendários</text><rect x="290" y="164" width="272" height="34" rx="6" fill="#FF6518"/><text x="572" y="189" font-size="22" font-weight="800" fill="currentColor">43 dias</text><text x="0" y="240" font-size="22" font-weight="700" fill="currentColor">Andrea Boanova</text><rect x="290" y="216" width="165" height="34" rx="6" fill="#FF6518"/><text x="465" y="241" font-size="22" font-weight="800" fill="currentColor">26 dias</text><text x="0" y="292" font-size="22" font-weight="700" fill="currentColor">Andrezza Amaral 🔴</text><rect x="290" y="268" width="114" height="34" rx="6" fill="#FF6518"/><text x="414" y="293" font-size="22" font-weight="800" fill="currentColor">18 dias</text></svg>
+<svg viewBox="0 0 1150 208" style="width:100%;max-width:1150px;margin-top:clamp(18px,3vh,36px)" role="img" aria-label="Dias sem postar"><text x="0" y="32" font-size="22" font-weight="700" fill="currentColor">Sueli da Rocha</text><rect x="290" y="8" width="716" height="34" rx="6" fill="#FF6518"/><text x="1016" y="33" font-size="22" font-weight="800" fill="currentColor">113 dias</text><text x="0" y="84" font-size="22" font-weight="700" fill="currentColor">Anselmo Hudson</text><rect x="290" y="60" width="608" height="34" rx="6" fill="#FF6518"/><text x="908" y="85" font-size="22" font-weight="800" fill="currentColor">96 dias</text><text x="0" y="136" font-size="22" font-weight="700" fill="currentColor">Andrea Boanova</text><rect x="290" y="112" width="165" height="34" rx="6" fill="#FF6518"/><text x="465" y="137" font-size="22" font-weight="800" fill="currentColor">26 dias</text><text x="0" y="188" font-size="22" font-weight="700" fill="currentColor">Andrezza Amaral 🔴</text><rect x="290" y="164" width="114" height="34" rx="6" fill="#FF6518"/><text x="414" y="189" font-size="22" font-weight="800" fill="currentColor">18 dias</text></svg>
 <p class="lead">Mais 2 🔴 com card marcado "Postado" sem o vídeo no ar: <b>Dr. Gustavo</b> e <b>Priscilia</b>.</p>`);
 
 slide("dark", `<div class="eyebrow">Parados · o que se sabe</div>
@@ -582,7 +583,6 @@ slide("dark", `<div class="eyebrow">Parados · o que se sabe</div>
 <div class="lst">
 <div><b>Sueli da Rocha</b><span>Último vídeo 10/08. Roteiros enviados no grupo em 24/11, sem gravação de volta.</span></div>
 <div><b>Anselmo Hudson</b><span>Último vídeo 27/08. Última mensagem do grupo em 26/11, nossa, sem resposta.</span></div>
-<div><b>Natureza Brilhando · Fatos Lendários</b><span>Os dois pararam no mesmo dia, 19/10. Sem grupo de cliente no painel.</span></div>
 <div><b>Andrea Boanova</b><span>Último vídeo 05/11. Grupo sem nenhuma mensagem há 30 dias.</span></div>
 <div><b class="r">Andrezza Amaral 🔴</b><span>Último vídeo 13/11.</span></div>
 <div><b class="r">Dr. Gustavo 🔴</b><span>Cobrou hoje às 7h44: 2 shorts e TikTok por longo, como combinado no alinhamento.</span></div>
@@ -606,7 +606,7 @@ slide("dark", `<div class="eyebrow">No ritmo</div>
 
 slide("", `<div class="eyebrow">Fichas sem canal do YouTube</div>
 <h2>Achamos o canal pelo <em>vídeo postado.</em></h2>
-<div class="chips"><span>Adriana Loch</span><span>Edjane Baía</span><span>Sueli da Rocha</span><span>Anselmo Hudson</span><span>Natureza Brilhando</span><span>Fatos Lendários</span><span>Polyana Forlin</span><span>Lubra Consultoria</span><span>Phamela Corbacho</span></div>
+<div class="chips"><span>Adriana Loch</span><span>Edjane Baía</span><span>Sueli da Rocha</span><span>Anselmo Hudson</span><span>Polyana Forlin</span><span>Lubra Consultoria</span><span>Phamela Corbacho</span></div>
 <p class="lead">Falta pôr o link na ficha. Sem canal na ficha, o robô não confere a postagem e ninguém vê o atraso.</p>
 <div class="lst" style="margin-top:22px">
 <div><b>Em produção, canal não confirmado</b><span>Raní Silva, Higor Santos, Caio Cavallari, Sentra, Horus, Lucilene 🔴, Marcelo Ventura, Flávio Moura 🔴.</span></div>
@@ -639,7 +639,7 @@ slide("dark", `<div class="eyebrow">Contrato · ciclo terminando</div>
 </div>
 <p class="lead">Fim de ciclo com entrega faltando é o momento mais perigoso do cliente.</p>`);
 
-slide("", `<div class="eyebrow">Ainda não lançados · 35 · pela data de início do contrato</div>
+slide("", `<div class="eyebrow">Ainda não lançados · 34 · pela data de início do contrato</div>
 <h2>Os mais antigos <em>primeiro.</em></h2>
 <div class="lst">
 <div><b>Desde julho e agosto</b><span>Sandra Souto, Silvio Bahia, Luiz Fernando, Beatriz Aquino.</span></div>
@@ -650,14 +650,15 @@ slide("", `<div class="eyebrow">Ainda não lançados · 35 · pela data de iníc
 <p class="lead">Cada um precisa de data de estreia no painel. Sem data, não existe.</p>`);
 
 slide("fire", `<div class="eyebrow">Quem focar esta semana · sugestão da diretoria</div>
-<h2>8 clientes. <em>Um dono cada.</em></h2>
-<div class="lst">
-<div><b>Sueli · Anselmo</b><span>Ismael: descobrir se tem bruto. Rômulo: data de gravação no grupo.</span></div>
-<div><b>Natureza · Fatos</b><span>Ismael: retomar a fila de postagem dos dois canais.</span></div>
-<div><b>Andrea Boanova</b><span>Rômulo: quebrar o silêncio do grupo hoje. Ismael: postar o que estiver pronto.</span></div>
-<div><b>Andrezza 🔴</b><span>Ismael: pacote da semana pronto e agendado.</span></div>
-<div><b>Dr. Gustavo 🔴</b><span>Ismael: 2 shorts por longo, como combinado. Rômulo: responder com a data.</span></div>
-<div><b>Lucilene 🔴</b><span>Rômulo: data de estreia do canal.</span></div>
+<h2>7 clientes. <em>O que sai e quando.</em></h2>
+<div class="lst foco">
+<div><b>Maíra 🔴 · vence hoje</b><span><b>Prometido para hoje:</b> relatório da análise do canal (Escritório). Vídeo 2 ajustado e shorts 2 e 3 ainda não saíram: Ismael confere e Rômulo manda hoje no grupo.</span></div>
+<div><b>Andrezza 🔴</b><span>Pacote de 01/12 (vídeo, carrossel, capas e shorts) atrasou 1 dia: Ismael fecha e Rômulo manda hoje. Vídeo de hoje já aprovado: Ismael posta e confere no canal.</span></div>
+<div><b>Dr. Gustavo 🔴</b><span>Shorts de hoje aprovados: Ismael posta hoje. Vídeo de quinta 03/12 está com ele para aprovar: Rômulo pede o OK hoje. Matéria da TV Rio Sul vence hoje: vai para a máquina.</span></div>
+<div><b>Lucilene 🔴</b><span>Documento com os roteiros, prometido para 26/11, não saiu: Escritório entrega. Rômulo combina a data de estreia do canal.</span></div>
+<div><b>Sueli</b><span>113 dias sem vídeo. Estreia da retomada (longo + 3 shorts + carrossel) atrasada desde 20/11. Pautas esperando o OK dela desde 24/11: Rômulo pede hoje o OK e a data de gravação.</span></div>
+<div><b>Anselmo</b><span>96 dias sem vídeo. Grupo esperando nossa resposta desde 26/11: Rômulo responde hoje. Ajuste do botão da página e 9 anúncios atrasados desde 26/11: Escritório.</span></div>
+<div><b>Andrea Boanova</b><span>26 dias sem vídeo, grupo mudo há 30 dias e nenhum card aberto. Rômulo escreve hoje no grupo. Ismael vê se há vídeo pronto no Drive.</span></div>
 </div>`);
 
 slide('fire', `<div class="eyebrow">Sua vez de falar</div>
