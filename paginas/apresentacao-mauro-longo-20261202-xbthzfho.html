@@ -420,9 +420,9 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
   <div>
    <p class="k up">A lição do bambu · clique em regar</p>
    <h2 class="up d1" style="font-size:82px">Primeiro ele cria raiz. <br><span class="o">Depois, ninguém segura.</span></h2>
-   <p class="sub up d2" id="bbTxt" style="font-size:38px;min-height:160px">Ano 1. Você rega todo dia e não vê nada sair da terra.</p>
-   <div style="display:flex;gap:16px;margin-top:20px" class="up d3"><button class="btn" id="bbRega">Regar mais um ano</button><button class="btn sec" id="bbZera">Recomeçar</button></div>
-   <p class="sub up d4" style="color:var(--preto);font-weight:800;font-size:36px;margin-top:34px">Com o Radar Tributário é igual. Os primeiros vídeos são a raiz.</p>
+   <p class="sub up d2" id="bbTxt" style="font-size:38px;min-height:160px">Você planta e rega. Em cima da terra, quase nada aparece.</p>
+   <div style="display:flex;gap:16px;margin-top:20px" class="up d3"><button class="btn" id="bbRega">Regar</button><button class="btn sec" id="bbZera">Recomeçar</button></div>
+   <p class="sub up d4" style="color:var(--preto);font-weight:800;font-size:36px;margin-top:34px">Num canal, a raiz são os primeiros vídeos. Por isso a constância desde a estreia faz o Radar Tributário tracionar.</p>
   </div>
   <div class="up d2" style="position:relative;height:900px">
    <svg id="bb" viewBox="0 0 760 900" style="width:100%;height:100%">
@@ -431,7 +431,7 @@ input[type=range]::-moz-range-thumb{width:48px;height:48px;border-radius:50%;bac
     <rect x="0" y="560" width="760" height="10" fill="#2a1d14"/>
     <g id="bbRaiz" stroke="#E8C9A0" stroke-linecap="round" fill="none"></g>
     <g id="bbCaule"></g>
-    <text id="bbAno" x="30" y="60" font-family="Archivo" font-weight="900" font-size="48" fill="#050505">ANO 1</text>
+    <text id="bbAno" x="30" y="60" font-family="Archivo" font-weight="900" font-size="48" fill="#050505">ETAPA 1</text>
     <text id="bbAlt" x="30" y="105" font-family="Inter" font-weight="700" font-size="28" fill="#5E5A55">acima da terra: quase nada</text>
     <text x="30" y="875" font-family="Archivo" font-weight="800" font-size="22" fill="#C9A37A" letter-spacing="3">EMBAIXO DA TERRA</text>
    </svg>
@@ -836,14 +836,14 @@ pecas.forEach(function(p){var n=p.dataset.p,ok=p.querySelector('.ok'),aj=p.query
  aj.onclick=function(){est2[n]=est2[n]==='aj'?'':'aj';ls('ml-aprov-0212',JSON.stringify(est2));pinta()};pinta()});
 function resumo(){var h='';pecas.forEach(function(p){var n=p.dataset.p,v=est2[n];h+='<div><i class="'+(v||'')+'">'+(v==='ok'?'APROVADO':v==='aj'?'AJUSTAR':'A VER')+'</i>'+n+'</div>'});document.getElementById('res').innerHTML=h}
 /* bambu */
-var bbAno=1,bbTx=['Ano 1. Você rega todo dia e não vê nada sair da terra.','Ano 2. Continua parecendo que nada acontece. Muita gente desiste aqui.','Ano 3. Embaixo da terra, as raízes já se espalharam por metros.','Ano 4. Quase nada aparece. Mas a base está pronta para sustentar o crescimento.','Ano 5. Em poucas semanas, o bambu passa de 20 metros. Ele não cresceu em semanas: cresceu em 5 anos.'];
+var bbAno=1,bbTx=['Você planta e rega. Em cima da terra, quase nada aparece.','Continua parecendo que nada acontece. É aqui que muita gente desiste.','Embaixo da terra, as raízes já se espalharam e seguram tudo.','A base está pronta para sustentar o crescimento.','Aí o bambu dispara. Ele não cresceu do nada: cresceu porque a raiz estava pronta.'];
 function bbDes(){var r=document.getElementById('bbRaiz'),c=document.getElementById('bbCaule'),h='';
  var n=bbAno*5;for(var k=0;k<n;k++){var a=(k*137.5)%180,ang=(a/180)*Math.PI,len=60+bbAno*45*(0.6+((k*7)%10)/25);var x2=380+Math.cos(ang)*len*1.3,y2=575+Math.sin(ang)*len*0.9;var mx=380+Math.cos(ang)*len*0.5,my=590+Math.sin(ang)*len*0.5+12;
  h+='<path d="M380,575 Q'+mx.toFixed(0)+','+my.toFixed(0)+' '+x2.toFixed(0)+','+y2.toFixed(0)+'" stroke-width="'+(bbAno>2&&k<5?7:3.5)+'" style="stroke-dasharray:600;stroke-dashoffset:600;animation:raiz 1.2s '+(k*0.02)+'s forwards"/>'}
  r.innerHTML=h;var alt=[8,10,12,16,520][bbAno-1],cg='';
  if(bbAno<5){cg='<rect x="372" y="'+(560-alt)+'" width="16" height="'+alt+'" rx="6" fill="#4F8A3A"/>'}
  else{for(var g=0;g<3;g++){var x=330+g*48,hh=[400,350,380][g];cg+='<rect class="cres" x="'+x+'" y="'+(560-hh)+'" width="30" height="'+hh+'" rx="8" fill="'+['#4F8A3A','#5E9E45','#477F33'][g]+'" style="transform-origin:'+x+'px 560px;animation:cresce 1.4s '+(g*0.15)+'s both"/>';for(var q=1;q<7;q++)cg+='<rect x="'+(x-2)+'" y="'+(560-hh*q/7)+'" width="34" height="5" fill="#2F5E24" style="animation:aparece .3s '+(1.2+q*0.08)+'s both"/>';cg+='<path d="M'+(x+30)+','+(560-hh+40)+' q60,-40 110,-20 q-60,10 -110,20z" fill="#6FB14F" style="animation:aparece .4s 1.6s both"/><path d="M'+x+','+(560-hh+90)+' q-60,-40 -110,-20 q60,10 110,20z" fill="#6FB14F" style="animation:aparece .4s 1.7s both"/>'}}
- c.innerHTML=cg;document.getElementById('bbAno').textContent='ANO '+bbAno;document.getElementById('bbAlt').textContent=bbAno<5?'acima da terra: quase nada':'acima da terra: mais de 20 metros';
+ c.innerHTML=cg;document.getElementById('bbAno').textContent='ETAPA '+bbAno;document.getElementById('bbAlt').textContent=bbAno<5?'acima da terra: quase nada':'acima da terra: dispara';
  document.getElementById('bbTxt').textContent=bbTx[bbAno-1];document.getElementById('bbRega').style.visibility=bbAno<5?'visible':'hidden'}
 document.getElementById('bbRega').onclick=function(){if(bbAno<5){bbAno++;bbDes()}};
 document.getElementById('bbZera').onclick=function(){bbAno=1;bbDes()};
