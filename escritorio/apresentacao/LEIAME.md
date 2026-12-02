@@ -7,7 +7,7 @@ python3 escritorio/apresentacao/gerar.py pedidos/<id>/conteudo.json pedidos/<id>
 ```
 
 O gerador recusa (e diz o que corrigir) quando há placeholder à mostra ("[", "a confirmar"), texto comprido demais,
-mais de 3 cards ou 5 itens num slide, mais de 18 slides, ou quando falta o slide de feedback ou o agradecimento no fim.
+mais de 3 cards ou 5 itens num slide, mais de 18 slides, ou quando falta o slide do bambu, o de feedback ou o agradecimento no fim.
 Confira os PNGs de `--prints` antes de publicar.
 
 ## Formato do JSON (veja `exemplo.json`)
@@ -28,6 +28,7 @@ Confira os PNGs de `--prints` antes de publicar.
 | `divisor` | numero ("01"), titulo, sub, citacao, fonte | abre cada bloco |
 | `frase` | kicker, titulo, sub | uma afirmação grande |
 | `imagens` | kicker, titulo, imagens (1 a 4 caminhos), rodape | prévias de thumbs, canal, identidade |
+| `bambu` | sub (opcional: a frase final, ex.: "Com o canal da Fulana é igual. Os primeiros vídeos são a raiz.") | **sempre** (padrão do Henrique, 02/12/2026): a lição do bambu, "primeiro ele cria raiz, depois ninguém segura"; ponha antes da estratégia, do crescimento ou dos números |
 | `feedback` | sub (opcional) | sempre, antes do agradecimento |
 | `obrigado` | titulo, sub, foto (recorte sem fundo, opcional) | sempre o último |
 

@@ -162,7 +162,7 @@ Se ainda faltar o essencial (nenhuma foto do cliente em lugar nenhum, tema impos
         --prints pedidos/<id>/prints` (formato e tipos de slide em `escritorio/apresentacao/LEIAME.md`). Roteiro:
         capa (com recorte da foto do cliente, se houver), agenda, onde estamos/entregas do mês (conferido no
         Entregas), um divisor por bloco da call, slides do tipo da call, resultados do canal **só em percentual**
-        (se houver dado), próximos passos, `feedback` e `obrigado`. Um assunto por slide, frases curtas: o que é
+        (se houver dado), o slide `bambu` (a lição do bambu, padrão de toda call desde 02/12/2026), próximos passos, `feedback` e `obrigado`. Um assunto por slide, frases curtas: o que é
         detalhe, pendência ou "a confirmar" vai nas `notas`, nunca no slide (o gerador recusa). Imagens: prévias de
         identidade e thumbs do Drive do cliente (`PASTAS.md`), se existirem. Nada de valores, nada inventado, nunca
         o nome do Henrique. Olhe os PNGs de `prints/` antes de publicar; se algo ficar cortado ou vazio, ajuste o

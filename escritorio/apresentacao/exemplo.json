@@ -19,6 +19,7 @@
      "cards": [{"rotulo": "Hoje", "titulo": "Decisão", "texto": "O que decidimos nesta call."},
                {"rotulo": "Com você", "titulo": "Material", "texto": "O que o cliente envia."},
                {"rotulo": "Depois", "titulo": "Gravação", "texto": "O próximo marco."}]},
+    {"tipo": "bambu", "sub": "Com o canal da Fulana é igual. Os primeiros vídeos são a raiz."},
     {"tipo": "feedback"},
     {"tipo": "obrigado", "titulo": "Obrigado!", "sub": "O resumo e os combinados vão para o grupo hoje."}
   ]
