@@ -510,7 +510,7 @@ const etapasDo = c => naoPosta(c) ? ['A fazer','Fazendo','Em revisão','Ajustes'
 const PAPEL = {editor:'Edição', revisor:'Revisão e postagem', calls:'Calls e canal', teste:'Usuário de teste', diretor:'Diretoria'};
 // Mesmos ids do fluxo "Painel | Pedido ao escritório": quem faz, o que lê e o que volta.
 const TIPOS = [
- {id:'longo',g:'Vídeo',nome:'Vídeo longo (edição)',maq:'Máquina de Longos',le:'O bruto na pasta ARQUIVOS BRUTOS e as cores da ficha do cliente.',volta:'Vídeo editado na pasta do cliente.',link:'Pasta do bruto (ex.: VÍDEO 07)',ex:'Editar no modelo Padrão. Cortar o trecho em que ela atende o telefone.',mao:'Edição de vídeo (Premiere / CapCut)'},
+ {id:'longo',g:'Vídeo',nome:'Vídeo longo (edição)',maq:'Máquina de Longos',le:'O bruto na pasta ARQUIVOS BRUTOS e as cores da ficha do cliente.',volta:'Vídeo editado na pasta do cliente.',link:'Link do bruto no Drive (obrigatório): ARQUIVOS BRUTOS › VÍDEO 07',ex:'Editar no modelo Padrão. Cortar o trecho em que ela atende o telefone.',mao:'Edição de vídeo (Premiere / CapCut)'},
  {id:'shorts',g:'Vídeo',nome:'Shorts',maq:'Máquina de Shorts',le:'O vídeo longo já editado e o modelo de shorts do cliente.',volta:'1 ou 3 shorts na pasta do vídeo, aviso no #shorts-ia.',link:'Vídeo de onde sai o short',ex:'3 shorts do VÍDEO 06, estilo Viral.',mao:'Edição de vídeo (Premiere / CapCut)'},
  {id:'ajvid',g:'Vídeo',nome:'Ajuste em vídeo que a máquina fez',maq:'máquina que fez o vídeo',le:'O pedido original no quadro de Longos ou de Shorts e o ajuste que você escrever.',volta:'O vídeo refeito pela máquina na mesma pasta, de volta para revisão.',link:'Link do vídeo que a máquina entregou',ex:'Trocar a música do final e tirar o trecho de 2:10 a 2:25.',mao:'Edição de vídeo (Premiere / CapCut)'},
  {id:'vinheta',g:'Vídeo',nome:'Vinheta',maq:'Máquina do Escritório',le:'Logo, cores e identidade do cliente na ficha e no Drive.',volta:'Vinheta em MP4 na pasta do cliente, pronta para entrar nos vídeos.',link:'Referência (opcional)',ex:'Vinheta de 4 segundos com o logo animado nas cores do canal.',mao:'Edição de vídeo (Premiere / CapCut)'},
@@ -1283,6 +1283,7 @@ function atualizarPedido(){
   $('#lpf').hidden = !manual;
   if (!pf.dataset.mexeu) pf.value = t.mao;
   $('#lpl-t').textContent = t.link;
+  $('#pl').placeholder = t.id === 'longo' ? 'https://drive.google.com/drive/folders/... (pasta do bruto)' : '';
   po.placeholder = 'Ex.: ' + t.ex;
   $('#nshorts').hidden = t.id !== 'shorts'; $('#lptema').hidden = $('#lpfoto').hidden = t.id !== 'thumb'; $('#lpvt').hidden = t.id !== 'carrossel';
   $('#lpmod').hidden = !['thumb', 'carrossel', 'arte'].includes(t.id);
@@ -2607,6 +2608,8 @@ document.addEventListener('submit', async e => {
   // O mínimo que cada máquina precisa: tema na thumb, descrição de verdade no pedido livre.
   if (t.id === 'thumb' && $('#ptema').value.trim().length < 3 && !/^https:\/\//.test($('#pl').value.trim())) { $('#ptema').focus(); toast(MOTIVO.tema); return; }
   // Ajuste automático: o link é o que acha o pedido original na máquina.
+  // Henrique 02/12/2026: a máquina faz tudo a partir do bruto; pedido de longo só sai com o link do bruto no Drive.
+  if (t.id === 'longo' && !/^https:\/\/(drive|docs)\.google\.com\//.test($('#pl').value.trim())) { $('#pl').focus(); toast('Cole o link do bruto no Drive (pasta ARQUIVOS BRUTOS do cliente). Sem o bruto a máquina não tem de onde partir.'); return; }
   if (t.id === 'ajvid' && !manual && !/^https:\/\//.test($('#pl').value.trim())) { $('#pl').focus(); toast('Cole o link do vídeo que a máquina entregou.'); return; }
   let ajustes = '';
   if (t.id === 'ajvid') {
