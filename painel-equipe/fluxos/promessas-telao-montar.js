@@ -1,5 +1,5 @@
 // Promessas | Telão ao vivo (V1) · nó "Montar telão". Só leitura.
-const r = $input.first().json.r || {};
+const r = $('Ler a cópia').first().json.r || {};
 const Z = 'America/Recife';
 const agora = DateTime.fromISO(r.agora || DateTime.now().toISO()).setZone(Z);
 const hoje = agora.toISODate();
@@ -89,11 +89,32 @@ out.atrasadas.sort((a, b) => (b.dias - a.dias) || a.cli.localeCompare(b.cli));
 out.hoje.sort((a, b) => (a.hora || '99').localeCompare(b.hora || '99'));
 out.novas.sort((a, b) => b.criado.localeCompare(a.criado));
 out.cumpridas.sort((a, b) => b.feito_em.localeCompare(a.feito_em));
+// Material que o cliente mandou (WhatsApp pela Gerente + vídeos brutos no Drive pelo vigia), últimas 48 h
+const material = [];
+const nomeGrupo = s => limpaCli(String(s || '').replace(/^(GRUPO )?EUFORIA\s*(\||&|<>)\s*/i, '').replace(/\|.*$/, '').replace(/[^\p{L}\p{N}\s().&-]/gu, '').trim());
+for (const m of (r.mat || [])) {
+  const t = String(m.txt || '').replace(/https?:\/\/\S+/g, '[link]').replace(/\s+/g, ' ').trim();
+  const dir = PROIBIDO.test(t);
+  const q = DateTime.fromISO(m.criado_em).setZone(Z);
+  const tratado = !!(m.painel_em || m.enviado_em);
+  material.push({ id: 'w' + m.id, via: 'WhatsApp', cli: dir ? '' : nomeGrupo(m.cliente), diretoria: dir, ts: q.toMillis(), quando: q.toFormat('dd/MM HH:mm'), hoje: q.toISODate() === hoje,
+    texto: dir ? '' : t, card_url: dir ? '' : (m.card_url || ''), tratado,
+    acao: dir ? 'Chamando a diretoria.' : tratado ? 'A equipe já respondeu pelo painel. Conferir se o material entrou no card certo.' : 'Responder o cliente pelo painel confirmando que recebeu, colocar o material na pasta do Drive e ligar no card.' });
+}
+for (const it of $('Brutos no Drive').all()) {
+  const b = it.json || {}; if (!b.chegou) continue;
+  const q = DateTime.fromISO(b.chegou).setZone(Z);
+  if (q < agora.minus({ hours: 48 })) continue;
+  material.push({ id: 'd' + (b.pasta || b.id), via: 'Drive', cli: limpaCli(b.nome_cliente || b.cliente || 'Cliente'), diretoria: false, ts: q.toMillis(), quando: q.toFormat('dd/MM HH:mm'), hoje: q.toISODate() === hoje,
+    texto: 'Subiu vídeo bruto no Drive: ' + [b.pasta_nome, b.video].filter(Boolean).join(' · '), card_url: '', tratado: !!b.pedido,
+    acao: b.pedido ? 'Pedido de edição já criado na máquina de longos. Conferir que entrou na fila e avisar o cliente que recebemos.' : 'Criar o card de edição para o editor do cliente e avisar o cliente que recebemos.' });
+}
+material.sort((a, b) => b.ts - a.ts);
 const donos = {};
 for (const x of out.atrasadas) donos[x.dono] = (donos[x.dono] || 0) + 1;
 return [{ json: {
   agora: agora.toMillis(), hoje,
   copia_ha_seg: r.sync ? Math.round((agora.toMillis() - DateTime.fromISO(r.sync).toMillis()) / 1000) : null,
-  numeros: { atrasadas: out.atrasadas.length, atrasadas_cliente: out.atrasadas.filter(x => x.dep).length, hoje: out.hoje.length, novas: out.novas.length, cumpridas: out.cumpridas.length },
-  donos, ...out
+  numeros: { material_hoje: material.filter(x => x.hoje).length, atrasadas: out.atrasadas.length, atrasadas_cliente: out.atrasadas.filter(x => x.dep).length, hoje: out.hoje.length, novas: out.novas.length, cumpridas: out.cumpridas.length },
+  donos, material, ...out
 } }];

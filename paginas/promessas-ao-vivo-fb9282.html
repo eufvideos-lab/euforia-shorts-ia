@@ -128,6 +128,18 @@ body.sem-cursor{cursor:none}
 .lin .t{font-size:calc(var(--u)*1.15);line-height:1.3}
 .lin .t strong{font-family:Archivo;text-transform:uppercase}
 .lin .d{font-size:calc(var(--u)*.95);color:var(--suave);font-weight:600;text-align:right}
+.tela{grid-template-rows:auto auto 1fr auto auto}
+.mat{display:flex;align-items:center;gap:calc(var(--u)*1);background:#1A1208;border:1px solid var(--laranja);border-radius:calc(var(--u)*.8);padding:calc(var(--u)*.55) calc(var(--u)*1);min-height:calc(var(--u)*4);overflow:hidden}
+.mat .rot{font-family:Archivo;font-weight:900;font-size:calc(var(--u)*1.35);text-transform:uppercase;color:var(--laranja);white-space:nowrap;cursor:pointer}
+.mat .rot em{font-style:normal;background:var(--laranja);color:var(--preto);border-radius:999px;padding:0 calc(var(--u)*.6);margin-left:calc(var(--u)*.4)}
+.mat .fila{display:flex;gap:calc(var(--u)*.7);overflow:hidden;flex:1;min-width:0}
+.mi{display:flex;align-items:center;gap:calc(var(--u)*.6);background:var(--painel2);border:1px solid var(--linha);border-radius:999px;padding:calc(var(--u)*.3) calc(var(--u)*.9);white-space:nowrap;cursor:pointer;font-size:calc(var(--u)*1.1);font-weight:600}
+.mi b{font-family:Archivo;text-transform:uppercase}
+.mi small{color:var(--suave);font-weight:600}
+.mi.novo{border-color:var(--laranja);background:#2A1806}
+.mi.ok{opacity:.55}
+.mat .vazio2{color:var(--fraco);font-weight:600;font-size:calc(var(--u)*1.1)}
+.faixa.mat-alerta{background:var(--laranja);color:var(--preto);box-shadow:0 calc(var(--u)*.5) calc(var(--u)*3) rgba(255,101,24,.5)}
 </style>
 </head>
 <body>
@@ -151,6 +163,8 @@ body.sem-cursor{cursor:none}
     <div class="col hj"><h2>Vencem hoje <em id="cHj"></em></h2><div class="lista"><div class="trilho" id="lHj"></div></div></div>
     <div class="col atr"><h2>Atrasadas <small>mais antigas primeiro</small><em id="cAtr"></em></h2><div class="lista"><div class="trilho" id="lAtr"></div></div></div>
   </section>
+
+  <section class="mat" id="mat"><span class="rot" id="matRot">📦 Cliente mandou material <em id="matN">0</em></span><div class="fila" id="matFila"><span class="vazio2">Nada chegou nas últimas 48 horas.</span></div></section>
 
   <footer class="rodape">
     <div class="donos" id="donos"></div>
@@ -241,6 +255,8 @@ function anunciar(x) { fila.push(x); if (!mostrando) proxima(); }
 function proxima() {
   const x = fila.shift(); if (!x) { mostrando = false; return; }
   mostrando = true;
+  if (x._mat) { $('faixa').className = 'faixa mat-alerta'; $('faixa').innerHTML = '📦 ' + esc(x.cli) + ' mandou material<small>' + (x.via === 'Drive' ? 'vídeo no Drive' : 'no grupo') + ' · ' + esc(x.quando.slice(-5)) + '</small>'; $('faixa').classList.add('on'); setTimeout(() => { $('faixa').classList.remove('on'); setTimeout(proxima, 700); }, 8000); return; }
+  $('faixa').className = 'faixa';
   $('faixa').innerHTML = '✓ Cumprida: ' + (x.diretoria ? 'assunto da diretoria' : esc(x.cli)) + (x.diretoria ? '' : '<small>' + esc(x.marco) + (x.feito_em ? ' · ' + esc(x.feito_em) : '') + '</small>');
   $('faixa').classList.add('on');
   setTimeout(() => { $('faixa').classList.remove('on'); setTimeout(proxima, 700); }, 6000);
@@ -283,7 +299,7 @@ async function buscar() {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     if (!d || !d.numeros) throw new Error('vazio');
-    ultimo = d; indexar(d);
+    ultimo = d; indexar(d); desenharMaterial(d);
     desenhar(d);
     $('vivo').classList.remove('off'); $('vivoTxt').textContent = 'ao vivo';
     $('aviso').classList.remove('on');
@@ -335,6 +351,40 @@ function listaDo(idNum) {
 Object.keys(GRUPOS).forEach(id => $(id).addEventListener('click', () => listaDo(id)));
 document.querySelector('.col.nv h2').onclick = () => listaDo('nNov'); document.querySelector('.col.hj h2').onclick = () => listaDo('nHj'); document.querySelector('.col.atr h2').onclick = () => listaDo('nAtr');
 document.addEventListener('click', e => { const it = e.target.closest('.it, .lin'); if (it && it.dataset.id) detalhe(it.dataset.id, it.classList.contains('lin')); });
+
+// ===== material do cliente =====
+const matVistos = new Set(); let matPrimeira = true;
+function desenharMaterial(d) {
+  const L = d.material || [];
+  $('matN').textContent = L.filter(m => !m.tratado).length;
+  for (const m of L) porId[m.id] = Object.assign({ grupo: 'material' }, m);
+  const pend = L.filter(m => !m.tratado), ok = L.filter(m => m.tratado);
+  const ord = [...pend, ...ok].slice(0, 12);
+  $('matFila').innerHTML = ord.length ? ord.map(m => '<span class="mi' + (m.tratado ? ' ok' : '') + (m.hoje && !m.tratado ? ' novo' : '') + '" data-mat="' + esc(m.id) + '">' + (m.via === 'Drive' ? '🎬' : '💬') + ' <b>' + (m.diretoria ? 'Diretoria' : esc(m.cli)) + '</b><small>' + esc(m.quando.slice(-5)) + (m.hoje ? '' : ' de ' + esc(m.quando.slice(0, 5))) + (m.tratado ? ' · tratado' : ' · falta tratar') + '</small></span>').join('') : '<span class="vazio2">Nada chegou nas últimas 48 horas.</span>';
+  const novos = L.filter(m => !matVistos.has(m.id));
+  L.forEach(m => matVistos.add(m.id));
+  if (!matPrimeira) novos.filter(m => !m.tratado).forEach(m => anunciarMat(m));
+  matPrimeira = false;
+}
+function anunciarMat(m) { fila.push(Object.assign({ _mat: true }, m)); if (!mostrando) proxima(); }
+function detalheMat(id) {
+  const m = porId[id]; if (!m) return;
+  if (m.diretoria) { abrir('<h3>Assunto da diretoria</h3><div class="bloco fazer"><b>O que fazer</b><p>Chamando a diretoria.</p></div>'); return; }
+  let h = '<h3>📦 ' + esc(m.cli) + '</h3><div class="sub">Mandou material ' + (m.via === 'Drive' ? 'no Drive' : 'no grupo do WhatsApp') + ' · ' + esc(m.quando) + (m.tratado ? ' · já tratado' : ' · falta tratar') + '</div>';
+  h += '<div class="bloco fazer"><b>O que deve ser feito</b><p>' + esc(m.acao) + '</p></div>';
+  if (m.texto) h += '<div class="bloco"><b>O que chegou</b><p>' + esc(m.texto) + '</p></div>';
+  if (m.card_url) h += '<div class="bloco"><a href="' + esc(m.card_url) + '" target="_blank" rel="noopener">Abrir o card no Notion</a></div>';
+  abrir(h);
+}
+function listaMat() {
+  const L = (ultimo || {}).material || [];
+  let h = '<h3>Material que chegou · 48 h</h3><div class="sub">Toque num item para ver o que chegou e o que fazer.</div><div class="linhas">';
+  if (!L.length) h += '<div class="sub">Nada chegou.</div>';
+  for (const m of L) h += '<div class="lin" data-mat="' + esc(m.id) + '"><div class="q" style="color:var(--laranja);font-size:calc(var(--u)*1.2)">' + esc(m.quando) + '</div><div class="t"><strong>' + (m.diretoria ? 'Assunto da diretoria' : esc(m.cli)) + '</strong> · ' + (m.via === 'Drive' ? 'vídeo no Drive' : 'WhatsApp') + '</div><div class="d">' + (m.tratado ? 'tratado' : 'falta tratar') + '</div></div>';
+  abrir(h + '</div>');
+}
+$('matRot').addEventListener('click', listaMat);
+document.addEventListener('click', e => { const it = e.target.closest('[data-mat]'); if (it) { e.stopPropagation(); detalheMat(it.dataset.mat); } }, true);
 
 buscar(); setInterval(buscar, A_CADA);
 
