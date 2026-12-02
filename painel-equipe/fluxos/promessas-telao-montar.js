@@ -12,6 +12,23 @@ const rel = v => ((v || {}).relation || []).map(x => sem(x.id));
 const clientes = r.clientes || {}, cards = r.cards || {};
 const SO_POSTADO = ['Vídeo longo', 'Shorts', 'Carrossel'];
 const feitos = tipo => SO_POSTADO.includes(tipo) ? ['Postado'] : tipo === 'Aprovação do cliente' ? ['Aguardando cliente', 'Aprovado', 'Feito', 'Agendado', 'Postado'] : ['Aprovado', 'Feito', 'Agendado', 'Postado'];
+const acaoDe = (tipo, s, dep, marco, dono, temCard) => {
+  const post = SO_POSTADO.includes(tipo);
+  if (!temCard) return 'Ainda não tem card. O gerador cria na próxima hora; se não aparecer, a diretoria cria e passa para ' + dono + '.';
+  if (dep) return 'A bola está com o cliente. O guardião cobra o cliente no grupo (pelo painel) e registra o novo combinado na promessa.';
+  if (/retorno ao cliente/i.test(marco) && ['A fazer', 'Fazendo', ''].includes(s)) return 'Responder o cliente no grupo, pelo painel, com o retorno prometido. Respondeu, fecha o card.';
+  switch (s) {
+    case 'A fazer': return 'Ninguém começou. ' + dono + ' faz a entrega agora e vai mudando o card (Fazendo, Em revisão).';
+    case 'Fazendo': return dono + ' está fazendo. Terminou, manda para a revisão e muda o card.';
+    case 'Ajustes': return 'Tem ajuste pendente. Terminar o ajuste, passar pela revisão e reenviar ao cliente.';
+    case 'Em revisão': return 'Parado na revisão. Revisar e liberar para o cliente hoje.';
+    case 'Aguardando cliente': return post ? 'Enviado, mas o cliente ainda não aprovou. O guardião cobra a aprovação no grupo; aprovou, posta.' : 'Entregue, esperando o retorno do cliente. Se ele já respondeu, mudar o card para Aprovado ou Feito.';
+    case 'Aprovado': return post ? 'Já aprovado. Agendar ou postar no canal e mudar o card para Postado com o link.' : 'Aprovado. Fechar o card como Feito.';
+    case 'Agendado': return 'Agendado. Conferir no canal se saiu e mudar o card para Postado.';
+    case 'Feito': return post ? 'Card está Feito, mas a promessa só conta com a postagem. Postar e mudar para Postado com o link.' : 'Card feito. Conferir se o cliente recebeu.';
+    default: return 'Abrir o card e resolver com o dono.';
+  }
+};
 const limpaCli = s => String(s || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
 const out = { atrasadas: [], hoje: [], novas: [], cumpridas: [] };
 for (const p of (r.prom || [])) {
@@ -43,6 +60,17 @@ for (const p of (r.prom || [])) {
     dep: !!(pr['Depende do cliente'] || {}).checkbox,
     criado: p.criado
   };
+  if (!diretoria) {
+    const semLink = s => String(s || '').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
+    item.origem = semLink(origem).slice(0, 400);
+    if (card) {
+      item.card_titulo = PROIBIDO.test(card.t || '') ? '' : semLink(card.t);
+      const linhas = String(card.obs || '').split(/\n+/).map(semLink).filter(l => l && !PROIBIDO.test(l));
+      item.card_obs = linhas.slice(-2).join(' · ').slice(-320);
+      item.card_url = 'https://www.notion.so/' + cardId;
+    }
+    item.acao = acaoDe(tipo, cardSt, item.dep, marco0, item.dono, !!card);
+  }
   const criado = DateTime.fromISO(p.criado).setZone(Z);
   if (cumprida) {
     const quandoFez = DateTime.fromISO(st === 'Cumprido' ? p.editado : (card.editado || p.editado)).setZone(Z);

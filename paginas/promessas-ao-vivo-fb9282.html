@@ -104,6 +104,30 @@ body.sem-cursor{cursor:none}
 .faixa.on{transform:translate(-50%,0);opacity:1}
 .aviso{position:fixed;inset:auto 0 0 0;text-align:center;background:var(--brasa);color:var(--off);font-weight:700;font-size:calc(var(--u)*1.1);padding:calc(var(--u)*.4);display:none}
 .aviso.on{display:block}
+.num,.it{cursor:pointer}
+.num:hover,.it:hover{outline:2px solid var(--laranja);outline-offset:2px}
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:20;padding:calc(var(--u)*2)}
+.fundo.on{display:flex}
+.caixa{background:#101010;border:1px solid var(--linha);border-radius:calc(var(--u)*1.2);width:min(92vw,calc(var(--u)*78));max-height:88vh;overflow:auto;padding:calc(var(--u)*2) calc(var(--u)*2.4);position:relative}
+.caixa .x{position:absolute;right:calc(var(--u)*1.2);top:calc(var(--u)*1);font:800 calc(var(--u)*2.2) Archivo;background:none;border:0;color:var(--suave);cursor:pointer}
+.caixa h3{font-family:Archivo;font-weight:900;font-size:calc(var(--u)*2.6);text-transform:uppercase;line-height:1.05;padding-right:calc(var(--u)*3)}
+.caixa .sub{color:var(--suave);font-weight:600;font-size:calc(var(--u)*1.2);margin-top:calc(var(--u)*.4)}
+.caixa .grande{font-size:calc(var(--u)*1.75);font-weight:600;line-height:1.3;margin-top:calc(var(--u)*1.2)}
+.bloco{margin-top:calc(var(--u)*1.3);border-top:1px solid var(--linha);padding-top:calc(var(--u)*1)}
+.bloco b{display:block;font-family:Archivo;font-weight:800;font-size:calc(var(--u)*1.05);letter-spacing:.1em;text-transform:uppercase;color:var(--suave);margin-bottom:calc(var(--u)*.4)}
+.bloco p{font-size:calc(var(--u)*1.35);line-height:1.4}
+.bloco.fazer{background:#1F0F05;border:1px solid var(--laranja);border-radius:calc(var(--u)*.8);padding:calc(var(--u)*1) calc(var(--u)*1.2)}
+.bloco.fazer b{color:var(--laranja)}
+.bloco.fazer p{font-size:calc(var(--u)*1.7);font-weight:700}
+.bloco .rod{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.5)}
+.caixa a{color:var(--laranja);font-weight:700}
+.linhas{margin-top:calc(var(--u)*1);display:flex;flex-direction:column;gap:calc(var(--u)*.5)}
+.lin{display:grid;grid-template-columns:calc(var(--u)*6) 1fr auto;gap:calc(var(--u)*1);align-items:center;background:var(--painel2);border:1px solid var(--linha);border-radius:calc(var(--u)*.5);padding:calc(var(--u)*.6) calc(var(--u)*1);cursor:pointer}
+.lin:hover{border-color:var(--laranja)}
+.lin .q{font-family:Archivo;font-weight:900;font-size:calc(var(--u)*1.6);color:var(--vermelho);text-align:center}
+.lin .t{font-size:calc(var(--u)*1.15);line-height:1.3}
+.lin .t strong{font-family:Archivo;text-transform:uppercase}
+.lin .d{font-size:calc(var(--u)*.95);color:var(--suave);font-weight:600;text-align:right}
 </style>
 </head>
 <body>
@@ -134,6 +158,7 @@ body.sem-cursor{cursor:none}
   </footer>
 </div>
 <div class="faixa" id="faixa"></div>
+<div class="fundo" id="fundo"><div class="caixa" id="caixa"></div></div>
 <div class="aviso" id="aviso">Sem conexão. Mostrando o último retrato; tentando de novo a cada minuto.</div>
 
 <script>
@@ -258,7 +283,7 @@ async function buscar() {
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     if (!d || !d.numeros) throw new Error('vazio');
-    ultimo = d;
+    ultimo = d; indexar(d);
     desenhar(d);
     $('vivo').classList.remove('off'); $('vivoTxt').textContent = 'ao vivo';
     $('aviso').classList.remove('on');
@@ -270,6 +295,47 @@ async function buscar() {
     if (ultimo) $('aviso').classList.add('on'); else $('info').textContent = 'Não consegui ler os dados. Tentando de novo em 1 minuto.';
   }
 }
+
+// ===== clique: lista do número e detalhe da promessa =====
+const porId = {};
+function indexar(d) { for (const k of ['novas', 'hoje', 'atrasadas', 'cumpridas']) for (const x of (d[k] || [])) { const m = String(x.origem || '').match(/enviad[ao] (?:por|pel[oa]) ([A-ZÀ-Ú][A-Za-zÀ-ú]+)/); if (m) x.quem = m[1]; porId[x.id] = Object.assign({ grupo: k }, x); } }
+let listaAberta = null;
+let fechaEm;
+function abrir(html) { $('caixa').innerHTML = '<button class="x" onclick="fechar()">×</button>' + html; $('fundo').classList.add('on'); clearTimeout(fechaEm); fechaEm = setTimeout(fechar, 90e3); }
+function fechar() { $('fundo').classList.remove('on'); }
+$('fundo').addEventListener('click', e => { if (e.target.id === 'fundo') fechar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fechar(); });
+const quandoTxt = x => ddmm(x.dia) + (x.hora ? ' às ' + x.hora : '');
+function detalhe(id, daLista) {
+  const x = porId[id]; if (!x) return;
+  const volta = daLista && listaAberta ? '<button class="btn" style="margin-bottom:calc(var(--u)*1)" onclick="listaDo(listaAberta)">← Voltar para a lista</button>' : '';
+  if (x.diretoria) { abrir(volta + '<h3>Assunto da diretoria</h3><div class="sub">Prometido para ' + quandoTxt(x) + '</div><div class="bloco fazer"><b>O que fazer</b><p>Chamando a diretoria. Esse assunto é tratado direto por ela.</p></div>'); return; }
+  const situ = x.grupo === 'atrasadas' ? (x.dias >= 1 ? 'Atrasada há ' + x.dias + (x.dias === 1 ? ' dia' : ' dias') : 'Atrasada desde as ' + x.hora + ' de hoje')
+    : x.grupo === 'hoje' ? 'Vence hoje' + (x.hora ? ' às ' + x.hora : '') : x.grupo === 'cumpridas' ? 'Cumprida hoje às ' + x.feito_em : 'Prometida para ' + quandoTxt(x);
+  let h = '<h3>' + esc(x.cli) + '</h3><div class="sub">' + situ + ' · prometido para ' + quandoTxt(x) + (x.dito_em ? ' · dito hoje às ' + esc(x.dito_em) : '') + '</div>';
+  h += '<div class="grande">' + esc(x.marco) + '</div>';
+  if (x.acao && x.grupo !== 'cumpridas') h += '<div class="bloco fazer"><b>O que deve ser feito</b><p>' + esc(x.acao) + '</p></div>';
+  h += '<div class="bloco"><b>Quem cuida</b><div class="rod"><span class="tag dono">Dono: ' + esc(x.dono) + '</span>' + (x.quem ? '<span class="tag">Dito por: ' + esc(x.quem) + '</span>' : '') + (x.dep ? '<span class="tag cli-bola">Bola com o cliente</span>' : '') + (x.tipo ? '<span class="tag">' + esc(x.tipo) + '</span>' : '') + '</div></div>';
+  if (x.origem) h += '<div class="bloco"><b>Contexto: o que foi dito ao cliente</b><p>' + esc(x.origem) + '</p></div>';
+  if (x.card_titulo || x.card) h += '<div class="bloco"><b>Card no Entregas</b><p>' + esc(x.card_titulo || '') + (x.card ? ' · <strong>' + esc(x.card) + '</strong>' : '') + '</p>' + (x.card_obs ? '<p style="color:var(--suave);margin-top:calc(var(--u)*.5)">Última anotação: ' + esc(x.card_obs) + '</p>' : '') + (x.card_url ? '<p style="margin-top:calc(var(--u)*.5)"><a href="' + esc(x.card_url) + '" target="_blank" rel="noopener">Abrir o card no Notion</a></p>' : '') + '</div>';
+  abrir(volta + h);
+}
+const GRUPOS = { nAtr: ['atrasadas', 'Atrasadas'], nHj: ['hoje', 'Vencem hoje'], nNov: ['novas', 'Prometidas hoje'], nOk: ['cumpridas', 'Cumpridas hoje'] };
+function listaDo(idNum) {
+  listaAberta = idNum;
+  const [k, nome] = GRUPOS[idNum], d = ultimo || {}, itens = d[k] || [];
+  let h = '<h3>' + nome + ' · ' + itens.length + '</h3><div class="sub">Toque numa promessa para ver o contexto e o que fazer.</div><div class="linhas">';
+  if (!itens.length) h += '<div class="sub">Nenhuma agora.</div>';
+  for (const x of itens) {
+    const q = k === 'atrasadas' ? (x.dias >= 1 ? x.dias + 'd' : 'hoje') : k === 'cumpridas' ? esc(x.feito_em) : k === 'novas' ? esc(x.dito_em) : (x.hora ? esc(x.hora) : 'hoje');
+    h += '<div class="lin" data-id="' + x.id + '"><div class="q"' + (k !== 'atrasadas' ? ' style="color:var(--laranja)"' : '') + '>' + q + '</div><div class="t"><strong>' + (x.diretoria ? 'Assunto da diretoria' : esc(x.cli)) + '</strong> · ' + (x.diretoria ? 'Chamando a diretoria' : esc(x.marco)) + '</div><div class="d">' + esc(x.dono) + (x.card ? '<br>' + esc(x.card) : '') + '</div></div>';
+  }
+  abrir(h + '</div>');
+}
+Object.keys(GRUPOS).forEach(id => $(id).addEventListener('click', () => listaDo(id)));
+document.querySelector('.col.nv h2').onclick = () => listaDo('nNov'); document.querySelector('.col.hj h2').onclick = () => listaDo('nHj'); document.querySelector('.col.atr h2').onclick = () => listaDo('nAtr');
+document.addEventListener('click', e => { const it = e.target.closest('.it, .lin'); if (it && it.dataset.id) detalhe(it.dataset.id, it.classList.contains('lin')); });
+
 buscar(); setInterval(buscar, A_CADA);
 
 // tela cheia, tela sempre acesa, cursor some
