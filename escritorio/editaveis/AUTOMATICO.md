@@ -8,6 +8,12 @@ Quem faz: a rotina **"Máquina de Editáveis no Canva"** (projeto Euforia · Má
 Ela pega os cards `CLIENTE | EDITÁVEIS NO CANVA · THUMB AUTOMÁTICA` e `CLIENTE | EDITÁVEIS NO CANVA · CAPAS AUTOMÁTICAS`,
 que a máquina de longos e a de shorts criam sozinhas ao entregar (veja `longos/TAREFA.md` e `TAREFA.md`).
 
+## Achar os cards na fila (regra de 03/12/2026)
+Os títulos têm acento ("EDITÁVEIS"). Neste container o locale é POSIX, então `grep 'EDIT[ÁA]VEIS'` **nunca casa**
+(o "Á" tem 2 bytes) e a fila parece vazia: foi isso que deixou ~38 cards parados de 27/11 a 03/12.
+- Filtre os títulos com `jq` (`select(test("EDIT.VEIS NO CANVA"))`) ou rode o grep com `LC_ALL=C.UTF-8`.
+- **Nunca conclua "fila vazia" por um grep.** Se a contagem der 0, confira lendo os títulos da visão.
+
 ## O que o card traz (Obs, uma linha cada)
 - `Pedido: <link do pedido no Notion>` (🎞️ Longos ou 🎬 Shorts)
 - `Card do vídeo: <link>` (se o pedido tinha "Card no Entregas")
