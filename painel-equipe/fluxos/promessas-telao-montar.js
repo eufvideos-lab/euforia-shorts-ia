@@ -102,12 +102,12 @@ for (const m of (r.mat || [])) {
     acao: dir ? 'Chamando a diretoria.' : tratado ? 'A equipe já respondeu pelo painel. Conferir se o material entrou no card certo.' : 'Responder o cliente pelo painel confirmando que recebeu, colocar o material na pasta do Drive e ligar no card.' });
 }
 for (const it of $('Brutos no Drive').all()) {
-  const b = it.json || {}; if (!b.chegou) continue;
+  const b = it.json || {}; if (!b.chegou) continue; if (/(^|[^A-Za-zÀ-ú])IA([^A-Za-zÀ-ú]|$)|VERTICA|EDITAD|M[ÁA]QUINA/i.test(b.pasta_nome || '')) continue; // entrega da máquina, não é material do cliente
   const q = DateTime.fromISO(b.chegou).setZone(Z);
   if (q < agora.minus({ hours: 48 })) continue;
   material.push({ id: 'd' + (b.pasta || b.id), via: 'Drive', cli: limpaCli(b.nome_cliente || b.cliente || 'Cliente'), diretoria: false, ts: q.toMillis(), quando: q.toFormat('dd/MM HH:mm'), hoje: q.toISODate() === hoje,
-    texto: 'Subiu vídeo bruto no Drive: ' + [b.pasta_nome, b.video].filter(Boolean).join(' · '), card_url: '', tratado: !!b.pedido,
-    acao: b.pedido ? 'Pedido de edição já criado na máquina de longos. Conferir que entrou na fila e avisar o cliente que recebemos.' : 'Criar o card de edição para o editor do cliente e avisar o cliente que recebemos.' });
+    texto: 'Subiu vídeo bruto no Drive: ' + [b.pasta_nome, b.video].filter(Boolean).join(' · '), card_url: (String(b.pedido || '').match(/https:\S+/) || [''])[0], tratado: !!b.pedido,
+    acao: /^card/.test(b.pedido || '') ? 'Card BRUTO NOVO criado para o editor do cliente. Abrir a pasta, pedir cada vídeo à máquina de longos pelo painel e avisar o cliente que recebemos.' : b.pedido ? 'Pedido de edição já criado na máquina de longos. Conferir que entrou na fila e avisar o cliente que recebemos.' : 'Criar o card de edição para o editor do cliente e avisar o cliente que recebemos.' });
 }
 material.sort((a, b) => b.ts - a.ts);
 const donos = {};
