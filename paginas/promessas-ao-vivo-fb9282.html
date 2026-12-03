@@ -13,7 +13,7 @@
   --preto:#050505; --off:#F2EFEA; --laranja:#FF6518; --brasa:#C2410C;
   --painel:#0F0F0F; --painel2:#171717; --linha:#2A2A2A; --suave:#A39E97; --fraco:#6B6660;
   --vermelho:#FF3B30; --vermelho-fundo:#2A0B09; --verde:#2BD46B; --verde-fundo:#082915;
-  --u:min(1vw,1.78vh); /* 1 unidade = 1% da largura num 16:9 */
+  --z:1;--u:calc(min(1vw,1.78vh)*var(--z)); /* 1 unidade = 1% da largura num 16:9 */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -37,8 +37,8 @@ body.sem-cursor{cursor:none}
 /* números */
 .nums{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:calc(var(--u)*1.1)}
 .num{background:var(--painel);border:1px solid var(--linha);border-radius:calc(var(--u)*1);padding:calc(var(--u)*.9) calc(var(--u)*1.4);display:flex;align-items:center;gap:calc(var(--u)*1.3)}
-.num b{font-family:Archivo;font-weight:900;font-size:calc(var(--u)*6);line-height:.9;min-width:1.2ch}
-.num span{font-family:Archivo;font-weight:800;font-size:calc(var(--u)*1.55);text-transform:uppercase;line-height:1.05}
+.num b{flex-shrink:0;font-family:Archivo;font-weight:900;font-size:calc(var(--u)*6);line-height:.9;min-width:1.2ch}
+.num span{min-width:0;font-family:Archivo;font-weight:800;font-size:calc(var(--u)*1.55);text-transform:uppercase;line-height:1.05}
 .num small{display:block;font-family:Inter;font-weight:500;font-size:calc(var(--u)*1);color:var(--suave);text-transform:none;margin-top:calc(var(--u)*.35)}
 .num.atr{background:var(--vermelho-fundo);border-color:var(--vermelho)}
 .num.atr b{color:var(--vermelho)}
@@ -96,6 +96,10 @@ body.sem-cursor{cursor:none}
 .rodape .dn{background:var(--painel2);border:1px solid var(--linha);border-radius:999px;padding:calc(var(--u)*.2) calc(var(--u)*.8);color:var(--off)}
 .rodape .dn em{font-style:normal;color:var(--vermelho);font-family:Archivo;font-weight:900;margin-left:calc(var(--u)*.35)}
 .rodape .info{margin-left:auto;text-align:right;font-weight:500}
+.zoom{display:inline-flex;align-items:center;gap:calc(var(--u)*.35)}
+.zoom .btn{min-width:calc(var(--u)*2.4);font-weight:800}
+.zoom #zv{min-width:calc(var(--u)*3.4);text-align:center;color:var(--off)}
+.btn:hover{color:var(--off);border-color:var(--laranja)}
 .btn{background:none;border:1px solid var(--linha);color:var(--suave);border-radius:999px;font:600 calc(var(--u)*.95) Inter;padding:calc(var(--u)*.25) calc(var(--u)*.8);cursor:pointer}
 
 /* faixa de cumprida */
@@ -168,7 +172,7 @@ body.sem-cursor{cursor:none}
 
   <footer class="rodape">
     <div class="donos" id="donos"></div>
-    <div class="info"><span id="info">Conectando…</span> · <button class="btn" id="tela">Tela cheia</button></div>
+    <div class="info"><span id="info">Conectando…</span> · <span class="zoom"><button class="btn" id="zmenos" title="Diminuir (tecla −)">A−</button><span id="zv">100%</span><button class="btn" id="zmais" title="Aumentar (tecla +)">A+</button></span> <button class="btn" id="tela" title="Tela cheia (tecla F)">⛶ Tela cheia</button></div>
   </footer>
 </div>
 <div class="faixa" id="faixa"></div>
@@ -389,8 +393,22 @@ document.addEventListener('click', e => { const it = e.target.closest('[data-mat
 buscar(); setInterval(buscar, A_CADA);
 
 // tela cheia, tela sempre acesa, cursor some
-$('tela').onclick = () => { const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || (() => {})).call(e); };
-document.addEventListener('keydown', ev => { if (ev.key === 'f' || ev.key === 'F') $('tela').click(); });
+const cheia = () => document.fullscreenElement || document.webkitFullscreenElement;
+$('tela').onclick = () => { const e = document.documentElement;
+  if (cheia()) (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+  else (e.requestFullscreen || e.webkitRequestFullscreen || (() => {})).call(e); };
+const marcaTela = () => { $('tela').textContent = cheia() ? '⛶ Sair da tela cheia' : '⛶ Tela cheia'; };
+document.addEventListener('fullscreenchange', marcaTela); document.addEventListener('webkitfullscreenchange', marcaTela);
+// zoom: muda o tamanho de tudo (fica guardado neste navegador)
+let zoom = 1; try { zoom = parseFloat(localStorage.getItem('telao-zoom')) || 1; } catch (e) {}
+const aplicaZoom = z => { zoom = Math.min(1.5, Math.max(0.6, Math.round(z * 10) / 10));
+  document.documentElement.style.setProperty('--z', zoom); $('zv').textContent = Math.round(zoom * 100) + '%';
+  try { localStorage.setItem('telao-zoom', zoom); } catch (e) {} };
+aplicaZoom(zoom);
+$('zmais').onclick = () => aplicaZoom(zoom + 0.1); $('zmenos').onclick = () => aplicaZoom(zoom - 0.1);
+$('zv').onclick = () => aplicaZoom(1);
+document.addEventListener('keydown', ev => { if (ev.key === 'f' || ev.key === 'F') $('tela').click();
+  else if (ev.key === '+' || ev.key === '=') aplicaZoom(zoom + 0.1); else if (ev.key === '-' || ev.key === '_') aplicaZoom(zoom - 0.1); else if (ev.key === '0') aplicaZoom(1); });
 let wl = null; const acordar = async () => { try { if ('wakeLock' in navigator) wl = await navigator.wakeLock.request('screen'); } catch (e) {} };
 acordar(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acordar(); });
 let tc; document.addEventListener('mousemove', () => { document.body.classList.remove('sem-cursor'); clearTimeout(tc); tc = setTimeout(() => document.body.classList.add('sem-cursor'), 3000); });
