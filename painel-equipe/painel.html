@@ -529,6 +529,19 @@ const ETAPAS = ['A fazer','Fazendo','Em revisão','Ajustes','Aguardando cliente'
 // Feito (05/11/2026): fim do que não vai ao ar (roteiro, página, apresentação...). Fica logo depois de Aprovado.
 const ETAPAS_TODAS = ['A fazer','Fazendo','Em revisão','Ajustes','Aguardando cliente','Aprovado','Feito','Agendado','Postado'];
 const NAO_POSTA = ['Roteiro','Página','Funil','Copy','Apresentação','Relatório','Estratégia','Insta-Blindado','ID visual','Limpeza de canal'];
+// Quem revisa (04/12/2026, diretoria): Daniel e Ismael no lugar da Lorena. Mesma regra do fluxo de botões (acao.js):
+// quem fez não revisa a própria peça; pacote semanal e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente.
+const REV_DANIEL = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner'];
+const revisorDe = c => {
+  const resp = c.resp || [];
+  if (resp.includes('Daniel') && !resp.includes('Ismael')) return 'Ismael';
+  if (resp.includes('Ismael') && !resp.includes('Daniel')) return 'Daniel';
+  if (/PACOTE/i.test((c.titulo || '') + ' ' + (c.nome || '')) || c.tipo === 'Página') return 'Ismael';
+  if (REV_DANIEL.includes(c.tipo)) return 'Daniel';
+  const id = String(c.cliente || '').replace(/-/g, '').toLowerCase();
+  let h = 0; for (const ch of id) h += ch.charCodeAt(0);
+  return h % 2 ? 'Ismael' : 'Daniel';
+};
 const naoPosta = c => c.status === 'Feito' || NAO_POSTA.includes(c.tipo);
 const VIDEO_MAQ = ['Vídeo longo', 'Shorts', 'Podcast'];
 const ehNotion = l => /^https:\/\/([\w-]+\.)?notion\.(so|site|com)\//i.test(l || '');
@@ -951,11 +964,21 @@ const VIEWS = {
       ${cheio ? `<p class="note">Você já está com ${LIMITE} cards em produção. Termine um para pegar outro.</p>` : ''}
       ${l.length ? `<section class="group"><ul class="rows">${l.map(lin).join('')}</ul></section>` : '<p class="empty">Nenhuma demanda sem dono agora.</p>'}`;
     } },
-  revisao: { nome: 'Revisão', pode: revisor, badge: () => D.cards.filter(c => c.status === 'Em revisão').length,
+  revisao: { nome: 'Revisão', pode: revisor, badge: () => D.cards.filter(c => c.status === 'Em revisão' && (revisorDe(c) === primeiro() || !['Daniel', 'Ismael'].includes(primeiro()))).length,
     html(){
       const l = ordenar(D.cards.filter(c => c.status === 'Em revisão'));
+      const eu = primeiro();
+      // 04/12/2026 (diretoria): a revisão que era da Lorena passa para Daniel e Ismael; cada card tem dono pela regra revisorDe.
+      if (['Daniel', 'Ismael'].includes(eu)) {
+        const meus = l.filter(c => revisorDe(c) === eu), outro = l.filter(c => revisorDe(c) !== eu);
+        return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p></div>
+      ${grupo('Para você revisar', meus, 'Nada seu para revisar agora.')}
+      ${grupo('Com o ' + (eu === 'Daniel' ? 'Ismael' : 'Daniel') + ' (ajude se sobrar tempo)', outro, '')}`;
+      }
+      const dan = l.filter(c => revisorDe(c) === 'Daniel'), ism = l.filter(c => revisorDe(c) === 'Ismael');
       return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p></div>
-      ${grupo('Esperando você', l, 'Nada para revisar agora.')}`;
+      ${grupo('Com o Daniel', dan, 'Nada com o Daniel.')}
+      ${grupo('Com o Ismael', ism, 'Nada com o Ismael.')}`;
     } },
   postar: { nome: 'Postar', pode: posta, badge: () => D.cards.filter(c => c.status === 'Aprovado' && diff(c.postar) <= 1).length,
     html(){
