@@ -138,7 +138,7 @@ const deck0 = document.getElementById('deck'); const deck = document.createEleme
 S.forEach(s => { const d = document.createElement('section'); d.className = 'slide ' + s.cls; d.innerHTML = `<img class="logo" alt="Grupo Euforia" src="${LOGO}"><div class="fonte">Dados de 04/12, 8h: canal do YouTube, painel de conversas, promessas e fichas.</div>` + s.html; deck.appendChild(d); });
 deck.appendChild(document.querySelector('.nav'));
 const els = [...deck.querySelectorAll('section')];
-function caber(){const k=Math.min(innerWidth/1600,innerHeight/900);deck.style.transform=`translate(${(innerWidth-1600*k)/2}px,${(innerHeight-900*k)/2}px) scale(${k})`;}
+function caber(){const ar=innerWidth/innerHeight;let W=1600,H=900;if(ar>16/9){W=Math.min(Math.round(900*ar),3200)}else if(ar>1){H=Math.min(Math.round(1600/ar),1200)}const k=Math.min(innerWidth/W,innerHeight/H);deck.style.width=W+'px';deck.style.height=H+'px';deck.style.transform=`translate(${(innerWidth-W*k)/2}px,${(innerHeight-H*k)/2}px) scale(${k})`;}
 addEventListener('resize',caber);caber();
 let tx=null;addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)ir(at+(d<0?1:-1));tx=null}); let at = 0;
 function ir(n) { at = Math.max(0, Math.min(els.length - 1, n)); els.forEach((e, i) => e.classList.toggle('on', i === at));
