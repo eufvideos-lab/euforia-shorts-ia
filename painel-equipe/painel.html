@@ -2346,8 +2346,23 @@ function cartaoPacote(x){
     <span style="display:flex;flex-wrap:wrap;gap:4px">${chip}${alerta}</span>
     ${x.card ? `<span class="pbar" title="${temN ? c.feito + ' de ' + c.total + ' peças na pasta' : ''}"><i style="width:${pct}%"></i></span><span class="sub">${temN ? c.feito + '/' + c.total + ' peças na pasta' + (c.conferido ? ' · conferido ' + esc(c.conferido) : '') : x.pronto ? 'Pasta completa' : 'Aguardando a 1ª conferência'}</span>` : ''}
     ${!x.pronto && c.falta ? `<details><summary class="falta" style="cursor:pointer">O que falta</summary><span class="falta">${esc(c.falta)}</span></details>` : ''}
-    ${x.foraGrade ? '<span class="falta">Fora da grade (card aberto à mão)</span>' : ''}`;
-  return `<div class="slot pac ${cls}">${link ? `<a class="abre" href="${esc(link)}" target="_blank" rel="noopener" title="Abrir a pasta do pacote" style="display:flex;flex-direction:column;gap:3px">${corpo}</a>` : corpo}</div>`;
+    ${x.foraGrade ? '<span class="falta">Fora da grade (card aberto à mão)</span>' : ''}
+    ${c.pedido ? `<span class="falta">📦 Montagem pedida por ${esc(c.pedido)}</span>` : ''}`;
+  // Botão Criar pacote (Henrique 04/12/2026): pacote ainda sem card, ou card aberto que a máquina ainda não começou.
+  const podeBotao = EN.podeCriar && !x.pronto && !c.pedido && !(c.total > 0) && x.postar >= D.hoje && x.postar <= maisDias(D.hoje, 14) && (!x.card || c.status === 'A fazer');
+  const botao = podeBotao ? `<button type="button" class="btn primary" style="margin-top:4px" data-criarpac="${esc(x.cliente)}" data-postar="${x.postar}">📦 ${x.card ? 'Montar pacote agora' : 'Criar pacote'}</button>` : '';
+  return `<div class="slot pac ${cls}">${link ? `<a class="abre" href="${esc(link)}" target="_blank" rel="noopener" title="Abrir a pasta do pacote" style="display:flex;flex-direction:column;gap:3px">${corpo}</a>` : corpo}${botao}</div>`;
+}
+const MOTIVO_PAC = { papel: 'Seu acesso não cria pacote. Peça ao Ismael ou ao Rômulo.', data: 'Só dá para criar pacote de longo de hoje até 14 dias.', ja_pedido: 'Esse pacote já foi pedido há pouco. A máquina está montando.', pronto: 'Esse pacote já está pronto.', cliente: 'Não achei a ficha desse cliente.', campos: 'Faltou o cliente ou a data.' };
+async function criarPacote(b){
+  if (ocupado) return; ocupado = true; b.disabled = true; const t = b.textContent; b.textContent = 'Pedindo…';
+  try {
+    const r = await api('euforia-painel-entregas', { acao: 'criar', cliente: b.dataset.criarpac, postar: b.dataset.postar });
+    if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
+    toast(r.montagem === 'pedida' ? 'Pacote criado. A máquina já começou a montar a pasta.' : 'Pacote criado. A máquina pega na próxima rodada.');
+    ocupado = false; EN = null; carregarEntregas(); return;
+  } catch (err) { toast(MOTIVO_PAC[err.message] || ERRO); b.disabled = false; b.textContent = t; }
+  ocupado = false;
 }
 function entregasHtml(){
   if (!G) carregarGrade();
@@ -2377,7 +2392,7 @@ function entregasHtml(){
     ${atrasados.length && EW === 0 ? `<section class="group"><h2>⚠ Atrasados <span class="count">${atrasados.length}</span></h2><div class="semana dias5" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${atrasados.map(cartaoPacote).join('')}</div></section>` : ''}
     <div class="legenda"><span><i style="border:1px dashed var(--muted)"></i>previsto pela grade, card ainda não aberto</span><span><i style="background:var(--accent)"></i>em produção</span><span><i style="background:var(--warn)"></i>pronto, Ismael conferindo</span><span><i style="background:var(--ok)"></i>pronto ou enviado ao cliente</span><span><i style="background:var(--bad)"></i>atrasado</span></div>
     <div class="semana dias5">${cols}</div>
-    <p class="note">O calendário segue a Grade de postagem: mudou o dia do longo na grade, a data de entrega do pacote muda junto. Clique num pacote para abrir a pasta. A barra mostra quantas peças já estão na pasta, pela última conferência.</p>`;
+    <p class="note">O calendário segue a Grade de postagem: mudou o dia do longo na grade, a data de entrega do pacote muda junto. Clique num pacote para abrir a pasta. A barra mostra quantas peças já estão na pasta, pela última conferência. "Criar pacote" abre o card e manda a máquina montar a pasta (longo, thumb, SEO, shorts com capa, carrossel, story e textos); nada vai ao cliente sem passar pela conferência.</p>`;
 }
 
 // ✋ Envio para aprovação (Henrique 18/11/2026): cliente com "✋ Aprova antes de postar" na ficha.
@@ -2726,6 +2741,7 @@ document.addEventListener('click', async e => {
   const lc = e.target.closest('#main [data-linkcall]'); if (lc) { const k = CC && CC.calls.find(x => x.id === lc.dataset.linkcall); if (k) abrirLinkCall(k); return; }
   const ac = e.target.closest('#main [data-acessos]'); if (ac) { const k = CE.clientes.find(x => x.id === ac.dataset.acessos); if (k) abrirAcessos(k); return; }
   const ga = e.target.closest('#main [data-gaba]'); if (ga) { GP = ga.dataset.gaba; render(); return; }
+  const cp = e.target.closest('#main [data-criarpac]'); if (cp) { criarPacote(cp); return; }
   const ew = e.target.closest('#main [data-ew]'); if (ew) { const n = Number(ew.dataset.ew); EW = n === 0 ? 0 : Math.max(-2, Math.min(4, EW + n)); render(); return; }
   const gw = e.target.closest('#main [data-gw]'); if (gw) { const n = Number(gw.dataset.gw); GW = n === 0 ? 0 : Math.max(-2, Math.min(1, GW + n)); render(); return; }
   const mk = e.target.closest('#main [data-marca]'); if (mk) { marcarSlot(mk); return; }
@@ -3665,8 +3681,8 @@ function demoApi(path, b){
       if (h) Object.assign(h, v); else DEMO_G.horarios.push(Object.assign({ id: 'g' + Date.now(), cliente: s.cliente, status: '✅ Publicar', nota: '' }, v)); }
     return wait({ ok: true });
   }
-  if (path === 'euforia-painel-entregas') return wait({ ok: true,
-    pacotes: [
+  if (path === 'euforia-painel-entregas' && b.acao === 'criar') { const k = DEMO_G.clientes.find(c => c.id === b.cliente) || {}; demoApi.pac = demoApi.pac || []; demoApi.pac.push({ id: 'pk' + Date.now(), cliente: b.cliente, clienteNome: (k.nome || '').toUpperCase(), titulo: (k.nome || '').toUpperCase() + ' | PACOTE SEMANAL', status: 'A fazer', postar: b.postar, prazo: '', resp: ['Escritório'], link: '', pedido: DEMO_D.nome + ' · agora' }); return wait({ ok: true, card: 'https://www.notion.so/demo', montagem: 'pedida' }); }
+  if (path === 'euforia-painel-entregas') return wait({ ok: true, podeCriar: true, pacotes: [...(demoApi.pac || []),
       { id: 'pk1', cliente: 'c3', clienteNome: 'MARCOS LIMA', titulo: 'MARCOS LIMA | PACOTE SEMANAL · SEG 26/10', status: 'Em revisão', postar: '2026-10-26', prazo: '2026-10-23', resp: ['Ismael'], link: 'https://drive.google.com/demo', feito: 8, total: 8, falta: '', conferido: '23/10 11:40' },
       { id: 'pk2', cliente: 'c1', clienteNome: 'DRA. HELENA', titulo: 'DRA. HELENA | PACOTE SEMANAL · TER 27/10', status: 'Fazendo', postar: '2026-10-27', prazo: '2026-10-23', resp: ['Escritório'], link: 'https://drive.google.com/demo', feito: 6, total: 8, falta: 'thumb do longo (fila de editáveis) e story de divulgação', conferido: '26/10 09:30' },
       { id: 'pk3', cliente: 'c2', clienteNome: 'INSTITUTO AURORA', titulo: 'INSTITUTO AURORA | PACOTE SEMANAL · QUA 28/10', status: 'Fazendo', postar: '2026-10-28', prazo: '2026-10-26', resp: ['Escritório'], link: 'https://drive.google.com/demo', feito: 5, total: 8, falta: '3 shorts com capa (pedido aberto na máquina de shorts)', conferido: '26/10 09:31' },
