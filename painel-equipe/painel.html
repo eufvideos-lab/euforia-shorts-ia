@@ -273,6 +273,19 @@ button.slot:hover,.slot .abre:hover b{border-color:var(--muted)}
 .slot .marcar button.travado{opacity:.45;cursor:not-allowed}
 .slot.apr-atras{border-left-color:var(--bad)}
 .semnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* Calendário de entregas (04/12/2026) */
+.semana.dias5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.slot.pac{border-left-color:var(--muted)}
+.slot.pac.prod{border-left-color:var(--accent)}
+.slot.pac.pronto{border-left-color:var(--warn)}
+.slot.pac.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.slot.pac.atras{border-left-color:var(--bad);background:var(--bad-soft)}
+.slot.pac.prev{border-style:dashed;border-left-style:solid}
+.slot.pac a.abre{color:inherit;text-decoration:none}
+.pbar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--accent)}
+.slot.pac.ok .pbar i{background:var(--ok)}
+.slot .falta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .semnav .rot{font-weight:600;margin:0 4px}
 .acs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .acs li{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -283,7 +296,7 @@ button.slot:hover,.slot .abre:hover b{border-color:var(--muted)}
 .gabas{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.gabas .count{margin-left:6px;opacity:.75}
 .legenda{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted)}
 .legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-@media (max-width:860px){.semana{grid-template-columns:minmax(0,1fr)}.semana .col.vazio{display:none}.filtros label{max-width:none}}
+@media (max-width:860px){.semana,.semana.dias5{grid-template-columns:minmax(0,1fr)}.semana .col.vazio{display:none}.filtros label{max-width:none}}
 /* Página real: login por PIN, telas de espera e barra de envio. */
 .gate{min-height:100vh;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px))}
 .gate-box{width:min(380px,100%);display:flex;flex-direction:column;gap:18px;text-align:center;align-items:center}
@@ -569,6 +582,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D = null, R = null, W = null, WQR = '', PIN = '', view = '', ocupado = false;
 let G = null, GC = '', GP = 'YouTube', GW = 0;
+let EN = null, EW = 0, EC = ''; // Calendário de entregas (04/12/2026)
 const RASC = {};
 let MP = null, MPQ = '', CC = null;
 let CA = null, CAA = false, CAQ = ''; // Calls anteriores (11/11/2026): só carrega quando a pessoa abre
@@ -1087,6 +1101,8 @@ const VIEWS = {
         <span class="act">${G.podeMudar ? `<button class="btn" data-definir="${c.id}">Definir dia</button>` : ''}</span></li>`).join('')}</ul></section>` : ''}
       <p class="note">Agendou ou postou? Aperte "Programado" ou "Postado" no horário e cole o link da publicação: fica cinza ou laranja para todo mundo. Sem o link não marca. Apertou errado? Clique de novo e volta ao normal. Cliente com ✋ aprova antes de ir ao ar: mande o vídeo para ele até 1 dia antes, aperte "Enviei" e cole o link do que mandou; quando ele aprovar, aperte "Aprovou". Só depois disso o Programado e o Postado destravam. A grade é o combinado fixo de cada cliente. A data de cada peça continua no card ("Vai ao ar"). ${G.podeMudar ? 'Toda mudança fica registrada com seu nome e a hora.' : 'Quem ajusta a grade é o Ismael ou o Rômulo.'}</p>`;
     } },
+  entregas: { nome: 'Calendário de entregas', pode: () => true, badge: () => G && EN && ['revisor', 'conferente', 'calls', 'diretor', 'teste'].includes(papel()) ? pacotesEntrega().filter(x => x.atras || (x.hoje && !x.pronto)).length : 0,
+    html(){ return entregasHtml(); } },
   pedir: { nome: 'Pedir ao escritório', pode: () => papel() !== 'editor',
     html(){
       const grupos = Object.entries(TIPOS.reduce((g, t) => ((g[t.g] = g[t.g] || []).push(t), g), {}));
@@ -2256,10 +2272,114 @@ const GFORM = ['Vídeo padrão', 'Shorts', 'Corte horizontal', 'Podcast', 'Carro
 const GMOTIVO = { link_youtube:'Cole o link do vídeo no YouTube (youtu.be/... ou youtube.com/watch?v=...).', nao_no_ar:'Esse vídeo ainda não está no ar no YouTube. Se está agendado, marque Programado; Postado só depois que ele estiver público.', aprovacao:'Esse cliente aprova antes de ir ao ar. Mande o vídeo para ele aprovar e marque "Cliente aprovou" primeiro.', bloqueio:'Esse cliente não está com você.',permissao:'Só o Ismael e o Rômulo mudam a grade.', campos:'Escolha plataforma, formato e dia.', horario:'Esse horário mudou. A grade foi atualizada.', cliente:'Escolha um cliente ativo.', acesso: MOTIVO.acesso};
 async function carregarGrade(){
   if (carregarGrade.indo) return; carregarGrade.indo = true;
-  try { const r = await api('euforia-painel-grade', { acao: 'listar' }); if (r && r.ok) { G = r; if (['grade', 'geral', 'fila'].includes(view) && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { PIN = ''; carregar(); } }
+  try { const r = await api('euforia-painel-grade', { acao: 'listar' }); if (r && r.ok) { G = r; if (['grade', 'geral', 'fila', 'entregas'].includes(view) && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { PIN = ''; carregar(); } }
   catch (e) { if (view === 'grade' && !G) $('#main').innerHTML = `<div class="view"><h1>Grade de postagem</h1><p class="sub">${ERRO}</p></div>`; }
   carregarGrade.indo = false;
 }
+// 📦 Calendário de entregas (Henrique 04/12/2026): o pacote semanal é entregue 48h antes do longo.
+// Mesma regra do fluxo "Pacote | Abrir pacote semanal": 2 dias antes; se cair no sábado ou domingo, vai para a sexta.
+// O previsto sai da Grade (longos ✅ Publicar no YouTube); o andamento sai dos cards PACOTE SEMANAL do Entregas.
+const ELONGOS = ['Vídeo padrão', 'Podcast', 'Corte horizontal'];
+const isoD = t => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+const maisDias = (s, n) => { const t = dia(s); return isoD(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)); };
+function prazoPacote(postar){
+  let p = maisDias(postar, -2); const w = dia(p).getDay();
+  if (w === 6) p = maisDias(p, -1); else if (w === 0) p = maisDias(p, -2);
+  return p;
+}
+const SIGLA_D = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+const ddmmD = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+async function carregarEntregas(){
+  if (carregarEntregas.indo) return; carregarEntregas.indo = true;
+  try { const r = await api('euforia-painel-entregas', {}); if (r && r.ok) { EN = r; if (view === 'entregas' && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { PIN = ''; carregar(); } }
+  catch (e) { if (view === 'entregas' && !EN) $('#main').innerHTML = `<div class="view"><h1>Calendário de entregas</h1><p class="sub">${ERRO}</p></div>`; }
+  carregarEntregas.indo = false;
+}
+// Todos os pacotes de ~3 semanas para trás até ~5 à frente: previstos pela Grade + cards que já existem.
+function pacotesEntrega(){
+  if (!G || !EN) return [];
+  const hoje = D.hoje, nomeC = id => (G.clientes.find(c => c.id === id) || {}).nome || '';
+  const ativo = id => { const c = G.clientes.find(x => x.id === id); return c && c.ativo; };
+  const mapa = new Map();
+  for (let n = -21; n <= 38; n++) {
+    const dt = maisDias(hoje, n), wd = GDIAS[(dia(dt).getDay() + 6) % 7];
+    for (const h of G.horarios) if (h.plataforma === 'YouTube' && ELONGOS.includes(h.formato) && h.status.includes('Publicar') && h.dia === wd && ativo(h.cliente)) {
+      const k = h.cliente + '|' + dt;
+      if (!mapa.has(k)) mapa.set(k, { cliente: h.cliente, nome: nomeC(h.cliente), postar: dt, hora: h.horario || '', formato: h.formato, card: null, envio: null });
+    }
+  }
+  const casa = (x, pool) => pool.find(p => p.postar === x.postar && (p.cliente ? p.cliente === x.cliente : p.clienteNome.toUpperCase() === x.nome.toUpperCase()));
+  for (const c of (EN.pacotes || [])) {
+    if (!c.postar) continue;
+    const k = c.cliente + '|' + c.postar;
+    if (mapa.has(k)) mapa.get(k).card = c;
+    else mapa.set(k, { cliente: c.cliente, nome: nomeC(c.cliente) || c.clienteNome, postar: c.postar, hora: '', formato: '', card: c, envio: null, foraGrade: true });
+  }
+  const lista = [...mapa.values()].map(x => {
+    x.prazo = prazoPacote(x.postar);
+    x.envio = casa(x, EN.envios || []) || null;
+    x.estreia = !!(x.card && /ESTREIA/i.test(x.card.titulo));
+    const st = x.card ? x.card.status : '';
+    x.enviado = !!(x.envio && ['Feito', 'Postado'].includes(x.envio.status));
+    x.pronto = x.enviado || ['Em revisão', 'Aprovado', 'Feito', 'Postado', 'Agendado'].includes(st);
+    x.etapa = x.enviado ? 'enviado' : ['Aprovado', 'Feito', 'Postado', 'Agendado'].includes(st) ? 'pronto' : st === 'Em revisão' ? 'conferindo' : x.card ? 'producao' : 'previsto';
+    x.atras = !x.pronto && x.prazo < hoje && x.postar >= hoje;
+    x.hoje = x.prazo === hoje;
+    return x;
+  });
+  return lista.sort((a, b) => a.prazo.localeCompare(b.prazo) || a.postar.localeCompare(b.postar) || a.nome.localeCompare(b.nome));
+}
+function cartaoPacote(x){
+  const c = x.card || {}, temN = c.total > 0, pct = temN ? Math.round(100 * Math.min(c.feito, c.total) / c.total) : (x.pronto ? 100 : 0);
+  const cls = x.etapa === 'enviado' || x.etapa === 'pronto' ? 'ok' : x.atras ? 'atras' : x.etapa === 'conferindo' ? 'pronto' : x.etapa === 'producao' ? 'prod' : 'prev';
+  const chip = {
+    enviado: '<span class="chip ok">✓ Enviado ao cliente</span>',
+    pronto: '<span class="chip ok">✓ Pronto</span>',
+    conferindo: '<span class="chip warn">Pronto · Ismael conferindo</span>',
+    producao: c.status === 'Aguardando cliente' ? '<span class="chip info">Falta do cliente</span>' : '<span class="chip org">Em produção</span>',
+    previsto: '<span class="chip">Card ainda não aberto</span>' }[x.etapa];
+  const alerta = x.atras ? '<span class="chip red">⚠ Atrasado</span>' : x.hoje && !x.pronto ? '<span class="chip org">Vence hoje</span>' : '';
+  const link = /^https:\/\//.test(c.link || '') ? c.link : '';
+  const longo = SIGLA_D[dia(x.postar).getDay()] + ' ' + ddmmD(x.postar) + (x.hora ? ' ' + x.hora : '');
+  const corpo = `<b>${esc(x.nome)}</b>${x.estreia ? '<span class="chip estreia">🚀 Estreia</span>' : ''}
+    <span class="sub">Longo vai ao ar ${esc(longo)}</span>
+    <span style="display:flex;flex-wrap:wrap;gap:4px">${chip}${alerta}</span>
+    ${x.card ? `<span class="pbar" title="${temN ? c.feito + ' de ' + c.total + ' peças na pasta' : ''}"><i style="width:${pct}%"></i></span><span class="sub">${temN ? c.feito + '/' + c.total + ' peças na pasta' + (c.conferido ? ' · conferido ' + esc(c.conferido) : '') : x.pronto ? 'Pasta completa' : 'Aguardando a 1ª conferência'}</span>` : ''}
+    ${!x.pronto && c.falta ? `<details><summary class="falta" style="cursor:pointer">O que falta</summary><span class="falta">${esc(c.falta)}</span></details>` : ''}
+    ${x.foraGrade ? '<span class="falta">Fora da grade (card aberto à mão)</span>' : ''}`;
+  return `<div class="slot pac ${cls}">${link ? `<a class="abre" href="${esc(link)}" target="_blank" rel="noopener" title="Abrir a pasta do pacote" style="display:flex;flex-direction:column;gap:3px">${corpo}</a>` : corpo}</div>`;
+}
+function entregasHtml(){
+  if (!G) carregarGrade();
+  if (!EN) carregarEntregas();
+  const topo = `<div class="head"><div><p class="eyebrow">Pacote semanal · 48h antes do longo</p><h1>Calendário de entregas</h1></div><p class="sub">Cada pacote (longo, thumb, SEO, 3 shorts com capa, carrossel, story e textos) fica pronto 2 dias antes do longo ir ao ar. Se cair no fim de semana, vai para a sexta.</p></div>`;
+  if (!G || !EN) return topo + '<p class="sub">Carregando…</p>';
+  const base = dia(D.hoje), hj0 = (base.getDay() + 6) % 7, seg = isoD(new Date(base.getFullYear(), base.getMonth(), base.getDate() - hj0 + EW * 7));
+  const todos = pacotesEntrega().filter(x => !EC || x.cliente === EC);
+  const daSemana = todos.filter(x => x.prazo >= seg && x.prazo <= maisDias(seg, 6));
+  const atrasados = todos.filter(x => x.atras);
+  const cols = [0, 1, 2, 3, 4].map(i => { const dt = maisDias(seg, i), l = daSemana.filter(x => x.prazo === dt), hj = dt === D.hoje;
+    return `<div class="col ${hj ? 'hoje' : ''} ${l.length ? '' : 'vazio'}"><h3>${GDIAS[i].slice(2)}${hj ? ' · hoje' : ''} <span class="mono">${ddmmD(dt)}</span></h3>
+      ${l.length ? l.map(cartaoPacote).join('') : '<span class="sub" style="font-size:12px">Nada</span>'}</div>`; }).join('');
+  const n = f => daSemana.filter(f).length;
+  const nomes = G.clientes.filter(c => c.ativo).slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  const rot = EW === 0 ? 'Esta semana' : EW === 1 ? 'Próxima semana' : EW === -1 ? 'Semana passada' : EW > 1 ? 'Daqui a ' + EW + ' semanas' : 'Há ' + -EW + ' semanas';
+  return `${topo}
+    <div class="stats s5">
+      <div class="stat"><span class="v">${daSemana.length}</span><span>pacotes ${EW === 0 ? 'nesta semana' : 'na semana'}</span></div>
+      <div class="stat"><span class="v">${n(x => x.pronto)}</span><span>prontos ou enviados</span></div>
+      <div class="stat"><span class="v">${n(x => x.etapa === 'producao')}</span><span>em produção</span></div>
+      <div class="stat"><span class="v">${n(x => x.etapa === 'previsto')}</span><span>sem card ainda</span></div>
+      <div class="stat ${atrasados.length ? 'hot' : ''}"><span class="v">${atrasados.length}</span><span>atrasados (longo ainda não foi ao ar)</span></div>
+    </div>
+    <div class="filtros"><label for="ec">Cliente<select id="ec"><option value="">Todos</option>${nomes.map(c => `<option value="${c.id}" ${c.id === EC ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label></div>
+    <div class="semnav"><button class="btn" data-ew="-1" ${EW <= -2 ? 'disabled' : ''}>← Semana anterior</button><span class="rot">${rot} · ${ddmmD(seg)} a ${ddmmD(maisDias(seg, 4))}</span>${EW !== 0 ? '<button class="btn" data-ew="0">Esta semana</button>' : ''}<button class="btn" data-ew="1" ${EW >= 4 ? 'disabled' : ''}>Próxima semana →</button></div>
+    ${atrasados.length && EW === 0 ? `<section class="group"><h2>⚠ Atrasados <span class="count">${atrasados.length}</span></h2><div class="semana dias5" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${atrasados.map(cartaoPacote).join('')}</div></section>` : ''}
+    <div class="legenda"><span><i style="border:1px dashed var(--muted)"></i>previsto pela grade, card ainda não aberto</span><span><i style="background:var(--accent)"></i>em produção</span><span><i style="background:var(--warn)"></i>pronto, Ismael conferindo</span><span><i style="background:var(--ok)"></i>pronto ou enviado ao cliente</span><span><i style="background:var(--bad)"></i>atrasado</span></div>
+    <div class="semana dias5">${cols}</div>
+    <p class="note">O calendário segue a Grade de postagem: mudou o dia do longo na grade, a data de entrega do pacote muda junto. Clique num pacote para abrir a pasta. A barra mostra quantas peças já estão na pasta, pela última conferência.</p>`;
+}
+
 // ✋ Envio para aprovação (Henrique 18/11/2026): cliente com "✋ Aprova antes de postar" na ficha.
 // Enviar ao cliente até 1 dia antes do horário; sem "Cliente aprovou" não marca Programado/Postado (diretoria passa por cima).
 const APR_FORMATO = { 'Vídeo padrão': 'Vídeo longo', 'Podcast': 'Vídeo longo', 'Corte horizontal': 'Vídeo longo', 'Shorts': 'Shorts', 'Reels': 'Shorts', 'Carrossel': 'Carrossel' };
@@ -2606,6 +2726,7 @@ document.addEventListener('click', async e => {
   const lc = e.target.closest('#main [data-linkcall]'); if (lc) { const k = CC && CC.calls.find(x => x.id === lc.dataset.linkcall); if (k) abrirLinkCall(k); return; }
   const ac = e.target.closest('#main [data-acessos]'); if (ac) { const k = CE.clientes.find(x => x.id === ac.dataset.acessos); if (k) abrirAcessos(k); return; }
   const ga = e.target.closest('#main [data-gaba]'); if (ga) { GP = ga.dataset.gaba; render(); return; }
+  const ew = e.target.closest('#main [data-ew]'); if (ew) { const n = Number(ew.dataset.ew); EW = n === 0 ? 0 : Math.max(-2, Math.min(4, EW + n)); render(); return; }
   const gw = e.target.closest('#main [data-gw]'); if (gw) { const n = Number(gw.dataset.gw); GW = n === 0 ? 0 : Math.max(-2, Math.min(1, GW + n)); render(); return; }
   const mk = e.target.closest('#main [data-marca]'); if (mk) { marcarSlot(mk); return; }
   const apv = e.target.closest('#main [data-aprov]'); if (apv) { aprovarSlot(apv); return; }
@@ -2657,6 +2778,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'gc') { GC = e.target.value; render(); return; }
+  if (e.target.id === 'ec') { EC = e.target.value; render(); return; }
   if (e.target.id === 'pf-s' || e.target.id === 'pq-s') { if (e.target.id === 'pf-s') PF = e.target.value; else PQ = e.target.value; render(); return; }
   if (['ts', 'tp', 'tt'].includes(e.target.id)) { ({ ts: v => TS = v, tp: v => TP = v, tt: v => TT = v })[e.target.id](e.target.value); $('#dres').innerHTML = tabelaTodos(); return; }
   if (e.target.id === 'clf') { CLF = e.target.value; render(); return; }
@@ -2738,7 +2860,7 @@ document.addEventListener('submit', async e => {
 });
 
 // Atualiza sozinho a cada 2 minutos enquanto a aba está aberta e nada está sendo enviado.
-setInterval(() => { if (D && !ocupado && !document.hidden && !$('#layer').innerHTML) { if (view === 'grade') carregarGrade(); carregar(true); } }, 120000);
+setInterval(() => { if (D && !ocupado && !document.hidden && !$('#layer').innerHTML) { if (view === 'grade' || view === 'entregas') carregarGrade(); if (view === 'entregas') carregarEntregas(); carregar(true); } }, 120000);
 // Central de Demandas: a cada 5 minutos quando a aba está aberta.
 setInterval(() => { if (D && (view === 'central' || view === 'geral') && !ocupado && !document.hidden) carregarCentral(true); }, 300000);
 // Mensagens da equipe: a cada 2 minutos quando a aba está aberta.
@@ -3543,6 +3665,13 @@ function demoApi(path, b){
       if (h) Object.assign(h, v); else DEMO_G.horarios.push(Object.assign({ id: 'g' + Date.now(), cliente: s.cliente, status: '✅ Publicar', nota: '' }, v)); }
     return wait({ ok: true });
   }
+  if (path === 'euforia-painel-entregas') return wait({ ok: true,
+    pacotes: [
+      { id: 'pk1', cliente: 'c3', clienteNome: 'MARCOS LIMA', titulo: 'MARCOS LIMA | PACOTE SEMANAL · SEG 26/10', status: 'Em revisão', postar: '2026-10-26', prazo: '2026-10-23', resp: ['Ismael'], link: 'https://drive.google.com/demo', feito: 8, total: 8, falta: '', conferido: '23/10 11:40' },
+      { id: 'pk2', cliente: 'c1', clienteNome: 'DRA. HELENA', titulo: 'DRA. HELENA | PACOTE SEMANAL · TER 27/10', status: 'Fazendo', postar: '2026-10-27', prazo: '2026-10-23', resp: ['Escritório'], link: 'https://drive.google.com/demo', feito: 6, total: 8, falta: 'thumb do longo (fila de editáveis) e story de divulgação', conferido: '26/10 09:30' },
+      { id: 'pk3', cliente: 'c2', clienteNome: 'INSTITUTO AURORA', titulo: 'INSTITUTO AURORA | PACOTE SEMANAL · QUA 28/10', status: 'Fazendo', postar: '2026-10-28', prazo: '2026-10-26', resp: ['Escritório'], link: 'https://drive.google.com/demo', feito: 5, total: 8, falta: '3 shorts com capa (pedido aberto na máquina de shorts)', conferido: '26/10 09:31' },
+      { id: 'pk4', cliente: 'c1', clienteNome: 'DRA. HELENA', titulo: 'DRA. HELENA | PACOTE SEMANAL · TER 03/11', status: 'A fazer', postar: '2026-11-03', prazo: '2026-10-30', resp: ['Escritório'], link: '' }],
+    envios: [{ id: 'ev1', cliente: 'c3', clienteNome: 'MARCOS LIMA', titulo: 'MARCOS LIMA | ENVIAR PACOTE DA SEMANA (SEG 26/10)', status: 'Feito', postar: '2026-10-26', prazo: '2026-10-23', resp: ['Rômulo'], link: '' }] });
   if (path === 'euforia-painel-arquivo') return wait({ ok: true, link: 'https://drive.google.com/demo' });
   if (path === 'diario-dir-be15dfdc0beccbd0') return wait({ ok: true, itens: [
     { dia: DEMO_D.hoje, projeto: 'Direção e Finanças', area: 'Vendas', tipo: 'construido', titulo: 'Placar de agendamentos no painel', detalhe: 'Exemplo de item construído.', meta: 'Empresa organizada e automatizada', valor: null },
