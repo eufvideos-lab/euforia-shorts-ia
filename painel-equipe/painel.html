@@ -445,6 +445,20 @@ td .sub{font-size:13px}
 .pub-l .btn{padding:4px 10px;font-size:13px;min-height:0}
 .pub-t{margin:0;font-weight:600}
 .pub-n{margin:0;color:var(--muted);font-size:13px;font-weight:400;background:none;padding:0}
+.svseg{display:inline-flex;width:max-content;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px;background:var(--surface);margin:0 0 14px}
+.svseg button{border:0;background:none;padding:7px 14px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.svseg button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+.stats.svstats{grid-template-columns:repeat(7,minmax(0,1fr))}
+.svcels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:2px}
+.svcel{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:0;font-size:13px}
+.svcel .svl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.svcel .chip{white-space:normal}
+.svdet{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px;font-size:14px;cursor:auto}
+.svprom{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.svprom a{color:var(--accent-text)}
+.item.svcinza{opacity:.7}
+@media (max-width:1100px){.stats.svstats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:860px){.stats.svstats{grid-template-columns:1fr 1fr}.svcels{grid-template-columns:1fr 1fr}}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -28 178 178'%3E%3Crect x='-14' y='-28' width='178' height='178' rx='36' fill='%23050505'/%3E%3Cpath fill='%23FF6518' d='M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z'/%3E%3C/svg%3E"><style id="play-skin">h1,h2,h3{font-stretch:125%;letter-spacing:-.01em}.btn-main{text-shadow:none;box-shadow:none}</style></head>
 <body>
@@ -1845,6 +1859,82 @@ async function carregarCarteira(){
   carregarCarteira.indo = false;
   if (!ocupado && !$('#layer').innerHTML && !document.activeElement.matches('#ceq')) render();
 }
+// Situação ao vivo (04/12/2026): a aba Clientes abre por aqui. Por cliente: tipo de contrato e prazo (aviso nos 45 dias da Implementação),
+// dias sem vídeo no canal real do YouTube (auditor 7h30/16h30), grupo mudo e quem deve resposta, promessas atrasadas com dono.
+// Só leitura (fluxo euforia-painel-saude). Sem valores nem jurídico. "Contratos e entregas" continua sendo a tela antiga.
+let SV = null, SVQ = '', SVF = '', SVM = 'vivo', SVA = '';
+const svSeg = () => `<div class="svseg" role="tablist"><button data-svm="vivo" aria-selected="${SVM === 'vivo'}">Situação ao vivo</button><button data-svm="contratos" aria-selected="${SVM !== 'vivo'}">Contratos e entregas</button></div>`;
+async function carregarSaude(){
+  if (carregarSaude.indo) return; carregarSaude.indo = true;
+  try { const r = await api('euforia-painel-saude'); SV = r && r.ok ? r : (SV && SV.clientes ? SV : { erro: true }); } catch (e) { SV = SV && SV.clientes ? SV : { erro: true }; }
+  carregarSaude.indo = false;
+  if (!ocupado && !$('#layer').innerHTML && !document.activeElement.matches('#svq') && ['carteira', 'clientes'].includes(view) && SVM === 'vivo') render();
+}
+const svFiltros = {
+  vermelho: k => k.nivel === 'vermelho', amarelo: k => k.nivel === 'amarelo',
+  impl45: k => k.contrato.impl && k.contrato.impl.alerta, sem_video: k => !k.saindo && k.yt.canal && k.yt.dias_sem_video >= 7 && !/ela mesma posta|pausa/i.test(k.nota),
+  mudo: k => !k.saindo && k.grupo.mudo_dias >= 7, devendo: k => !k.saindo && k.grupo.deve === 'nos', promessas: k => k.promessas.nossas > 0
+};
+const svDias = n => n === null || n === undefined ? '—' : n === 0 ? 'hoje' : n === 1 ? '1 dia' : n > 365 ? 'mais de 1 ano' : n + ' dias';
+const svData = s => { const a = dia(s); return a ? a.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '—'; };
+function svCelulas(k){
+  const c = k.contrato, y = k.yt, g = k.grupo, p = k.promessas;
+  const cor = (v, a, b) => v >= b ? 'red' : v >= a ? 'warn' : '';
+  const contrato = c.impl ? `<span class="chip ${c.impl.alerta === 'passou' ? 'red' : c.impl.alerta === 'perto' ? 'warn' : ''}">Dia ${c.impl.dia} de ${c.impl.de}</span>`
+    : c.faltam === null ? '<span class="sub">Sem data de fim</span>' : c.faltam < 0 ? `<span class="chip warn">Venceu em ${svData(c.fim)}</span>` : `<span class="sub">Até ${svData(c.fim)}${c.faltam <= 30 ? ` · <b>${c.faltam} dias</b>` : ''}</span>`;
+  const yt = !y.canal ? `<span class="sub">${y.situacao === 'setup' ? 'Canal ainda em setup' : 'Sem canal na ficha'}</span>`
+    : `<span class="chip ${/ela mesma posta|pausa/i.test(k.nota) ? '' : cor(y.dias_sem_video, 5, 10)}">${y.dias_sem_video === 0 ? 'Vídeo novo hoje' : svDias(y.dias_sem_video) + ' sem vídeo'}</span><span class="sub">30 dias: ${y.longos_30d} longo${y.longos_30d === 1 ? '' : 's'} · ${y.shorts_30d} short${y.shorts_30d === 1 ? '' : 's'}</span>`;
+  const grupo = !g.tem ? '<span class="sub">Sem grupo na ficha</span>' : g.sem_historico ? '<span class="sub">Sem histórico do grupo</span>'
+    : `${g.deve === 'nos' ? `<span class="chip ${g.espera_h >= 4 ? 'red' : 'warn'}">${esc(g.quem)} deve resposta${g.espera_h ? ' · ' + (g.espera_h >= 48 ? Math.floor(g.espera_h / 24) + 'd' : g.espera_h + 'h') : ''}</span>` : g.deve === 'cliente' ? '<span class="chip">Bola com o cliente</span>' : ''}<span class="sub">${g.mudo_dias === 0 ? 'Conversa hoje' : 'Mudo há ' + svDias(g.mudo_dias)}</span>`;
+  const prom = !p.total ? '<span class="sub">Nenhuma atrasada</span>'
+    : Object.entries(p.donos).sort((a, b) => b[1] - a[1]).map(([d, n]) => `<span class="chip ${d === 'Cliente' ? '' : 'red'}">${esc(d)} · ${n}</span>`).join('');
+  return `<div class="svcel"><span class="svl">Contrato</span>${contrato}</div><div class="svcel"><span class="svl">YouTube</span>${yt}</div><div class="svcel"><span class="svl">Grupo</span>${grupo}</div><div class="svcel"><span class="svl">Promessas atrasadas</span>${prom}</div>`;
+}
+function svItem(k){
+  const aberto = SVA === k.id;
+  const det = !aberto ? '' : `<div class="svdet">
+    ${k.alertas.length ? `<p style="margin:0"><b>O que está pegando:</b> ${k.alertas.map(a => esc(a.txt)).join(' · ')}</p>` : '<p class="sub" style="margin:0">Tudo em dia.</p>'}
+    <p class="sub" style="margin:0">Guardião: ${esc(k.guardiao)}${k.fase ? ' · Fase: ' + esc(k.fase) : ''}${k.yt.canal ? ` · Último longo: ${svData(k.yt.ultimo_longo)} · Último short: ${svData(k.yt.ultimo_short)}` : ''}${k.grupo.tem && !k.grupo.sem_historico ? ` · Cliente escreveu: ${svData(k.grupo.ult_cliente)} · Equipe escreveu: ${svData(k.grupo.ult_equipe)}` : ''}</p>
+    ${k.promessas.lista.length ? `<ul class="svprom">${k.promessas.lista.map(x => `<li><b>${esc(x.marco || x.tipo || 'Promessa')}</b> · ${x.dep ? 'bola com o cliente' : 'dono: ' + esc(x.dono)} · ${x.dias ? x.dias + ' dia' + (x.dias > 1 ? 's' : '') + ' de atraso' : 'venceu hoje'}${x.acao ? `<br><span class="sub">${esc(x.acao)}</span>` : ''}${/^https:/.test(x.card) ? ` <a href="${esc(x.card)}" target="_blank" rel="noopener">abrir card</a>` : ''}</li>`).join('')}</ul>` : ''}
+  </div>`;
+  return `<li class="item svit ${k.nivel === 'vermelho' ? 'late' : k.nivel === 'amarelo' ? 'adj' : ''} ${k.nivel === 'cinza' ? 'svcinza' : ''}"><span class="stripe"></span>
+    <div class="main" data-sva="${esc(k.id)}">
+      <span class="t">${esc(k.nome)}</span>
+      <span class="meta">${k.vermelho ? '<span class="chip red">🔴 Atenção</span>' : ''}${k.faixa ? `<span class="chip">Faixa ${esc(k.faixa)}</span>` : ''}${k.contrato.plano ? `<span class="chip org">${esc(k.contrato.plano)}</span>` : '<span class="chip warn">Sem tipo de contrato</span>'}${k.aguardando_gravacao ? '<span class="chip">🎥 Esperando gravar</span>' : ''}${k.nota ? `<span class="chip">${esc(k.nota)}</span>` : ''}</span>
+      <div class="svcels">${svCelulas(k)}</div>
+      ${det}
+    </div><span class="act"></span></li>`;
+}
+function svLista(){
+  const q = SVQ.trim().toLowerCase(), f = svFiltros[SVF];
+  const l = SV.clientes.filter(k => (!q || k.nome.toLowerCase().includes(q)) && (!f || f(k)));
+  return l.length ? `<ul class="rows">${l.map(svItem).join('')}</ul>` : '<p class="empty">Nenhum cliente com esse filtro.</p>';
+}
+function saudeHtml(){
+  const topo = `<div class="head"><div><p class="eyebrow">Ao vivo${SV && SV.clientes ? ' · atualizado às ' + esc(SV.agora) + (SV.auditor ? ' · canais conferidos em ' + esc(SV.auditor) : '') : ''}</p><h1>Clientes</h1></div><p class="sub">Um cliente por linha: contrato, canal do YouTube de verdade, grupo e promessas. Vermelho primeiro. Clique no cliente para ver o que fazer.</p></div>${svSeg()}`;
+  if (!SV) { carregarSaude(); return topo + '<p class="sub">Carregando a situação dos clientes… (leva uns segundos)</p>'; }
+  if (SV.erro) return topo + '<p class="empty">Não consegui ler a situação agora. Tente de novo em alguns minutos.</p>';
+  const N = SV.numeros;
+  const st = [['vermelho', N.vermelho, 'em vermelho'], ['amarelo', N.amarelo, 'em atenção'], ['impl45', N.impl45, 'Implementação perto ou passou dos 45 dias'], ['sem_video', N.sem_video, 'canal sem vídeo novo há 7+ dias'],
+    ['mudo', N.mudo, 'grupo mudo há 7+ dias'], ['devendo', N.devendo, 'cliente esperando nossa resposta'], ['promessas', N.promessas, 'com promessa nossa atrasada']];
+  const donos = Object.entries(SV.donos || {}).filter(([d]) => d !== 'Cliente').sort((a, b) => b[1] - a[1]);
+  return topo + `<div class="stats svstats">${st.map(([f, v, t]) => `<button class="stat ${v && f !== 'amarelo' ? 'hot' : ''}" data-svf="${f}" style="text-align:left;background:${SVF === f ? 'var(--accent-soft)' : 'var(--surface)'}"><span class="v">${v}</span><span>${t}</span></button>`).join('')}</div>
+    ${donos.length ? `<p class="sub" style="margin:4px 0 0">Promessas atrasadas por dono: ${donos.map(([d, n]) => `<b>${esc(d)}</b> ${n}`).join(' · ')}${SV.donos.Cliente ? ` · com a bola no cliente: ${SV.donos.Cliente}` : ''}</p>` : ''}
+    ${SV.promessas_ok ? '' : '<p class="note">As promessas não carregaram agora; o resto está atualizado.</p>'}
+    <div class="filtros"><label for="svq">Buscar<input type="text" id="svq" placeholder="Nome do cliente" value="${esc(SVQ)}"></label>${SVF ? '<button class="btn" data-svf="" style="align-self:flex-end">Limpar filtro</button>' : ''}</div>
+    <div id="svres">${svLista()}</div>
+    <p class="note">Vídeo: data do último longo ou short publicado no canal (conferido às 7h30 e 16h30). Grupo: última mensagem no WhatsApp; respostas automáticas não contam. Promessas: as mesmas do telão, ao vivo.</p>`;
+}
+for (const v of ['carteira', 'clientes']) { const h = VIEWS[v].html; VIEWS[v].html = function(){ return SVM === 'vivo' ? saudeHtml() : svSeg() + h.call(this); }; }
+document.addEventListener('click', e => {
+  const m = e.target.closest('#main [data-svm]'); if (m) { SVM = m.dataset.svm; try { localStorage.setItem('painel-svm', SVM); } catch (x) {} render(); return; }
+  const f = e.target.closest('#main [data-svf]'); if (f) { SVF = SVF === f.dataset.svf ? '' : f.dataset.svf; render(); return; }
+  if (e.target.closest('#main .svdet a')) return;
+  const a = e.target.closest('#main [data-sva]'); if (a) { SVA = SVA === a.dataset.sva ? '' : a.dataset.sva; $('#svres').innerHTML = svLista(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'svq') { SVQ = e.target.value; $('#svres').innerHTML = svLista(); } });
+try { SVM = localStorage.getItem('painel-svm') || 'vivo'; } catch (e) {}
+setInterval(() => { if (D && ['carteira', 'clientes'].includes(view) && SVM === 'vivo' && !document.hidden) carregarSaude(); }, 120000);
 // Formulários de onboarding (banco 📝 Onboarding · Respostas). Só leitura; os links dos arquivos do Notion valem 1 hora, então a aba pede de novo a cada abertura.
 // A aba fica escondida até a diretoria aprovar a prévia (na demonstração ela aparece).
 const FORMULARIOS_NO_AR = true;
@@ -3391,6 +3481,24 @@ function demoApi(path, b){
   if (path === 'euforia-painel-calls') return wait(b && b.antigas ? DEMO_CA : DEMO_C);
   if (path === 'euforia-painel-call-link') { const c = DEMO_C.calls.find(x => x.id === b.evento); if (c) c.apresentacao = b.link; return wait({ ok: true }); }
   if (path === 'euforia-painel-clientes') return wait(DEMO_CE);
+  if (path === 'euforia-painel-saude') return wait({ ok: true, hoje: '2026-12-04', agora: '09:12', auditor: '04/12 07:30', promessas_ok: true,
+    numeros: { clientes: 4, vermelho: 2, amarelo: 1, verde: 1, impl45: 1, sem_video: 1, sem_canal: 1, mudo: 1, devendo: 1, promessas: 1 }, donos: { 'Ismael': 2, 'Cliente': 1 },
+    clientes: [
+      { id: 'sv1', nome: 'Ana Demonstração', faixa: 'A', vermelho: true, guardiao: 'Rômulo', fase: 'Produção', nota: '', saindo: false, nivel: 'vermelho',
+        contrato: { plano: 'Anual', ini: '2026-03-01', fim: '2027-03-01', faltam: 87 }, yt: { canal: true, situacao: 'grave', ultimo_longo: '2026-11-20', ultimo_short: '2026-11-22', dias_sem_video: 12, longos_30d: 2, shorts_30d: 4 },
+        grupo: { tem: true, mudo_dias: 0, deve: 'nos', espera_h: 6, quem: 'Rômulo', ult_cliente: '2026-12-04', ult_equipe: '2026-12-03' },
+        promessas: { total: 3, nossas: 2, donos: { 'Ismael': 2, 'Cliente': 1 }, lista: [{ marco: 'Short da semana no ar', dono: 'Ismael', dias: 3, dep: false, acao: 'Já aprovado. Agendar ou postar no canal e mudar o card para Postado com o link.' }, { marco: 'Thumb nova', dono: 'Ismael', dias: 1, dep: false }, { marco: 'Mandar o bruto', dono: 'Cliente', dias: 2, dep: true }] },
+        alertas: [{ nivel: 'vermelho', txt: '12 dias sem vídeo novo no canal' }, { nivel: 'vermelho', txt: 'Cliente esperando resposta há 6h (Rômulo)' }, { nivel: 'vermelho', txt: '2 promessas atrasadas nossas' }] },
+      { id: 'sv2', nome: 'Bruno Exemplo', faixa: 'B', vermelho: false, guardiao: 'Rômulo', fase: 'Setup', nota: '', saindo: false, nivel: 'vermelho',
+        contrato: { plano: 'Implementação', ini: '2026-10-15', fim: '2026-11-29', faltam: -5, impl: { dia: 50, de: 45, alerta: 'passou' } }, yt: { canal: false, situacao: 'setup' },
+        grupo: { tem: true, mudo_dias: 9, deve: 'cliente', quem: 'Cliente', ult_cliente: '2026-11-25', ult_equipe: '2026-11-25' }, promessas: { total: 0, nossas: 0, donos: {}, lista: [] },
+        alertas: [{ nivel: 'vermelho', txt: 'Implementação passou dos 45 dias (dia 50)' }, { nivel: 'amarelo', txt: 'Grupo mudo há 9 dias' }] },
+      { id: 'sv3', nome: 'Carla Modelo', faixa: 'B', vermelho: false, guardiao: 'Rômulo', fase: 'Produção', nota: '', saindo: false, nivel: 'amarelo',
+        contrato: { plano: 'Trimestral', ini: '2026-09-20', fim: '2026-12-20', faltam: 16 }, yt: { canal: true, situacao: 'ok', ultimo_longo: '2026-12-02', ultimo_short: '2026-12-03', dias_sem_video: 1, longos_30d: 4, shorts_30d: 11 },
+        grupo: { tem: true, mudo_dias: 1 }, promessas: { total: 0, nossas: 0, donos: {}, lista: [] }, alertas: [{ nivel: 'amarelo', txt: 'Contrato acaba em 16 dias' }] },
+      { id: 'sv4', nome: 'Diego Teste', faixa: 'C', vermelho: false, guardiao: 'Rômulo', fase: 'Produção', nota: '', saindo: false, nivel: 'verde',
+        contrato: { plano: 'Semestral', ini: '2026-08-01', fim: '2027-02-01', faltam: 59 }, yt: { canal: true, situacao: 'ok', ultimo_longo: '2026-12-04', ultimo_short: '2026-12-04', dias_sem_video: 0, longos_30d: 5, shorts_30d: 13 },
+        grupo: { tem: true, mudo_dias: 0 }, promessas: { total: 0, nossas: 0, donos: {}, lista: [] }, alertas: [] }] });
   if (path === 'euforia-painel-formularios') return wait(DEMO_FO);
   if (path === 'euforia-painel-estreias') {
     semearEstreias();
