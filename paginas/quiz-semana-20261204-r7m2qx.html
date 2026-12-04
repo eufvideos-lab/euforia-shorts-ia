@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Quiz da Semana</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--card:#141414;--linha:#2a2a2a;--ok:#22c55e;--erro:#ef4444}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:860px;margin:0 auto;padding:32px 16px 60px}
+.eyebrow{font-family:Archivo;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--laranja);font-size:13px}
+h1{font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(34px,7vw,64px);line-height:.95;margin:14px 0 18px}
+h1 em{font-style:normal;color:var(--laranja)}
+.lead{font-size:18px;line-height:1.5;opacity:.85;max-width:640px}
+.btn{display:inline-block;background:var(--laranja);color:var(--preto);border:0;border-radius:999px;padding:16px 28px;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:16px;cursor:pointer;margin-top:28px}
+.btn.sec{background:transparent;color:var(--off);border:2px solid var(--off)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.bar{flex:1;height:6px;background:var(--linha);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--laranja);transition:width .3s}
+.cnt{font-weight:700;font-size:14px;white-space:nowrap}
+.tag{display:inline-block;border:2px solid var(--laranja);color:var(--laranja);border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;margin-bottom:14px}
+.q{font-size:clamp(20px,3.4vw,27px);font-weight:700;line-height:1.35;margin-bottom:22px}
+.opt{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:2px solid var(--linha);color:var(--off);border-radius:16px;padding:16px 18px;margin-bottom:12px;font-size:17px;line-height:1.45;cursor:pointer;font-family:Inter}
+.opt b{font-family:Archivo;font-weight:900;color:var(--laranja);min-width:22px}
+.opt:hover:not([disabled]){border-color:var(--laranja)}
+.opt.ok{border-color:var(--ok);background:#0f2a18}
+.opt.ok b{color:var(--ok)}
+.opt.no{border-color:var(--erro);background:#2a1010}
+.opt.no b{color:var(--erro)}
+.opt[disabled]{cursor:default}
+.exp{display:none;background:#1c1007;border-left:4px solid var(--laranja);border-radius:10px;padding:16px 18px;margin-top:8px;font-size:16px;line-height:1.5}
+.exp.on{display:block}
+.exp strong{color:var(--laranja)}
+.score{font-family:Archivo;font-weight:900;font-size:clamp(60px,14vw,120px);color:var(--laranja);line-height:1}
+.gab{margin-top:30px;border-top:1px solid var(--linha)}
+.gab div{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--linha);font-size:15px;line-height:1.4}
+.gab b{font-family:Archivo;color:var(--laranja);min-width:56px}
+.hid{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section id="ini">
+    <div class="eyebrow">Treinamento · Rômulo e Ismael · 04/12</div>
+    <h1>Como você <em>resolveria?</em></h1>
+    <p class="lead">15 situações reais desta semana. Leia, escolha a resposta e só depois discuta com o Henrique. Cada pergunta mostra a resposta certa e o porquê.</p>
+    <button class="btn" onclick="comecar()">Começar</button>
+  </section>
+  <section id="jogo" class="hid">
+    <div class="top"><div class="bar"><i id="bar"></i></div><div class="cnt" id="cnt"></div></div>
+    <div class="tag" id="tag"></div>
+    <div class="q" id="q"></div>
+    <div id="opts"></div>
+    <div class="exp" id="exp"></div>
+    <button class="btn hid" id="prox" onclick="proxima()">Próxima</button>
+  </section>
+  <section id="fim" class="hid">
+    <div class="eyebrow">Resultado</div>
+    <div class="score" id="pts"></div>
+    <p class="lead" id="msg"></p>
+    <button class="btn sec" onclick="location.reload()">Fazer de novo</button>
+    <div class="gab" id="gab"></div>
+  </section>
+</div>
+<script>
+const Q=[{"tag": "Sandra da Silva", "q": "O grupo da Sandra da Silva está mudo desde 16/10. A página e o funil estão prontos, ela desmarcou a call duas vezes e nenhum vídeo chegou. O que fazer hoje?", "opts": ["Parar tudo dela e tirar o card do painel até ela voltar a falar.", "Mandar no grupo, pelo painel, o que já está pronto e duas opções de horário para a call. Se ela não responder, levar para a diretoria decidir o próximo passo.", "Ligar do celular pessoal e cobrar os vídeos que ela ainda não mandou.", "Esperar ela aparecer. Cliente que some não gosta de ser cobrado."], "ok": 1, "exp": "Cliente sumido não se resolve sozinho. A gente puxa com algo concreto (o que está pronto e um horário) e, sem resposta, sobe para a diretoria."}, {"tag": "Sandra Souto", "q": "Em 30/11 foi prometido à Sandra Souto, no grupo, a programação de 2027 e os shorts \"para aprovação amanhã\". Não saiu, e ela perguntou \"Como seguimos?\". E agora?", "opts": ["Pedir desculpas pelo atraso da equipe e explicar o que deu errado.", "Responder hoje pelo painel com o que já está pronto e uma data nova que a gente consiga cumprir, sem admitir falha.", "Esperar a programação ficar pronta para só então responder ela.", "Mandar a programação do jeito que está, mesmo sem a diretoria ver."], "ok": 1, "exp": "Promessa vencida se resolve com resposta rápida e data nova realista. Nunca admitir falha nem mandar algo sem passar pela diretoria."}, {"tag": "Dr. Gustavo", "q": "O Dr. Gustavo saiu do vermelho, com 2 longos e 2 shorts na semana. Mas a ficha dele não tem o tipo de contrato, e o nome do grupo ficou sem tipo. O que fazer?", "opts": ["Deixar como está. Se ele está postando, está tudo certo.", "Perguntar no grupo do cliente qual plano ele assinou com a gente.", "Levar para a diretoria definir o tipo de contrato e, com isso, acertar a ficha e o nome do grupo.", "Pôr \"Anual\" no nome do grupo, que é o plano mais comum."], "ok": 2, "exp": "Contrato é assunto da diretoria. Nunca perguntar ao cliente nem chutar o tipo."}, {"tag": "Saul Sastre", "q": "A estreia do Saul Sastre era em 02/12 e atrasou. O final do vídeo 00 e o short 3 precisam de ajuste. Qual é a ordem certa?", "opts": ["Pedir ao cliente uma gravação nova do vídeo 00 inteiro.", "Publicar logo como está e ajustar depois, para não atrasar mais.", "Mandar o vídeo solto no grupo e esperar ele comentar o que quer.", "Fazer o ajuste, pegar o OK do cliente, publicar e conferir no canal que foi ao ar."], "ok": 3, "exp": "Ajuste, OK, publica, confere no canal. Card só fecha quando o vídeo está no ar."}, {"tag": "Maíra Trajano", "q": "No painel, o card da Maíra está como \"Postado\", mas o vídeo não está no canal. O que isso pede?", "opts": ["Avisar a cliente no grupo que houve um erro da equipe.", "Voltar o card, publicar de verdade e só marcar Postado depois de ver o vídeo no ar.", "Nada. O card é só controle interno, o cliente não vê.", "Apagar o card para o painel não mostrar a divergência."], "ok": 1, "exp": "\"Postado\" sem vídeo no canal é o tipo de erro que faz cliente cancelar. Conferir no canal antes de marcar."}, {"tag": "Felipe Alcantara", "q": "O Felipe Alcantara está em pausa por motivo de família e o ciclo dele vira em 08/12. Como a gente fala com ele?", "opts": ["Uma mensagem de cuidado, sem cobrar gravação nem prazo.", "Não falar nada até ele voltar por conta própria.", "Mandar o cronograma do próximo ciclo com as datas de gravação.", "Cobrar a gravação, porque o contrato continua valendo."], "ok": 0, "exp": "Momento delicado pede cuidado, não cobrança. A relação vale mais que um vídeo."}, {"tag": "Valicir", "q": "No caso Valicir, um vídeo foi pedido direto na máquina, não virou card de revisão e chegou com problema. Qual é a regra que ficou?", "opts": ["Só os longos precisam de revisão. Shorts podem ir sem revisar.", "A máquina não erra, então só é preciso revisar o que a equipe edita.", "Todo pedido à máquina vira card e passa pela revisão da Lorena antes de chegar ao cliente.", "Pedido direto na máquina é mais rápido e pode ir direto ao cliente."], "ok": 2, "exp": "Sem card não tem revisão. Sem revisão o erro chega ao cliente."}, {"tag": "Edjane Baía", "q": "Os shorts da Edjane ficaram travados porque faltava o link do vídeo bruto no pedido. Como evitar?", "opts": ["Quem abre o pedido já cola o link do bruto no Drive. Link fora do Drive a máquina não lê.", "Pedir à cliente que grave tudo de novo.", "Esperar a máquina procurar o bruto sozinha nas pastas.", "Mandar o bruto pelo WhatsApp para o editor baixar."], "ok": 0, "exp": "Pedido sem material é pedido parado. O link do Drive vai junto, sempre."}, {"tag": "Sônia Jordão", "q": "O pedido de longo da Sônia usava a gravação do vídeo 59, que já estava no ar. O que tinha que ter sido feito antes?", "opts": ["Usar o mesmo vídeo e trocar só a ordem dos cortes.", "Publicar de novo com outro título e outra thumb.", "Deixar a máquina decidir qual gravação usar.", "Conferir no canal se o vídeo já foi publicado e, sem gravação nova, pedir uma nova à cliente."], "ok": 3, "exp": "Conferir o canal antes de pedir evita vídeo repetido. O bruto novo da Sônia chegou hoje."}, {"tag": "Lucilene", "q": "A Lucilene está esperando resposta nossa desde ontem. Qual é a primeira coisa da manhã?", "opts": ["Esperar ter tudo pronto para responder de uma vez só.", "Deixar a Érica responder com uma mensagem padrão.", "Responder pelo painel, com o que vai acontecer e quando.", "Responder do WhatsApp pessoal, que é mais rápido."], "ok": 2, "exp": "Cliente esperando nós é prioridade 1. Resposta sempre pelo painel."}, {"tag": "Promessa com data", "q": "Alguém da equipe escreve no grupo: \"amanhã mando o vídeo\". O que acontece com essa frase?", "opts": ["Vira um card de promessa com data. Ou cumpre, ou avisa antes do prazo vencer.", "Vira lembrete só para quem escreveu, sem card.", "Nada. Só conta se o cliente responder confirmando.", "Só vale se a diretoria aprovar a promessa depois."], "ok": 0, "exp": "Promessa dita no grupo é compromisso. O leitor de promessas transforma em card."}, {"tag": "Priscilia Queiroz", "q": "A Priscilia é cliente 🔴. O que nunca pode no pacote dela?", "opts": ["Vídeo longo. Ela quer só cortes curtos.", "Carrossel. Ela pediu só vídeos.", "Tema de vendas e foco em Instagram. Ela usa TikTok, e nada vai ao grupo sem OK da diretoria.", "Shorts com legenda. Ela pediu vídeos sem legenda."], "ok": 2, "exp": "Cliente 🔴 tem regras próprias na ficha. Ler a ficha antes de montar o pacote."}, {"tag": "Roberta Almeida", "q": "A estreia da Roberta é amanhã. Ela participou do Shark Tank. O que nunca pode aparecer nas peças?", "opts": ["A foto dela do ensaio profissional.", "O valor do acordo do Shark Tank.", "O título do vídeo em CAIXA ALTA.", "O nome do programa Shark Tank."], "ok": 1, "exp": "O programa pode ser citado. O valor do acordo, nunca."}, {"tag": "Capas", "q": "As capas dos longos tiveram nota média 4,6 de 10. O que mais derruba a nota?", "opts": ["Print do vídeo, rosto pequeno e texto demais.", "Cor laranja forte e título em CAIXA ALTA.", "Fundo limpo com no máximo 4 palavras.", "Foto do ensaio recortada com o rosto grande."], "ok": 0, "exp": "Capa boa: foto de ensaio em alta, recortada, rosto grande e centralizado, pouco texto."}, {"tag": "Pacote semanal", "q": "O longo do Giuliano sai na segunda. Como o pacote dele tem que estar?", "opts": ["Pronto no dia do longo, com as peças mandadas ao cliente uma por uma.", "Só o longo pronto. Shorts e carrossel podem sair durante a semana.", "Pronto quando a máquina terminar, sem prazo fixo.", "Pronto 48h antes do longo, numa pasta só (longo, thumb, SEO, 3 shorts com capa, carrossel, story e textos), para o cliente aprovar de uma vez."], "ok": 3, "exp": "Calendário novo: pacote completo 48h antes do longo. Nada solto no grupo."}];
+let i=0,pts=0;const L="ABCD";
+const $=id=>document.getElementById(id);
+function comecar(){$('ini').classList.add('hid');$('jogo').classList.remove('hid');mostra()}
+function mostra(){const x=Q[i];$('cnt').textContent=(i+1)+' de '+Q.length;$('bar').style.width=(i/Q.length*100)+'%';$('tag').textContent=x.tag;$('q').textContent=x.q;
+ const o=$('opts');o.innerHTML='';x.opts.forEach((t,k)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='<b>'+L[k]+'</b><span></span>';b.querySelector('span').textContent=t;b.onclick=()=>resp(k);o.appendChild(b)});
+ $('exp').classList.remove('on');$('prox').classList.add('hid');window.scrollTo(0,0)}
+function resp(k){const x=Q[i];const bs=[...document.querySelectorAll('.opt')];bs.forEach(b=>b.disabled=true);bs[x.ok].classList.add('ok');if(k!==x.ok)bs[k].classList.add('no');else pts++;
+ x.esc=k;$('exp').innerHTML='<strong>'+(k===x.ok?'Certo. ':'Resposta certa: '+L[x.ok]+'. ')+'</strong>';$('exp').appendChild(document.createTextNode(x.exp));$('exp').classList.add('on');
+ $('prox').textContent=i<Q.length-1?'Próxima':'Ver resultado';$('prox').classList.remove('hid')}
+function proxima(){i++;if(i<Q.length)mostra();else fim()}
+function fim(){$('jogo').classList.add('hid');$('fim').classList.remove('hid');$('pts').textContent=pts+'/'+Q.length;
+ $('msg').textContent=pts>=13?'Mandou bem. Agora é fazer igual no dia a dia.':pts>=10?'Bom. Vale rever as que errou com o Henrique.':'Vamos passar pergunta por pergunta juntos.';
+ const g=$('gab');g.innerHTML='';Q.forEach((x,k)=>{const d=document.createElement('div');d.innerHTML='<b>'+(k+1)+'. '+L[x.ok]+'</b><span></span>';d.querySelector('span').textContent=x.tag+(x.esc!==x.ok?' (marcou '+L[x.esc]+')':' ✓');g.appendChild(d)})}
+</script>
+</body>
+</html>
