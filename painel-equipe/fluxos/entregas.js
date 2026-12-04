@@ -41,6 +41,7 @@ const hoje = DateTime.now().setZone('America/Recife');
 let motivo = ok ? '' : 'acesso';
 // Criar pacote: Ismael/Daniel (revisor, conferente), Rômulo/Lorena (calls) e a diretoria. Longo de hoje até 14 dias.
 if (ok && p.acao === 'criar') {
+  // 04/12 (Henrique): liberado para a diretoria e os meninos (revisor, conferente, calls).
   if (!['revisor', 'conferente', 'calls', 'diretor'].includes(r.papel)) motivo = 'papel';
   else if (!p.cliente || !p.postar) motivo = 'campos';
   else if (p.postar < hoje.toISODate() || p.postar > hoje.plus({ days: 14 }).toISODate()) motivo = 'data';
@@ -206,7 +207,7 @@ const recusarCard = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5
 const recusar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Recusar', parameters: {
   respondWith: 'json', responseBody: '={{ JSON.stringify($json.resposta) }}', options: {} } } });
 
-const nota = sticky('## Painel da equipe · calendário de entregas (V1)\nPedido do Henrique (04/12/2026): calendário dos pacotes semanais, entregues 48h antes do longo (sábado e domingo caem na sexta, mesma regra do "Pacote | Abrir pacote semanal").\nlistar: a página calcula o previsto pela Grade; aqui só saem os cards "PACOTE SEMANAL" e "ENVIAR PACOTE DA SEMANA" (3 semanas atrás até 5 à frente), com etapa, progresso do maestro e a pasta. Leitura pela cópia no Postgres.\ncriar (botão "Criar pacote": Ismael, Daniel, Rômulo, Lorena e diretoria; longo de hoje até 14 dias): abre o card PACOTE SEMANAL se ainda não existe (ou anota no que existe) e pede a montagem ao Claude completo da Isa pelo "Isa | Ações do escritório" (claude_completo). Trava: o mesmo pacote só pode ser pedido de novo depois de 3 h; pacote pronto não volta. Nada vai ao cliente.', [], { color: 4 });
+const nota = sticky('## Painel da equipe · calendário de entregas (V1)\nPedido do Henrique (04/12/2026): calendário dos pacotes semanais, entregues 48h antes do longo (sábado e domingo caem na sexta, mesma regra do "Pacote | Abrir pacote semanal").\nlistar: a página calcula o previsto pela Grade; aqui só saem os cards "PACOTE SEMANAL" e "ENVIAR PACOTE DA SEMANA" (3 semanas atrás até 5 à frente), com etapa, progresso do maestro e a pasta. Leitura pela cópia no Postgres.\ncriar (botão "Criar pacote": diretoria e equipe (revisor, conferente, calls), no ar desde 04/12; longo de hoje até 14 dias): abre o card PACOTE SEMANAL se ainda não existe (ou anota no que existe) e pede a montagem ao Claude completo da Isa pelo "Isa | Ações do escritório" (claude_completo). Trava: o mesmo pacote só pode ser pedido de novo depois de 3 h; pacote pronto não volta. Nada vai ao cliente.', [], { color: 4 });
 
 export default workflow('painel-entregas', 'Painel | Calendário de entregas (V1)')
   .add(pedir).to(ler).to(acesso).to(validar)
