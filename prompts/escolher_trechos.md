@@ -12,7 +12,7 @@ com o tempo de cada palavra, e devolve um plano de cortes em JSON. Você não v�
 
 ## Regras de escolha (obrigatórias)
 1. **Nunca cortar frase no meio.** O short começa na primeira palavra de uma frase (logo após `. ? !` ou uma pausa maior que 0,6 s) e termina na última palavra de uma frase (com `. ? !`).
-2. **Duração:** viral de 30 a 50 s; institucional de 30 a 60 s (mínimo 30 s, regra da Lorena em 09/11/2026; abaixo disso o plano é rejeitado). Conta só a fala que fica, depois de tirar as pausas.
+2. **Duração:** viral de 30 a 50 s; institucional de 30 a 60 s (mínimo 30 s, regra da revisão em 09/11/2026; abaixo disso o plano é rejeitado). Conta só a fala que fica, depois de tirar as pausas.
 3. **Gancho nos 3 primeiros segundos.** A primeira frase tem que prender: afirmação forte, número, pergunta, contraste ou promessa. Se o melhor gancho estiver no meio do trecho, você pode puxar UMA frase do mesmo assunto para abrir o short (campo `gancho_movido`), desde que ela faça sentido sozinha.
 4. **Fecha sozinho.** Quem nunca viu o vídeo longo entende: sem "como eu disse", sem "isso" ou "ele" sem referência, sem começar com "e", "então" ou "mas".
 5. **Uma ideia por short**, com começo, meio e fim. O final é a conclusão ou a frase de efeito, não uma ideia pela metade.

@@ -29,7 +29,7 @@ CONFIG = {
         'gancho_s': 2.2,
         'troca_enquadramento_s': 3.0,
         'escalas': [1.0, 1.22],
-        'dur_min': 30, 'dur_max': 55,   # Lorena (09/11/2026): mínimo 30 s
+        'dur_min': 30, 'dur_max': 55,   # revisão (09/11/2026): mínimo 30 s
     },
     'institucional': {
         'pausa_max': 0.8,
@@ -110,7 +110,7 @@ def validar(pal, ini, fim):
     return erros
 
 
-# Lorena (09/11/2026): short que acaba anunciando o próximo item ("E por último, um passo que muda tudo.")
+# Revisão (09/11/2026): short que acaba anunciando o próximo item ("E por último, um passo que muda tudo.")
 # sem mostrar o item. O fim tem que fechar a ideia: nada de frase que só promete o que vem depois.
 ANUNCIO = re.compile(r'\b(vou te (contar|mostrar|falar|dizer)|vou (contar|mostrar|falar|dizer)|olha so|presta atencao|sabe qual|'
                      r'(por ultimo|por fim|o ultimo|a ultima|o proximo|a proxima|o segredo|a dica)\b.*\b(um|uma|o|a) (passo|dica|coisa|segredo|erro|ponto|habito|detalhe)s? que)\b')
@@ -302,7 +302,7 @@ def main():
         st = mapa[br['i']]
         brolls.append({'start': round(st, 3), 'end': round(min(duracao, st + br['duracao']), 3),
                        'src': arquivos[br['busca']], 'mode': br['modo'], 'legenda': br.get('legenda')})
-    # nunca dois B-rolls ao mesmo tempo (Lorena, 09/11/2026: um terminava e o outro "voltava")
+    # nunca dois B-rolls ao mesmo tempo (revisão, 09/11/2026: um terminava e o outro "voltava")
     brolls.sort(key=lambda b: b['start'])
     sem = []
     for b in brolls:
