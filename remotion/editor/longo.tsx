@@ -248,7 +248,7 @@ export function EditorLongo({ proj, aoVoltar, aoRenderizar }: { proj: ProjetoLon
         </div>
         <select className="quem" value={quem} onChange={(e) => { setQuem(e.target.value); gravar('editor-quem', e.target.value); }}>
           <option value="">Quem está editando?</option>
-          {['Ismael', 'Daniel', 'Lorena', 'Rômulo', 'Escritório'].map((n) => <option key={n}>{n}</option>)}
+          {['Ismael', 'Daniel', 'Rômulo', 'Escritório'].map((n) => <option key={n}>{n}</option>)}
         </select>
         {bruto && aoRenderizar && (
           <button className="bt" onClick={() => setEnvio({ cliente: ler('ultimo-cliente'), titulo: proj.titulo, observacoes: '' })}

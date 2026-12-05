@@ -6,7 +6,7 @@ FOLDER_ID = pasta criada pela rotina (Google Drive) dentro de EDITOR (1Je4ZPgF6m
 com o nome "<Cliente> - <pedido>".
 Como a ponte não cria subpastas, tudo vai numa pasta só: "midia/gfx/kw0.webm" vira "gfx__kw0.webm" e o projeto é
 reescrito para apontar para os nomes novos (base "."). O Studio abre igual.
---revisar: marca o projeto como revisão obrigatória da Lorena (cliente 🔴, confiança baixa, cliente novo) e o
+--revisar: marca o projeto como revisão obrigatória do Daniel (cliente 🔴, confiança baixa, cliente novo) e o
 Studio mostra o selo "Revisão obrigatória" com o motivo."""
 import argparse, glob, json, os, sys, tempfile
 
@@ -60,7 +60,7 @@ for pj in projetos:
     p = plano(json.load(open(pj)))
     p['base'] = '.'
     if a.revisar:
-        p['revisao'] = {'obrigatoria': True, 'motivo': a.revisar, 'quem': 'Lorena'}
+        p['revisao'] = {'obrigatoria': True, 'motivo': a.revisar, 'quem': 'Daniel'}
     out = os.path.join(tmp, os.path.basename(pj))
     json.dump(p, open(out, 'w'), ensure_ascii=False, indent=1)
     ponte.subir_grande(out, a.folder_id, os.path.basename(pj), 'application/json')  # por último: o Studio só lista com o projeto

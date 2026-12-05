@@ -272,7 +272,7 @@ function Cartao({ i, abrir, assistir }: { i: ItemProjeto; abrir: () => void; ass
       <div className="st-card-txt">
         <small>{i.cliente}</small>
         <h3>{i.titulo}</h3>
-        {i.revisao && !i.render && <div className="st-motivo" title="A Lorena revisa antes de postar">Lorena · {i.revisao}</div>}
+        {i.revisao && !i.render && <div className="st-motivo" title="O Daniel revisa antes de postar">Daniel · {i.revisao}</div>}
         {conf != null && (
           <div className="st-conf" title="Confiança da máquina neste corte">
             <div><i style={{ width: `${Math.round(conf * 100)}%`, background: conf < 0.6 ? 'var(--brasa)' : 'var(--laranja)' }} /></div>

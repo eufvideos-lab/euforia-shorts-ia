@@ -7,7 +7,7 @@ try { tel = $('Promessas do telão').first().json || {}; } catch (e) { tel = {};
 const Z = 'America/Recife';
 const agora = DateTime.fromISO(r.agora || DateTime.now().toISO()).setZone(Z);
 const hoje = agora.startOf('day');
-const NOMES = { '3ea98c0cdde081299709cf901fac7275': 'Rômulo', '3ea98c0cdde0812d9cb4c41ce70df4ae': 'Ismael', '3ea98c0cdde08163bd16f0213b098cb5': 'Lorena',
+const NOMES = { '3ea98c0cdde081299709cf901fac7275': 'Rômulo', '3ea98c0cdde0812d9cb4c41ce70df4ae': 'Ismael', 
   '3ea98c0cdde0817e87aee637a96d4fd1': 'Daniel', '3ea98c0cdde0812bba06cba7e4261426': 'Escritório' };
 // Fora do painel (encerrados, internos ou fora da operação). Decisões do Henrique em 02/12 e 04/12.
 const FORA = /natureza brilhando|fatos lend|eleva mulher|^ign$|lubra|al[eé]m do cnpj|teste/i;

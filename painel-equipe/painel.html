@@ -529,7 +529,7 @@ const ETAPAS = ['A fazer','Fazendo','Em revisão','Ajustes','Aguardando cliente'
 // Feito (05/11/2026): fim do que não vai ao ar (roteiro, página, apresentação...). Fica logo depois de Aprovado.
 const ETAPAS_TODAS = ['A fazer','Fazendo','Em revisão','Ajustes','Aguardando cliente','Aprovado','Feito','Agendado','Postado'];
 const NAO_POSTA = ['Roteiro','Página','Funil','Copy','Apresentação','Relatório','Estratégia','Insta-Blindado','ID visual','Limpeza de canal'];
-// Quem revisa (04/12/2026, diretoria): Daniel e Ismael no lugar da Lorena. Mesma regra do fluxo de botões (acao.js):
+// Quem revisa (04/12/2026, diretoria): Daniel e Ismael. Mesma regra do fluxo de botões (acao.js):
 // quem fez não revisa a própria peça; pacote semanal e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente.
 const REV_DANIEL = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner'];
 const revisorDe = c => {
@@ -589,7 +589,7 @@ function listaModelo(){ const l = $('#pmlist'); if (l) l.innerHTML = PMODELO.map
 function juntarModelo(lista){ for (const f of lista) if (PMODELO.length < 5 && f.size > 0) PMODELO.push(f); if (lista.length && PMODELO.length >= 5) toast('Até 5 arquivos de modelo.'); listaModelo(); }
 function listaAnexos(){ const l = $('#palist'); if (l) l.innerHTML = PANEXOS.map((f, i) => `<li><span>📎 ${esc(f.name)} <span class="mono">${(f.size / 1048576).toFixed(1)} MB</span></span><button type="button" class="btn" data-tiraanexo="${i}">Tirar</button></li>`).join(''); }
 function juntarAnexos(lista){ for (const f of lista) if (PANEXOS.length < 10 && f.size > 0) PANEXOS.push(f); if (lista.length && PANEXOS.length >= 10) toast('Até 10 arquivos por pedido.'); listaAnexos(); }
-const PASSAR = [['victor', 'Victor'], ['lorena', 'Lorena'], ['daniel', 'Daniel'], ['ismael', 'Ismael'], ['romulo', 'Rômulo'], ['escritorio', 'Escritório (máquinas)']];
+const PASSAR = [['victor', 'Victor'], ['daniel', 'Daniel'], ['ismael', 'Ismael'], ['romulo', 'Rômulo'], ['escritorio', 'Escritório (máquinas)']];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -968,7 +968,7 @@ const VIEWS = {
     html(){
       const l = ordenar(D.cards.filter(c => c.status === 'Em revisão'));
       const eu = primeiro();
-      // 04/12/2026 (diretoria): a revisão que era da Lorena passa para Daniel e Ismael; cada card tem dono pela regra revisorDe.
+      // 04/12/2026 (diretoria): a revisão é do Daniel e do Ismael; cada card tem dono pela regra revisorDe.
       if (['Daniel', 'Ismael'].includes(eu)) {
         const meus = l.filter(c => revisorDe(c) === eu), outro = l.filter(c => revisorDe(c) !== eu);
         return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p></div>
@@ -1491,7 +1491,7 @@ function abrir(id){
   const c = D.cards.find(x => x.id === id); if (!c) return;
   const cl = cli(c), ETP = etapasDo(c), i = ETP.indexOf(c.status);
   const passa = posta() && !FECHADO.includes(c.status);
-  // Mudar prazo (05/11/2026): Ismael, Daniel, Rômulo, Lorena e diretoria, em qualquer card aberto.
+  // Mudar prazo (05/11/2026): Ismael, Daniel, Rômulo e diretoria, em qualquer card aberto.
   // Conferido (05/11/2026): Ismael e Daniel conferem texto e ortografia antes de o cliente ver a peça no portal.
   const podeConferir = ['revisor', 'conferente', 'teste'].includes(papel()) && c.status === 'Aguardando cliente' && !/conferiu texto e ortografia/.test(c.obs || '');
   const mudaPrazo = ['revisor', 'conferente', 'calls', 'diretor', 'teste'].includes(papel()) && !FECHADO.includes(c.status);
@@ -1610,7 +1610,7 @@ function abrir(id){
     if (act === 'completar' && $('#ctx').value.trim().length < 3) { $('#ctx').focus(); toast('Escreva o que está faltando antes de devolver.'); return; }
     if (act === 'lernotion') { abrirLeitor(c.id, ''); return; }
     if (act === 'mostrar-ajuste') { $('#lmotivo').hidden = false; if ($('#ljafiz')) $('#ljafiz').hidden = true; $('#motivo').focus(); return; }
-    // Já fiz o ajuste (20/11/2026, pedido da Lorena): quem revisa corrigiu à mão e manda a versão certa junto com o Revisado.
+    // Já fiz o ajuste (20/11/2026, pedido da revisão): quem revisa corrigiu à mão e manda a versão certa junto com o Revisado.
     if (act === 'mostrar-jafiz') { $('#ljafiz').hidden = false; $('#lmotivo').hidden = true; $('#lk').focus(); return; }
     if (act === 'jafiz' && !arquivo && !/^https:\/\//.test($('#lk').value.trim())) { $('#lk').focus(); toast('Escolha o arquivo corrigido ou cole o link.'); return; }
     if ((act === 'ajuste' || act === 'ajustemaq') && $('#motivo').value.trim().length < 3) { $('#motivo').focus(); toast('Escreva o ajuste antes de mandar.'); return; }
@@ -3251,7 +3251,7 @@ const DEMO_GA = { ok: true, agora: '10:42', serios: [{ chat_id: 'demo@g.us', cli
   recentes: [{ id: 3, quando: '04/11 09:50', cliente: 'Cliente Exemplo C', classe: 'material', status: 'enviado', texto: 'Paula, recebemos as fotos, obrigada!', corrigida: false, pelo_painel: true }] };
 
 const CENTRAL_NO_AR = true;
-const CT_PESSOAS = [['victor', 'Victor'], ['lorena', 'Lorena'], ['daniel', 'Daniel'], ['ismael', 'Ismael'], ['romulo', 'Rômulo']];
+const CT_PESSOAS = [['victor', 'Victor'], ['daniel', 'Daniel'], ['ismael', 'Ismael'], ['romulo', 'Rômulo']];
 const CT_MAQ = { 'Vídeo longo': 'longos', 'Shorts': 'shorts', 'Carrossel': 'carrosseis', 'Outro': 'escritorio' };
 ['Thumbnail', 'Arte', 'Banner', 'ID visual', 'Página', 'Funil', 'Blog', 'Roteiro', 'Copy', 'Apresentação', 'Relatório', 'Estratégia', 'Insta-Blindado'].forEach(t => CT_MAQ[t] = 'escritorio');
 const CT_ESTADO = { livre: ['ok', 'Folgada'], apertada: ['warn', 'Apertada'], cheia: ['red', 'Cheia hoje'], parada: ['', 'Fora do horário'], erro: ['red', 'Com erro'], 'sem-leitura': ['warn', 'Sem leitura'] };
@@ -3730,7 +3730,7 @@ function demoApi(path, b){
     c.obs = hora + 'mudou ' + Object.keys(b.campos).join(', ') + (b.nota ? ': ' + b.nota : '') + (c.obs ? '\n' + c.obs : '');
     return wait({ ok: true });
   }
-  if (path === 'euforia-painel-busca') { const q = String(b.q || '').toLowerCase(); const l = [{ id: 'antigo1', cod: 301, titulo: 'Dra. Helena | VÍDEO 02', nome: 'VÍDEO 02', clienteNome: 'Dra. Helena (exemplo)', tipo: 'Vídeo longo', status: 'Postado', prazo: '2026-09-10', postar: '2026-09-12', postado: '2026-09-12', link: 'https://drive.google.com/demo', linkPost: 'https://youtu.be/exemplo', cliente: 'c1', respIds: ['3ea98c0cdde08163bd16f0213b098cb5'], qtd: 1, resp: ['Lorena'], obs: '[Painel 11/09 10:20] Ismael aprovou\n[Painel 10/09 18:02] Lorena mandou para revisão', url: '', antigo: true }].filter(c => (c.clienteNome + ' ' + c.nome + ' #' + c.cod).toLowerCase().includes(q.replace(/^esteira-/, '#'))); return wait({ ok: true, total: l.length, cards: l }); }
+  if (path === 'euforia-painel-busca') { const q = String(b.q || '').toLowerCase(); const l = [{ id: 'antigo1', cod: 301, titulo: 'Dra. Helena | VÍDEO 02', nome: 'VÍDEO 02', clienteNome: 'Dra. Helena (exemplo)', tipo: 'Vídeo longo', status: 'Postado', prazo: '2026-09-10', postar: '2026-09-12', postado: '2026-09-12', link: 'https://drive.google.com/demo', linkPost: 'https://youtu.be/exemplo', cliente: 'c1', respIds: ['3ea98c0cdde0817e87aee637a96d4fd1'], qtd: 1, resp: ['Daniel'], obs: '[Painel 11/09 10:20] Ismael aprovou\n[Painel 10/09 18:02] Daniel mandou para revisão', url: '', antigo: true }].filter(c => (c.clienteNome + ' ' + c.nome + ' #' + c.cod).toLowerCase().includes(q.replace(/^esteira-/, '#'))); return wait({ ok: true, total: l.length, cards: l }); }
   if (path === 'euforia-painel-pedido-v2') return wait({ ok: true, quem: b.modo === 'mao' ? 'Escritório, à mão' : (TIPOS.find(t => t.id === b.tipo) || {}).maq });
   if (path === 'euforia-painel-acao') {
     if (b.acao === 'criar') { const k = DEMO_D.clientes.find(x => x.id === b.cliente) || {}; if (b.para === 'eu') DEMO_D.cards.push({ id: 'n' + Date.now(), cod: 600, nome: b.nome.toUpperCase(), cliente: b.cliente, clienteNome: k.nome || '', tipo: b.tipo, status: 'A fazer', prazo: b.prazo, postar: '', prioridade: b.urgente ? 'Urgente' : 'Normal', meu: true, livre: false, resp: [DEMO_D.nome], obs: '[Painel] ' + DEMO_D.nome + ' criou pela Nova demanda' + (b.texto ? ': ' + b.texto : '') }); return wait({ ok: true, status: 'A fazer' }); }
@@ -3770,15 +3770,15 @@ const DEMO_D = {"ok":true,"nome":"Ismael (exemplo)","papel":"revisor","hoje":"20
   {"id":"c4","nome":"Paula Reis (exemplo)","faixa":"B","atencao":true,"padroes":"Thumb com rosto à esquerda, máximo 4 palavras.","gosta":""}],
  "cards":[
   {"id":"f1","cod":433,"titulo":"PAULA REIS | THUMB (painel)","nome":"THUMB (painel)","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Thumbnail","qtd":1,"status":"A fazer","prazo":"2026-10-27","postar":"","prioridade":"","link":"","linkPost":"","obs":"[Escritório 26/10 17:20] Falta informação: só veio o link do vídeo. Mande o tema da thumb e qual foto da cliente usar.\n[Painel 26/10 16:02] Pedido de Ismael · Automático (Máquina do Escritório)\nThumb do vídeo novo\nLink: https://youtu.be/exemplo","resp":["Ismael"],"meu":true,"voltas":0,"escritorio":"Falta informação"},
-  {"id":"l1","cod":431,"titulo":"Paula Reis | SHORTS 19-21","nome":"SHORTS 19-21","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Shorts","qtd":3,"status":"A fazer","prazo":"2026-10-25","postar":"2026-10-28","prioridade":"Urgente","link":"","linkPost":"","obs":"[Painel 26/10 15:40] Victor disse que não é com ele(a): é do pacote da Lorena","resp":[],"meu":false,"livre":true,"voltas":0},
+  {"id":"l1","cod":431,"titulo":"Paula Reis | SHORTS 19-21","nome":"SHORTS 19-21","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Shorts","qtd":3,"status":"A fazer","prazo":"2026-10-25","postar":"2026-10-28","prioridade":"Urgente","link":"","linkPost":"","obs":"[Painel 26/10 15:40] Victor disse que não é com ele(a): é do pacote do Ismael","resp":[],"meu":false,"livre":true,"voltas":0},
   {"id":"l2","cod":432,"titulo":"Marcos Lima | THUMB 08","nome":"THUMB 08","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Thumbnail","qtd":1,"status":"A fazer","prazo":"2026-10-28","postar":"2026-10-30","prioridade":"","link":"","linkPost":"","obs":"","resp":[],"meu":false,"livre":true,"voltas":0},
   {"id":"k1","cod":412,"titulo":"","nome":"VÍDEO 09","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Ajustes","prazo":"2026-10-23","postar":"2026-10-28","link":"","linkPost":"","obs":"[Painel 24/10 09:15] Ismael pediu ajuste: trocar o B-roll do minuto 3\n[Painel 23/10 16:40] Ismael mandou para revisão","resp":["Ismael"],"meu":true,"voltas":1},
   {"id":"k2","cod":418,"titulo":"","nome":"SHORTS 10-12","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Shorts","qtd":3,"status":"A fazer","prazo":"2026-10-26","postar":"2026-10-29","link":"","linkPost":"","obs":"","resp":["Ismael"],"meu":true,"voltas":0},
   {"id":"k3","cod":420,"titulo":"","nome":"VÍDEO 05","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Fazendo","prazo":"2026-10-27","postar":"2026-10-29","link":"","linkPost":"","obs":"[Painel 26/10 08:31] Ismael começou","resp":["Ismael"],"meu":true,"voltas":0},
-  {"id":"k4","cod":409,"titulo":"","nome":"VÍDEO 11","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Em revisão","prazo":"2026-10-23","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"[Painel 25/10 18:12] Lorena mandou para revisão","resp":["Lorena"],"meu":false,"voltas":0},
+  {"id":"k4","cod":409,"titulo":"","nome":"VÍDEO 11","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Em revisão","prazo":"2026-10-23","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"[Painel 25/10 18:12] Daniel mandou para revisão","resp":["Daniel"],"meu":false,"voltas":0},
   {"id":"k5","cod":411,"titulo":"","nome":"SHORTS 13-15","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Shorts","qtd":3,"status":"Em revisão","prazo":"2026-10-24","postar":"2026-10-28","link":"https://drive.google.com/demo","linkPost":"","obs":"","resp":["Victor"],"meu":false,"voltas":0},
-  {"id":"k6","cod":405,"titulo":"","nome":"THUMB 03","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Thumbnail","qtd":1,"status":"Aprovado","prazo":"2026-10-23","postar":"2026-10-26","link":"https://drive.google.com/demo","linkPost":"","obs":"[Portal 25/10 10:06] Cliente aprovou","resp":["Lorena"],"meu":false,"voltas":0},
-  {"id":"k7","cod":407,"titulo":"","nome":"CARROSSEL 08","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Carrossel","qtd":1,"status":"Aguardando cliente","prazo":"2026-10-24","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"","resp":["Lorena"],"meu":false,"voltas":0}]};
+  {"id":"k6","cod":405,"titulo":"","nome":"THUMB 03","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Thumbnail","qtd":1,"status":"Aprovado","prazo":"2026-10-23","postar":"2026-10-26","link":"https://drive.google.com/demo","linkPost":"","obs":"[Portal 25/10 10:06] Cliente aprovou","resp":["Daniel"],"meu":false,"voltas":0},
+  {"id":"k7","cod":407,"titulo":"","nome":"CARROSSEL 08","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Carrossel","qtd":1,"status":"Aguardando cliente","prazo":"2026-10-24","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"","resp":["Daniel"],"meu":false,"voltas":0}]};
 
 const DEMO_G = {"ok":true,"podeMudar":true,"podeMarcar":true,
  "marcas":{"g7|2026-10-26":{"status":"postado","por":"Ismael (exemplo)","quando":"26/10 17:04"},"g3|2026-10-28":{"status":"programado","por":"Daniel (exemplo)","quando":"25/10 21:41"}},
@@ -3801,17 +3801,17 @@ const DEMO_G = {"ok":true,"podeMudar":true,"podeMarcar":true,
 // Demonstração da diretoria (?demo=1&papel=diretor).
 if (DEMO && Q.get('papel') === 'diretor') { DEMO_D.papel = 'diretor'; DEMO_D.nome = 'Flau (exemplo)'; DEMO_D.cards.forEach(c => c.meu = false); }
 const DEMO_DD = {"ok":true,"nome":"Flau (exemplo)","hoje":"2026-10-26","hojeTexto":"segunda-feira, 26 de outubro","agora":"15:12",
- "equipe":[{"id":"p1","nome":"Victor","papel":"Edição"},{"id":"p2","nome":"Lorena","papel":"Edição"},{"id":"p3","nome":"Daniel","papel":"Edição"},{"id":"p4","nome":"Ismael","papel":"Revisão e postagem"},{"id":"p5","nome":"Rômulo","papel":"Calls e canal"},{"id":"p6","nome":"Escritório","papel":"Flau + IA"}],
+ "equipe":[{"id":"p1","nome":"Victor","papel":"Edição"},{"id":"p3","nome":"Daniel","papel":"Edição"},{"id":"p4","nome":"Ismael","papel":"Revisão e postagem"},{"id":"p5","nome":"Rômulo","papel":"Calls e canal"},{"id":"p6","nome":"Escritório","papel":"Flau + IA"}],
  "clientes":[{"id":"c1","nome":"Dra. Helena (exemplo)","faixa":"A","atencao":true},{"id":"c2","nome":"Instituto Aurora (exemplo)","faixa":"A","atencao":false},{"id":"c3","nome":"Marcos Lima (exemplo)","faixa":"B","atencao":false},{"id":"c4","nome":"Paula Reis (exemplo)","faixa":"B","atencao":true},{"id":"c5","nome":"Clínica Vida (exemplo)","faixa":"C","atencao":false}],
  "cards":[
   {"id":"d30","cod":450,"titulo":"MARCOS LIMA (EXEMPLO) | APRESENTAÇÃO DE CALL (agenda)","nome":"APRESENTAÇÃO DE CALL (agenda)","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Apresentação","qtd":1,"status":"Fazendo","prazo":"2026-10-26","postar":"","prioridade":"","resp":["p6"],"obs":"Evento da agenda: k3","link":"","linkPost":"","origem":"Extra","escritorio":"Fazendo (IA)"},
   {"id":"d31","cod":451,"titulo":"INSTITUTO AURORA (EXEMPLO) | APRESENTAÇÃO DE CALL (agenda)","nome":"APRESENTAÇÃO DE CALL (agenda)","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Apresentação","qtd":1,"status":"Em revisão","prazo":"2026-10-26","postar":"","prioridade":"","resp":["p6"],"obs":"Evento da agenda: k2","link":"https://drive.google.com/","linkPost":"","origem":"Extra","escritorio":"Feito pela IA"},
   {"id":"d1","cod":412,"nome":"VÍDEO 09","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Ajustes","prazo":"2026-10-23","postar":"2026-10-28","prioridade":"Urgente","resp":["p1"],"obs":"[Painel 26/10 09:15] Ismael pediu ajuste: trocar o B-roll do minuto 3\n[Painel 23/10 16:40] Victor mandou para revisão","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":""},
-  {"id":"d2","cod":418,"nome":"SHORTS 10-12","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Shorts","qtd":3,"status":"A fazer","prazo":"2026-10-26","postar":"2026-10-29","prioridade":"","resp":["p2"],"obs":"","link":"","linkPost":"","origem":"Pacote semanal","escritorio":""},
+  {"id":"d2","cod":418,"nome":"SHORTS 10-12","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Shorts","qtd":3,"status":"A fazer","prazo":"2026-10-26","postar":"2026-10-29","prioridade":"","resp":["p1"],"obs":"","link":"","linkPost":"","origem":"Pacote semanal","escritorio":""},
   {"id":"d3","cod":420,"nome":"VÍDEO 05","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Fazendo","prazo":"2026-10-27","postar":"2026-10-29","prioridade":"","resp":["p1"],"obs":"[Painel 26/10 08:31] Victor começou","link":"","linkPost":"","origem":"Pacote semanal","escritorio":""},
-  {"id":"d4","cod":409,"nome":"VÍDEO 11","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Em revisão","prazo":"2026-10-23","postar":"2026-10-27","prioridade":"","resp":["p2"],"obs":"[Painel 26/10 10:12] Lorena mandou para revisão","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":""},
+  {"id":"d4","cod":409,"nome":"VÍDEO 11","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Em revisão","prazo":"2026-10-23","postar":"2026-10-27","prioridade":"","resp":["p3"],"obs":"[Painel 26/10 10:12] Daniel mandou para revisão","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":""},
   {"id":"d5","cod":411,"nome":"SHORTS 13-15","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Shorts","qtd":3,"status":"Em revisão","prazo":"2026-10-24","postar":"2026-10-28","prioridade":"","resp":["p3"],"obs":"[Painel 26/10 11:02] Daniel mandou para revisão","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":""},
-  {"id":"d6","cod":405,"nome":"THUMB 03","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Thumbnail","qtd":1,"status":"Aprovado","prazo":"2026-10-23","postar":"2026-10-26","prioridade":"","resp":["p2"],"obs":"[Portal 26/10 10:06] Paula aprovou pelo portal","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":""},
+  {"id":"d6","cod":405,"nome":"THUMB 03","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Thumbnail","qtd":1,"status":"Aprovado","prazo":"2026-10-23","postar":"2026-10-26","prioridade":"","resp":["p1"],"obs":"[Portal 26/10 10:06] Paula aprovou pelo portal","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":""},
   {"id":"d7","cod":407,"nome":"CARROSSEL 08","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Carrossel","qtd":1,"status":"Aguardando cliente","prazo":"2026-10-24","postar":"2026-10-27","prioridade":"","resp":["p6"],"obs":"[Painel 26/10 12:20] Ismael aprovou na revisão","link":"https://drive.google.com/demo","linkPost":"","origem":"Pacote semanal","escritorio":"Feito pela IA"},
   {"id":"d8","cod":421,"nome":"VÍDEO 12","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"A fazer","prazo":"2026-10-22","postar":"2026-10-25","prioridade":"Urgente","resp":["p3"],"obs":"","link":"","linkPost":"","origem":"Recuperação","escritorio":""},
   {"id":"d9","cod":423,"nome":"APRESENTAÇÃO DE ALINHAMENTO","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Apresentação","qtd":1,"status":"A fazer","prazo":"2026-10-27","postar":"","prioridade":"","resp":["p6"],"obs":"[Painel 26/10 13:40] Rômulo pediu ao escritório: call de quinta","link":"","linkPost":"","origem":"Extra","escritorio":"Precisa da Direção"},
@@ -3851,7 +3851,6 @@ const DEMO_CT = (() => {
       { id: 'ismael', nome: 'Ismael', papel: 'Revisão', abertos: 31, atrasados: 9, hoje: 2, fazendo: 3 },
       { id: 'romulo', nome: 'Rômulo', papel: 'Calls', abertos: 18, atrasados: 4, hoje: 1, fazendo: 1 },
       { id: 'victor', nome: 'Victor', papel: 'Edição', abertos: 12, atrasados: 2, hoje: 1, fazendo: 2 },
-      { id: 'lorena', nome: 'Lorena', papel: 'Edição', abertos: 8, atrasados: 1, hoje: 0, fazendo: 1 },
       { id: 'daniel', nome: 'Daniel', papel: 'Edição', abertos: 4, atrasados: 0, hoje: 0, fazendo: 0 }],
     demandas: [
       dm('d1', 'Dra. Helena (exemplo)', 'VÍDEO LONGO · seg', 'Vídeo longo', -2, 1, 164, ['Atrasado 2 dias', 'Vai ao ar amanhã', '🔴 Atenção redobrada', '😟 Cliente sensível'], 'pessoa', 'Com Victor', ['victor'], sg('maquina', 'longos', 'Máquina de Longos · começa hoje ~10h37', true), { atencao: true, obs1: 'Bruto na pasta VÍDEOS BRUTOS do Drive.' }),
@@ -3860,8 +3859,8 @@ const DEMO_CT = (() => {
       dm('d4', 'Clínica Exemplo', 'LIMPEZA DE CANAL', 'Limpeza de canal', 2, null, 35, ['Fim de contrato perto'], 'ninguem', 'Sem ninguém', [], sg('daniel', '', 'Daniel (4 abertos)')),
       dm('d5', 'Dra. Helena (exemplo)', 'PÁGINA DE VENDAS', 'Página', 3, null, 50, ['🔴 Atenção redobrada'], 'maquina', 'Na Máquina do Escritório (na fila)', [], null, { atencao: true }),
       dm('d6', 'Instituto Exemplo', 'APRESENTAÇÃO DA CALL', 'Apresentação', 0, null, 55, ['Prazo hoje'], 'flau', 'Com a diretoria (à mão)', [], null),
-      dm('d7', 'Consultoria Exemplo', 'VÍDEO LONGO · sex', 'Vídeo longo', 4, 5, 20, [], 'pessoa', 'Com Lorena', ['lorena'], sg('maquina', 'longos', 'Máquina de Longos · começa hoje ~10h37', true)),
-      dm('d8', 'Loja Exemplo', 'VÍDEO LONGO · 01/10', 'Vídeo longo', -30, -27, 100, ['Atrasado 30 dias'], 'pessoa', 'Com Ismael', ['ismael'], sg('lorena', '', 'Lorena (8 abertos)'), { velho: true })],
+      dm('d7', 'Consultoria Exemplo', 'VÍDEO LONGO · sex', 'Vídeo longo', 4, 5, 20, [], 'pessoa', 'Com Victor', ['victor'], sg('maquina', 'longos', 'Máquina de Longos · começa hoje ~10h37', true)),
+      dm('d8', 'Loja Exemplo', 'VÍDEO LONGO · 01/10', 'Vídeo longo', -30, -27, 100, ['Atrasado 30 dias'], 'pessoa', 'Com Ismael', ['ismael'], sg('victor', '', 'Victor (8 abertos)'), { velho: true })],
     previstas: [
       { chave: 'k5|shorts|' + iso(2), cliente: 'k5', clienteNome: 'Mentor Exemplo', tipo: 'shorts', tipoNome: 'Shorts', postar: iso(2), qtd: 3, faixa: 'A', atencao: false, score: 45, motivos: ['Vai ao ar em 2 dias', 'Faixa A'], sugestao: sg('maquina', 'shorts', 'Máquina de Shorts · começa hoje ~10h07', true) },
       { chave: 'k6|longo|' + iso(4), cliente: 'k6', clienteNome: 'Clínica Exemplo', tipo: 'longo', tipoNome: 'Vídeo longo', postar: iso(4), qtd: 1, faixa: 'B', atencao: false, score: 25, motivos: ['Fim de contrato perto'], sugestao: sg('maquina', 'longos', 'Máquina de Longos · começa hoje ~10h37', true) },

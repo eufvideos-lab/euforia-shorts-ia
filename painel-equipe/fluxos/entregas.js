@@ -39,7 +39,7 @@ const r = $input.first().json || {};
 let ok = !!r.token && r.token === p.u && r.ativo === true && String(r.pin) === p.pin;
 const hoje = DateTime.now().setZone('America/Recife');
 let motivo = ok ? '' : 'acesso';
-// Criar pacote: Ismael/Daniel (revisor, conferente), Rômulo/Lorena (calls) e a diretoria. Longo de hoje até 14 dias.
+// Criar pacote: Ismael/Daniel (revisor, conferente), Rômulo (calls) e a diretoria. Longo de hoje até 14 dias.
 if (ok && p.acao === 'criar') {
   // 04/12 (Henrique): liberado para a diretoria e os meninos (revisor, conferente, calls).
   if (!['revisor', 'conferente', 'calls', 'diretor'].includes(r.papel)) motivo = 'papel';
@@ -72,7 +72,7 @@ const pacotes = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, con
 
 const montar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Montar entregas', parameters: { jsCode: `const sem = id => String(id || '').replace(/-/g, '');
 const txt = v => { if (!v) return ''; const a = v.title || v.rich_text; if (a) return a.map(t => t.plain_text).join('').trim(); if (v.select) return v.select.name; if (v.date) return v.date.start; if (v.url !== undefined) return v.url || ''; return ''; };
-const EQUIPE = { '3ea98c0cdde08182a952f3d9a5b73575': 'Victor', '3ea98c0cdde08163bd16f0213b098cb5': 'Lorena', '3ea98c0cdde0817e87aee637a96d4fd1': 'Daniel', '3ea98c0cdde0812d9cb4c41ce70df4ae': 'Ismael', '3ea98c0cdde081299709cf901fac7275': 'Rômulo', '3ea98c0cdde0812bba06cba7e4261426': 'Escritório' };
+const EQUIPE = { '3ea98c0cdde08182a952f3d9a5b73575': 'Victor', '3ea98c0cdde0817e87aee637a96d4fd1': 'Daniel', '3ea98c0cdde0812d9cb4c41ce70df4ae': 'Ismael', '3ea98c0cdde081299709cf901fac7275': 'Rômulo', '3ea98c0cdde0812bba06cba7e4261426': 'Escritório' };
 const pacotes = [], envios = [];
 for (const it of $('Cards de pacote').all()) for (const p of (it.json.results || [])) {
   const pr = p.properties || {};
