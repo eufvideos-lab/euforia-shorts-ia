@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Conferência da fala antes de entregar (19/11/2026): a máquina ouve o próprio corte, como a Lorena faria.
+"""Conferência da fala antes de entregar (19/11/2026): a máquina ouve o próprio corte, como a revisão faria.
 
 Transcreve de novo o áudio JÁ CORTADO e compara com o que o plano manda falar. Barra a entrega quando acha:
 - palavra comida numa emenda (some do áudio ou sobra pedaço: "gundo", "ultrapassar");
 - frase repetida (a 1ª tomada ficou: "E uma briga imensa começa... E uma briga imensa começa...");
 - pedaço de menos de 0,5 s entre cortes (frame solto);
 - palavrão no áudio do corte (regra do Henrique, 30/11/2026: nenhum palavrão em nenhuma peça).
-Cada um desses foi um pedido de ajuste da Lorena entre 06 e 19/11.
+Cada um desses foi um pedido de ajuste da revisão entre 06 e 19/11.
 
 Uso:
   Longo:  python3 pipeline/conferir_fala.py longo pedidos/<id>             (depois do longos/cortar.py)

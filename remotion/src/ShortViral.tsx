@@ -21,7 +21,7 @@ const METADE = H / 2;
 // Rosto medido no vídeo vertical (fração da altura). Sem medida: posição típica de quem fala para a câmera.
 const rostoDe = (p: ShortProps) => p.rosto ?? { y: 0.4, altura: 0.2 };
 
-// Tela dividida: o falante fica na metade de cima com o rosto inteiro e centrado (Lorena, 09/11/2026: rosto cortado ao meio)
+// Tela dividida: o falante fica na metade de cima com o rosto inteiro e centrado (revisão, 09/11/2026: rosto cortado ao meio)
 const divisao = (p: ShortProps, escala: number) => {
   const r = rostoDe(p);
   const ty = METADE * 0.47 - r.y * H * escala;
