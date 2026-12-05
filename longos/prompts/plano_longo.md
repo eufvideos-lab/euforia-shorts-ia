@@ -196,6 +196,14 @@ e a regra do olhar não vale (ninguém fala para a câmera).
 - **Cortes do episódio** (8 a 15 min, um tema fechado; o Além do CNPJ publica assim): rode
   `python3 longos/derivar.py pedidos/<id-curto> <nome-do-corte>` para cada corte e escreva o plano de cada um na
   subpasta. Comece numa pergunta ou frase forte do tema, termine numa conclusão. Não repita o mesmo trecho em dois cortes.
+  **Escolha dos temas (02/12/2026, 1º teste real, EP 187):** leia a transcrição do episódio INTEIRO antes de escolher e
+  pegue os temas mais fortes de qualquer parte (começo, meio e fim), não os primeiros em sequência. A 2ª metade do
+  episódio costuma ter as frases mais virais. **Fim do corte:** termine na frase de conclusão do convidado (ou na
+  reação curta do anfitrião a ela, "Total", "É isso"). Nunca termine numa pergunta nova, em fala começada ("Cara, ô-")
+  ou no meio de frase: na dúvida, recue para a última conclusão.
+  **Um episódio, vários cards (Além do CNPJ):** a grade cria um card "VÍDEO PADRÃO" por dia, mas os cortes saem do
+  mesmo episódio. Pedido de 1 vídeo com o bruto de um episódio que a máquina já cortou: veja os pedidos anteriores
+  desse episódio no quadro (mesmo link de bruto) e entregue o próximo tema ainda não usado, sem repetir trecho.
 - **Lowers:** lower de nome para cada convidado na primeira vez que ele fala bem (`"cargo"`: "Convidada"/"Convidado"
   ou o cargo que o cliente informar), e para a anfitriã só se o cliente pedir. Inscreva e like como no Padrão.
 - **Betânia (BM Cast):** vinheta "BM CAST" depois do gancho, tela final dela, lower de convidado em etiqueta (caixa
