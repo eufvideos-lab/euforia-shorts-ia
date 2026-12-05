@@ -1,7 +1,9 @@
 # Sala do Claude (Fábrica ao vivo)
 
-A página `paginas/fabrica-ao-vivo.html` tem a **Sala do Claude**: um robozinho por sessão do Claude
-andando entre a biblioteca, a mesa, o terminal, o forno de render, o WhatsApp etc., e o medidor do PC.
+A página `paginas/fabrica-ao-vivo.html` tem a **Sala do Claude**, na marca do Grupo Euforia (preto, off-white,
+laranja e brasa chapados, Archivo + Inter, símbolo das três barras): uma faixa por sessão do Claude com o passo
+atual, a planta do estúdio (Conversa, Leitura, Escrita, Terminal, Render...) acendendo em laranja onde ele está, e o
+medidor do PC.
 
 - `avisar.py`: gancho do Claude Code (ligado em `.claude/settings.json`). A cada passo manda um rótulo curto
   ("Lendo TAREFA.md", "Renderizando vídeo") e a CPU/memória da máquina. Nunca manda conteúdo de arquivo,
