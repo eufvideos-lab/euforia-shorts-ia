@@ -288,7 +288,7 @@ for n, sh in enumerate(plano['shorts']):
         resultado['shorts'].append({'n': n + 1, 'titulo': sh.get('titulo'), 'erro': (r.stdout + r.stderr)[-400:]})
         continue
     P = json.load(open(props))
-    # tarja da edição (nome, "Inscreva-se") dentro do trecho: no vertical ela aparece cortada ao meio (Lorena, 09/11/2026)
+    # tarja da edição (nome, "Inscreva-se") dentro do trecho: no vertical ela aparece cortada ao meio (revisão, 09/11/2026)
     if 'tarjas' not in info:
         info['tarjas'] = [t for t in analise.tarjas(fonte, info) if analise.tarja_no_recorte(t, info)]
         json.dump(info, open(os.path.join(pasta, 'planos.json'), 'w'), ensure_ascii=False, indent=1)
@@ -306,7 +306,7 @@ for n, sh in enumerate(plano['shorts']):
         continue
     # B-rolls que a equipe já colocou no vídeo e caem dentro do trecho: entram inteiros, em tela cheia.
     # Eles têm prioridade: o B-roll da máquina que bate com um deles sai (senão aparecem dois ao mesmo tempo,
-    # o de baixo acaba e o da equipe "volta" em cima; Lorena, 09/11/2026).
+    # o de baixo acaba e o da equipe "volta" em cima; revisão, 09/11/2026).
     extra = 0
     for s in P['segments']:
         for k, p in enumerate(brolls_fonte):

@@ -40,7 +40,7 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    "Log da máquina": "iniciado <data hora>".
 2. Pegue o ID do arquivo no link "Vídeo bruto (link do Drive)" (o trecho depois de /d/ ou id=). Desde 09/11/2026 os
    shorts saem do BRUTO: o editado traz tarjas (nome, "Inscreva-se") e B-rolls do editor, que no vertical aparecem
-   cortados ao meio ou duplicados (retorno da Lorena). Se o bruto estiver vazio, use "Vídeo editado (link do Drive)"
+   cortados ao meio ou duplicados (retorno da revisão). Se o bruto estiver vazio, use "Vídeo editado (link do Drive)"
    e escreva no "Log da máquina": "feito do editado (sem link do bruto)".
    Se o link for de pasta, liste a pasta com o Google Drive e use o vídeo mais recente (.mp4/.mov).
    Se não achar vídeo: Status "Erro" e siga para o próximo (veja "Como tratar erro").
@@ -105,14 +105,14 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    e rode de novo; avisos não param).
    O projeto do Euforia Studio NÃO é mais gerado (decisão do Henrique, 19/11/2026: a equipe ajusta no CapCut e os
    ajustes voltam para a máquina pelo painel). Não rode projeto_editor.py nem studio_drive.py.
-   **Revisão obrigatória do Daniel** (decisão do Henrique, 16/11/2026; era da Lorena até 04/12/2026). Vale se QUALQUER um for verdade:
+   **Revisão obrigatória do Daniel** (decisão do Henrique, 16/11/2026; Daniel desde 05/12/2026). Vale se QUALQUER um for verdade:
    cliente com "🔴 Atenção redobrada" marcado na ficha; algum short com `nota_confianca` abaixo de 0,6; cliente com "📄 Contrato início" há menos de 30 dias.
    O motivo é curto: "cliente 🔴", "confiança baixa (55%)", "cliente novo". O resto a equipe revisa por amostragem.
    Se falhar, não trava a entrega: siga e conte no #ia-status.
 10. Atualize o pedido: "Shorts prontos" (um link por linha com o título recomendado do publicacao), "Pasta dos shorts", "Entregue em" (agora),
     Status "Pronto para revisão" e um resumo curto no log (tempo, B-rolls usados, dúvidas). Com revisão obrigatória,
     a 1ª linha do log é "🔎 Revisão obrigatória (Daniel): <motivo>".
-    **Card do Entregas** (quem revisa é o Daniel desde 04/12/2026; antes a Lorena): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão da Lorena: <link do pedido>`. É assim que a peça entra na fila de revisão dela no Painel da Equipe. Sem link de card, siga sem isso.
+    **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
 11. Registre cada short na tabela de medição (Caminho "B - Próprio (Claude + Remotion)", Status "Gerado",
     Tempo de máquina, Corte no meio de frase = não, Link do short).
 11b. **Capas automáticas no Canva** (20/11/2026): crie no banco Entregas o card

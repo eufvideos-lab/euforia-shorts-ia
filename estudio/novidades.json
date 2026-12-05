@@ -29,7 +29,7 @@
     "🤖 Mandar para a máquina: o corte do bruto vai para a máquina, que põe textos, B-roll e trilha, e o projeto volta na pasta EDITOR."
   ],
   "0.2.1": [
-    "Selo 🔎 Revisão obrigatória: a máquina marca os vídeos que a Lorena precisa revisar (cliente 🔴, confiança baixa ou cliente novo) e mostra o motivo no cartão.",
+    "Selo 🔎 Revisão obrigatória: a máquina marca os vídeos que o Daniel precisa revisar (cliente 🔴, confiança baixa ou cliente novo) e mostra o motivo no cartão.",
     "Filtro novo \"Revisão obrigatória\" na tela de projetos.",
     "Os projetos agora chegam sozinhos na pasta EDITOR assim que a máquina termina o vídeo."
   ],

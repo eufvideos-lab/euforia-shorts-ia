@@ -143,7 +143,7 @@ def clipe_broll_fonte(video, plano, ini, fim, saida, info, cortar_baixo=0.0):
     """B-roll que já está no vídeo: close (rosto grande) preenche a tela centrado no rosto;
     plano aberto (várias pessoas, paisagem) entra inteiro com fundo desfocado.
     cortar_baixo > 0 (vídeo com legenda gravada, 19/11/2026): a faixa de baixo sai também do B-roll, senão a legenda
-    antiga aparece junto com a nossa (legenda dupla, revisão da Lorena na Nova Acrópole)."""
+    antiga aparece junto com a nossa (legenda dupla, revisão na Nova Acrópole)."""
     W, H = info['largura'], info['altura']
     if H >= W or plano.get('rosto_w', 0) >= 0.12:
         cw = int(round(H * 9 / 16 / 2) * 2)
@@ -161,7 +161,7 @@ def clipe_broll_fonte(video, plano, ini, fim, saida, info, cortar_baixo=0.0):
 def rosto_vertical(video, tempos):
     """Onde fica o rosto no vídeo vertical já recortado (1080x1920): mediana do centro (y) e da altura do rosto,
     as duas em fração da altura. Serve para a tela dividida mostrar o rosto inteiro e a legenda ficar abaixo do queixo
-    (Lorena, 09/11/2026: rosto cortado ao meio e legenda em cima do rosto)."""
+    (revisão, 09/11/2026: rosto cortado ao meio e legenda em cima do rosto)."""
     import cv2, numpy as np
     cl = cv2.CascadeClassifier(os.path.join(cv2.data.haarcascades, 'haarcascade_frontalface_default.xml'))
     ys, hs = [], []
@@ -184,7 +184,7 @@ def rosto_vertical(video, tempos):
 
 def tarjas(video, info, fps=4, limite=7.0):
     """Tarjas que a edição pôs no vídeo longo (nome, "Inscreva-se", @ do perfil) na faixa de baixo.
-    No short vertical elas aparecem cortadas ao meio (Lorena, 09/11/2026). Acha elementos parados, com borda forte
+    No short vertical elas aparecem cortadas ao meio (revisão, 09/11/2026). Acha elementos parados, com borda forte
     e diferentes do fundo típico do vídeo. Devolve [{'ini', 'fim', 'x0', 'x1'}] em segundos e fração da largura."""
     import cv2
     w, h = 320, 180

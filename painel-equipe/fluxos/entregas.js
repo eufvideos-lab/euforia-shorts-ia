@@ -39,7 +39,7 @@ const r = $input.first().json || {};
 let ok = !!r.token && r.token === p.u && r.ativo === true && String(r.pin) === p.pin;
 const hoje = DateTime.now().setZone('America/Recife');
 let motivo = ok ? '' : 'acesso';
-// Criar pacote: Ismael/Daniel (revisor, conferente), Rômulo/Lorena (calls) e a diretoria. Longo de hoje até 14 dias.
+// Criar pacote: Ismael/Daniel (revisor, conferente), Rômulo (calls) e a diretoria. Longo de hoje até 14 dias.
 if (ok && p.acao === 'criar') {
   // 04/12 (Henrique): liberado para a diretoria e os meninos (revisor, conferente, calls).
   if (!['revisor', 'conferente', 'calls', 'diretor'].includes(r.papel)) motivo = 'papel';
