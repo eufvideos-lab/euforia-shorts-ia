@@ -112,7 +112,7 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
 10. Atualize o pedido: "Shorts prontos" (um link por linha com o título recomendado do publicacao), "Pasta dos shorts", "Entregue em" (agora),
     Status "Pronto para revisão" e um resumo curto no log (tempo, B-rolls usados, dúvidas). Com revisão obrigatória,
     a 1ª linha do log é "🔎 Revisão obrigatória (Daniel): <motivo>".
-    **Card do Entregas** (quem revisa é o Daniel desde 04/12/2026; antes a Lorena): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão da Lorena: <link do pedido>`. É assim que a peça entra na fila de revisão dela no Painel da Equipe. Sem link de card, siga sem isso.
+    **Card do Entregas** (quem revisa é o Daniel desde 04/12/2026; antes a Lorena): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
 11. Registre cada short na tabela de medição (Caminho "B - Próprio (Claude + Remotion)", Status "Gerado",
     Tempo de máquina, Corte no meio de frase = não, Link do short).
 11b. **Capas automáticas no Canva** (20/11/2026): crie no banco Entregas o card
