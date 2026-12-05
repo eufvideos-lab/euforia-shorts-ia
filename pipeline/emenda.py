@@ -1,6 +1,6 @@
 """Onde cortar a fala sem comer palavra (19/11/2026, usado por shorts e longos).
 
-O erro que mais volta na revisão da Lorena é palavra cortada ("gundo", "ultrapassar|mos", "ta|tuagem").
+O erro que mais volta na revisão é palavra cortada ("gundo", "ultrapassar|mos", "ta|tuagem").
 Duas causas:
 1. O tempo de palavra da transcrição erra em até 0,3 s (começo atrasado, fim adiantado).
 2. Dentro de uma palavra há pequenos silêncios de 40 a 100 ms (o fechamento do "p", "t", "k" de "ultrapassarmos",

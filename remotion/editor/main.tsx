@@ -216,7 +216,7 @@ function Editor({ proj, aoVoltar, aoRenderizar }: { proj: Projeto; aoVoltar?: ()
         </div>
         <select className="quem" value={quem} onChange={(e) => { setQuem(e.target.value); gravar('editor-quem', e.target.value); }}>
           <option value="">Quem está editando?</option>
-          {['Ismael', 'Daniel', 'Lorena', 'Rômulo', 'Victor', 'Escritório'].map((n) => <option key={n}>{n}</option>)}
+          {['Ismael', 'Daniel', 'Rômulo', 'Victor', 'Escritório'].map((n) => <option key={n}>{n}</option>)}
         </select>
         <button className="bt" onClick={() => exportar('automatico')} title="Renderiza exatamente o que a máquina montou">{aoRenderizar ? 'Renderizar como está' : 'Aprovar como está'}</button>
         <button className="bt pri" onClick={() => exportar('ajustado')} disabled={!ajustes.length}>{aoRenderizar ? 'Renderizar' : 'Exportar'} com {ajustes.length} ajuste{ajustes.length === 1 ? '' : 's'}</button>

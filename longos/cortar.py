@@ -131,7 +131,7 @@ for i0, i1, gancho in trechos:
         cortes.append(b0)
         for n, (a, b) in enumerate(zip(cortes[:-1], cortes[1:])):
             segs.append({'s': round(a, 3), 'e': round(b, 3), 'join': n > 0, 'gancho': bool(gancho)})
-# Frame solto (Lorena, NA 0:08): pedaço de menos de 0,5 s entre cortes. Emenda contínua junta no vizinho;
+# Frame solto (revisão, NA 0:08): pedaço de menos de 0,5 s entre cortes. Emenda contínua junta no vizinho;
 # pedaço solto de verdade para a máquina (o plano tem um trecho curto demais).
 limpos = []
 for x in segs:

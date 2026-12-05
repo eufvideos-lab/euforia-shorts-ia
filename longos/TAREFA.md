@@ -94,7 +94,7 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    repetida (1ª tomada que ficou) ou frame solto; o `conferencia.md` diz o minuto e o texto. Corrija o plano (trecho
    começa/termina uma palavra antes ou depois; tire a 1ª tomada) e rode `cortar.py` de novo; depois a conferência de
    novo. Até 2 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
-   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status. Para os outros problemas: se ainda acusar, siga, ponha "🔎 Revisão obrigatória (Lorena): conferência da fala" na 1ª linha
+   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status. Para os outros problemas: se ainda acusar, siga, ponha "🔎 Revisão obrigatória (Daniel): conferência da fala" na 1ª linha
    do log e cole o `conferencia.md`. Cole a conferência no log sempre (mesmo "Nenhum problema").
 6b. (No modelo Podcast o olhar não se aplica; o comando só grava um olhar.json vazio.)
    `python3 longos/olhar.py pedidos/<id-curto>`: lista os trechos em que a pessoa não olha para a câmera. Cubra
@@ -118,7 +118,7 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    mandou espera abrir lá: `python3 longos/montar.py pedidos/<id-curto> --sem-gfx --studio pedidos/<id-curto>/studio --cliente "<nome>" --titulo "<título>"`,
    pasta "<Cliente> - <id-curto>" em EDITOR (1Je4ZPgF6m3ocRinFlMNewtyljHD7unLX) e
    `python3 pipeline/studio_drive.py pedidos/<id-curto>/studio <id da pasta>`.
-   **Revisão obrigatória da Lorena** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
+   **Revisão obrigatória do Daniel** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
    cliente com "🔴 Atenção redobrada" marcado na ficha; cliente com "📄 Contrato início" há menos de 30 dias.
    O motivo é curto: "cliente 🔴", "cliente novo". O resto a equipe revisa por amostragem.
    Se falhar, não trava a entrega: siga e conte no #ia-status.
@@ -135,17 +135,17 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
     `plano-longo-<id-curto>.json` (é o que permite um "Ajustar" depois).
 11. Atualize o pedido: "Vídeo pronto" (link), "Entregue em" (agora), Status "Pronto para revisão" e um resumo
     curto no log (duração, quantos cortes, B-rolls, dúvidas). Com revisão obrigatória, a 1ª linha do log é
-    "🔎 Revisão obrigatória (Lorena): <motivo>". Cole no log também as seções "Comandos de corte" e
+    "🔎 Revisão obrigatória (Daniel): <motivo>". Cole no log também as seções "Comandos de corte" e
     "Palavras corrigidas" do `relatorio.md` (o revisor confere em 10 s) e as frases do roteiro não achadas.
     Palavra errada que a equipe achar na revisão vira uma linha em `correcoes` na ficha do cliente.
-    **Card do Entregas** (17/11/2026, quem revisa é a Lorena): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = o link do vídeo pronto, "Revisor" = Lorena (ficha 3ea98c0cdde08163bd16f0213b098cb5), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão da Lorena: <link do pedido>`. É assim que a peça entra na fila de revisão dela no Painel da Equipe. Sem link de card, siga sem isso.
+    **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = o link do vídeo pronto, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
 11b. **Thumb automática no Canva** (20/11/2026): crie no banco Entregas o card
     `<CLIENTE> | EDITÁVEIS NO CANVA · THUMB AUTOMÁTICA`, Cliente ligado, Responsável "Escritório (Flau + IA)", Status
     "A fazer", Prazo = hoje, e no Obs (uma linha cada): `Pedido: <link do pedido>`, `Card do vídeo: <link>` (se houver),
     `Texto da thumb: <texto_thumb do publicacao.json>` e `Pasta do vídeo: <link>`. A "Máquina de Editáveis no Canva"
     faz a thumb (`escritorio/editaveis/AUTOMATICO.md`) e põe o link em "🎨 Thumb no Canva" e na Grade. Não espere.
 12. Avise no #longos-automáticos, marcando todos (@everyone), assinando como Érica:
-    "@everyone 🎞️ Vídeo longo pronto: <Cliente> (<duração>). Para revisão da Lorena <@827882215185973279>: <link>. Título, descrição e capítulos na mesma pasta. — Érica, time de suporte, Grupo Euforia"
+    "@everyone 🎞️ Vídeo longo pronto: <Cliente> (<duração>). Para revisão do Daniel <@1470387767337816128>: <link>. Título, descrição e capítulos na mesma pasta. — Érica, time de suporte, Grupo Euforia"
     Com revisão obrigatória, acrescente "🔎 Revisão obrigatória (<motivo>)".
 
 ## Regras

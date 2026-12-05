@@ -14,7 +14,7 @@ const ler = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Ler
 const u = String(b.u || '').toLowerCase();
 const card = String(b.card || '').replace(/-/g, '').toLowerCase();
 const ACOES = ['comecar', 'revisao', 'aprovar', 'ajuste', 'agendei', 'postei', 'passar', 'naoemeu', 'jafeito', 'pegar', 'completar', 'apagar', 'naogravou', 'gravou', 'travei', 'criar', 'feito', 'prazo', 'conferido', 'ajustemaq'];
-const PARA = ['victor', 'lorena', 'daniel', 'ismael', 'romulo', 'escritorio', 'eu'];
+const PARA = ['victor', 'daniel', 'ismael', 'romulo', 'escritorio', 'eu'];
 const TIPOS = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner', 'ID visual', 'Limpeza de canal', 'Página', 'Funil', 'Blog', 'Roteiro', 'Copy', 'Apresentação', 'Relatório', 'Estratégia', 'Insta-Blindado', 'Outro'];
 const cli = String(b.cliente || '').replace(/-/g, '').toLowerCase();
 const link = String(b.link || '').trim().slice(0, 500);
@@ -73,7 +73,7 @@ const meu = teste ? /TESTE PAINEL/.test(titulo) : resp.includes(r.ficha);
 const revisor = teste ? /TESTE PAINEL/.test(titulo) : ['revisor', 'conferente', 'diretor'].includes(r.papel);
 const posta = revisor || (!teste && ['calls', 'producao'].includes(r.papel));
 // Passar para: Ismael, Rômulo e diretoria mudam o Responsável. O Escritório cai na fila da máquina.
-const QUEM = { victor: ['3ea98c0cdde08182a952f3d9a5b73575', 'Victor', '1142062975071551528'], lorena: ['3ea98c0cdde08163bd16f0213b098cb5', 'Lorena', '827882215185973279'],
+const QUEM = { victor: ['3ea98c0cdde08182a952f3d9a5b73575', 'Victor', '1142062975071551528'],
   daniel: ['3ea98c0cdde0817e87aee637a96d4fd1', 'Daniel', '1470387767337816128'], ismael: ['3ea98c0cdde0812d9cb4c41ce70df4ae', 'Ismael', '1410287139169763471'], romulo: ['3ea98c0cdde081299709cf901fac7275', 'Rômulo', '1490768736876237082'], escritorio: ['3ea98c0cdde0812bba06cba7e4261426', 'Escritório (máquinas)', ''] };
 const alvo = QUEM[p.para];
 // Cliente que a pessoa não pode atender (decisão da diretoria 04/11: Victor fora da Ana Mangia e da Além do CNPJ).
@@ -114,7 +114,7 @@ const REGRA = {
   // Travei: o card continua com quem está; o guardião do cliente é chamado no #dia-a-dia para destravar hoje.
   travei: { pode: meu || posta, de: ['A fazer', 'Fazendo', 'Ajustes', 'Em revisão', 'Aguardando cliente', 'Aprovado', 'Agendado'], para: '', verbo: 'TRAVOU, pediu ajuda', precisaTexto: true },
   passar: { pode: posta, de: ['A fazer', 'Fazendo', 'Em revisão', 'Ajustes', 'Aguardando cliente', 'Aprovado', 'Agendado'], para: '', verbo: 'passou para ' + (alvo ? alvo[1] : '') } };
-// Mudar prazo (05/11/2026, pedido da diretoria): Ismael, Daniel, Rômulo e Lorena (papéis revisor, conferente e calls) e a diretoria mudam o Prazo de qualquer card aberto.
+// Mudar prazo (05/11/2026, pedido da diretoria): Ismael, Daniel e Rômulo (papéis revisor, conferente e calls) e a diretoria mudam o Prazo de qualquer card aberto.
 const prazoAntes = String(((cp['Prazo'] || {}).date || {}).start || '').slice(0, 10);
 const postarEm = String(((cp['Postar em'] || {}).date || {}).start || '').slice(0, 10);
 const dm = s => s ? DateTime.fromISO(s).toFormat('dd/MM') : 'sem prazo';
@@ -192,8 +192,20 @@ if (p.acao === 'ajustemaq' && !teste) {
 if (p.acao === 'completar') props['🏢 Escritório IA'] = teste ? { select: null } : { select: { name: 'Na fila' } };
 if (p.acao === 'completar' && !teste) props['Responsável'] = { relation: [{ id: QUEM.escritorio[0] }] };
 let aviso = '';
-// Revisão é com a Lorena (diretoria 11/11/2026). Ismael e Daniel postam, não revisam. Se a peça é da própria Lorena, quem revisa é o Ismael (quem fez nunca revisa a própria peça).
-const revisa = r.ficha === QUEM.lorena[0] ? QUEM.ismael : QUEM.lorena;
+// Quem revisa (04/12/2026, diretoria): a revisão é do Daniel e do Ismael. Mesma regra da aba Revisão do painel (revisorDe):
+// quem fez não revisa a própria peça; pacote semanal e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente (soma dos caracteres do id, par = Daniel).
+const REV_DANIEL = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner'];
+const revisa = (() => {
+  const fez = resp.concat(r.ficha ? [r.ficha] : []);
+  const temD = fez.includes(QUEM.daniel[0]), temI = fez.includes(QUEM.ismael[0]);
+  if (temD && !temI) return QUEM.ismael;
+  if (temI && !temD) return QUEM.daniel;
+  if (/PACOTE/i.test(titulo) || txt(cp['Tipo']) === 'Página') return QUEM.ismael;
+  if (REV_DANIEL.includes(txt(cp['Tipo']))) return QUEM.daniel;
+  let h = 0; for (const ch of cid) h += ch.charCodeAt(0);
+  return h % 2 ? QUEM.ismael : QUEM.daniel;
+})();
+if (p.acao === 'revisao' && !teste) props['Revisor'] = { relation: [{ id: revisa[0] }] };
 if (p.acao === 'revisao') aviso = '🎬 **' + titulo + '** foi para revisão (feito por ' + r.nome + '). <@' + revisa[2] + '>, está na sua fila de Revisão do painel.' + (p.texto ? '\\n> ' + p.texto : '');
 if (p.acao === 'passar' && alvo) aviso = '📌 **' + titulo + '** passou para ' + (alvo[2] ? '<@' + alvo[2] + '>' : 'o Escritório (máquinas)') + ' (por ' + r.nome + ').' + (p.texto ? '\\n> ' + p.texto : '');
 if (p.acao === 'naoemeu') aviso = '↩️ **' + titulo + '** voltou: ' + r.nome + ' disse que não é com ele(a). <@1410287139169763471> <@1490768736876237082>, passem para alguém pelo painel.\\n> ' + p.texto;
@@ -208,10 +220,10 @@ const DISC = Object.fromEntries(Object.values(QUEM).filter(q => q[2]).map(q => [
 const fichaCli = $('Ficha do cliente').first().json || {};
 const fp = fichaCli.properties || {};
 const guard = ((fp['🛡️ Guardião'] || {}).relation || []).map(x => DISC[sem(x.id)]).filter(Boolean);
-// Vazio (decisão da diretoria 04/11): Rômulo para cliente em foco ⭐ ou faixa A, Lorena para faixa B ou C.
+// Vazio: Rômulo (guardião de todos).
 const focoCli = String(((fp['⭐ Foco até'] || {}).date || {}).start || '').slice(0, 10) >= agora.toISODate();
 const faixaCli = String(((fp['Faixa'] || {}).formula || {}).string || txt(fp['Faixa base']) || '').replace(/[^ABC]/g, '').slice(0, 1);
-const guardioes = guard.length ? guard : (!focoCli && ['B', 'C'].includes(faixaCli)) ? ['827882215185973279'] : ['1490768736876237082'];
+const guardioes = guard.length ? guard : ['1490768736876237082'];
 if (p.acao === 'travei') aviso = '🚧 **' + titulo + '** travou com ' + r.nome + '. ' + guardioes.map(i => '<@' + i + '>').join(' ') + ', destrave hoje (o card continua com quem está).\\n> ' + p.texto + (card.url ? '\\n' + card.url : '');
 // Prazo mudado por outra pessoa: quem está no card é marcado no #dia-a-dia.
 const outrosResp = editores.filter(q => q[0] !== r.ficha);
@@ -301,7 +313,7 @@ const confirmarSemAviso = node({ type: 'n8n-nodes-base.respondToWebhook', versio
 const recusar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Recusar', parameters: {
   respondWith: 'json', responseBody: '={{ JSON.stringify($json.resposta) }}', options: {} } } });
 
-const nota = sticky('## Painel da equipe · botões (V1)\nComecei (A fazer → Fazendo), Mandar para revisão (link obrigatório → Em revisão + Link do arquivo + aviso à Lorena; se a peça é dela, ao Ismael), Revisado (botão Aprovar; Em revisão → Aguardando cliente + ✔️ Conferido, a peça aparece para o cliente no portal), Pedir ajuste à mão (→ Ajustes com quem fez) ou à máquina (acao ajustemaq: → Ajustes, Responsável Escritório, 🏢 Na fila; vídeo de máquina fica \'Foi para outra máquina\' porque o painel já mandou o ajuste ao quadro de Longos/Shorts), Pedir ajuste (texto obrigatório → Ajustes), Agendei / Postei (link obrigatório → Agendado / Postado + Link da postagem), Passar para (Ismael, Rômulo e diretoria trocam o Responsável para Victor, Lorena, Daniel, Ismael, Rômulo ou Escritório; aviso no #dia-a-dia marcando a pessoa), Não é comigo (quem é Responsável sai do card, motivo obrigatório, aviso ao Ismael e Rômulo), Já foi feito (Responsável marca Postado, Feito ou Cancelado, motivo obrigatório), Feito (05/11/2026: o que não vai ao ar, como roteiro, página e apresentação; de Em revisão, Aguardando cliente ou Aprovado → Feito, grava Concluído em; quem posta ou o Responsável), Pegar (Fila de demandas: card sem Responsável de edição vira da pessoa; limite de 8 em produção), Apagar (quem pediu pelo painel ou a diretoria: card vai para a lixeira do Notion com a linha no histórico; o pedido no quadro da máquina também), Completar pedido (card que a Máquina do Escritório devolveu com 🏢 Escritório IA = Falta informação: texto obrigatório, links e anexos na Obs, volta para Escritório + Na fila), Cliente ainda não gravou (A fazer, Fazendo ou Ajustes → Aguardando cliente; desde 23/11 recusado com motivo bruto_novo se o Vigia de brutos viu vídeo novo do cliente no Drive nos últimos 10 dias; o Responsável fica no card; aviso no #dia-a-dia) Cliente mandou o material (volta para A fazer e marca os editores do card) Nova demanda (acao criar, 04/11/2026: qualquer pessoa com ficha cria card A fazer para si ou para Victor, Lorena, Daniel, Ismael ou Rômulo; cliente, nome, tipo e prazo obrigatórios; grava ✍️ Criada por + Responsável; avisa no #dia-a-dia só quando é para outra pessoa) e Mudar prazo (05/11/2026: Ismael, Daniel, Rômulo, Lorena e diretoria, papéis revisor, conferente, calls e diretor; qualquer card aberto; data de hoje em diante e nunca depois do Vai ao ar; motivo opcional; avisa no #dia-a-dia quem está no card, se não for quem mudou) e Conferido (05/11/2026: só Ismael e Daniel, card em Aguardando cliente; marca ✔️ Conferido pela equipe e a peça passa a aparecer para o cliente aprovar no portal; sem aviso no Discord) e Travei (texto obrigatório, status não muda, chama no #dia-a-dia o guardião do cliente, campo 🛡️ Guardião da ficha; vazio = Rômulo para foco ⭐ ou faixa A, Lorena para B/C).\nSó o Responsável mexe no próprio card; revisão é da Lorena (11/11/2026; Ismael só se a peça é dela; Ismael e Daniel postam, não revisam); postagem de revisor, calls e produção (Victor e Daniel). O que o Victor agenda ou posta fica em Agendado e avisa o Daniel e o Ismael; um dos dois confere e marca Postado. Victor não pega nem recebe card da Ana Mangia nem da Além do CNPJ (BLOQUEIO). Toda ação vira uma linha [Painel dd/mm] no topo da Obs. Teste só mexe em cards "TESTE PAINEL" e não avisa no Discord.', [], { color: 4 });
+const nota = sticky('## Painel da equipe · botões (V1)\nComecei (A fazer → Fazendo), Mandar para revisão (link obrigatório → Em revisão + Link do arquivo + aviso a quem revisa: Daniel ou Ismael pela regra do card, desde 04/12/2026), Revisado (botão Aprovar; Em revisão → Aguardando cliente + ✔️ Conferido, a peça aparece para o cliente no portal), Pedir ajuste à mão (→ Ajustes com quem fez) ou à máquina (acao ajustemaq: → Ajustes, Responsável Escritório, 🏢 Na fila; vídeo de máquina fica \'Foi para outra máquina\' porque o painel já mandou o ajuste ao quadro de Longos/Shorts), Pedir ajuste (texto obrigatório → Ajustes), Agendei / Postei (link obrigatório → Agendado / Postado + Link da postagem), Passar para (Ismael, Rômulo e diretoria trocam o Responsável para Victor, Daniel, Ismael, Rômulo ou Escritório; aviso no #dia-a-dia marcando a pessoa), Não é comigo (quem é Responsável sai do card, motivo obrigatório, aviso ao Ismael e Rômulo), Já foi feito (Responsável marca Postado, Feito ou Cancelado, motivo obrigatório), Feito (05/11/2026: o que não vai ao ar, como roteiro, página e apresentação; de Em revisão, Aguardando cliente ou Aprovado → Feito, grava Concluído em; quem posta ou o Responsável), Pegar (Fila de demandas: card sem Responsável de edição vira da pessoa; limite de 8 em produção), Apagar (quem pediu pelo painel ou a diretoria: card vai para a lixeira do Notion com a linha no histórico; o pedido no quadro da máquina também), Completar pedido (card que a Máquina do Escritório devolveu com 🏢 Escritório IA = Falta informação: texto obrigatório, links e anexos na Obs, volta para Escritório + Na fila), Cliente ainda não gravou (A fazer, Fazendo ou Ajustes → Aguardando cliente; desde 23/11 recusado com motivo bruto_novo se o Vigia de brutos viu vídeo novo do cliente no Drive nos últimos 10 dias; o Responsável fica no card; aviso no #dia-a-dia) Cliente mandou o material (volta para A fazer e marca os editores do card) Nova demanda (acao criar, 04/11/2026: qualquer pessoa com ficha cria card A fazer para si ou para Victor, Daniel, Ismael ou Rômulo; cliente, nome, tipo e prazo obrigatórios; grava ✍️ Criada por + Responsável; avisa no #dia-a-dia só quando é para outra pessoa) e Mudar prazo (05/11/2026: Ismael, Daniel, Rômulo e diretoria, papéis revisor, conferente, calls e diretor; qualquer card aberto; data de hoje em diante e nunca depois do Vai ao ar; motivo opcional; avisa no #dia-a-dia quem está no card, se não for quem mudou) e Conferido (05/11/2026: só Ismael e Daniel, card em Aguardando cliente; marca ✔️ Conferido pela equipe e a peça passa a aparecer para o cliente aprovar no portal; sem aviso no Discord) e Travei (texto obrigatório, status não muda, chama no #dia-a-dia o guardião do cliente, campo 🛡️ Guardião da ficha; vazio = Rômulo).\nSó o Responsável mexe no próprio card; revisão é do Daniel e do Ismael desde 04/12/2026: quem fez não revisa; pacote e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente; postagem de revisor, calls e produção (Victor e Daniel). O que o Victor agenda ou posta fica em Agendado e avisa o Daniel e o Ismael; um dos dois confere e marca Postado. Victor não pega nem recebe card da Ana Mangia nem da Além do CNPJ (BLOQUEIO). Toda ação vira uma linha [Painel dd/mm] no topo da Obs. Teste só mexe em cards "TESTE PAINEL" e não avisa no Discord.', [], { color: 4 });
 
 export default workflow('painel-acao', 'Painel | Botões da equipe (V1)')
   .add(pedir).to(ler).to(acesso).to(cardNode).to(abertosNode).to(fichaNode).to(brutosNode).to(validar)
