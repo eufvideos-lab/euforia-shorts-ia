@@ -69,6 +69,85 @@ p.lead{font-size:clamp(20px,2.4vw,36px);line-height:1.3;margin-top:clamp(18px,3v
 .cont{font-family:Archivo;font-weight:800;font-size:15px;min-width:64px;text-align:center;background:var(--off);color:var(--preto);border-radius:999px;padding:6px 10px}
 @media (max-width:820px){.g2,.g3,.g4,.week{grid-template-columns:1fr}.week div{min-height:0}.slide{justify-content:flex-start;padding-top:84px}.tl div{grid-template-columns:1fr;gap:2px}}
 @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+.lst{margin-top:clamp(18px,3vh,36px);display:grid;gap:8px;max-width:1200px}
+.lst div{display:grid;grid-template-columns:minmax(160px,1.1fr) 2fr;gap:18px;align-items:baseline;border-bottom:1px solid var(--linha);padding-bottom:8px;font-size:clamp(16px,1.6vw,24px);line-height:1.3}
+.dark .lst div{border-color:#2c2a27}
+.lst b{font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(15px,1.5vw,22px)}
+.lst .r{color:var(--laranja)}
+.lst.foco{gap:4px}.lst.foco div{font-size:clamp(14px,1.25vw,19px);padding-bottom:5px}.lst.foco span b{font-family:Archivo;font-weight:900;text-transform:none;font-size:inherit}
+.chips{margin-top:clamp(16px,3vh,32px);display:flex;flex-wrap:wrap;gap:8px;max-width:1250px}
+.chips span{border:2px solid currentColor;border-radius:999px;padding:5px 14px;font-weight:600;font-size:clamp(14px,1.3vw,19px)}
+.chips span.r{background:var(--laranja);border-color:var(--laranja);color:var(--preto)}
+.big{font-family:Archivo;font-weight:900;font-size:clamp(56px,9vw,150px);line-height:.9;color:var(--laranja)}
+svg text{font-family:Inter,sans-serif}
+@media (max-width:820px){.lst div{grid-template-columns:1fr;gap:2px}}
+/* exemplos clicáveis */
+.ex-tag{display:inline-block;background:var(--laranja);color:var(--preto);font-family:Archivo;font-weight:900;text-transform:uppercase;letter-spacing:.1em;font-size:clamp(11px,1vw,14px);border-radius:999px;padding:5px 12px;margin-left:10px;vertical-align:middle}
+.xb{font:inherit;font-family:Archivo;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(14px,1.3vw,19px);border:2px solid var(--preto);background:#fff;color:var(--preto);border-radius:999px;padding:10px 20px;cursor:pointer}
+.xb:hover{background:#fff3ea} .xb.on{background:var(--preto);color:var(--off)}
+.dark .xb{background:#141312;color:var(--off);border-color:#4a4640} .dark .xb.on{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.xrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:clamp(16px,3vh,30px);align-items:center}
+.xmsg{margin-top:clamp(14px,2.4vh,24px);font-size:clamp(17px,1.8vw,26px);font-weight:600;line-height:1.3;min-height:2.6em;max-width:44em}
+.xmsg b{font-family:Archivo;font-weight:900;text-transform:uppercase}
+.xmsg.ok b{color:var(--ok)} .xmsg.no b{color:var(--erro)} .dark .xmsg.ok b{color:#5fd08f} .dark .xmsg.no b{color:#ff8a80}
+/* calendário 48h */
+.cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:clamp(16px,3vh,28px);max-width:1200px}
+.cal div{border:2px solid var(--linha);border-radius:14px;background:#fff;padding:10px 12px;min-height:clamp(78px,11vh,120px);transition:all .25s}
+.cal small{font-family:Archivo;font-weight:800;font-size:clamp(11px,1vw,14px);text-transform:uppercase;letter-spacing:.08em;color:var(--cinza)}
+.cal strong{display:block;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(14px,1.4vw,20px);margin-top:6px;line-height:1.05}
+.cal div.m{border-color:var(--preto)} .cal div.d{background:var(--laranja);border-color:var(--laranja)} .cal div.f{background:var(--preto);color:var(--off);border-color:var(--preto)} .cal div.f small{color:#a8a299}
+/* pasta */
+.pasta{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vw,24px);margin-top:clamp(16px,3vh,28px);max-width:1150px}
+.pasta>div{border:2px solid var(--preto);border-radius:18px;background:#fff;padding:clamp(14px,1.6vw,24px)}
+.pasta h3{font-size:clamp(18px,1.8vw,26px);text-transform:uppercase;margin-bottom:10px}
+.arq{display:flex;align-items:center;gap:12px;width:100%;font:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--linha);padding:9px 2px;cursor:pointer;font-size:clamp(15px,1.5vw,21px);font-weight:600;color:var(--preto)}
+.arq i{font-style:normal;width:28px;height:28px;border-radius:8px;border:2px solid var(--preto);display:grid;place-items:center;font-weight:900;flex:none}
+.arq.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.arq.ok{color:var(--cinza)}
+.medidor{height:16px;border-radius:9px;background:var(--linha);overflow:hidden;margin-top:clamp(14px,2.4vh,22px);max-width:1150px}
+.medidor i{display:block;height:100%;width:0;background:var(--laranja);transition:width .3s}
+/* jornada */
+.trilha{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:clamp(18px,3vh,32px);max-width:1250px}
+.trilha div{border:2px solid #2c2a27;border-radius:16px;padding:12px;min-height:clamp(120px,19vh,190px);background:#141312;position:relative;transition:all .25s}
+.trilha small{font-family:Archivo;font-weight:800;font-size:clamp(11px,1vw,14px);text-transform:uppercase;letter-spacing:.08em;color:var(--laranja)}
+.trilha strong{display:block;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(15px,1.5vw,22px);margin:6px 0;line-height:1.05}
+.trilha span{font-size:clamp(13px,1.2vw,17px);line-height:1.3;color:#a8a299}
+.trilha div.feito{border-color:#3d3a35;opacity:.6}
+.trilha div.agora{background:var(--laranja);border-color:var(--laranja);color:var(--preto);transform:translateY(-6px)}
+.trilha div.agora small,.trilha div.agora span{color:var(--preto)}
+/* whatsapp */
+.zap{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(14px,2vw,28px);margin-top:clamp(16px,3vh,28px);max-width:1200px;align-items:start}
+.tela{background:#e9e1d6;border-radius:22px;border:2px solid var(--preto);padding:14px;min-height:clamp(240px,40vh,380px)}
+.tela .top{font-family:Archivo;font-weight:800;font-size:clamp(13px,1.2vw,17px);border-bottom:1px solid #cfc5b7;padding-bottom:8px;margin-bottom:10px}
+.bal{background:#fff;border-radius:14px 14px 14px 4px;padding:10px 14px;font-size:clamp(13px,1.25vw,17px);line-height:1.35;max-width:92%;margin-bottom:8px;white-space:pre-line}
+.bal.eu{background:#d6f5c9;border-radius:14px 14px 4px 14px;margin-left:auto}
+.bal u{color:#1a5fb4}
+.bal.hide{display:none}
+.cardp{background:#fff;border:2px solid var(--preto);border-radius:18px;padding:16px}
+.cardp h3{font-size:clamp(17px,1.6vw,24px);text-transform:uppercase}
+.st{display:inline-block;margin-top:10px;border-radius:999px;padding:6px 14px;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(12px,1.1vw,16px);background:#efe9e0}
+.st.ag{background:#f3e3d0} .st.ap{background:#fff0b3} .st.po{background:#d5f0df}
+/* agenda */
+.agenda{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:clamp(16px,3vh,28px);max-width:1250px}
+.agenda div{border-radius:10px;min-height:clamp(64px,10vh,96px);padding:6px;font-size:clamp(11px,1vw,14px);font-weight:700;line-height:1.15;background:#fff;border:2px solid var(--linha)}
+.agenda div b{display:block;font-family:Archivo;font-weight:900;font-size:clamp(12px,1.1vw,16px);color:var(--cinza)}
+.agenda .resp{background:#efe9e0;border-color:#efe9e0} .agenda .call{background:var(--preto);color:var(--off);border-color:var(--preto)} .agenda .call b{color:var(--laranja)}
+.agenda .nova{background:var(--laranja);border-color:var(--laranja)} .agenda .nova b{color:var(--preto)}
+/* destinos */
+.dest{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.4vw,20px);margin-top:clamp(14px,2.4vh,24px);max-width:1200px}
+.dest div{border:2px solid var(--preto);border-radius:18px;background:#fff;padding:14px;min-height:clamp(110px,18vh,190px);transition:all .25s}
+.dest h3{font-size:clamp(17px,1.6vw,24px);text-transform:uppercase}
+.dest p{font-size:clamp(13px,1.2vw,17px);color:var(--cinza);margin-top:4px}
+.dest div.acende{background:var(--laranja);border-color:var(--laranja)}
+.dest div.acende p{color:var(--preto)}
+.dest ul{list-style:none;margin-top:8px;font-size:clamp(13px,1.2vw,17px);font-weight:600;display:grid;gap:4px}
+/* semana por pessoa */
+.pess{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.4vw,20px);margin-top:clamp(14px,2.4vh,24px);max-width:1250px}
+.pess div{border:2px solid var(--preto);border-radius:18px;background:#fff;padding:14px;min-height:clamp(120px,20vh,200px)}
+.pess h3{font-size:clamp(17px,1.6vw,24px);text-transform:uppercase}
+.pess p{font-size:clamp(15px,1.45vw,21px);line-height:1.3;margin-top:6px;font-weight:500}
+@media (max-width:820px){.cal{grid-template-columns:repeat(5,1fr)}.cal strong{font-size:11px}.pasta,.zap,.dest,.pess{grid-template-columns:1fr}.trilha{grid-template-columns:1fr 1fr}.agenda{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -89,8 +168,8 @@ slide('', `<div class="eyebrow">Treinamento da equipe · Grupo Euforia</div>
 <p class="lead">Como a gente entrega a partir de agora. E por quê.</p>`);
 
 slide('dark', `<div class="eyebrow">Antes de tudo</div>
-<h2>O cliente não compra <em>vídeo</em>.</h2>
-<p class="lead">Ele compra um canal rodando toda semana, sem precisar cobrar ninguém.</p>`);
+<h2>O cliente não fica feliz com <em>vídeo</em>.</h2>
+<p class="lead">Fica feliz com a entrega da semana feita e postada. Com o ecossistema rodando toda semana, sem precisar cobrar ninguém.</p>`);
 
 slide('', `<div class="eyebrow">Caso real 1 · novembro</div>
 <h2>O cliente que <em>perdeu a confiança</em></h2>
@@ -112,13 +191,26 @@ slide('', `<div class="eyebrow">Caso real 2 · acontecendo agora</div>
 <div class="fim"><b>Hoje</b><span>32 dias sem postar. "Bem tendenciosa a cancelar."</span></div>
 </div>`);
 
-slide('dark', `<div class="eyebrow">O que os dois casos têm em comum</div>
+slide('', `<div class="eyebrow">Caso real 3 · novembro</div>
+<h2>A cliente que <em>gravou e ficou sem vídeo</em></h2>
+<div class="tl">
+<div><b>05–16/11</b><span>Ela gravou os vídeos 10, 11 e 12. Tudo no Drive.</span></div>
+<div><b>11/11</b><span>Card ficou como "Postado". O vídeo não estava no ar.</span></div>
+<div><b>12/11</b><span>Shorts pausados na grade. Ninguém religou.</span></div>
+<div><b>13/11</b><span>Ela aprovou o vídeo. Ficou 12 dias parado.</span></div>
+<div><b>17/11</b><span>"Cliente ainda não gravou". Os vídeos estavam no Drive.</span></div>
+<div class="fim"><b>30/11</b><span>Esperou meia hora na call e pediu para encerrar.</span></div>
+</div>`);
+
+slide('dark', `<div class="eyebrow">O que os três casos têm em comum</div>
 <h2>Ninguém errou sozinho.<br><em>Ninguém era o dono.</em></h2>
-<div class="grid g4">
+<div class="grid g3">
 <div class="card"><div class="n">1</div><h3>Coisa solta</h3><p>Um vídeo aqui, um short ali. Nunca a semana inteira.</p></div>
 <div class="card"><div class="n">2</div><h3>Promessa vazia</h3><p>"Segue agora" sem a peça pronta.</p></div>
 <div class="card"><div class="n">3</div><h3>Feito de mentira</h3><p>Card fechado sem o resultado no ar.</p></div>
 <div class="card"><div class="n">4</div><h3>Sem cacique</h3><p>Ninguém olhando o cliente do começo ao fim.</p></div>
+<div class="card"><div class="n">5</div><h3>Achismo</h3><p>"Não gravou" sem abrir o Drive para conferir.</p></div>
+<div class="card"><div class="n">6</div><h3>Pausa esquecida</h3><p>Pausou na grade e ninguém voltou para religar.</p></div>
 </div>`);
 
 slide('fire', `<div class="eyebrow">A mudança</div>
@@ -133,16 +225,39 @@ slide('', `<div class="eyebrow">O que tem dentro</div>
 </div>
 <p class="lead">O cliente abre um link e vê a semana toda. Aprova de uma vez.</p>`);
 
+slide('', `<div class="eyebrow">Na prática · a pasta <span class="ex-tag">Clique</span></div>
+<h2>Completo <em>ou não vai</em>.</h2>
+<div class="pasta">
+<div><h3>▶ YOUTUBE</h3>
+<button class="arq" data-x="arq"><i></i>Vídeo longo editado</button>
+<button class="arq" data-x="arq"><i></i>Thumb em caixa alta</button>
+<button class="arq" data-x="arq"><i></i>Título e descrição com SEO</button>
+<button class="arq" data-x="arq"><i></i>3 shorts com capa</button></div>
+<div><h3>◎ INSTAGRAM</h3>
+<button class="arq" data-x="arq"><i></i>Carrossel</button>
+<button class="arq" data-x="arq"><i></i>Story de divulgação</button>
+<button class="arq" data-x="arq"><i></i>Reels dos shorts</button>
+<button class="arq" data-x="arq"><i></i>Textos e datas de cada post</button></div>
+</div>
+<div class="medidor"><i id="xMed"></i></div>
+<div class="xmsg no" id="xPasta"><b>Faltam 8 peças.</b> Ainda não vai ao cliente.</div>`);
+
 slide('', `<div class="eyebrow">O ritmo</div>
 <h2>Pronto <em>48 horas antes</em>.</h2>
 <div class="week">
-<div><small>Até D-4</small><strong>Pedir</strong><span>Tudo pedido na máquina, pelo painel.</span></div>
-<div><small>D-3</small><strong>Revisar</strong><span>Ismael revisa o pacote inteiro (quem fez a peça não revisa a própria).</span></div>
+<div><small>Até D-4</small><strong>Pedir</strong><span>Pacote completo pedido na máquina, com o link do bruto.</span></div>
+<div><small>D-3</small><strong>Revisar</strong><span>Ismael confere o pacote inteiro.</span></div>
 <div class="hot"><small>D-2</small><strong>Pacote fechado</strong><span>Vai para o cliente aprovar. Nunca sexta no fim do dia.</span></div>
 <div><small>D-1</small><strong>Ajustar</strong><span>Sobra um dia para ajuste, sem correria.</span></div>
 <div><small>Dia D</small><strong>No ar</strong><span>Posta na data da grade. Confere no canal.</span></div>
 </div>
 <p class="lead muted">D = dia do vídeo longo do cliente. Longo na sexta? Pacote fechado na quarta.</p>`);
+
+slide('', `<div class="eyebrow">Na prática · 48 horas <span class="ex-tag">Clique</span></div>
+<h2>Escolha o dia do <em>vídeo longo</em>.</h2>
+<div class="xrow" id="xDias"><button class="xb" data-x="dia" data-d="0">Seg 14/12</button><button class="xb" data-x="dia" data-d="1">Ter 15/12</button><button class="xb" data-x="dia" data-d="2">Qua 16/12</button><button class="xb" data-x="dia" data-d="3">Qui 17/12</button><button class="xb on" data-x="dia" data-d="4">Sex 18/12</button></div>
+<div class="cal" id="xCal"></div>
+<div class="xmsg" id="xCalMsg"></div>`);
 
 slide('dark', `<div class="eyebrow">As 5 regras</div>
 <h2>O padrão <em>Euforia</em></h2>
@@ -159,29 +274,240 @@ slide('', `<div class="eyebrow">Como dá tempo</div>
 <h2>Use a <em>máquina</em>.</h2>
 <div class="grid g3">
 <div class="card"><h3>Antes</h3><p>Começar cada peça do zero. Uma por vez. Sempre atrasado.</p></div>
-<div class="card"><h3>Agora</h3><p>Pede pelo painel: longo, shorts, carrossel, thumb, ajuste. A máquina produz.</p></div>
+<div class="card"><h3>Agora</h3><p>Pede o pacote completo pelo painel. A máquina faz tudo a partir do vídeo bruto.</p></div>
 <div class="card"><h3>Seu papel</h3><p>Olho de especialista: revisar, dar o toque final e garantir que saiu.</p></div>
 </div>
 <p class="lead">Quem não pede na máquina está escolhendo atrasar.</p>`);
 
-slide('', `<div class="eyebrow">Quem faz o quê</div>
-<h2>Cada cliente tem um <em>dono</em>.</h2>
-<div class="grid g4">
-<div class="card"><h3>Rômulo</h3><p>Dono do cronograma. Confere se o pacote fechou e se postou. Clientes críticos primeiro.</p></div>
-<div class="card"><h3>Daniel</h3><p>Qualidade. Revisa vídeo, shorts, carrossel e arte; nada vai ao cliente sem revisão.</p></div>
-<div class="card"><h3>Ismael e Daniel</h3><p>Produção e postagem. Pedem na máquina, finalizam e postam na data.</p></div>
-<div class="card"><h3>Diretoria</h3><p>Aprova o que sai e decide o que é difícil.</p></div>
-</div>`);
+slide('fire', `<div class="eyebrow">O que a máquina precisa</div>
+<h2>Tudo começa no <em>bruto</em>.</h2>
+<div class="grid g3">
+<div class="card"><div class="n">1</div><h3>Bruto na pasta certa</h3><p>Pasta do cliente › ARQUIVOS BRUTOS › VÍDEO 07. Um vídeo, uma pasta.</p></div>
+<div class="card"><div class="n">2</div><h3>Link no pedido</h3><p>Cola o link do bruto no pedido do pacote. Sem link, não tem pedido.</p></div>
+<div class="card"><div class="n">3</div><h3>A máquina faz tudo</h3><p>Longo, shorts, thumb, carrossel e textos. Ismael confere.</p></div>
+</div>
+<p class="lead">Bruto na pasta errada é pacote atrasado.</p>`);
 
-slide('dark', `<div class="eyebrow">O dono do cliente pergunta toda segunda</div>
+slide('', `<div class="eyebrow">Quem faz o quê</div>
+<h2>Cada parte tem um <em>dono</em>.</h2>
+<div class="grid g4">
+<div class="card"><h3>Ismael</h3><p>Dono das entregas. Confere o pacote antes de ir, posta e confere no canal.</p></div>
+<div class="card"><h3>Rômulo</h3><p>Dono da relação. Calls e respostas no grupo, sempre pelo painel.</p></div>
+<div class="card"><h3>Vaga nova</h3><p>Assistente criativo. Apoia a criação e tira peso de quem produz.</p></div>
+<div class="card"><h3>Daniel</h3><p>Produção e ajustes. Apoia a postagem.</p></div>
+</div>
+<p class="lead">A diretoria decide o que é difícil.</p>`);
+
+slide('dark', `<div class="eyebrow">Na prática · a jornada de um pacote <span class="ex-tag">Clique</span></div>
+<h2>Um pacote, <em>passo a passo</em>.</h2>
+<div class="trilha" id="xTrilha">
+<div><small>1 · Máquina</small><strong>Produz</strong><span>O pacote completo, a partir do bruto. Pedido pelo painel com o link.</span></div>
+<div><small>2 · Ismael</small><strong>Confere</strong><span>O pacote inteiro. Cliente vermelho primeiro.</span></div>
+<div><small>3 · Rômulo</small><strong>Manda no grupo</strong><span>O link da pasta, pelo painel, no mesmo dia.</span></div>
+<div><small>4 · Cliente</small><strong>Aprova</strong><span>Um OK para a semana toda.</span></div>
+<div><small>5 · Ismael</small><strong>Agenda</strong><span>YouTube e Instagram da semana inteira.</span></div>
+<div><small>6 · Auditor</small><strong>Confere no canal</strong><span>Não está no ar? Ele avisa sozinho.</span></div>
+</div>
+<div class="xrow"><button class="xb on" data-x="trilha">Próximo passo →</button><button class="xb" data-x="trilha0">Recomeçar</button></div>
+<div class="xmsg" id="xTrilhaMsg">Toque em "Próximo passo" e acompanhe o pacote.</div>`);
+
+slide('dark', `<div class="eyebrow">Os donos perguntam toda segunda</div>
 <h2>4 perguntas</h2>
 <div class="tl">
-<div><b>1</b><span>Postou tudo na semana passada? Conferi no canal?</span></div>
-<div><b>2</b><span>O pacote desta semana fecha 48h antes?</span></div>
-<div><b>3</b><span>Tem promessa aberta para este cliente?</span></div>
-<div><b>4</b><span>Tem mensagem dele sem resposta?</span></div>
+<div><b>1</b><span>Entregas: postou tudo na semana passada? Conferi no canal?</span></div>
+<div><b>2</b><span>Entregas: o pacote desta semana fecha 48h antes?</span></div>
+<div><b>3</b><span>Relação: tem promessa aberta para este cliente?</span></div>
+<div><b>4</b><span>Relação: tem mensagem dele sem resposta?</span></div>
 </div>
 <p class="lead">Um "não" é problema de hoje, não da semana que vem.</p>`);
+
+slide('dark', `<div class="eyebrow">Onde a peça trava hoje</div>
+<h2>416 peças prontas.<br><em>Paradas.</em></h2>
+<div class="grid g3">
+<div class="card"><div class="n">92</div><h3>Esperando revisão</h3><p>Saiu da máquina e ninguém olhou.</p></div>
+<div class="card"><div class="n">222</div><h3>Esperando o cliente</h3><p>Pronta e sem o OK do cliente.</p></div>
+<div class="card"><div class="n">102</div><h3>Aprovadas sem postar</h3><p>O cliente disse sim e não foi ao ar.</p></div>
+</div>
+<p class="lead">Produzir não é o problema. Fazer sair é.</p>`);
+
+slide('fire', `<div class="eyebrow">Plano de ataque · a partir de hoje</div>
+<h2>Quem destrava <em>o quê.</em></h2>
+<div class="grid g4">
+<div class="card"><h3>Revisão</h3><p>As atrasadas: o que espera revisão e o OK do cliente. Daniel revisa; ninguém revisa a própria peça.</p></div>
+<div class="card"><h3>Rômulo</h3><p>As aprovadas sem postar. Semana com poucas calls: posta e confere no canal.</p></div>
+<div class="card"><h3>Ismael e Daniel</h3><p>Só o novo: o de hoje e o de quinta. Ismael confere antes de ir.</p></div>
+<div class="card" style="border-color:var(--preto)"><h3>Máquina</h3><p>Entrega hoje o pacote semanal de sexta dos clientes.</p></div>
+</div>
+<p class="lead">O atrasado não trava o novo. O novo não vira atrasado.</p>`);
+
+slide('', `<div class="eyebrow">Aprovação do cliente</div>
+<h2>Revisou, <em>vai no grupo</em>.</h2>
+<div class="tl">
+<div><b>1</b><span>Ismael confere e aprova o pacote.</span></div>
+<div><b>2</b><span>No mesmo dia o link vai ao grupo do cliente, pelo painel.</span></div>
+<div><b>3</b><span>Cliente deu o OK? O card anda no mesmo dia.</span></div>
+<div><b>4</b><span>Aprovado é agendado. A semana inteira de uma vez.</span></div>
+</div>
+<p class="lead">Peça pronta não espera em fila.</p>`);
+
+slide('', `<div class="eyebrow">Na prática · o grupo do cliente <span class="ex-tag">Clique</span></div>
+<h2>O link vai <em>no mesmo dia</em>.</h2>
+<div class="zap">
+<div class="tela"><div class="top">Grupo · Dra. Ana (exemplo) × Grupo Euforia</div>
+<div class="bal eu hide" id="xB1">Oi, Dra. Ana! O pacote da semana de 14/12 está pronto para você aprovar:
+
+<u>Pasta do pacote · semana 14/12</u>
+
+Tem o vídeo longo, os 3 shorts, o carrossel e o story. Se estiver tudo certo, é só responder OK.
+
+Érica, time de suporte, Grupo Euforia</div>
+<div class="bal hide" id="xB2">Ficou ótimo! OK para a semana toda 👏</div>
+<div class="bal eu hide" id="xB3">Perfeito! Já está tudo agendado. Na sexta conferimos no canal.
+
+Érica, time de suporte, Grupo Euforia</div></div>
+<div class="cardp"><small class="muted">Card no painel</small><h3>DRA. ANA · PACOTE SEMANAL 14/12</h3><span class="st" id="xSt">Em revisão</span>
+<div class="xrow"><button class="xb on" data-x="zap">Próximo →</button><button class="xb" data-x="zap0">Recomeçar</button></div>
+<div class="xmsg" id="xZapMsg" style="font-size:clamp(15px,1.4vw,20px)">Ismael está conferindo o pacote.</div></div>
+</div>`);
+
+slide('dark', `<div class="eyebrow">Por que atrasa</div>
+<h2>Postar no dia é<br><em>o modo mais caro</em>.</h2>
+<p class="lead">Peça por peça, cliente por cliente, no dia. Qualquer imprevisto vira atraso. O problema não é produzir: é a peça pronta que não sai.</p>`);
+
+slide('', `<div class="eyebrow">A mudança que cria as 48h</div>
+<h2>Fechar a <em>semana inteira</em>.</h2>
+<div class="tl">
+<div><b>1</b><span>Pacote por cliente: longo, shorts e carrossel juntos.</span></div>
+<div><b>2</b><span>Ismael confere o pacote inteiro de uma vez.</span></div>
+<div><b>3</b><span>Revisou, vai ao grupo do cliente no mesmo dia, com o link.</span></div>
+<div><b>4</b><span>Aprovou, Ismael agenda a semana toda no YouTube e no Instagram.</span></div>
+<div><b>5</b><span>O auditor confere no canal. Ismael só olha o que ele acusar.</span></div>
+</div>
+<p class="lead">A peça de segunda já está agendada na quinta anterior.</p>`);
+
+slide('', `<div class="eyebrow">A semana</div>
+<h2>Cada dia tem <em>uma tarefa</em>.</h2>
+<div class="week">
+<div><small>Seg e ter</small><strong>Produzir</strong><span>Máquinas fazem os pacotes da semana seguinte. Ajuste simples, Ismael ou Daniel fazem na hora.</span></div>
+<div><small>Ter e qua</small><strong>Revisar</strong><span>Ismael confere. O que passa vai ao grupo no mesmo dia.</span></div>
+<div class="hot"><small>Qua e qui</small><strong>Agendar</strong><span>Cliente aprova. Ismael agenda a semana seguinte inteira.</span></div>
+<div><small>Sexta</small><strong>Sobra</strong><span>Ajustes, quem aprovou tarde e conferência do auditor.</span></div>
+<div><small>Sempre</small><strong>Responder</strong><span>Rômulo nos grupos, pelo painel.</span></div>
+</div>`);
+
+slide('', `<div class="eyebrow">Na prática · a semana de cada um <span class="ex-tag">Clique</span></div>
+<h2>Toque no dia. <em>Veja quem faz o quê.</em></h2>
+<div class="xrow"><button class="xb on" data-x="sem" data-d="0">Seg</button><button class="xb" data-x="sem" data-d="1">Ter</button><button class="xb" data-x="sem" data-d="2">Qua</button><button class="xb" data-x="sem" data-d="3">Qui</button><button class="xb" data-x="sem" data-d="4">Sex</button></div>
+<div class="pess" id="xSem"></div>`);
+
+slide('', `<div class="eyebrow">Começa esta semana</div>
+<h2>A diretoria <em>adianta o pacote</em>.</h2>
+<div class="tl">
+<div><b>TER</b><span>A diretoria produz o pacote dos clientes de quinta.</span></div>
+<div><b>QUA</b><span>A diretoria produz o pacote dos clientes de sexta.</span></div>
+<div><b>ISMAEL</b><span>Foca em postar e conferir no canal os de terça e os de quarta.</span></div>
+<div><b>REVISÃO</b><span>Ismael confere o pacote, cliente vermelho primeiro. Só depois disso ele vai ao cliente.</span></div>
+</div>
+<p class="lead">O pacote chega ao cliente dois dias antes de ir ao ar.</p>`);
+
+slide('', `<div class="eyebrow">Agenda de calls</div>
+<h2>Call tem <em>hora marcada</em>.</h2>
+<div class="grid g4">
+<div class="card"><h3>2 horas livres</h3><p>De manhã e de tarde, só para responder os clientes.</p></div>
+<div class="card"><h3>Calls juntas</h3><p>Até 4 por dia, uma perto da outra, no início ou no fim do dia.</p></div>
+<div class="card"><h3>15 minutos</h3><p>De intervalo entre uma call e a outra. Sempre.</p></div>
+<div class="card"><h3>Lugar garantido</h3><p>Cliente antigo não perde o horário para cliente novo.</p></div>
+</div>
+<p class="lead">Exemplo: quarta já tem call às 16h? A próxima entra às 17h15, e das 14h às 16h fica livre para responder os clientes.</p>`);
+
+slide('', `<div class="eyebrow">Na prática · agenda de quarta à tarde <span class="ex-tag">Clique</span></div>
+<h2>Onde entra a <em>call nova</em>?</h2>
+<div id="xDia" style="display:flex;gap:4px;margin-top:clamp(16px,3vh,28px);max-width:1250px;min-height:clamp(90px,14vh,130px)">
+<div style="flex:120;background:#efe9e0;border-radius:12px;padding:10px"><b style="font-family:Archivo">14h às 16h</b><br>Responder os clientes</div>
+<div style="flex:60;background:var(--preto);color:var(--off);border-radius:12px;padding:10px"><b style="font-family:Archivo;color:var(--laranja)">16h</b><br>Call já marcada</div>
+<div style="flex:15;background:#fff;border:2px dashed var(--linha);border-radius:12px;padding:6px;font-size:13px">15 min</div>
+<div id="xSlot" style="flex:60;background:#fff;border:2px dashed var(--preto);border-radius:12px;padding:10px;font-family:Archivo;font-weight:900;font-size:clamp(20px,2.4vw,34px)">?</div>
+</div>
+<div class="xrow"><span style="font-weight:700">O cliente pediu call na quarta. Você oferece:</span></div>
+<div class="xrow"><button class="xb" data-x="call" data-c="0">14h30</button><button class="xb" data-x="call" data-c="1">17h</button><button class="xb" data-x="call" data-c="2">17h15</button><button class="xb" data-x="call" data-c="3">O horário que ele quiser</button></div>
+<div class="xmsg" id="xCallMsg"></div>`);
+
+slide('', `<div class="eyebrow">O cliente pediu mudança na call</div>
+<h2>Cada pedido tem <em>destino certo</em>.</h2>
+<div class="grid g3">
+<div class="card"><h3>Estratégia, página, roteiro</h3><p>Vai para o Escritório.</p></div>
+<div class="card"><h3>Vídeo, short, carrossel, thumb</h3><p>Vai para a máquina, pelo painel. Bem simples? Ismael ou Daniel ajustam na hora.</p></div>
+<div class="card"><h3>Data, cronograma, postagem</h3><p>Vai para o Ismael.</p></div>
+</div>
+<p class="lead">Rômulo registra no painel ao fim da call. Sem repassar no Discord.</p>`);
+
+slide('', `<div class="eyebrow">Na prática · o que o cliente pediu na call <span class="ex-tag">Clique</span></div>
+<h2>Para onde <em>vai</em>?</h2>
+<div class="xrow" id="xPed">
+<button class="xb" data-x="ped" data-p="0">Roteiro sobre aposentadoria</button>
+<button class="xb" data-x="ped" data-p="1">Trocar a cor da thumb</button>
+<button class="xb" data-x="ped" data-p="2">Vídeo de terça para quinta</button>
+<button class="xb" data-x="ped" data-p="3">Cortar um trecho do short</button>
+<button class="xb" data-x="ped" data-p="4">Página para o curso dele</button>
+<button class="xb" data-x="ped" data-p="5">Carrossel às 18h</button></div>
+<div class="dest" id="xDest">
+<div><h3>Escritório</h3><p>Estratégia, página, roteiro</p><ul></ul></div>
+<div><h3>Máquina</h3><p>Vídeo, short, carrossel, thumb. Bem simples? Ismael ou Daniel ajustam na hora.</p><ul></ul></div>
+<div><h3>Ismael</h3><p>Data, cronograma, postagem</p><ul></ul></div>
+</div>
+<div class="xmsg" id="xPedMsg">Toque em cada pedido.</div>`);
+
+slide('dark', `<div class="eyebrow">O placar</div>
+<h2>Cada um tem <em>um número</em>.</h2>
+<div class="grid g3">
+<div class="card"><h3>Ismael</h3><p>Peças no ar no dia combinado.</p></div>
+<div class="card"><h3>Rômulo</h3><p>Clientes respondidos no mesmo dia.</p></div>
+<div class="card"><h3>Daniel</h3><p>Ajustes devolvidos em até 2 dias úteis.</p></div>
+</div>
+<p class="lead">O sistema mede sozinho. Ninguém preenche planilha.</p>`);
+
+slide('', `<div class="eyebrow">Ritmo no painel · % da média de cada um</div>
+<h2>O ritmo de <em>cada um</em>.</h2>
+<svg viewBox="0 0 1150 330" role="img" aria-label="Movimento no painel por semana, em % da média de cada um" style="width:100%;max-width:1100px;height:auto;margin-top:clamp(16px,3vh,32px);font-family:Inter,sans-serif"><line x1="60" x2="910" y1="280" y2="280" stroke="#d8d3cb" stroke-width="1"/><text x="50" y="285" text-anchor="end" font-size="16" fill="#6b665e">0%</text><line x1="60" x2="910" y1="215" y2="215" stroke="#d8d3cb" stroke-width="1"/><text x="50" y="220" text-anchor="end" font-size="16" fill="#6b665e">50%</text><line x1="60" x2="910" y1="150" y2="150" stroke="#050505" stroke-width="2" stroke-dasharray="4 6"/><text x="50" y="155" text-anchor="end" font-size="16" fill="#6b665e">100%</text><line x1="60" x2="910" y1="85" y2="85" stroke="#d8d3cb" stroke-width="1"/><text x="50" y="90" text-anchor="end" font-size="16" fill="#6b665e">150%</text><line x1="60" x2="910" y1="20" y2="20" stroke="#d8d3cb" stroke-width="1"/><text x="50" y="25" text-anchor="end" font-size="16" fill="#6b665e">200%</text><text x="60" y="315" text-anchor="middle" font-size="16" fill="#6b665e">semana 02/11</text><text x="343" y="315" text-anchor="middle" font-size="16" fill="#6b665e">semana 09/11</text><text x="627" y="315" text-anchor="middle" font-size="16" fill="#6b665e">semana 16/11</text><text x="910" y="315" text-anchor="middle" font-size="16" fill="#6b665e">semana 23/11</text><polyline points="60,140 343,146 627,164 910,151" fill="none" stroke="#8a857c" stroke-width="4" stroke-linejoin="round" /><circle cx="60" cy="140" r="5" fill="#8a857c"/><circle cx="343" cy="146" r="5" fill="#8a857c"/><circle cx="627" cy="164" r="5" fill="#8a857c"/><circle cx="910" cy="151" r="5" fill="#8a857c"/><polyline points="60,149 343,166 627,143 910,143" fill="none" stroke="#050505" stroke-width="4" stroke-linejoin="round" /><circle cx="60" cy="149" r="5" fill="#050505"/><circle cx="343" cy="166" r="5" fill="#050505"/><circle cx="627" cy="143" r="5" fill="#050505"/><circle cx="910" cy="143" r="5" fill="#050505"/><polyline points="60,131 343,154 627,97 910,217" fill="none" stroke="#FF6518" stroke-width="6" stroke-linejoin="round" /><circle cx="60" cy="131" r="7" fill="#FF6518"/><circle cx="343" cy="154" r="7" fill="#FF6518"/><circle cx="627" cy="97" r="7" fill="#FF6518"/><circle cx="910" cy="217" r="7" fill="#FF6518"/><text x="924" y="149" font-size="16" font-weight="700" fill="#050505">Rômulo 106%</text><text x="924" y="169" font-size="16" font-weight="700" fill="#8a857c">Ismael 100%</text><text x="924" y="223" font-size="16" font-weight="700" fill="#FF6518">Daniel 48%</text></svg>
+<div style="margin-top:10px"><span class="pill" style="color:#8a857c">Ismael</span><span class="pill" style="color:#050505">Rômulo</span><span class="pill" style="color:#FF6518">Daniel</span></div>
+<p class="lead muted">100% = a média de novembro de cada pessoa. Cards com ação no painel, por semana.</p>`);
+
+slide('', `<div class="eyebrow">Para conversar · Daniel</div>
+<h2>O painel caiu.<br><em>O trabalho caiu?</em></h2>
+<div class="grid g4">
+<div class="card"><div class="n">32 → 11</div><h3>Cards movidos</h3><p>Semana de 16/11 contra a de 23/11.</p></div>
+<div class="card"><div class="n">23 → 20</div><h3>Peças entregues</h3><p>Placar de sexta, 20/11 e 27/11.</p></div>
+<div class="card"><div class="n">16 → 5</div><h3>Postados ou agendados</h3><p>Placar de sexta, 20/11 e 27/11.</p></div>
+<div class="card"><div class="n">21</div><h3>Voltaram para Aprovado</h3><p>Marcados como Postado sem o link, de 24 a 28/11.</p></div>
+</div>
+<p class="lead">Onde está o trabalho que não aparece? Feito fora do painel, resolvido de boca ou não feito?</p>`);
+
+slide('dark', `<div class="eyebrow">Para conversar · Daniel</div>
+<h2>Duas hipóteses.<br><em>Uma conversa.</em></h2>
+<div class="grid g3">
+<div class="card"><div class="n">1</div><h3>Postava sem o link</h3><p>Postou, não pôs o link no card e parou de marcar quando a trava começou a recusar.</p></div>
+<div class="card"><div class="n">2</div><h3>Marcava sem postar</h3><p>Card marcado como Postado sem o vídeo estar no ar.</p></div>
+<div class="card"><div class="n">3</div><h3>Discord em silêncio</h3><p>No canal do Daniel só o robô fala. Se resolve de boca, ninguém vê.</p></div>
+</div>
+<p class="lead">Abrimos juntos o canal dos clientes e conferimos. Combinado fica escrito no painel ou no Discord.</p>`);
+
+slide('', `<div class="eyebrow">Novo ritual da equipe</div>
+<h2>Segunda e sexta:<br><em>situação dos clientes</em>.</h2>
+<div class="grid g3">
+<div class="card"><h3>Segunda de manhã</h3><p>Abre a semana. Quem focar e por quê.</p></div>
+<div class="card"><h3>Sexta à tarde</h3><p>Fecha a semana. O que saiu, o que ficou e por quê.</p></div>
+<div class="card"><h3>Horário reservado</h3><p>Nenhuma call de cliente nesses dois horários.</p></div>
+</div>
+<p class="lead">Quem está vermelho, atrasado ou sem resposta, e por quê. A diretoria mostra os dados. A solução sai de vocês, com data no painel.</p>`);
+
+slide('dark', `<div class="eyebrow">O próximo passo</div>
+<h2>Um responsável<br><em>do início ao fim</em>.</h2>
+<div class="tl">
+<div><b>1</b><span>Ismael e Rômulo são treinados e testados para o cargo novo: <b>estrategista criativo</b>.</span></div>
+<div><b>2</b><span>Quem passar sobe para estrategista criativo: o responsável pelo cliente do início ao fim.</span></div>
+<div><b>3</b><span>Abre uma vaga de assistente criativo para somar na criação e tirar peso de quem produz.</span></div>
+</div>
+<p class="lead">Ninguém perde o lugar. Dois sobem e a equipe cresce.</p>`);
 
 slide('', `<div class="eyebrow">Como vamos virar a chave</div>
 <h2>Primeiro os <em>críticos</em>.</h2>
@@ -192,7 +518,7 @@ slide('', `<div class="eyebrow">Como vamos virar a chave</div>
 </div>`);
 
 slide('fire', `<div class="eyebrow">Agora é com você</div>
-<h2>Quiz: <em>10 situações reais</em></h2>
+<h2>Quiz: <em>13 situações reais</em></h2>
 <p class="lead">Aconteceram aqui. Escolha o que você faria.</p>`);
 
 const Q = [
@@ -225,7 +551,16 @@ const Q = [
   'Fora do painel ninguém vê, ninguém cobra, ninguém lembra.'],
  ['A entrega da semana de um cliente não saiu. De quem é a responsabilidade?',
   ['De quem estava editando.', 'Do cliente, que demorou a aprovar.', 'Do dono do cliente. E ele precisa saber antes de o cliente perceber.'], 2,
-  'Dono é quem responde pelo resultado, não só pela sua parte.']
+  'Dono é quem responde pelo resultado, não só pela sua parte.'],
+ ['O card diz que o vídeo do cliente vai ao ar amanhã. Você acha que ele ainda não gravou.',
+  ['Marco "cliente ainda não gravou".', 'Abro a pasta de brutos no Drive. Se o vídeo estiver lá, peço na máquina hoje.', 'Pergunto no grupo se ele gravou.'], 1,
+  'No caso real, os vídeos estavam no Drive havia dias. O canal ficou sem vídeo e a cliente cobrou.'],
+ ['O cliente escreve no grupo: "vídeo aprovado, está ótimo!".',
+  ['Respondo "obrigado!" e sigo o dia.', 'Subo e agendo na data da grade hoje, confiro no canal e fecho o card com o link.', 'Espero o card aparecer na minha fila.'], 1,
+  'A aprovação ficou 12 dias parada porque ninguém puxou. Aprovou, sobe.'],
+ ['Você pausou os horários de um cliente na grade porque faltava material.',
+  ['Deixo pausado até alguém pedir para voltar.', 'Aviso o dono do cliente, combino a data de volta e coloco o lembrete no painel.', 'Despauso quando lembrar.'], 1,
+  'A pausa de 12/11 nunca foi desfeita. Foram três semanas sem shorts no canal.']
 ];
 let acertos = 0; const resp = {};
 Q.forEach((q, i) => slide('q', `<div class="eyebrow">Situação ${i + 1} de ${Q.length}</div><h2>${q[0]}</h2>
@@ -237,6 +572,149 @@ slide('dark', `<div class="eyebrow">Seu resultado</div><div class="placar" id="p
 slide('', `<div class="eyebrow">Compromisso</div>
 <h2>A partir de hoje eu entrego <em>o pacote</em>.</h2>
 <div style="margin-top:28px"><span class="pill">Completo</span><span class="pill">48h antes</span><span class="pill">Pelo painel</span><span class="pill">Com a máquina</span><span class="pill">Feito = no ar</span></div>`);
+
+slide('fire', `<div class="eyebrow">Relatório da semana · 01/12</div>
+<h2>Situação dos <em>clientes.</em></h2>
+<p class="lead">Canal do YouTube, grupos e contratos. Conferido direto no canal, não pelo status do card.</p>`);
+
+slide("", `<div class="eyebrow">O retrato de hoje</div>
+<h2>70 clientes ativos.<br><em>26 com canal conferido.</em></h2>
+<svg viewBox="0 0 1100 70" style="width:100%;max-width:1200px;margin-top:clamp(22px,4vh,44px)" role="img" aria-label="Clientes por situação"><rect x="0.0" y="0" width="138.4" height="70" rx="8" fill="#1f7a45"/><text x="70.7" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">9</text><rect x="141.4" y="0" width="169.9" height="70" rx="8" fill="#FF6518"/><text x="227.9" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#050505">11</text><rect x="314.3" y="0" width="91.3" height="70" rx="8" fill="#b3261e"/><rect x="408.6" y="0" width="122.7" height="70" rx="8" fill="#6b6660"/><text x="471.4" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#F2EFEA">8</text><rect x="534.3" y="0" width="531.3" height="70" rx="8" fill="#d9d4cc"/><text x="801.4" y="46" text-anchor="middle" font-size="26" font-weight="800" fill="#050505">34</text><rect x="1068.6" y="0" width="28.4" height="70" rx="8" fill="#050505"/></svg>
+<div class="chips"><span style="border-color:#1f7a45;background:#1f7a45;color:#F2EFEA">No ritmo · 9</span><span style="border-color:#FF6518;background:#FF6518;color:#050505">Atenção · 11</span><span style="border-color:#b3261e;background:#b3261e;color:#F2EFEA">Parado ou com problema · 6</span><span style="border-color:#6b6660;background:#6b6660;color:#F2EFEA">Em produção, canal não confirmado · 8</span><span style="border-color:#d9d4cc;background:#d9d4cc;color:#050505">Ainda não lançado · 34</span><span style="border-color:#050505;background:#050505;color:#F2EFEA">Saindo · 2</span></div>
+<p class="lead">Conferido direto no canal do YouTube, não pelo status do card.</p>`);
+
+slide("dark", `<div class="eyebrow">Últimos 30 dias, nos canais conferidos</div>
+<h2>O que foi <em>ao ar.</em></h2>
+<div class="grid g4">
+<div class="card"><div class="n">101</div><h3>Longos</h3><p>Em 21 canais. Na semana passada, 30.</p></div>
+<div class="card"><div class="n">149</div><h3>Shorts</h3><p>Na semana passada, 38.</p></div>
+<div class="card"><div class="n">9</div><h3>No ritmo</h3><p>Longo e short no ar na última semana.</p></div>
+<div class="card"><div class="n">6</div><h3>Parados</h3><p>Sem vídeo há 14 dias ou mais, ou com card "Postado" sem o vídeo no ar.</p></div>
+</div>`);
+
+slide("", `<div class="eyebrow">Parados · prioridade 1</div>
+<h2>Dias sem <em>nenhum vídeo</em> no canal.</h2>
+<svg viewBox="0 0 1150 208" style="width:100%;max-width:1150px;margin-top:clamp(18px,3vh,36px)" role="img" aria-label="Dias sem postar"><text x="0" y="32" font-size="22" font-weight="700" fill="currentColor">Sueli da Rocha</text><rect x="290" y="8" width="716" height="34" rx="6" fill="#FF6518"/><text x="1016" y="33" font-size="22" font-weight="800" fill="currentColor">113 dias</text><text x="0" y="84" font-size="22" font-weight="700" fill="currentColor">Anselmo Hudson</text><rect x="290" y="60" width="608" height="34" rx="6" fill="#FF6518"/><text x="908" y="85" font-size="22" font-weight="800" fill="currentColor">96 dias</text><text x="0" y="136" font-size="22" font-weight="700" fill="currentColor">Andrea Boanova</text><rect x="290" y="112" width="165" height="34" rx="6" fill="#FF6518"/><text x="465" y="137" font-size="22" font-weight="800" fill="currentColor">26 dias</text><text x="0" y="188" font-size="22" font-weight="700" fill="currentColor">Andrezza Amaral 🔴</text><rect x="290" y="164" width="114" height="34" rx="6" fill="#FF6518"/><text x="414" y="189" font-size="22" font-weight="800" fill="currentColor">18 dias</text></svg>
+<p class="lead">Mais 2 🔴 com card marcado "Postado" sem o vídeo no ar: <b>Dr. Gustavo</b> e <b>Priscilia</b>.</p>`);
+
+slide("dark", `<div class="eyebrow">Parados · o que se sabe</div>
+<h2>Onde <em>travou.</em></h2>
+<div class="lst">
+<div><b>Sueli da Rocha</b><span>Último vídeo 10/08. Roteiros enviados no grupo em 24/11, sem gravação de volta.</span></div>
+<div><b>Anselmo Hudson</b><span>Último vídeo 27/08. Última mensagem do grupo em 26/11, nossa, sem resposta.</span></div>
+<div><b>Andrea Boanova</b><span>Último vídeo 05/11. Grupo sem nenhuma mensagem há 30 dias.</span></div>
+<div><b class="r">Andrezza Amaral 🔴</b><span>Último vídeo 13/11.</span></div>
+<div><b class="r">Dr. Gustavo 🔴</b><span>Cobrou hoje às 7h44: 2 shorts e TikTok por longo, como combinado no alinhamento.</span></div>
+<div><b class="r">Priscilia 🔴</b><span>Card "Postado" sem o vídeo no canal.</span></div>
+</div>`);
+
+slide("", `<div class="eyebrow">Atenção · prioridade 2</div>
+<h2>Longo saiu.<br><em>Short não.</em></h2>
+<div class="lst">
+<div><b>Semana sem shorts</b><span>Jean 🔴, Maíra 🔴, Valéria Dias, Adriana Loch 🔴, Edjane 🔴, Polyana Forlin, Leonardo Bueno, Giuliano.</span></div>
+<div><b class="r">Felipe Alcantara 🔴</b><span>Shorts saindo, mas sem vídeo longo há 34 dias.</span></div>
+<div><b>Phamela Corbacho</b><span>Só shorts no canal. Nenhum longo ainda.</span></div>
+<div><b>Nova Acrópole 🔴</b><span>Ritmo ótimo, mas 4 títulos de longo fora da CAIXA ALTA.</span></div>
+</div>
+<p class="lead">Regra do pacote: todo longo sai com os shorts dele na mesma semana.</p>`);
+
+slide("dark", `<div class="eyebrow">No ritmo</div>
+<h2>Esses estão <em>rodando.</em></h2>
+<div class="chips"><span>Além do CNPJ 🔴</span><span>Sônia Jordão 🔴</span><span>Betânia Machado</span><span>Elis Sarlo 🔴</span><span>João Vitor</span><span>Regina Gyraser 🔴</span><span>Valicir Trebien 🔴</span><span>Junior Campos Prado</span><span>Lubra Consultoria 🔴</span></div>
+<p class="lead">Manter assim: pacote da semana aprovado com 48h e agendado.</p>`);
+
+slide("", `<div class="eyebrow">Fichas sem canal do YouTube</div>
+<h2>Achamos o canal pelo <em>vídeo postado.</em></h2>
+<div class="chips"><span>Adriana Loch</span><span>Edjane Baía</span><span>Sueli da Rocha</span><span>Anselmo Hudson</span><span>Polyana Forlin</span><span>Lubra Consultoria</span><span>Phamela Corbacho</span></div>
+<p class="lead">Falta pôr o link na ficha. Sem canal na ficha, o robô não confere a postagem e ninguém vê o atraso.</p>
+<div class="lst" style="margin-top:22px">
+<div><b>Em produção, canal não confirmado</b><span>Raní Silva, Higor Santos, Caio Cavallari, Sentra, Horus, Lucilene 🔴, Marcelo Ventura, Flávio Moura 🔴.</span></div>
+</div>`);
+
+slide("dark", `<div class="eyebrow">Grupos de WhatsApp · hoje 10h30</div>
+<h2>Quem está <em>esperando.</em></h2>
+<div class="grid g3">
+<div class="card"><div class="n">2</div><h3>Esperando nós</h3><p>Maître desde 30/11: gravação do 1º roteiro sem retorno e preços do curso para a página. Além do CNPJ desde hoje.</p></div>
+<div class="card"><div class="n">38</div><h3>Esperando o cliente</h3><p>A última mensagem é nossa. Bola com o cliente.</p></div>
+<div class="card"><div class="n">17</div><h3>Respondidos</h3><p>Cliente só agradeceu ou o assunto foi resolvido.</p></div>
+</div>
+<p class="lead">Sem nenhuma mensagem há 30 dias ou mais: Andrea Boanova, Higor Santos, Caio Cavallari e Marcelo Ventura. Silêncio também é sinal.</p>`);
+
+slide("", `<div class="eyebrow">O cliente já cobrou</div>
+<h2>Promessa que <em>passou da data.</em></h2>
+<div class="grid g3">
+<div class="card"><div class="n">34</div><h3>Promessas atrasadas</h3><p>Ditas no grupo com data e ainda abertas no painel.</p></div>
+<div class="card"><div class="n">3</div><h3>Cobranças recentes</h3><p>Dr. Gustavo (hoje), Sônia (27/11, shorts) e Lucilene (projeto parado).</p></div>
+<div class="card"><div class="n">0</div><h3>Promessa sem card</h3><p>Essa é a meta. Prometeu com data, vira card na hora.</p></div>
+</div>`);
+
+slide("dark", `<div class="eyebrow">Contrato · ciclo terminando</div>
+<h2>Entregar o saldo <em>antes</em> do fim.</h2>
+<div class="lst">
+<div><b>Marcio Campos</b><span>05/12. Canal ainda sem vídeo novo.</span></div>
+<div><b class="r">Felipe Alcantara 🔴</b><span>08/12. Sem longo há 34 dias.</span></div>
+<div><b>Meryele Queiroz</b><span>10/12. Ainda não lançado.</span></div>
+<div><b>Junior Campos Prado</b><span>31/12. No ritmo.</span></div>
+</div>
+<p class="lead">Fim de ciclo com entrega faltando é o momento mais perigoso do cliente.</p>`);
+
+slide("", `<div class="eyebrow">Ainda não lançados · 34 · pela data de início do contrato</div>
+<h2>Os mais antigos <em>primeiro.</em></h2>
+<div class="lst">
+<div><b>Desde julho e agosto</b><span>Sandra Souto, Silvio Bahia, Luiz Fernando, Beatriz Aquino.</span></div>
+<div><b>Desde setembro</b><span>Maître, Ana Bastos, Sandra da Silva, Saul Sastre (estreia 02/12), Rodrigo Ferreira, Beth Franca, EJT.</span></div>
+<div><b>Desde outubro</b><span>Christian Metz, Consult, Cristiane Balbino, Izaias, Marcio Campos, Meryele, Mauro Longo, Garcia, Daniele, Aline Parise.</span></div>
+<div><b>Novembro</b><span>Roberta Almeida, Eliana Biasoli, Cíntia Silva, Karina, Lívia, Lisiane, Bruno Javorski e outros em onboarding.</span></div>
+</div>
+<p class="lead">Cada um precisa de data de estreia no painel. Sem data, não existe.</p>`);
+
+slide("fire", `<div class="eyebrow">Quem focar esta semana · sugestão da diretoria</div>
+<h2>7 clientes. <em>O que sai e quando.</em></h2>
+<div class="lst foco">
+<div><b>Maíra 🔴 · vence hoje</b><span><b>Prometido para hoje:</b> relatório da análise do canal (Escritório). Vídeo 2 ajustado e shorts 2 e 3 ainda não saíram: Ismael confere e Rômulo manda hoje no grupo.</span></div>
+<div><b>Andrezza 🔴</b><span>Pacote de 01/12 (vídeo, carrossel, capas e shorts) atrasou 1 dia: Ismael fecha e Rômulo manda hoje. Vídeo de hoje já aprovado: Ismael posta e confere no canal.</span></div>
+<div><b>Dr. Gustavo 🔴</b><span>Shorts de hoje aprovados: Ismael posta hoje. Vídeo de quinta 03/12 está com ele para aprovar: Rômulo pede o OK hoje. Matéria da TV Rio Sul vence hoje: vai para a máquina.</span></div>
+<div><b>Lucilene 🔴</b><span>Documento com os roteiros, prometido para 26/11, não saiu: Escritório entrega. Rômulo combina a data de estreia do canal.</span></div>
+<div><b>Sueli</b><span>113 dias sem vídeo. Estreia da retomada (longo + 3 shorts + carrossel) atrasada desde 20/11. Pautas esperando o OK dela desde 24/11: Rômulo pede hoje o OK e a data de gravação.</span></div>
+<div><b>Anselmo</b><span>96 dias sem vídeo. Grupo esperando nossa resposta desde 26/11: Rômulo responde hoje. Ajuste do botão da página e 9 anúncios atrasados desde 26/11: Escritório.</span></div>
+<div><b>Andrea Boanova</b><span>26 dias sem vídeo, grupo mudo há 30 dias e nenhum card aberto. Rômulo escreve hoje no grupo. Ismael vê se há vídeo pronto no Drive.</span></div>
+</div>`);
+
+slide('dark', `<div class="eyebrow">A partir de hoje · no projetor do escritório</div>
+<h2>O telão das <em>promessas.</em></h2>
+<div class="grid g3">
+<div class="card"><div class="n">1</div><h3>Prometidas</h3><p>Tudo o que a equipe prometeu ao cliente, com data. Em tempo real.</p></div>
+<div class="card"><div class="n">2</div><h3>Atrasadas</h3><p>Passou da data e não saiu? Aparece ali, para todo mundo ver.</p></div>
+<div class="card"><div class="n">3</div><h3>Assunto da diretoria</h3><p>Financeiro e jurídico não aparecem. O telão só avisa que a diretoria está cuidando.</p></div>
+</div>
+<p class="lead">Prometeu no grupo, vira card. O telão mostra se a gente cumpriu.<br><a href="https://grupoeuforia.com.br/promessas-ao-vivo-fb9282" target="_blank" rel="noopener" style="color:var(--laranja);font-weight:700;white-space:nowrap">Abrir o telão →</a></p>`);
+
+slide('dark', `<div class="eyebrow">Uma conversa franca</div>
+<h2>Por que a empresa tem <em>tantos furos?</em></h2>
+<div class="lst">
+<div><b>Crescemos rápido</b><span>Mais rápido do que a casa conseguiu se arrumar.</span></div>
+<div><b>Trabalhamos com gente grande</b><span>Cliente grande cobra como grande. E está certo.</span></div>
+<div><b>O motor comercial é poderoso</b><span>Mais impressionante do que a gente imaginava. Cliente não falta.</span></div>
+</div>
+<p class="lead">Furo não é sinal de fraqueza. É sinal de que a entrega precisa acompanhar o tamanho que a gente já tem.</p>`);
+
+slide('', `<div class="eyebrow">De onde a gente veio · contratos assinados desde o começo</div>
+<h2>Dois anos. <em>De 6 para 150.</em></h2>
+<div class="grid g4">
+<div class="card"><div class="n">6</div><h3>Dez 2024</h3><p>contratos assinados. O primeiro foi em julho de 2024.</p></div>
+<div class="card"><div class="n">60</div><h3>Dez 2025</h3><p>dez vezes mais em um ano.</p></div>
+<div class="card"><div class="n">109</div><h3>Jun 2026</h3><p>quase o dobro em seis meses.</p></div>
+<div class="card" style="border-color:var(--laranja)"><div class="n">150</div><h3>Hoje</h3><p>70 clientes ativos. Máquinas de shorts, longos e carrosséis, painel da equipe e auditor dos canais rodando todo dia.</p></div>
+</div>
+<p class="lead">O tamanho já chegou. Agora a entrega precisa chegar junto.</p>`);
+
+slide('dark', `<div class="eyebrow">O que a gente já provou</div>
+<h1>Vem o BO.<br>A gente <em>resolve.</em><br>Sempre.</h1>
+<p class="lead">Passamos por muita coisa. Toda vez, a gente saiu maior.</p>`);
+
+slide('fire', `<div class="eyebrow">Agora é com vocês</div>
+<h2>Vocês têm uma escolha: <em>ir pra cima</em> ou não.</h2>
+<p class="lead">Vamos ser referência em mídia no Brasil e na América Latina. Trabalho duro. Entrega com excelência. Todo dia.</p>`);
 
 slide('fire', `<div class="eyebrow">Sua vez de falar</div>
 <h2>O que ficou <em>confuso</em>? O que te impede de fazer assim?</h2>
@@ -252,7 +730,7 @@ function ir(n) { at = Math.max(0, Math.min(els.length - 1, n)); els.forEach((e, 
   document.getElementById('cont').textContent = (at + 1) + '/' + els.length;
   if (els[at].querySelector('#placar')) { document.getElementById('placar').textContent = acertos + '/' + Q.length;
     const f = Object.keys(resp).length;
-    document.getElementById('placarTxt').textContent = f < Q.length ? 'Você pulou ' + (Q.length - f) + ' situação(ões). Volte e responda.' : acertos === Q.length ? 'Você já pensa como dono. Agora é fazer igual na segunda-feira.' : acertos >= 7 ? 'Quase lá. Reveja as que errou: cada uma delas já custou caro aqui.' : 'Vale refazer com calma. Cada situação dessas já aconteceu de verdade.'; }
+    document.getElementById('placarTxt').textContent = f < Q.length ? 'Você pulou ' + (Q.length - f) + ' situação(ões). Volte e responda.' : acertos === Q.length ? 'Você já pensa como dono. Agora é fazer igual na segunda-feira.' : acertos >= Q.length - 3 ? 'Quase lá. Reveja as que errou: cada uma delas já custou caro aqui.' : 'Vale refazer com calma. Cada situação dessas já aconteceu de verdade.'; }
   try { history.replaceState(null, '', '#' + (at + 1)); } catch (e) {} }
 deck.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b || b.disabled) return;
   const i = +b.dataset.q, k = +b.dataset.k, certa = Q[i][2]; if (resp[i] !== undefined) return; resp[i] = k;
@@ -262,6 +740,41 @@ deck.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b
 document.getElementById('prox').onclick = () => ir(at + 1);
 document.getElementById('ant').onclick = () => ir(at - 1);
 document.addEventListener('keydown', e => { if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); ir(at + 1); } if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); ir(at - 1); } });
+
+/* exemplos clicáveis */
+const X$ = id => document.getElementById(id);
+const DIAS = ['Seg','Ter','Qua','Qui','Sex'], DATAS = ['07/12','08/12','09/12','10/12','11/12','14/12','15/12','16/12','17/12','18/12'];
+const ETAPA = {4:['Pedir','m'],3:['Conferir','m'],2:['Pacote fechado','f'],1:['Ajustar','m'],0:['No ar','d']};
+function cal(d){ const D = 5 + d; let h=''; for (let i=0;i<10;i++){ const e = ETAPA[D-i]; h += '<div class="'+(e?e[1]:'')+'"><small>'+DIAS[i%5]+' '+DATAS[i]+'</small>'+(e?'<strong>'+e[0]+'</strong>':'')+'</div>'; }
+  X$('xCal').innerHTML = h; const f = D-2, p = D-4;
+  X$('xCalMsg').innerHTML = '<b>Vídeo '+DIAS[d].toLowerCase()+' '+DATAS[D]+':</b> tudo pedido até '+DIAS[p%5].toLowerCase()+' '+DATAS[p]+'. Pacote fechado '+DIAS[f%5].toLowerCase()+' '+DATAS[f]+'.'; }
+const SEM = [
+ ['Produzem os pacotes da semana seguinte.','Posta o que é de hoje e confere no canal.','Responde os grupos e faz as calls do dia.','Ajustes simples na hora. O resto vai para a máquina.'],
+ ['Terminam os pacotes.','Começa a conferir. O que passa vai ao grupo hoje.','Manda no grupo os pacotes conferidos, pelo painel.','Ajustes simples na hora. O resto vai para a máquina.'],
+ ['Fazem os ajustes que o cliente pediu.','Confere o resto e agenda o que já foi aprovado.','Lembra com gentileza quem ainda não respondeu.','Ajustes simples do cliente na hora.'],
+ ['Ficam livres para urgência.','Agenda a semana seguinte inteira.','Grupos e calls do dia.','Últimos ajustes.'],
+ ['Sobra para o que atrasou.','Olha só o que o auditor acusou.','Responde quem aprovou tarde.','Apoia a postagem.']];
+function sem(d){ X$('xSem').innerHTML = ['Máquinas','Ismael','Rômulo','Daniel'].map((n,i)=>'<div><h3>'+n+'</h3><p>'+SEM[d][i]+'</p></div>').join(''); }
+const TR = ['O bruto estava na pasta certa e o link foi no pedido. A máquina produziu o pacote completo: longo, shorts, carrossel e thumb.','Ismael conferiu tudo de uma vez. Erro simples ele mesmo ajusta; o resto volta para a máquina.','Rômulo mandou o link no grupo, pelo painel, no mesmo dia.','O cliente deu um OK para a semana toda.','Ismael agendou a semana inteira no YouTube e no Instagram.','O auditor conferiu no canal. Tudo no ar, ninguém precisou correr.'];
+let tr = -1; function trilha(n){ tr = n; [...X$('xTrilha').children].forEach((e,i)=>{ e.className = i<tr?'feito':i===tr?'agora':''; }); X$('xTrilhaMsg').textContent = tr<0 ? 'Toque em "Próximo passo" e acompanhe o pacote.' : TR[tr]; }
+const ZP = [['Em revisão','','Ismael está conferindo o pacote.'],['Conferido','','Ismael conferiu. Pode ir ao cliente hoje.'],['Aguardando cliente','ag','Rômulo mandou o link no grupo, pelo painel.'],['Aprovado','ap','A cliente aprovou a semana inteira.'],['Agendado · semana toda','po','Ismael agendou tudo. Na sexta o auditor confere.']];
+let zp = 0; function zap(n){ zp = n; const z = ZP[zp]; X$('xSt').textContent = z[0]; X$('xSt').className = 'st ' + z[1]; X$('xZapMsg').textContent = z[2];
+  X$('xB1').classList.toggle('hide', zp<2); X$('xB2').classList.toggle('hide', zp<3); X$('xB3').classList.toggle('hide', zp<4); }
+const CALL = [[0,'Não. Das 14h às 16h é a hora de responder os clientes.'],[0,'Não. Falta o intervalo de 15 minutos depois da call das 16h.'],[1,'Isso. Colada na call das 16h, com 15 minutos de intervalo. As 2 horas de responder ficam livres.'],[0,'Não. Call tem hora marcada. Você oferece o horário certo.']];
+const PED = [[0,'Roteiro é do Escritório.'],[1,'Trocar a cor da thumb é simples: Ismael ou Daniel ajustam na hora.'],[2,'Mudar data é com o Ismael, dono do cronograma.'],[1,'Ajuste de short vai para a máquina pelo painel. Ismael confere antes de ir.'],[0,'Página é do Escritório.'],[2,'Horário de postagem é com o Ismael.']];
+deck.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x;
+  if (x==='dia'){ b.parentNode.querySelectorAll('.xb').forEach(y=>y.classList.toggle('on', y===b)); cal(+b.dataset.d); }
+  if (x==='sem'){ b.parentNode.querySelectorAll('.xb').forEach(y=>y.classList.toggle('on', y===b)); sem(+b.dataset.d); }
+  if (x==='arq'){ b.classList.toggle('ok'); b.querySelector('i').textContent = b.classList.contains('ok')?'✓':''; const all = els[at].querySelectorAll('.arq'), ok = els[at].querySelectorAll('.arq.ok').length;
+    X$('xMed').style.width = (100*ok/all.length)+'%'; const m = X$('xPasta');
+    if (ok===all.length){ m.className='xmsg ok'; m.innerHTML='<b>Pacote completo.</b> Ismael confere e vai ao grupo hoje.'; } else { m.className='xmsg no'; m.innerHTML='<b>Faltam '+(all.length-ok)+' peça'+(all.length-ok>1?'s':'')+'.</b> Ainda não vai ao cliente.'; } }
+  if (x==='trilha') trilha(Math.min(5, tr+1)); if (x==='trilha0') trilha(-1);
+  if (x==='zap') zap(Math.min(4, zp+1)); if (x==='zap0') zap(0);
+  if (x==='call'){ const c = CALL[+b.dataset.c]; b.parentNode.querySelectorAll('.xb').forEach(y=>y.classList.toggle('on', y===b)); const m = X$('xCallMsg'); m.className = 'xmsg ' + (c[0]?'ok':'no'); m.innerHTML = '<b>'+(c[0]?'Certo. ':'Não. ')+'</b>'+c[1].replace(/^(Isso|Não)\. /,''); const s = X$('xSlot');
+    if (c[0]){ s.style.background='var(--laranja)'; s.style.border='2px solid var(--laranja)'; s.textContent='17h15 · call nova'; } else { s.style.background='#fbe6e4'; s.style.border='2px dashed var(--erro)'; s.textContent='?'; } }
+  if (x==='ped'){ const p = PED[+b.dataset.p]; const ds = X$('xDest').children; [...ds].forEach((d,i)=>d.classList.toggle('acende', i===p[0])); if (!b.disabled){ ds[p[0]].querySelector('ul').insertAdjacentHTML('beforeend','<li>✓ '+b.textContent+'</li>'); b.disabled = true; b.style.opacity = .4; } X$('xPedMsg').textContent = p[1]; }
+});
+cal(4); sem(0);
 ir((parseInt(location.hash.slice(1)) || 1) - 1);
 </script>
 </body>
