@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Fábrica Euforia ao vivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --preto:#050505; --off:#F2EFEA; --laranja:#FF6518; --brasa:#C2410C;
+  --bg:#050505; --painel:#0E0E0E; --painel2:#151515; --linha:#262626; --texto:#F2EFEA; --suave:#9A958E; --fraco:#5E5A55;
+  --ok:#3DDC84; --alerta:#FFB020; --erro:#FF4D4D;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--texto);font-family:Inter,system-ui,sans-serif;font-size:14px;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background-image:linear-gradient(var(--painel) 1px,transparent 1px),linear-gradient(90deg,var(--painel) 1px,transparent 1px);background-size:40px 40px;background-color:var(--bg)}
+h1,h2,h3,.archivo{font-family:Archivo,Inter,sans-serif}
+.wrap{max-width:1680px;margin:0 auto;padding:18px 20px 28px}
+
+/* topo */
+.topo{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:12px}
+.play{width:34px;height:34px;background:var(--laranja);clip-path:polygon(18% 8%,92% 50%,18% 92%);}
+.marca h1{font-size:22px;font-weight:900;letter-spacing:.5px;text-transform:uppercase;line-height:1}
+.marca small{display:block;color:var(--suave);font-size:12px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;margin-top:4px}
+.relogio{margin-left:auto;text-align:right}
+.relogio .hora{font-family:Archivo;font-weight:900;font-size:34px;letter-spacing:1px;line-height:1}
+.relogio .dia{color:var(--suave);font-size:12px;letter-spacing:1px;text-transform:uppercase}
+.modo{display:flex;gap:8px;align-items:center}
+.pill{border:1px solid var(--linha);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--suave);background:var(--painel)}
+.pill.on{color:var(--preto);background:var(--laranja);border-color:var(--laranja)}
+.pill .bolinha{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.pill.on .bolinha{animation:pisca 1.2s infinite}
+button.pill{cursor:pointer;font-family:Inter}
+button.pill:hover{border-color:var(--laranja)}
+.pill.off{opacity:.45}
+body.vivo .so-replay{display:none!important}
+.status-vivo{font-size:12px;color:var(--suave);margin-left:auto}
+@keyframes pisca{50%{opacity:.25}}
+
+/* placar */
+.placar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:16px 0}
+.num{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px 14px}
+.num b{font-family:Archivo;font-weight:900;font-size:28px;display:block;line-height:1.1}
+.num span{color:var(--suave);font-size:12px}
+.num.laranja b{color:var(--laranja)}
+
+/* controles */
+.controles{display:flex;align-items:center;gap:10px;background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:10px 12px;margin-bottom:16px;flex-wrap:wrap}
+.btn{background:var(--painel2);color:var(--texto);border:1px solid var(--linha);border-radius:8px;padding:7px 12px;font:600 13px Inter;cursor:pointer}
+.btn:hover{border-color:var(--laranja)}
+.btn.sel{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.linha-tempo{flex:1;min-width:220px;position:relative;height:30px;cursor:pointer}
+.linha-tempo .trilho{position:absolute;left:0;right:0;top:13px;height:4px;background:var(--linha);border-radius:4px}
+.linha-tempo .feito{position:absolute;left:0;top:13px;height:4px;background:var(--laranja);border-radius:4px}
+.linha-tempo .tick{position:absolute;top:8px;width:2px;height:14px;background:var(--fraco);border-radius:2px}
+.linha-tempo .cab{position:absolute;top:6px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--off);border:3px solid var(--laranja)}
+.linha-tempo .noite{position:absolute;top:10px;height:10px;background:rgba(255,255,255,.04);border-radius:3px}
+.rotulo-tempo{color:var(--suave);font-size:12px;min-width:120px;text-align:right}
+
+/* layout */
+.principal{display:grid;grid-template-columns:1fr 360px;gap:16px;align-items:start}
+.chao{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.setor{grid-column:1/-1;color:var(--suave);font:700 11px Archivo;letter-spacing:2.5px;text-transform:uppercase;margin:6px 2px -2px;display:flex;align-items:center;gap:10px}
+.setor::after{content:"";flex:1;height:1px;background:var(--linha)}
+
+/* estação */
+.est{position:relative;background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px;overflow:hidden;min-height:168px;transition:border-color .3s, box-shadow .3s, transform .3s}
+.est.trab{border-color:var(--laranja);box-shadow:0 0 0 1px var(--laranja),0 0 28px rgba(255,101,24,.18)}
+.est.travada{border-color:var(--alerta)}
+.est.pulso{transform:translateY(-2px)}
+.est .cab{display:flex;gap:12px;align-items:center}
+.robo{width:52px;height:52px;flex:none;border-radius:12px;background:var(--painel2);border:1px solid var(--linha);display:grid;place-items:center;position:relative}
+.robo svg{width:30px;height:30px;stroke:var(--off);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.est.trab .robo{background:var(--laranja);border-color:var(--laranja)}
+.est.trab .robo svg{stroke:var(--preto)}
+.engr{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:var(--preto);border:1px solid var(--linha);display:grid;place-items:center}
+.engr svg{width:14px;height:14px;stroke:var(--fraco);stroke-width:2}
+.est.trab .engr svg{stroke:var(--laranja);animation:gira 1.4s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.est h3{font-size:16px;font-weight:800;letter-spacing:.2px;line-height:1.15}
+.est .papel{color:var(--suave);font-size:12px;margin-top:2px}
+.luz{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--suave)}
+.luz i{width:9px;height:9px;border-radius:50%;background:var(--fraco)}
+.est.trab .luz{color:var(--laranja)} .est.trab .luz i{background:var(--laranja);animation:pisca .8s infinite}
+.est.vigia .luz i{background:var(--ok)}
+.est.travada .luz{color:var(--alerta)} .est.travada .luz i{background:var(--alerta)}
+.est.dorme .luz i{background:var(--fraco)}
+.fazendo{margin-top:12px;min-height:40px;font-size:13px;line-height:1.4}
+.fazendo .cli{font-weight:700;color:var(--off);text-transform:uppercase;font-size:12px;letter-spacing:.5px;display:block}
+.fazendo .txt{color:#D6D1CA}
+.est.dorme .fazendo .txt,.est.vigia .fazendo .txt{color:var(--suave)}
+.barra{height:4px;background:var(--linha);border-radius:4px;margin-top:10px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--laranja);border-radius:4px}
+.rodape-est{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--fraco);font-size:11px}
+.rodape-est b{color:var(--suave);font-weight:600}
+.scan{position:absolute;left:0;right:0;height:40px;top:-40px;background:linear-gradient(180deg,transparent,rgba(255,101,24,.10),transparent);pointer-events:none;opacity:0}
+.est.trab .scan{opacity:1;animation:scan 2.2s linear infinite}
+@keyframes scan{to{top:100%}}
+.faisca{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--laranja);pointer-events:none;animation:faisca .9s ease-out forwards}
+@keyframes faisca{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+
+/* bancada humana */
+.est.gente{background:var(--painel2);border-style:dashed}
+.est.gente .robo{border-radius:50%}
+.fila-mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.fila-mini span{font-size:11px;background:var(--preto);border:1px solid var(--linha);border-radius:6px;padding:3px 7px;color:#D6D1CA}
+
+/* esteira */
+.esteira{margin-top:16px;background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px}
+.esteira h2{font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.esteira h2 small{font:500 12px Inter;letter-spacing:0;text-transform:none;color:var(--suave)}
+.trilhos{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;position:relative}
+.caixa{background:var(--preto);border:1px solid var(--linha);border-radius:10px;padding:10px;min-height:150px;position:relative;
+  background-image:repeating-linear-gradient(90deg,transparent 0 18px,rgba(255,255,255,.025) 18px 20px);background-size:40px 100%;}
+.caixa.anda{animation:esteira 1.2s linear infinite}
+@keyframes esteira{to{background-position:40px 0}}
+.caixa .tit{display:flex;justify-content:space-between;align-items:baseline;font:800 12px Archivo;letter-spacing:1.5px;text-transform:uppercase;color:var(--suave);margin-bottom:8px}
+.caixa .tit b{font-size:20px;color:var(--off)}
+.pecas{display:flex;flex-wrap:wrap;gap:6px}
+.peca{font-size:11px;font-weight:600;border-radius:7px;padding:5px 8px;background:var(--painel2);border:1px solid var(--linha);color:var(--off);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:transform .6s cubic-bezier(.2,.8,.2,1), opacity .4s}
+.peca i{font-style:normal;color:var(--laranja);margin-right:4px}
+.peca.nova{animation:entra .6s ease-out}
+@keyframes entra{from{transform:scale(.6);opacity:0}}
+.mais{font-size:11px;color:var(--suave);padding:5px 4px}
+
+/* feed */
+.feed{background:var(--painel);border:1px solid var(--linha);border-radius:14px;padding:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.feed h2{font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.feed h2 i{width:8px;height:8px;border-radius:50%;background:var(--laranja);animation:pisca 1.2s infinite}
+.lista{overflow:auto;flex:1;padding-right:4px}
+.ev{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--linha);animation:desce .5s ease-out}
+@keyframes desce{from{opacity:0;transform:translateY(-8px)}}
+.ev .h{font:700 12px Archivo;color:var(--suave);padding-top:1px}
+.ev .q{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--laranja)}
+.ev .q.gente{color:var(--ok)} .ev .q.trava{color:var(--alerta)}
+.ev .c{font-weight:700;font-size:12px}
+.ev .t{font-size:13px;color:#D6D1CA;line-height:1.35}
+.vazio{color:var(--fraco);font-size:13px;padding:20px 0;text-align:center}
+
+/* rodapé */
+.nota{margin-top:18px;color:var(--fraco);font-size:12px;line-height:1.5;max-width:980px}
+
+
+@media (max-width:1000px){.principal{grid-template-columns:1fr}.feed{position:static;max-height:320px;order:-1}.placar{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){
+  .wrap{padding:14px 16px 24px}
+  .chao{grid-template-columns:1fr 1fr;gap:8px}
+  .est{min-height:150px;padding:11px}
+  .robo{width:40px;height:40px}.robo svg{width:24px;height:24px}
+  .est h3{font-size:14px}
+  .placar{grid-template-columns:1fr 1fr}
+  .trilhos{grid-template-columns:1fr 1fr}
+  .relogio{margin-left:0;text-align:left}
+  .relogio .hora{font-size:28px}
+}
+@media (max-width:420px){.chao{grid-template-columns:1fr}}
+
+/* ---------- Sala do Claude ---------- */
+.sala{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin:0 0 16px}
+.palco{position:relative;background:var(--painel);border:1px solid var(--linha);border-radius:16px;overflow:hidden}
+.palco h2,.pc h2{position:absolute;left:12px;top:10px;z-index:3;background:rgba(14,14,14,.85);padding:6px 10px;border-radius:9px;font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.palco h2 small{font:500 12px Inter;letter-spacing:0;text-transform:none;color:var(--suave)}
+.palco h2 i{width:8px;height:8px;border-radius:50%;background:var(--laranja);animation:pisca 1.2s infinite}
+.cena{position:relative;width:100%;aspect-ratio:1000/540}
+.cena>svg{position:absolute;inset:0;width:100%;height:100%}
+.cena .lbl{font:700 13px Archivo;letter-spacing:1px;text-transform:uppercase;fill:#6d6862}
+.cena .ponto.on .lbl{fill:var(--laranja)}
+.cena .ponto.on .brilho{opacity:1}
+.cena .brilho{opacity:0;transition:opacity .5s}
+.cena .tela{fill:#1b1b1b;transition:fill .4s}
+.cena .ponto.on .tela{fill:#ff8a4d}
+.cena.noite .escuro{opacity:.55}
+.escuro{opacity:0;transition:opacity 1.5s;pointer-events:none}
+.chama{transform-origin:50% 100%;transform-box:fill-box;animation:chama .5s ease-in-out infinite alternate}
+@keyframes chama{from{transform:scaleY(.8) scaleX(1.05)}to{transform:scaleY(1.15) scaleX(.92)}}
+.luzinha{animation:pisca 1s infinite}
+.luzinha:nth-child(2n){animation-delay:.3s}.luzinha:nth-child(3n){animation-delay:.6s}
+.fumaca{animation:sobe 2.4s linear infinite;opacity:0}
+.fumaca:nth-child(2){animation-delay:.8s}.fumaca:nth-child(3){animation-delay:1.6s}
+@keyframes sobe{0%{transform:translate(0,0) scale(.6);opacity:.5}100%{transform:translate(8px,-60px) scale(1.6);opacity:0}}
+.zz{font:900 22px Archivo;fill:#8d8880;animation:zz 2.5s ease-out infinite;opacity:0}
+.zz:nth-of-type(2){animation-delay:1.2s}
+@keyframes zz{0%{transform:translate(0,0);opacity:0}20%{opacity:1}100%{transform:translate(18px,-40px);opacity:0}}
+
+/* mascote */
+.bot{position:absolute;width:9%;transform:translate(-50%,-100%);transition:left 1.6s cubic-bezier(.45,.05,.3,1),top 1.6s cubic-bezier(.45,.05,.3,1);z-index:2}
+.bot svg{width:100%;display:block;overflow:visible}
+.bot .corpo{animation:respira 2.4s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}
+.bot.anda .corpo{animation:anda .32s ease-in-out infinite alternate}
+@keyframes respira{50%{transform:scaleY(.97)}}
+@keyframes anda{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-6%) rotate(4deg)}}
+.bot .olho{animation:pisca-olho 4s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pisca-olho{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.bot.dorme .olho{transform:scaleY(.12);animation:none}
+.bot.trab .antena{animation:pisca .5s infinite}
+.balao{position:absolute;left:50%;bottom:104%;transform:translateX(-50%);background:var(--off);color:var(--preto);font:600 12px/1.3 Inter;padding:6px 9px;border-radius:10px;width:max-content;max-width:210px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.45);transition:opacity .3s}
+.balao::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--off)}
+.balao.novo{animation:entra .4s ease-out}
+.balao small{display:block;font:700 9px Inter;letter-spacing:.6px;text-transform:uppercase;color:#6d6862;margin-top:2px}
+.vazio-sala{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);color:var(--suave);font-size:13px;background:rgba(5,5,5,.75);padding:6px 12px;border-radius:8px;white-space:nowrap}
+
+/* painel do PC */
+.pc{position:relative;background:var(--painel);border:1px solid var(--linha);border-radius:16px;padding:44px 16px 14px;display:flex;flex-direction:column;gap:12px}
+.pc h2{left:16px;top:14px}
+.pc .quem{color:var(--suave);font-size:12px;margin-top:-6px}
+.medidor{position:relative;width:100%;max-width:260px;margin:0 auto}
+.medidor svg{width:100%;display:block}
+.medidor .val{text-align:center;font:900 40px Archivo;line-height:1;margin-top:-4px}
+.medidor .val small{display:block;font:600 11px Inter;letter-spacing:1px;text-transform:uppercase;color:var(--suave);margin-top:4px}
+.agulha{transition:transform 1.2s cubic-bezier(.3,1.4,.5,1);transform-origin:130px 130px}
+.ram{display:grid;gap:5px}
+.ram .top{display:flex;justify-content:space-between;font-size:12px;color:var(--suave)}
+.ram .top b{color:var(--off);font-family:Archivo}
+.ram .tubo{height:12px;background:var(--preto);border:1px solid var(--linha);border-radius:8px;overflow:hidden}
+.ram .tubo i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#3DDC84,#FFB020 70%,#FF4D4D);background-size:260px 100%;transition:width 1s}
+.pesa{display:flex;flex-wrap:wrap;gap:6px;min-height:26px}
+.pesa span{font-size:12px;font-weight:600;background:var(--preto);border:1px solid var(--linha);border-radius:999px;padding:4px 10px}
+.pesa span b{color:var(--laranja);margin-left:4px}
+.spark{height:46px}
+.spark svg{width:100%;height:100%;display:block}
+.dica{font-size:11px;color:var(--fraco);line-height:1.45}
+@media (max-width:1000px){.sala{grid-template-columns:1fr}.bot{width:12%}.balao{max-width:150px;font-size:11px}}
+@media (max-width:600px){.cena .lbl{display:none}.balao{max-width:120px;font-size:10px;padding:4px 6px}.palco h2{position:static;margin:10px;display:inline-flex}.palco h2 small{display:none}.medidor{max-width:200px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topo">
+    <div class="marca">
+      <div class="play"></div>
+      <div><h1>Fábrica Euforia</h1><small>As máquinas trabalhando, ao vivo</small></div>
+    </div>
+    <div class="modo">
+      <button class="pill" id="pillVivo" title="Lê os cards e o n8n a cada minuto"><span class="bolinha"></span>Ao vivo</button>
+      <button class="pill" id="pillReplay" title="Repete 30/11 e 01/12 acelerado"><span class="bolinha"></span>Replay</button>
+    </div>
+    <div class="relogio"><div class="hora" id="hora">--:--</div><div class="dia" id="dia">--</div></div>
+  </header>
+
+  <section class="placar" id="placar">
+    <div class="num laranja"><b id="nPecas">0</b><span>peças prontas para revisão hoje</span></div>
+    <div class="num"><b id="nGrupos">0</b><span>clientes esperando viraram card hoje</span></div>
+    <div class="num"><b id="nPromessas">0</b><span>promessas capturadas hoje</span></div>
+    <div class="num"><b id="nTrav">0</b><span>travas e alertas hoje</span></div>
+    <div class="num"><b id="nExtra">0</b><span id="lExtra">erros nas automações hoje</span></div>
+  </section>
+
+  <section class="sala" id="sala">
+    <div class="palco">
+      <h2><i></i>Sala do Claude <small id="salaSub">o que o Claude está fazendo agora</small></h2>
+      <div class="cena" id="cena">
+        <svg viewBox="0 0 1000 540" aria-hidden="true">
+          <defs>
+            <radialGradient id="gBrilho"><stop offset="0" stop-color="#FF6518" stop-opacity=".45"/><stop offset="1" stop-color="#FF6518" stop-opacity="0"/></radialGradient>
+            <linearGradient id="gParede" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101010"/><stop offset="1" stop-color="#191715"/></linearGradient>
+            <linearGradient id="gChao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1a17"/><stop offset="1" stop-color="#0b0b0b"/></linearGradient>
+            <pattern id="pTijolo" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M0 15h60M30 0v15M0 30h60M60 15v15M0 15v15" stroke="#1f1d1b" stroke-width="1.5" fill="none"/></pattern>
+          </defs>
+          <rect width="1000" height="250" fill="url(#gParede)"/><rect width="1000" height="250" fill="url(#pTijolo)"/>
+          <rect y="250" width="1000" height="290" fill="url(#gChao)"/>
+          <g stroke="#26221f" stroke-width="1.5">
+            <path d="M0 250H1000"/><path d="M0 330H1000M0 430H1000"/>
+            <path d="M500 250L120 540M500 250L880 540M500 250L-200 540M500 250L1200 540M500 250L500 540"/>
+          </g>
+          <rect y="244" width="1000" height="8" fill="#2a2622"/>
+
+          <!-- fundo: biblioteca -->
+          <g class="ponto" id="p-lendo">
+            <ellipse class="brilho" cx="105" cy="170" rx="120" ry="110" fill="url(#gBrilho)"/>
+            <rect x="40" y="80" width="130" height="170" rx="4" fill="#2b2118"/><rect x="48" y="88" width="114" height="154" fill="#16110c"/>
+            <g fill="#3a2c1f"><rect x="48" y="135" width="114" height="6"/><rect x="48" y="187" width="114" height="6"/></g>
+            <g><rect x="54" y="98" width="12" height="37" fill="#FF6518"/><rect x="68" y="104" width="10" height="31" fill="#F2EFEA"/><rect x="80" y="100" width="14" height="35" fill="#3DDC84"/><rect x="96" y="108" width="9" height="27" fill="#FFB020"/><rect x="118" y="112" width="30" height="8" fill="#9A958E" transform="rotate(-20 133 116)"/>
+            <rect x="56" y="150" width="16" height="37" fill="#5E8BFF"/><rect x="74" y="156" width="10" height="31" fill="#FF6518"/><rect x="86" y="152" width="12" height="35" fill="#F2EFEA"/><rect x="122" y="150" width="12" height="37" fill="#C2410C"/><rect x="136" y="158" width="10" height="29" fill="#3DDC84"/>
+            <rect x="60" y="202" width="40" height="10" fill="#FFB020"/><rect x="58" y="212" width="46" height="12" fill="#9A958E"/><rect x="62" y="224" width="38" height="12" fill="#FF6518"/><rect x="118" y="200" width="12" height="36" fill="#F2EFEA"/></g>
+            <text class="lbl" x="105" y="275" text-anchor="middle">Biblioteca</text>
+          </g>
+          <!-- fundo: janela da internet -->
+          <g class="ponto" id="p-web">
+            <ellipse class="brilho" cx="300" cy="120" rx="110" ry="100" fill="url(#gBrilho)"/>
+            <path d="M300 44V18M288 18h24M292 28l8-10 8 10" stroke="#9A958E" stroke-width="3" fill="none"/><circle class="luzinha" cx="300" cy="14" r="5" fill="#FF6518"/>
+            <rect x="235" y="46" width="130" height="120" rx="10" fill="#2b2622"/><rect x="245" y="56" width="110" height="100" rx="6" fill="#0d2230"/>
+            <circle cx="300" cy="106" r="34" fill="#164b63"/><path d="M266 106h68M300 72v68M300 72c-16 16-16 52 0 68M300 72c16 16 16 52 0 68M272 90h56M272 122h56" stroke="#5cc4e4" stroke-width="2" fill="none"/>
+            <path d="M300 56v100M245 106h110" stroke="#2b2622" stroke-width="5"/>
+            <text class="lbl" x="300" y="200" text-anchor="middle">Internet</text>
+          </g>
+          <!-- fundo: automações (n8n) -->
+          <g class="ponto" id="p-n8n">
+            <ellipse class="brilho" cx="500" cy="130" rx="120" ry="100" fill="url(#gBrilho)"/>
+            <rect x="420" y="60" width="160" height="130" rx="10" fill="#26211d"/><rect x="430" y="70" width="140" height="110" rx="6" fill="#111"/>
+            <path d="M440 95h40v40h40v-25h40M440 150h60v15h60" stroke="#9A958E" stroke-width="5" fill="none" stroke-linecap="round"/>
+            <g><circle class="luzinha" cx="480" cy="95" r="6" fill="#3DDC84"/><circle class="luzinha" cx="520" cy="135" r="6" fill="#FFB020"/><circle class="luzinha" cx="560" cy="110" r="6" fill="#FF6518"/><circle class="luzinha" cx="500" cy="150" r="6" fill="#3DDC84"/><circle class="luzinha" cx="560" cy="165" r="6" fill="#5cc4e4"/></g>
+            <rect x="490" y="190" width="20" height="60" fill="#2b2622"/>
+            <text class="lbl" x="500" y="220" text-anchor="middle" style="paint-order:stroke" stroke="#141210" stroke-width="6">Automações</text>
+          </g>
+          <!-- fundo: arquivo -->
+          <g class="ponto" id="p-arquivo">
+            <ellipse class="brilho" cx="690" cy="180" rx="100" ry="90" fill="url(#gBrilho)"/>
+            <rect x="640" y="110" width="100" height="140" rx="6" fill="#3a3632"/>
+            <g fill="#4a4540"><rect x="648" y="118" width="84" height="36" rx="3"/><rect x="648" y="160" width="84" height="36" rx="3"/><rect x="648" y="202" width="84" height="40" rx="3"/></g>
+            <g fill="#9A958E"><rect x="676" y="132" width="28" height="7" rx="3"/><rect x="676" y="174" width="28" height="7" rx="3"/><rect x="676" y="218" width="28" height="7" rx="3"/></g>
+            <rect x="660" y="96" width="34" height="18" fill="#F2EFEA" transform="rotate(-8 677 105)"/><rect x="694" y="98" width="30" height="16" fill="#FFB020" transform="rotate(6 709 106)"/>
+            <text class="lbl" x="690" y="275" text-anchor="middle">Notion e Drive</text>
+          </g>
+          <!-- fundo: ateliê -->
+          <g class="ponto" id="p-canva">
+            <ellipse class="brilho" cx="870" cy="170" rx="110" ry="100" fill="url(#gBrilho)"/>
+            <path d="M870 70L825 250M870 70L915 250M870 70V250" stroke="#7a5a3a" stroke-width="7" stroke-linecap="round"/>
+            <rect x="815" y="90" width="110" height="95" rx="3" fill="#F2EFEA"/>
+            <circle cx="845" cy="125" r="18" fill="#FF6518"/><rect x="860" y="135" width="50" height="34" rx="4" fill="#3DDC84" opacity=".85"/><path d="M825 175c25-25 45 5 90-20" stroke="#5E8BFF" stroke-width="6" fill="none"/>
+            <rect x="810" y="185" width="120" height="8" fill="#7a5a3a"/>
+            <text class="lbl" x="870" y="275" text-anchor="middle">Ateliê</text>
+          </g>
+
+          <!-- meio: poltrona -->
+          <g class="ponto" id="p-poltrona">
+            <ellipse cx="515" cy="418" rx="70" ry="12" fill="#000" opacity=".4"/>
+            <path d="M460 360q0-30 30-30h50q30 0 30 30v40h-110z" fill="#5a3a2a"/><rect x="450" y="380" width="130" height="34" rx="12" fill="#6e4733"/><rect x="445" y="365" width="22" height="50" rx="10" fill="#5a3a2a"/><rect x="563" y="365" width="22" height="50" rx="10" fill="#5a3a2a"/>
+            <path d="M610 410v-80M594 330h32l-8-26h-16z" stroke="#9A958E" stroke-width="4" fill="#FFB020" opacity=".9"/>
+          </g>
+
+          <!-- frente: microfone -->
+          <g class="ponto" id="p-conversando">
+            <ellipse class="brilho" cx="85" cy="430" rx="90" ry="80" fill="url(#gBrilho)"/>
+            <ellipse cx="85" cy="478" rx="40" ry="8" fill="#000" opacity=".45"/>
+            <path d="M85 476V400M60 476h50" stroke="#9A958E" stroke-width="5" stroke-linecap="round"/>
+            <rect x="70" y="360" width="30" height="48" rx="15" fill="#2b2622" stroke="#9A958E" stroke-width="3"/><path d="M74 375h22M74 385h22M74 395h22" stroke="#5E5A55" stroke-width="2"/>
+            <text class="lbl" x="85" y="505" text-anchor="middle">Fala com você</text>
+          </g>
+          <!-- frente: mesa -->
+          <g class="ponto" id="p-escrevendo">
+            <ellipse class="brilho" cx="260" cy="420" rx="120" ry="90" fill="url(#gBrilho)"/>
+            <ellipse cx="260" cy="480" rx="85" ry="9" fill="#000" opacity=".45"/>
+            <rect x="185" y="430" width="150" height="12" rx="3" fill="#7a5a3a"/><path d="M195 442v36M325 442v36" stroke="#5a412a" stroke-width="8"/>
+            <rect x="215" y="360" width="90" height="62" rx="6" fill="#2b2622"/><rect class="tela" x="222" y="367" width="76" height="48" rx="3"/>
+            <g stroke="#141210" stroke-width="3"><path d="M230 380h40M230 390h52M230 400h30"/></g>
+            <rect x="252" y="422" width="16" height="9" fill="#2b2622"/><rect x="220" y="426" width="80" height="5" rx="2" fill="#9A958E"/>
+            <text class="lbl" x="260" y="505" text-anchor="middle">Mesa de escrever</text>
+          </g>
+          <!-- frente: terminal -->
+          <g class="ponto" id="p-terminal">
+            <ellipse class="brilho" cx="460" cy="420" rx="100" ry="90" fill="url(#gBrilho)"/>
+            <ellipse cx="460" cy="480" rx="60" ry="8" fill="#000" opacity=".45"/>
+            <rect x="410" y="370" width="100" height="85" rx="10" fill="#cfc6b6"/><rect x="420" y="380" width="80" height="55" rx="6" fill="#0d1a10"/>
+            <g stroke="#3DDC84" stroke-width="3"><path d="M428 392h10M442 392h30M428 403h44M428 414h20"/><path class="luzinha" d="M452 425h12"/></g>
+            <rect x="418" y="455" width="84" height="20" rx="4" fill="#b8ae9c"/><rect x="424" y="460" width="72" height="8" rx="2" fill="#8d8478"/>
+            <text class="lbl" x="460" y="505" text-anchor="middle">Terminal</text>
+          </g>
+          <!-- frente: forno de render -->
+          <g class="ponto" id="p-render">
+            <ellipse class="brilho" cx="640" cy="410" rx="120" ry="110" fill="url(#gBrilho)"/>
+            <ellipse cx="640" cy="480" rx="70" ry="9" fill="#000" opacity=".45"/>
+            <rect x="660" y="300" width="22" height="60" fill="#3a3632"/>
+            <g id="fumaca"><circle class="fumaca" cx="671" cy="296" r="10" fill="#5E5A55"/><circle class="fumaca" cx="671" cy="296" r="10" fill="#5E5A55"/><circle class="fumaca" cx="671" cy="296" r="10" fill="#5E5A55"/></g>
+            <rect x="580" y="350" width="120" height="125" rx="14" fill="#3a3632"/><rect x="590" y="360" width="100" height="10" rx="4" fill="#4a4540"/>
+            <rect x="598" y="385" width="84" height="62" rx="31" fill="#120a06" stroke="#5E5A55" stroke-width="4"/>
+            <g id="chamas"><path class="chama" d="M612 445q4-30 16-38q-2 14 8 22q4-14 12-26q10 20 2 42z" fill="#FF6518"/><path class="chama" d="M630 445q2-18 12-24q0 10 6 14q4-8 8-14q6 14 0 24z" fill="#FFB020" style="animation-delay:.15s"/></g>
+            <g fill="#9A958E"><circle cx="605" cy="462" r="5"/><circle cx="675" cy="462" r="5"/></g>
+            <text class="lbl" x="640" y="505" text-anchor="middle">Forno de render</text>
+          </g>
+          <!-- frente: whatsapp -->
+          <g class="ponto" id="p-whatsapp">
+            <ellipse class="brilho" cx="820" cy="420" rx="90" ry="90" fill="url(#gBrilho)"/>
+            <ellipse cx="820" cy="480" rx="40" ry="8" fill="#000" opacity=".45"/>
+            <rect x="785" y="350" width="70" height="125" rx="14" fill="#1f1f1f" stroke="#9A958E" stroke-width="3"/><rect x="793" y="365" width="54" height="92" rx="6" fill="#0e2a1c"/>
+            <rect x="799" y="374" width="34" height="12" rx="6" fill="#3DDC84"/><rect x="807" y="392" width="34" height="12" rx="6" fill="#F2EFEA"/><rect x="799" y="410" width="28" height="12" rx="6" fill="#3DDC84"/><rect class="luzinha" x="807" y="428" width="20" height="12" rx="6" fill="#F2EFEA"/>
+            <text class="lbl" x="820" y="505" text-anchor="middle">WhatsApp</text>
+          </g>
+          <rect class="escuro" width="1000" height="540" fill="#02030a"/>
+        </svg>
+        <div id="bots"></div>
+        <div class="vazio-sala" id="salaVazia">Ninguém trabalhando agora. O Claude aparece aqui no próximo passo.</div>
+      </div>
+    </div>
+    <aside class="pc">
+      <h2 id="pcTit">Seu PC</h2>
+      <div class="quem" id="pcQuem">esperando o medidor</div>
+      <div class="medidor">
+        <svg viewBox="0 0 260 150"><path d="M20 130a110 110 0 0 1 220 0" stroke="#262626" stroke-width="18" fill="none" stroke-linecap="round"/>
+          <path id="arco" d="M20 130a110 110 0 0 1 220 0" stroke="#3DDC84" stroke-width="18" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="transition:stroke-dasharray 1.2s,stroke .6s"/>
+          <g class="agulha" id="agulha" style="transform:rotate(-90deg)"><path d="M130 130L130 62" stroke="#F2EFEA" stroke-width="5" stroke-linecap="round"/></g><circle cx="130" cy="130" r="10" fill="#F2EFEA"/></svg>
+        <div class="val"><span id="cpuVal">--</span><small>processador</small></div>
+      </div>
+      <div class="ram"><div class="top"><span>Memória</span><b id="ramVal">--</b></div><div class="tubo"><i id="ramBar"></i></div></div>
+      <div><div class="dica" style="margin-bottom:6px">O que mais pesa agora</div><div class="pesa" id="pesa"></div></div>
+      <div class="spark" id="spark"></div>
+      <div class="dica" id="pcDica">Para ver o seu PC aqui, deixe aberto o medidor (clique duplo em medidor_pc.bat, na pasta .claude/sala do repositório).</div>
+    </aside>
+  </section>
+
+  <div class="controles">
+    <button class="btn so-replay" id="bPlay">⏸ Pausar</button>
+    <button class="btn so-replay" data-vel="120" >2 min/s</button>
+    <button class="btn sel so-replay" data-vel="600" >10 min/s</button>
+    <button class="btn so-replay" data-vel="1800" >30 min/s</button>
+    <div class="linha-tempo" id="linha"><div class="trilho"></div><div class="feito" id="feito"></div><div class="cab" id="cabeca"></div></div>
+    <div class="rotulo-tempo" id="rotulo"></div>
+    <div class="status-vivo" id="statusVivo"></div>
+  </div>
+
+  <div class="principal">
+    <div>
+      <div class="chao" id="chao"></div>
+      <section class="esteira">
+        <h2>Esteira de peças <small>cada etiqueta é uma peça real de um cliente, andando pela fábrica</small></h2>
+        <div class="trilhos">
+          <div class="caixa" id="cx-fila"><div class="tit">Na fila <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-prod"><div class="tit">Produzindo <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-rev"><div class="tit">Revisão · Daniel e Ismael <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-cli"><div class="tit">Cliente aprova <b>0</b></div><div class="pecas"></div></div>
+          <div class="caixa" id="cx-post"><div class="tit">Postagem · Ismael <b>0</b></div><div class="pecas"></div></div>
+        </div>
+      </section>
+    </div>
+    <aside class="feed">
+      <h2><i></i>O que acabou de acontecer</h2>
+      <div class="lista" id="lista"><div class="vazio">A fábrica está ligando…</div></div>
+    </aside>
+  </div>
+
+  <p class="nota" id="notaVivo">Ao vivo: a tela lê os cards do Entregas, a Gerente IA, a Isa, o Flau IA e o Ouvido a cada minuto, sem mexer em nenhuma máquina. O que aparece é o que já ficou registrado (status do card, linha no Obs, conversa respondida). A cópia dos cards atrasa 2 a 3 minutos, e a tela não mostra o vídeo sendo editado naquele segundo. Valores, contratos e conteúdo das conversas nunca aparecem aqui.</p>
+  <p class="nota" id="notaReplay">Replay: repete, acelerado, o que as máquinas realmente fizeram de segunda 30/11, 8h, até terça 01/12, 11h20 (horário de Recife), tirado dos cards do Entregas e das execuções do n8n. Os números do placar contam o dia que está passando no replay. Para voltar ao que está acontecendo agora, toque em Ao vivo.</p>
+</div>
+
+<script>
+/* ---------- ícones ---------- */
+const IC={
+  olho:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  alvo:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  cadeado:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  onda:'<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/>',
+  cerebro:'<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h0V4z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h0V4z"/>',
+  monitor:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  celular:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/><path d="M10 8l4 2.5-4 2.5z"/>',
+  filme:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+  pilha:'<rect x="4" y="8" width="13" height="13" rx="2"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/>',
+  paleta:'<path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1.2-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.2-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/>',
+  agenda:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  lupa:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+  orelha:'<path d="M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-6 0"/><path d="M10 9a2 2 0 0 1 4 0"/>',
+  grade:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  balcao:'<path d="M4 7h16l-1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  pessoa:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  equipe:'<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15 20a5 5 0 0 1 7-4.6"/>'
+};
+const ENGR='<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>';
+
+/* ---------- estações ---------- */
+const SETORES=[
+ ['Olhos · vigiam os grupos e o canal',['gerente','promessas','trava','auditor','ouvido']],
+ ['Cérebro · decide e conversa com a diretoria',['flau','isa','escritorio']],
+ ['Produção · fazem as peças',['shorts','longos','carrosseis','canva','agenda','grade','painel']],
+ ['Equipe e clientes · onde a peça encontra gente',['edicao','lorena','cliente','postagem','equipe']]
+];
+const EST={
+ gerente:{n:'Gerente IA',p:'Lê os grupos de clientes a cada 2 min',ic:'olho',ocioso:'Lendo os grupos de WhatsApp',ritmo:2},
+ promessas:{n:'Caçadora de promessas',p:'Promessa feita no grupo vira card',ic:'alvo',ocioso:'Procurando compromissos nos grupos',ritmo:10},
+ trava:{n:'Trava de fechamento',p:'Card Feito sem prova volta',ic:'cadeado',ocioso:'Conferindo cards marcados Feito',ritmo:10},
+ auditor:{n:'Auditor de canais',p:'Confere o YouTube x cards · 7h30 e 16h30',ic:'lupa',ocioso:'Dormindo até a próxima ronda',dorme:true,agenda:['07:30','16:30']},
+ ouvido:{n:'Ouvido',p:'Transcreve os áudios do WhatsApp',ic:'orelha',ocioso:'Esperando áudio novo',ritmo:2},
+ flau:{n:'Flau IA',p:'Cérebro · resumo em áudio 8h, 13h e 17h',ic:'cerebro',ocioso:'Pensando na próxima rodada',dorme:true,agenda:['08:00','13:00','17:00']},
+ isa:{n:'Isa',p:'Fala com o Henrique no WhatsApp',ic:'onda',ocioso:'Ouvindo o WhatsApp da diretoria',ritmo:0.083},
+ escritorio:{n:'Escritório',p:'Claude completo · pacotes, apresentações, urgências',ic:'monitor',ocioso:'Esperando o próximo pedido'},
+ shorts:{n:'Máquina de Shorts',p:'Corta, legenda e faz a capa',ic:'celular',ocioso:'Esperando pedido'},
+ longos:{n:'Máquina de Longos',p:'Edita o vídeo do YouTube',ic:'filme',ocioso:'Esperando bruto'},
+ carrosseis:{n:'Máquina de Carrosséis',p:'Texto e slides do Instagram',ic:'pilha',ocioso:'Esperando pedido'},
+ canva:{n:'Editáveis no Canva',p:'Thumbs e capas automáticas',ic:'paleta',ocioso:'Esperando pedido'},
+ agenda:{n:'Apresentações de call',p:'Call nova na agenda vira apresentação',ic:'agenda',ocioso:'Olhando a agenda'},
+ grade:{n:'Grade de postagem',p:'Cria os cards da semana',ic:'grade',ocioso:'Esperando a virada da semana'},
+ painel:{n:'Balcão do painel',p:'Pedidos da equipe vão para a máquina certa',ic:'balcao',ocioso:'Esperando pedido da equipe'},
+ edicao:{n:'Edição',p:'Daniel e equipe editam e mandam para revisão',ic:'filme',ocioso:'Editando',gente:true},
+ lorena:{n:'Revisão',p:'Daniel (vídeo, shorts, arte) e Ismael (pacote, página)',ic:'pessoa',ocioso:'Revisando',gente:true},
+ cliente:{n:'Clientes',p:'Aprovam a peça antes de postar',ic:'pessoa',ocioso:'Avaliando o pacote',gente:true},
+ postagem:{n:'Postagem',p:'Ismael agenda e posta no canal',ic:'celular',ocioso:'Conferindo a grade',gente:true},
+ equipe:{n:'Equipe nos grupos',p:'Rômulo responde pelo painel',ic:'equipe',ocioso:'Sem cliente esperando',gente:true}
+};
+
+/* ---------- eventos reais (horário de Recife) ---------- */
+// st = estação · c = cliente · t = texto · d = minutos trabalhando · pc = peças [id,rótulo,caixa] · fila = item na bancada da equipe
+const REPLAY=[
+ ['2026-11-30 08:32','flau','','1º resumo em áudio no grupo da Diretoria, com 2 propostas aguardando o "faz"',6],
+ ['2026-11-30 11:05','promessas','Sentra','Promessa no grupo virou card: gravação da Call de Estratégia de 07/12',2],
+ ['2026-11-30 11:15','gerente','Além do CNPJ','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Além do CNPJ'],
+ ['2026-11-30 13:03','escritorio','Andrezza Amaral','Produção direta 🔴: conferiu a pasta no Drive e faltou material',8,null,null,'trava'],
+ ['2026-11-30 13:25','escritorio','Andrezza Amaral','Grade de postagem atualizada: vídeo remarcado para quarta 02/12',6],
+ ['2026-11-30 13:33','escritorio','Eliana Biasoli','Apresentação: página 20 trocada para vídeo horizontal',6],
+ ['2026-11-30 13:58','escritorio','Eliana Biasoli','Apresentação da Consultoria Audiovisual publicada em link secreto',20,[['eli-ap','Apresentação · Eliana','rev']]],
+ ['2026-11-30 14:05','gerente','Consult Serviços','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-11-30 14:06','gerente','Karina Casarin','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Karina'],
+ ['2026-11-30 14:07','promessas','Andrezza Amaral','Promessa capturada: pacote completo para aprovação até 01/12',2],
+ ['2026-11-30 14:08','promessas','Leonardo Bueno','Promessa capturada: agentes de IA rodando até 04/12',2],
+ ['2026-11-30 14:20','escritorio','Andrezza Amaral','3 shorts do pacote da semana prontos, com capa e legenda',14,[['and-s1','Short 1 · Andrezza','rev'],['and-s2','Short 2 · Andrezza','rev'],['and-s3','Short 3 · Andrezza','rev']]],
+ ['2026-11-30 14:25','escritorio','Andrezza Amaral','Pacote da semana fechado: longo, thumb, carrossel de 8 slides e 3 shorts',5,[['and-lg','Longo · Andrezza','rev'],['and-car','Carrossel · Andrezza','rev']]],
+ ['2026-11-30 14:25','painel','João Vitor','A revisão pediu ajuste nos shorts. Foi para a Máquina de Shorts',2,[['jv-sh','Shorts (ajuste) · João Vitor','prod']]],
+ ['2026-11-30 14:26','shorts','João Vitor','Refazendo os shorts 1 e 3 com o ajuste da revisão',24],
+ ['2026-11-30 14:31','lorena','Andrezza Amaral','Revisão feita: liberou o short 1 para a cliente aprovar no portal',2,[['and-s1','','cli']]],
+ ['2026-11-30 14:33','lorena','Andrezza Amaral','Revisão liberou os shorts 2 e 3 para a cliente aprovar',2,[['and-s2','','cli'],['and-s3','','cli']]],
+ ['2026-11-30 14:50','shorts','João Vitor','Shorts 1 e 3 refeitos e prontos para a revisão',2,[['jv-sh','','rev']]],
+ ['2026-11-30 14:55','gerente','Giuliano Alcantara','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Giuliano'],
+ ['2026-11-30 14:56','gerente','João Vitor','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'João Vitor'],
+ ['2026-11-30 15:20','gerente','Karina Casarin','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Karina'],
+ ['2026-11-30 15:38','painel','Giuliano Alcantara','Ismael pediu um carrossel. Foi para a Máquina de Carrosséis',2,[['gi-car','Carrossel · Giuliano','prod']]],
+ ['2026-11-30 15:39','carrosseis','Giuliano Alcantara','Escrevendo e montando os slides do carrossel',19],
+ ['2026-11-30 15:40','gerente','Giuliano Alcantara','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Giuliano'],
+ ['2026-11-30 15:50','gerente','Adriana Loch','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Adriana'],
+ ['2026-11-30 15:58','carrosseis','Giuliano Alcantara','Carrossel pronto para a revisão',2,[['gi-car','','rev']]],
+ ['2026-11-30 16:05','promessas','Giuliano Alcantara','Promessa capturada: Call de Estratégia em 03/12',2],
+ ['2026-11-30 16:06','promessas','Giuliano Alcantara','Promessa capturada: datas de publicação do carrossel e dos reels',2],
+ ['2026-11-30 16:15','gerente','Maíra Trajano','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Maíra'],
+ ['2026-11-30 16:30','auditor','Todos os clientes ativos','Ronda da tarde: canal do YouTube de cada cliente x cards Postado e Agendado',30],
+ ['2026-11-30 17:00','flau','','Resumo da tarde em áudio no grupo da Diretoria',6],
+ ['2026-11-30 17:20','gerente','Valicir Trebien','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Valicir'],
+ ['2026-11-30 17:45','gerente','Valicir Trebien','Cliente escreveu de novo. Card criado para a equipe',2,null,'Valicir'],
+ ['2026-11-30 17:50','escritorio','Além do CNPJ','Produção direta parada: o bruto do episódio novo está fora do Drive',5,null,null,'trava'],
+ ['2026-11-30 17:55','escritorio','Nova Acrópole','Conferiu o canal x Entregas e deixou o relatório no card',5],
+ ['2026-11-30 18:00','escritorio','Priscilia Queiroz','Produção direta 🔴: 2 shorts com capa, título e descrição',4,[['pq-s1','Short · Priscilia','rev'],['pq-s2','Short · Priscilia','rev']]],
+ ['2026-11-30 18:05','escritorio','Nova Acrópole','Falta bruto novo: precisa de palestra nova para os longos de 01 e 03/12',5,null,null,'trava'],
+ ['2026-11-30 18:10','escritorio','Felipe Alcantara','Pacote de reposição montado: 7 longos, 21 shorts e 9 carrosséis',10,[['fe-pac','Pacote Felipe · aguarda OK da Direção','fila']]],
+ ['2026-11-30 18:22','escritorio','Elis, Junior e Betânia','3 shorts e 3 capas prontos, conferidos e com título',3,[['eli-s','Short · Elis Sarlo','rev'],['jun-s','Short · Junior Campos','rev'],['bet-s','Short · Betânia','rev']]],
+ ['2026-11-30 18:25','escritorio','Maíra Trajano','Vídeo 2 pronto (14 min, 1080p) com a abertura nova',15,[['mai-lg','Longo · Maíra','rev']]],
+ ['2026-12-01 07:30','auditor','Todos os clientes ativos','Ronda da manhã: canal do YouTube de cada cliente x cards',30],
+ ['2026-12-01 08:05','gerente','Gustavo Bonfadini','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Dr. Gustavo'],
+ ['2026-12-01 08:06','gerente','Karina Casarin','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Karina'],
+ ['2026-12-01 08:20','gerente','Consult Serviços','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-12-01 08:50','gerente','Consult Serviços','Cliente escreveu de novo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-12-01 09:00','gerente','Consult Serviços','Cliente escreveu de novo. Card criado para a equipe',2,null,'Consult'],
+ ['2026-12-01 09:10','gerente','Christian Metz','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Christian'],
+ ['2026-12-01 09:30','gerente','Christian Metz','Cliente escreveu de novo. Card criado para a equipe',2,null,'Christian'],
+ ['2026-12-01 09:42','flau','','Lendo grupos, produção e atrasos para o resumo da manhã',5],
+ ['2026-12-01 09:47','flau','','Resumo da manhã em áudio no grupo da Diretoria',2],
+ ['2026-12-01 09:54','painel','Meryele Queiroz','Rômulo pediu editáveis no Canva. Foi para o Escritório',2,[['mer-cv','Editáveis · Meryele','prod']]],
+ ['2026-12-01 10:05','gerente','Além do CNPJ','Cliente esperando resposta no grupo. Card criado para a equipe',2,null,'Além do CNPJ'],
+ ['2026-12-01 10:06','promessas','Consult Serviços','Promessa capturada: retorno sobre o webinar hoje',2],
+ ['2026-12-01 10:20','trava','Giuliano Alcantara','Card marcado Feito sem prova voltou para Aprovado: falta o link da postagem',2,null,null,'trava'],
+ ['2026-12-01 10:21','painel','Cintia Silva','Rômulo pediu editáveis no Canva. Foi para o Escritório',2,[['cin-cv','Editáveis · Cintia','prod']]],
+ ['2026-12-01 10:22','escritorio','Gustavo Bonfadini','Produção direta 🔴: limpando o longo de 03/12 e cortando 2 verticais',18],
+ ['2026-12-01 10:28','canva','Gustavo Bonfadini','Thumb e capas automáticas pedidas pelo Escritório',8,[['gus-th','Thumb e capas · Dr. Gustavo','prod']]],
+ ['2026-12-01 10:40','escritorio','Gustavo Bonfadini','Longo de 03/12 com título e capítulos + 2 cortes verticais. Nada enviado ao cliente',4,[['gus-lg','Longo · Dr. Gustavo','rev'],['gus-s1','Short · Dr. Gustavo','rev'],['gus-s2','Short · Dr. Gustavo','rev']]],
+ ['2026-12-01 10:54','painel','Elis Sarlo','Ismael pediu shorts. Foi para a Máquina de Shorts',2,[['eli-sh2','Shorts · Elis Sarlo','prod']]],
+ ['2026-12-01 10:55','shorts','Elis Sarlo','Recebeu o pedido e está separando os cortes',25],
+ ['2026-12-01 11:00','grade','9 clientes','Cards da semana criados: shorts e vídeos de 02 a 09/12',3,[['g1','Shorts · Giuliano','fila'],['g2','Vídeo · Aline Parise','fila'],['g3','Vídeo · Andrezza','fila'],['g4','Shorts · Priscilia','fila'],['g5','Shorts · Dr. Gustavo','fila'],['g6','Shorts · João Victor','fila'],['g7','Vídeo · Junior Campos','fila'],['g8','Vídeo · Além do CNPJ','fila'],['g9','Shorts · Além do CNPJ','fila'],['g10','Shorts · Giuliano','fila'],['g11','Shorts · Giuliano','fila']]],
+ ['2026-12-01 11:05','agenda','Betânia Machado','Call de Estratégia de 03/12 entrou na agenda: card de apresentação criado',2],
+ ['2026-12-01 11:06','escritorio','Betânia Machado','Montando a apresentação da Call de Estratégia',4],
+ ['2026-12-01 11:10','escritorio','Betânia Machado','Apresentação de 14 telas pronta',8,[['bet-ap','Apresentação · Betânia','rev']]],
+ ['2026-12-01 11:20','escritorio','Betânia Machado','Apresentação refeita no padrão novo da marca, 15 telas, mesmo link',4]
+].map((e,i)=>({i,ts:new Date(e[0].replace(' ','T')+':00-03:00').getTime(),st:e[1],c:e[2],t:e[3],d:e[4]||2,pc:e[5]||null,fila:e[6]||null,tipo:e[7]||null}));
+REPLAY.sort((a,b)=>a.ts-b.ts);
+const R_INICIO=new Date('2026-11-30T08:20:00-03:00').getTime();
+const R_FIM=new Date('2026-12-01T11:25:00-03:00').getTime();
+let EVENTOS=REPLAY, INICIO=R_INICIO, FIM=R_FIM;
+const MIN=60000;
+
+/* ---------- montar o chão ---------- */
+const chao=document.getElementById('chao');
+for(const [nome,ids] of SETORES){
+  const s=document.createElement('div');s.className='setor';s.textContent=nome;chao.appendChild(s);
+  for(const id of ids){
+    const e=EST[id];
+    const el=document.createElement('div');
+    el.className='est'+(e.gente?' gente':'');el.id='est-'+id;
+    el.innerHTML=`<div class="scan"></div>
+      <div class="cab"><div class="robo"><svg viewBox="0 0 24 24">${IC[e.ic]}</svg>${e.gente?'':'<div class="engr">'+ENGR+'</div>'}</div>
+      <div><h3>${e.n}</h3><div class="papel">${e.p}</div></div></div>
+      <div class="fazendo"><span class="cli"></span><span class="txt"></span></div>
+      ${e.gente?'<div class="fila-mini"></div>':'<div class="barra"><i></i></div>'}
+      <div class="rodape-est"><div class="luz"><i></i><span class="ltx">parada</span></div><span>hoje <b class="cont">0</b><span class="ult"></span></span></div>`;
+    chao.appendChild(el);
+    e.el=el;
+  }
+}
+
+/* ---------- estado ---------- */
+let agora=INICIO, vel=600, tocando=true, prox=0, ultimoReal=performance.now();
+let estado={};      // id -> {ate, cli, txt, desde, trava}
+let contagem={};    // id -> n no dia
+let pecas={};       // pid -> {rot, cx}
+let pendEquipe={};  // nome -> ts
+let placar={};      // dia -> {pecas,grupos,prom,trav}
+let vivo=false, SNAP=null, fila=[], vistos=new Set();
+const pl=ts=>placar[diaKey(ts)]||(placar[diaKey(ts)]={pecas:0,grupos:0,prom:0,trav:0});
+
+function horaRecife(ts){return (new Date(ts).getUTCHours()+21)%24}
+function hhmm(ts){const d=new Date(ts);return d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Recife'})}
+function diaTxt(ts){return new Date(ts).toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',timeZone:'America/Recife'})}
+function diaKey(ts){return new Date(ts).toLocaleDateString('pt-BR',{timeZone:'America/Recife'})}
+
+function reset(){
+  estado={};contagem={};pecas={};pendEquipe={};placar={};prox=0;
+  document.getElementById('lista').innerHTML='<div class="vazio">A fábrica está ligando…</div>';
+}
+
+function aplicar(ev,animar){
+  const e=EST[ev.st];
+  const t0=ev.vis||ev.ts;estado[ev.st]={ate:t0+ev.d*MIN,desde:t0,cli:ev.c,txt:ev.t,trava:ev.tipo==='trava'};
+  const k=ev.st+'|'+diaKey(ev.ts);contagem[k]=(contagem[k]||0)+1;
+  if(ev.pc){for(const [pid,rot,cx] of ev.pc){
+    const nova=!pecas[pid];
+    pecas[pid]={rot:rot||(pecas[pid]&&pecas[pid].rot)||pid,cx,nova:animar&&nova,mudou:animar};
+    if(cx==='rev'&&!ev.st.startsWith('lorena'))pl(ev.ts).pecas++;
+  }}
+  if(ev.st==='lorena'){estado.lorena.ate=t0+3*MIN}
+  if(ev.fila){pendEquipe[ev.fila]=ev.ts;pl(ev.ts).grupos++}
+  if(vivo&&ev.st==='gerente'&&/^Cliente esperando/.test(ev.t))pl(ev.ts).grupos++;
+  if(ev.st==='promessas')pl(ev.ts).prom++;
+  if(ev.tipo==='trava'&&(vivo||ev.st!=='trava'))pl(ev.ts).trav++;
+  if(animar){addFeed(ev,true);faiscas(e.el);}
+}
+
+function addFeed(ev,animar){
+  const l=document.getElementById('lista');
+  const v=l.querySelector('.vazio');if(v)v.remove();
+  const d=document.createElement('div');d.className='ev';if(!animar)d.style.animation='none';
+  const cls=EST[ev.st].gente?'gente':(ev.tipo==='trava'?'trava':'');
+  d.innerHTML=`<div class="h">${hhmm(ev.ts)}</div><div><div class="q ${cls}">${EST[ev.st].n}</div>${ev.c?`<div class="c">${ev.c}</div>`:''}<div class="t">${ev.t}</div></div>`;
+  l.prepend(d);
+  while(l.children.length>60)l.lastChild.remove();
+}
+
+function faiscas(el){
+  const r=el.querySelector('.robo');
+  for(let i=0;i<8;i++){const f=document.createElement('span');f.className='faisca';
+    const a=Math.random()*Math.PI*2,dist=20+Math.random()*26;
+    f.style.left=(r.offsetLeft+26)+'px';f.style.top=(r.offsetTop+26)+'px';
+    f.style.setProperty('--dx',Math.cos(a)*dist+'px');f.style.setProperty('--dy',Math.sin(a)*dist+'px');
+    el.appendChild(f);setTimeout(()=>f.remove(),950);}
+  el.classList.add('pulso');setTimeout(()=>el.classList.remove('pulso'),300);
+}
+
+function irPara(ts){
+  reset();agora=ts;
+  while(prox<EVENTOS.length&&EVENTOS[prox].ts<=agora){aplicar(EVENTOS[prox],false);addFeed(EVENTOS[prox],false);prox++;}
+  desenhar();
+}
+
+/* ---------- desenhar ---------- */
+function proximaRonda(id){
+  const ag=EST[id].agenda;if(!ag)return'';
+  const h=hhmm(agora);const n=ag.find(x=>x>h)||ag[0];
+  return 'próxima: '+n;
+}
+function desenhar(){
+  document.getElementById('hora').textContent=hhmm(agora);
+  document.getElementById('dia').textContent=diaTxt(agora);
+  const hojeK=diaKey(agora);
+  const hora=horaRecife(agora);const noite=(hora<7||hora>=20);
+  for(const id in EST){
+    const e=EST[id],el=e.el,s=estado[id];
+    const trab=s&&agora<Math.max(s.ate,s.desde+(vivo?20000:4500*vel));
+    const travada=s&&s.trava&&agora<s.ate+90*MIN;
+    el.classList.toggle('trab',!!trab&&!e.gente);
+    el.classList.toggle('travada',!trab&&!!travada);
+    let ltx,cli='',txt;
+    if(e.gente){
+      if(id==='equipe'){
+        // card some da bancada depois de 25 min (a equipe respondeu pelo painel)
+        let nomes;
+        if(vivo){nomes=((SNAP&&SNAP.esperando)||[]).filter(x=>!/^avisos/i.test(x.nome)).map(x=>x.nome+' · '+tempo(agora-x.desde));}
+        else{for(const k in pendEquipe)if(agora-pendEquipe[k]>25*MIN)delete pendEquipe[k];nomes=Object.keys(pendEquipe);}
+        el.classList.toggle('trab',nomes.length>0);
+        ltx=nomes.length?'cliente esperando':'em dia';
+        txt=nomes.length?`${nomes.length} grupo${nomes.length>1?'s':''} esperando resposta`:'Nenhum cliente esperando agora';
+        el.querySelector('.fila-mini').innerHTML=nomes.map(n=>`<span>${n}</span>`).join('');
+      }else if(id!=='lorena'){
+        el.classList.toggle('trab',!!trab);
+        ltx=trab?'agora':'esperando';
+        if(trab){cli=s.cli;txt=s.txt}else txt=e.ocioso;
+        el.querySelector('.fila-mini').innerHTML='';
+      }else{
+        const rev=vivo&&SNAP?SNAP.esteira.rev.length:Object.values(pecas).filter(p=>p.cx==='rev').length;
+        el.classList.toggle('trab',!!trab);
+        ltx=trab?'liberando':(rev?'na fila':'livre');
+        if(trab){cli=s.cli;txt=s.txt}else txt=rev?`${rev} peça${rev>1?'s':''} esperando revisão`:'Nada para revisar';
+        el.querySelector('.fila-mini').innerHTML='';
+      }
+    }else if(!trab&&vivo&&SNAP&&SNAP.agoraFaz&&SNAP.agoraFaz[id]){
+      const f=SNAP.agoraFaz[id];el.classList.add('trab');
+      ltx='trabalhando';cli=f.c;txt=f.t;
+      el.querySelector('.barra i').style.width=(30+((agora/1000)%60)/60*60)+'%';
+    }else if(trab){
+      ltx='trabalhando';cli=s.cli;txt=s.txt;
+      el.querySelector('.barra i').style.width=Math.min(100,(agora-s.desde)/(s.ate-s.desde)*100)+'%';
+    }else{
+      el.querySelector('.barra i').style.width='0%';
+      if(travada){ltx=id==='trava'?'alerta':'falta material';cli=s.cli;txt=(id==='trava'?'':'Parou e avisou: ')+(id==='trava'?s.txt:s.txt.toLowerCase());}
+      else if(e.ritmo&&!(noite&&id!=='isa')){ltx='de olho';txt=e.ocioso;}
+      else{ltx=e.dorme||noite?'dormindo':'esperando';txt=e.ocioso;}
+    }
+    el.classList.toggle('vigia',!trab&&!travada&&!!e.ritmo&&!(noite&&id!=='isa'));
+    el.classList.toggle('dorme',!trab&&!travada&&!e.ritmo&&!e.gente);
+    el.querySelector('.ltx').textContent=ltx;
+    el.querySelector('.cli').textContent=cli;
+    el.querySelector('.txt').textContent=txt;
+    el.querySelector('.cont').textContent=contagem[id+'|'+hojeK]||0;
+    el.querySelector('.ult').textContent=(!trab&&e.dorme&&proximaRonda(id))?' · '+proximaRonda(id):'';
+  }
+  // esteira
+  const cx={fila:[],prod:[],rev:[],cli:[],post:[]};
+  if(vivo&&SNAP){for(const k in cx)cx[k]=SNAP.esteira[k].slice().reverse().map(x=>{const p=pecas[x.id]||(pecas[x.id]={rot:x.rot});p.cx=k;return [x.id,p];});}
+  else for(const pid in pecas)if(cx[pecas[pid].cx])cx[pecas[pid].cx].push([pid,pecas[pid]]);
+  for(const k in cx){
+    const box=document.getElementById('cx-'+k);
+    box.querySelector('.tit b').textContent=cx[k].length;
+    box.classList.toggle('anda',k==='prod'&&cx[k].length>0);
+    const max=10;const lista=cx[k].slice(-max);
+    box.querySelector('.pecas').innerHTML=lista.map(([pid,p])=>`<span class="peca${p.nova?' nova':''}" title="${p.rot}"><i>●</i>${p.rot}</span>`).join('')+(cx[k].length>max?`<span class="mais">+${cx[k].length-max}</span>`:'');
+    lista.forEach(([,p])=>p.nova=false);
+  }
+  const P=pl(agora);
+  document.getElementById('nPecas').textContent=P.pecas;
+  document.getElementById('nGrupos').textContent=P.grupos;
+  document.getElementById('nPromessas').textContent=P.prom;
+  document.getElementById('nTrav').textContent=P.trav;
+  if(vivo&&SNAP){document.getElementById('nExtra').textContent=SNAP.msgs_hora;document.getElementById('lExtra').textContent='mensagens nos grupos na última hora';}
+  else{document.getElementById('nExtra').textContent=0;document.getElementById('lExtra').textContent='erros nas automações hoje';}
+  // linha do tempo
+  const pct=Math.min(100,(agora-INICIO)/(FIM-INICIO)*100);
+  document.getElementById('feito').style.width=pct+'%';
+  document.getElementById('cabeca').style.left=pct+'%';
+  document.getElementById('rotulo').textContent=new Date(agora).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Recife'})+' · '+hhmm(agora);
+}
+
+/* linha do tempo: marcas de eventos e noite */
+function montarLinha(){
+  const l=document.getElementById('linha');
+  l.querySelectorAll('.tick,.noite').forEach(x=>x.remove());
+  // noite das 20h às 7h (Recife) dentro da janela
+  const d0=new Date(INICIO-3*3600e3);d0.setUTCHours(20+3,0,0,0);
+  for(let a=d0.getTime()-86400e3;a<FIM;a+=86400e3){const b=a+11*3600e3;if(b<INICIO)continue;
+    const n=document.createElement('div');n.className='noite';n.title='Noite';
+    const x0=Math.max(a,INICIO),x1=Math.min(b,FIM);
+    n.style.left=((x0-INICIO)/(FIM-INICIO)*100)+'%';n.style.width=((x1-x0)/(FIM-INICIO)*100)+'%';l.insertBefore(n,l.firstChild.nextSibling);}
+  for(const ev of EVENTOS){const t=document.createElement('div');t.className='tick';t.style.left=((ev.ts-INICIO)/(FIM-INICIO)*100)+'%';l.appendChild(t);}
+}
+document.getElementById('linha').addEventListener('click',e=>{if(vivo)return;const l=e.currentTarget,r=l.getBoundingClientRect();irPara(INICIO+(FIM-INICIO)*Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));});
+
+/* ---------- laço ---------- */
+function passo(t){
+  const dt=t-ultimoReal;ultimoReal=t;
+  if(vivo){
+    agora=Date.now();FIM=agora;
+  }else if(tocando){
+    // pula a madrugada mais rápido quando nada acontece
+    const hora=horaRecife(agora);
+    agora+=dt*vel*((hora>=21||hora<7)?12:1);
+    while(prox<EVENTOS.length&&EVENTOS[prox].ts<=agora){aplicar(EVENTOS[prox],true);prox++;}
+    if(agora>=FIM+8*MIN){irPara(INICIO);}
+  }
+  desenhar();
+  requestAnimationFrame(passo);
+}
+
+document.getElementById('bPlay').onclick=function(){tocando=!tocando;this.textContent=tocando?'⏸ Pausar':'▶ Continuar';};
+document.querySelectorAll('[data-vel]').forEach(b=>b.onclick=()=>{vel=+b.dataset.vel;document.querySelectorAll('[data-vel]').forEach(x=>x.classList.toggle('sel',x===b));});
+
+/* ---------- ao vivo ---------- */
+const FONTE='https://n8n.grupoeuforia.tech/webhook/fabrica-ao-vivo';
+function tempo(ms){const m=Math.max(1,Math.round(ms/60000));return m>=60?Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'):m+' min'}
+function chave(e){return e.st+'|'+e.c+'|'+e.t+'|'+Math.floor(e.ts/60000)}
+function limpar(lista){
+  const ult={},out=[];
+  for(const x of lista){
+    if(!EST[x.st]||/:\s*$/.test(x.t))continue;
+    const k=x.st+'|'+x.c+'|'+x.t;
+    if(ult[k]&&x.ts-ult[k]<15*MIN)continue;ult[k]=x.ts;
+    out.push({ts:x.ts,st:x.st,c:x.c||'',t:x.t,d:x.d||2,pc:x.pc||null,fila:null,tipo:x.tipo||null});
+  }
+  return out;
+}
+async function buscar(primeira){
+  try{
+    const r=await fetch(FONTE,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+    const j=await r.json();SNAP=j;
+    const evs=limpar(j.eventos||[]);
+    if(primeira||!vivo){
+      vivo=true;document.body.classList.add('vivo');
+      EVENTOS=evs;INICIO=Date.now()-26*3600e3;FIM=Date.now();
+      vistos=new Set(evs.map(chave));
+      irPara(Date.now());montarLinha();
+    }else{
+      for(const e of evs){const k=chave(e);if(vistos.has(k))continue;vistos.add(k);EVENTOS.push(e);fila.push(e);}
+      EVENTOS=EVENTOS.filter(e=>e.ts>Date.now()-26*3600e3);INICIO=Date.now()-26*3600e3;montarLinha();
+    }
+    marcarModo();
+    document.getElementById('statusVivo').textContent='Atualizado '+hhmm(Date.now())+(j.copia_ha_seg!=null&&j.copia_ha_seg>600?' · cópia dos cards atrasada '+tempo(j.copia_ha_seg*1000):'');
+  }catch(err){
+    document.getElementById('statusVivo').textContent='Sem conexão com a fábrica. Tentando de novo em 1 min.';
+    if(primeira)entrarReplay();
+  }
+}
+// eventos novos entram um por um, com faísca
+setInterval(()=>{if(!vivo||!fila.length)return;const e=fila.shift();e.ts=Math.min(e.ts,Date.now());e.vis=Date.now();aplicar(e,true);},1500);
+function entrarReplay(){
+  vivo=false;document.body.classList.remove('vivo');fila=[];
+  EVENTOS=REPLAY;INICIO=R_INICIO;FIM=R_FIM;montarLinha();irPara(INICIO);marcarModo();
+  document.getElementById('statusVivo').textContent='';
+}
+function marcarModo(){
+  document.getElementById('pillVivo').classList.toggle('on',vivo);
+  document.getElementById('pillReplay').classList.toggle('on',!vivo);
+  document.getElementById('notaVivo').style.display=vivo?'':'none';
+  document.getElementById('notaReplay').style.display=vivo?'none':'';
+  document.querySelector('.topo small').textContent=vivo?'As máquinas trabalhando, ao vivo':'Replay de 30/11 e 01/12, acelerado';
+}
+document.getElementById('pillVivo').onclick=()=>{if(!vivo)buscar(true);};
+document.getElementById('pillReplay').onclick=()=>{if(vivo)entrarReplay();};
+setInterval(()=>{if(vivo)buscar(false);},60000);
+
+/* ---------- Sala do Claude ---------- */
+{
+const FONTE_SALA=FONTE.replace(/fabrica-ao-vivo$/,'fabrica-sala-claude');
+const POS={lendo:[185,335],web:[385,330],n8n:[595,335],notion:[775,335],drive:[775,335],git:[775,335],canva:[935,345],
+  pensando:[390,425],dormindo:[515,398],ajudante:[690,425],conversando:[150,528],escrevendo:[365,528],terminal:[550,528],render:[740,528],whatsapp:[895,528]};
+const PONTO={lendo:'lendo',web:'web',n8n:'n8n',notion:'arquivo',drive:'arquivo',git:'arquivo',canva:'canva',conversando:'conversando',escrevendo:'escrevendo',terminal:'terminal',render:'render',whatsapp:'whatsapp'};
+const CORES=['#FF6518','#FFB020','#5cc4e4','#3DDC84','#ff7ab6','#F2EFEA'];
+const bots={};let corN=0,salaDados=null,demoI=0;
+const $=id=>document.getElementById(id);
+
+function svgBot(c){return `<svg viewBox="0 0 100 120"><ellipse cx="50" cy="112" rx="26" ry="5" fill="#000" opacity=".45"/><g class="corpo">
+<path d="M50 22V9" stroke="#9A958E" stroke-width="3"/><circle class="antena" cx="50" cy="7" r="5" fill="${c}"/>
+<path d="M16 56q-12 8-7 20M84 56q12 8 7 20" stroke="${c}" stroke-width="7" fill="none" stroke-linecap="round"/>
+<rect x="34" y="80" width="10" height="24" rx="4" fill="#3a3632"/><rect x="56" y="80" width="10" height="24" rx="4" fill="#3a3632"/>
+<ellipse cx="38" cy="106" rx="10" ry="5" fill="#2b2622"/><ellipse cx="62" cy="106" rx="10" ry="5" fill="#2b2622"/>
+<rect x="15" y="20" width="70" height="64" rx="24" fill="${c}"/><rect x="15" y="62" width="70" height="22" rx="11" fill="#000" opacity=".12"/>
+<rect x="24" y="32" width="52" height="32" rx="12" fill="#141210"/>
+<rect class="olho" x="35" y="41" width="9" height="13" rx="4.5" fill="#F2EFEA"/><rect class="olho" x="56" y="41" width="9" height="13" rx="4.5" fill="#F2EFEA"/>
+<path d="M43 58q7 4 14 0" stroke="#F2EFEA" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<text class="zz" x="80" y="18" style="display:none">z</text><text class="zz" x="88" y="6" style="display:none">z</text></g></svg>`}
+
+function pegaBot(id){
+  if(bots[id])return bots[id];
+  const d=document.createElement('div');d.className='bot';
+  d.innerHTML='<div class="balao"><span></span><small></small></div>'+svgBot(CORES[corN++%CORES.length]);
+  $('bots').appendChild(d);
+  return bots[id]={el:d,est:null,txt:null};
+}
+function haQuanto(s){return s<60?'agora':s<3600?Math.round(s/60)+' min':Math.floor(s/3600)+'h'}
+
+function desenharSala(j,demo){
+  salaDados=j;
+  const ses=(j.sessoes||[]).slice(0,5);
+  const vivos=new Set(),contaPonto={},ativos=new Set();
+  let renderAtivo=false;
+  for(const s of ses){
+    vivos.add(s.id);
+    const est=POS[s.est]?s.est:'pensando';
+    const b=pegaBot(s.id);
+    const k=est in PONTO?PONTO[est]:est;const n=contaPonto[k]=(contaPonto[k]||0)+1;
+    const [x,y]=POS[est];const dx=(n-1)*55;
+    const L=((x+dx)/10)+'%',T=(y/5.4)+'%';
+    if(b.el.style.left!==L||b.el.style.top!==T){
+      b.el.style.left=L;b.el.style.top=T;
+      if(b.est!==null){b.el.classList.add('anda');clearTimeout(b.t);b.t=setTimeout(()=>b.el.classList.remove('anda'),1600);}
+    }
+    const dorme=est==='dormindo';
+    b.el.classList.toggle('dorme',dorme);b.el.classList.toggle('trab',!dorme);
+    b.el.querySelectorAll('.zz').forEach(z=>z.style.display=dorme?'':'none');
+    const bal=b.el.querySelector('.balao');
+    if(b.txt!==s.txt){bal.firstChild.textContent=s.txt||'…';bal.classList.remove('novo');void bal.offsetWidth;bal.classList.add('novo');}
+    bal.style.opacity=dorme?.55:1;
+    bal.lastChild.textContent=(s.onde==='nuvem'?'Nuvem':s.onde)+' · '+haQuanto(s.parado_seg||0);
+    b.est=est;b.txt=s.txt;
+    if(!dorme&&PONTO[est])ativos.add(PONTO[est]);
+    if(!dorme&&est==='render')renderAtivo=true;
+  }
+  for(const id in bots)if(!vivos.has(id)){bots[id].el.remove();delete bots[id];}
+  document.querySelectorAll('.cena .ponto').forEach(p=>p.classList.toggle('on',ativos.has(p.id.slice(2))));
+  const acordados=ses.filter(s=>s.est!=='dormindo').length;
+  $('cena').classList.toggle('noite',acordados===0);
+  $('salaVazia').style.display=ses.length?'none':'';
+  $('salaSub').textContent=demo?'demonstração do que aparece aqui':(acordados?acordados+' Claude'+(acordados>1?'s':'')+' trabalhando agora':'o Claude está descansando')+' · '+hhmm(j.agora||Date.now());
+
+  // computador: o medidor do PC manda; sem ele, a máquina do Claude na nuvem
+  const pc=(j.maquinas||[]).filter(m=>m.parado_seg<90).sort((a,b)=>a.parado_seg-b.parado_seg)[0];
+  const nuvem=ses.find(s=>s.cpu!=null&&s.est!=='dormindo');
+  let cpu=null,ram=null,proc='',serie=[];
+  if(pc){cpu=pc.cpu;ram=pc.ram;proc=pc.proc;serie=pc.serie||[];$('pcTit').textContent='Seu PC';$('pcQuem').textContent=pc.onde+' · '+haQuanto(pc.parado_seg);$('pcDica').style.display='none';}
+  else if(nuvem){cpu=nuvem.cpu;ram=nuvem.ram;serie=[];$('pcTit').textContent='Máquina do Claude';$('pcQuem').textContent='computador na nuvem onde ele está trabalhando';$('pcDica').style.display='';}
+  else{$('pcTit').textContent='Seu PC';$('pcQuem').textContent='sem leitura agora';$('pcDica').style.display='';}
+  const v=cpu==null?0:Math.max(0,Math.min(100,cpu));
+  const cor=v<50?'#3DDC84':v<80?'#FFB020':'#FF4D4D';
+  $('arco').setAttribute('stroke-dasharray',v+' 100');$('arco').setAttribute('stroke',cor);
+  $('agulha').style.transform='rotate('+(-90+v*1.8)+'deg)';
+  $('cpuVal').textContent=cpu==null?'--':Math.round(v)+'%';
+  $('ramVal').textContent=ram==null?'--':Math.round(ram)+'%';$('ramBar').style.width=(ram||0)+'%';
+  const pesa=$('pesa');pesa.textContent='';
+  for(const p of String(proc||'').split(/\s+/).filter(Boolean)){const [n,q]=p.split(/[:×]/);const s=document.createElement('span');s.textContent=n;if(q){const b=document.createElement('b');b.textContent=p.includes('×')?'×'+q:q+'%';s.appendChild(b);}pesa.appendChild(s);}
+  if(!pesa.children.length){const s=document.createElement('span');s.textContent=cpu==null?'—':'nada pesado';s.style.color='var(--suave)';pesa.appendChild(s);}
+  // fogo do forno acompanha o processador
+  const fogo=renderAtivo?1:Math.min(1,v/100+.15);
+  $('chamas').style.opacity=fogo;$('chamas').style.transform=`scale(${.6+fogo*.5})`;$('chamas').style.transformOrigin='640px 445px';
+  $('fumaca').style.display=renderAtivo||v>70?'':'none';
+  desenharSpark(serie);
+}
+function desenharSpark(serie){
+  const el=$('spark');
+  if(!serie||serie.length<2){el.innerHTML='';return;}
+  const t0=serie[0][0],t1=serie[serie.length-1][0]||t0+1;
+  const pts=serie.map(([t,c])=>((t-t0)/(t1-t0||1)*300).toFixed(1)+','+(44-(c||0)/100*40).toFixed(1)).join(' ');
+  el.innerHTML=`<svg viewBox="0 0 300 46" preserveAspectRatio="none"><polyline points="0,44 ${pts} 300,44" fill="rgba(255,101,24,.15)" stroke="none"/><polyline points="${pts}" fill="none" stroke="#FF6518" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+// demonstração (replay ou sem conexão): um Claude andando pela sala
+const DEMO=[['conversando','Recebeu um pedido novo'],['lendo','Lendo TAREFA.md'],['notion','Mexendo no Notion'],['drive','Baixando o bruto do Drive'],['terminal','Cortando os 3 shorts'],['render','Renderizando o short 1 com legenda'],['render','Renderizando o short 2'],['escrevendo','Escrevendo a legenda do post'],['canva','Criando a capa'],['whatsapp','Lendo o WhatsApp e o Discord'],['n8n','Subindo os shorts pela ponte'],['git','Guardando o trabalho no Git'],['conversando','Falando com o Henrique'],['dormindo','Terminou a rodada. Esperando o próximo pedido']];
+function demo(){
+  const [est,txt]=DEMO[demoI++%DEMO.length];const cpu=est==='render'?78+Math.random()*15:est==='terminal'?45+Math.random()*10:8+Math.random()*12;
+  const agora=Date.now();
+  desenharSala({agora,sessoes:[{id:'demo',onde:'nuvem',est,txt,parado_seg:0,cpu,ram:38+Math.random()*6}],
+    maquinas:[{onde:'PC exemplo',cpu,ram:52,proc:est==='render'?'ffmpeg:61 Claude:6':'Claude:4 Chrome:3',parado_seg:2,serie:Array.from({length:30},(_,i)=>[agora-(30-i)*10000,10+Math.abs(Math.sin(i/4))*70])}]},true);
+}
+async function buscarSala(){
+  if(document.hidden)return;
+  if(!vivo){demo();return;}
+  try{const r=await fetch(FONTE_SALA,{cache:'no-store'});if(!r.ok)throw new Error(r.status);desenharSala(await r.json(),false);}
+  catch(e){$('salaSub').textContent='sem conexão com a sala. Tentando de novo…';}
+}
+setInterval(buscarSala,4000);
+setTimeout(buscarSala,600);
+}
+
+montarLinha();irPara(INICIO);marcarModo();
+buscar(true);
+requestAnimationFrame(passo);
+</script>
+</body>
+</html>
