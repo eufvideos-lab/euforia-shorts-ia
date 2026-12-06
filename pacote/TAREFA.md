@@ -19,7 +19,7 @@ Tudo em português do Brasil. Sem commit nem push.
 - 🖼️ Pedidos de Carrosséis IA: collection://f2c8d9eb-781a-4726-bce4-a9121fcef406
 - 🎞️ Pedidos de Vídeos Longos IA: collection://22cfb89c-4bc6-4532-9cd7-8877a59d0125
 - Escritório (Flau + IA), ficha na Equipe: 3ea98c0c-dde0-812b-ba06-cba7e4261426 · Ismael: 3ea98c0c-dde0-812d-9cb4-c41ce70df4ae
-  · Rômulo: 3ea98c0c-dde0-8129-9709-cf901fac7275 · Lorena: 3ea98c0c-dde0-8163-bd16-f0213b098cb5
+  · Rômulo: 3ea98c0c-dde0-8129-9709-cf901fac7275 · Daniel: 3ea98c0c-dde0-817e-87ae-e637a96d4fd1
 - Drive compartilhado EUFORIA MEDIA: 0AGhEQwuC5NyjUk9PVA
 - Discord: #dia-a-dia 1556642691410956339 (equipe, curto) · #ia-status 1559987978774777998 (detalhe técnico)
 - Regras dos textos: `prompts/textos_instagram.md` · story: `pipeline/story.py` · conferência: `pipeline/pacote.py`
