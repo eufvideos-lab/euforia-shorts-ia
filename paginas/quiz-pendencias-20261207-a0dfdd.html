@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Casos da Semana</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;900&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--card:#141414;--linha:#2a2a2a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:40px 16px 80px;font-size:18px}
+.eyebrow{font-family:Archivo;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--laranja);font-size:.8em}
+h1{font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:clamp(34px,7vw,72px);line-height:.95;margin:14px 0 18px}
+h1 em{font-style:normal;color:var(--laranja)}
+.lead{font-size:1.1em;line-height:1.5;opacity:.85}
+label{display:block;font-weight:700;margin:28px 0 8px}
+input{width:100%;background:var(--card);color:var(--off);border:2px solid var(--linha);border-radius:12px;padding:.7em;font:inherit}
+.c{background:var(--card);border:2px solid var(--linha);border-radius:18px;padding:22px;margin-top:22px}
+.c .tag{display:inline-block;border:2px solid var(--laranja);color:var(--laranja);border-radius:999px;padding:.15em .8em;font-weight:700;font-size:.8em}
+.c h2{font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:1.6em;margin:.5em 0 .3em}
+.c p{line-height:1.5;opacity:.9}
+.c .q{font-weight:700;color:var(--laranja);margin:.8em 0}
+textarea{width:100%;min-height:8em;background:var(--preto);color:var(--off);border:2px solid var(--linha);border-radius:12px;padding:.7em;font:inherit;resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--laranja)}
+.btn{display:inline-block;background:var(--laranja);color:var(--preto);border:0;border-radius:999px;padding:.9em 1.6em;font-family:Archivo;font-weight:900;text-transform:uppercase;font-size:1em;cursor:pointer;margin-top:28px}
+.ok{opacity:.6;font-size:.85em;margin-top:10px}
+</style></head><body><div class="wrap">
+<div class="eyebrow">Reunião interna · segunda 07/12</div>
+<h1>Casos da semana.<br><em>O que você faria?</em></h1>
+<p class="lead">São 6 situações reais de hoje. Escreva o que você faria para resolver: o primeiro passo, o que manda no grupo e o prazo. Não tem resposta certa: queremos ver como você pensa. Suas respostas ficam salvas neste aparelho enquanto escreve.</p>
+<label for="nome">Seu nome</label><input id="nome" autocomplete="name">
+<div id="lista"></div>
+<button class="btn" id="cp">Copiar minhas respostas</button>
+<p class="ok">Depois de copiar, cole no privado da diretoria.</p>
+</div>
+<script>
+const C=[["Regina 🔴", "Em 03/12 o grupo ouviu “vou passar para a equipe” sobre o e-mail de monetização. O prazo era 04/12. Ela também espera a troca da música, e o longo de amanhã depende do OK dela.", "O que você faz hoje, e em que ordem?"], ["Saul Sastre", "Aprovou tudo em 04/12. O vídeo 00 era para 02/12 e o vídeo 01 para 05/12. São 5 promessas abertas.", "Qual o primeiro passo, e o que você escreve no grupo?"], ["Andrezza 🔴", "Sem vídeo bruto desde 17/11. O longo dela é amanhã, terça.", "Se ela não mandar nada hoje, o que vai ao ar amanhã?"], ["Edjane 🔴", "Três promessas abertas: publicar o vídeo 2 (que já foi ao ar em 04/12), transições dos shorts e tirar o ranking do short 3.", "Qual está aberta de verdade, e o que você faz com cada uma?"], ["Meryele", "Mandou imagens e vídeo para análise e pediu reunião em 04/12. O ciclo de 45 dias termina quinta, 10/12, e o canal ainda não lançou.", "Como você faz ela lançar antes de quinta?"], ["Dr. Gustavo", "Pediu o pendrive com o backup do canal em 02/12. Ninguém voltou. O longo de quinta está sem o vídeo 03 de setembro.", "Como você resolve as duas coisas hoje?"]];
+const K='casos-semana-07-12';
+let d={};try{d=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+const $=id=>document.getElementById(id);
+function salvar(){try{localStorage.setItem(K,JSON.stringify(d))}catch(e){}}
+$('nome').value=d.nome||'';$('nome').addEventListener('input',e=>{d.nome=e.target.value;salvar()});
+C.forEach((c,k)=>{const el=document.createElement('div');el.className='c';
+el.innerHTML='<span class="tag"></span><h2></h2><p></p><p class="q"></p><textarea placeholder="O que eu faria..."></textarea>';
+el.querySelector('.tag').textContent='Caso '+(k+1)+' de '+C.length;el.querySelector('h2').textContent=c[0];el.querySelectorAll('p')[0].textContent=c[1];el.querySelector('.q').textContent=c[2];
+const t=el.querySelector('textarea');t.value=(d.r||{})[k]||'';t.addEventListener('input',()=>{d.r=d.r||{};d.r[k]=t.value;salvar()});$('lista').appendChild(el)});
+$('cp').onclick=()=>{const t=['Casos da semana 07/12 · '+($('nome').value||'(sem nome)')];C.forEach((c,k)=>t.push('\n'+(k+1)+'. '+c[0]+' — '+c[2]+'\n'+(((d.r||{})[k])||'(sem resposta)')));
+const s=t.join('\n');(navigator.clipboard?navigator.clipboard.writeText(s):Promise.reject()).then(()=>{$('cp').textContent='Copiado'}).catch(()=>{const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();$('cp').textContent='Copiado'})};
+</script></body></html>
