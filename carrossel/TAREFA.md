@@ -94,6 +94,14 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
    faça também a `comparacao-modelo.jpg` (modelo x carrossel novo) e refaça se não parecer o mesmo estilo. Refaça o que
    tiver: texto cortado, palavra sozinha numa linha, rosto cortado, logo ilegível, cor fora da identidade,
    erro de português, informação que não está no roteiro.
+   **Trava de conferência (07/12/2026, caso Roberta Almeida). Só entrega se passar nos 5 itens; anote no log "Trava OK":**
+   a. Letra: corpo do texto com pelo menos 44 px no slide de 1080 px (o `gerar.py` já parte de 48 px e não reduz
+      abaixo de 86%). Se sair em ALERTAS, encurte o texto; nunca diminua a letra à mão.
+   b. Logo: só o arquivo ORIGINAL do cliente (LOGO E MANUAL, site ou manual da marca), com a proporção dele. Nunca
+      redesenhar, vetorizar, gerar por IA nem esticar. Sem logo original: nome do cliente no rodapé e avise no log.
+   c. Português: releia slide por slide e a legenda com as regras de `prompts/roteiro_carrossel.md` (seção Português).
+   d. Último slide: CTA para o canal do cliente no YouTube (e para o método ou oferta dele, se houver).
+   e. Legenda: termina com CTA para o canal e para o método ou oferta.
 7. **Entregar.** Pasta de entrega: a do pedido ou, sem ela, crie com o Google Drive uma pasta
    "CARROSSEIS IA - <AAAA-MM-DD>" dentro da pasta do cliente (campo "Drive"). Dentro dela, uma subpasta por
    carrossel ("01 - <título>") com os `slide-NN.png` e a `legenda.txt`, mais as `visao-geral-NN.jpg` (e a
