@@ -32,6 +32,8 @@ Tudo em português do Brasil, na voz do cliente (1ª pessoa quando o cliente é 
   Padrão: capa com foto do Google que ilustre o tema (`"foto": "assets/fotos/x.jpg"`); sem foto boa, capa só texto.
 - Slides internos: título até 9 palavras; texto até 35 palavras por slide (2 parágrafos curtos no máximo).
   Um slide escuro no meio (`"tema": "escuro"`) dá ritmo.
+- O último slide é SEMPRE um CTA para o canal do cliente no YouTube (nome do canal + "link na bio"), mais o método
+  ou a oferta do cliente quando houver. Nunca um card simples de despedida.
 - CTA: frase de fechamento do roteiro + botão com a chamada que o roteiro usa (diagnóstico, link na bio,
   WhatsApp...). Se o roteiro não tem chamada de produto: "Assista ao vídeo completo no canal".
   Pergunta para comentar vem no texto do CTA.
@@ -65,6 +67,16 @@ Qualquer slide aceita `"tema": "claro" | "escuro" | "destaque"` e `"rotulo"`. Fo
 ## Legenda (Instagram)
 400 a 900 caracteres: gancho na 1ª linha, 2 a 3 linhas de valor, pedido de salvar ou comentar, menção ao vídeo
 completo no YouTube, 3 a 5 hashtags no fim. Sem emoji em excesso. Nunca cite a Euforia.
+**Toda legenda termina com CTA (07/12/2026, caso Roberta Almeida):** chamada para o canal do cliente no YouTube
+pelo nome ("no meu canal RA Mentoria... O link está na bio") e, se o cliente tem método ou oferta própria na ficha
+(ex.: Método 4D), chamada para ele. Legenda sem CTA não sai.
+
+## Português (trava de 07/12/2026)
+Texto de slide e legenda passa por revisão de norma culta antes de gerar:
+- Frase nunca começa com "Tem" no sentido de "existe/há" ("Tem vídeo novo" → "Há vídeo novo" ou junte com vírgula).
+- Nada de "tá", "pra", "né" fora de citação literal; citação vai entre aspas curvas “ ”.
+- Vírgula depois de adjunto adverbial no início ("Hoje, eu...", "Na pandemia, ..."), números com R$ e espaço fixo.
+- Releia cada frase em voz alta: concordância, crase, acento e pontuação.
 
 ## Fotos (padrão desde 19/10/2026: sem foto do cliente)
 - **Não use foto do cliente.** O carrossel é texto + fotos do Google que ilustram o tema (fica mais fácil aprovar).
