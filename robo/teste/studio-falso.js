@@ -1,7 +1,7 @@
 // Studio de mentira para testar o robô sem tocar no YouTube: mesmos seletores, fluxo de envio simplificado.
 const http = require('node:http');
 const html = `<!doctype html><html><body><ytcp-app>
-<div id="entity-name">Canal Teste Euforia</div>
+<div>Painel do canal</div><div id="entity-name">Canal Teste Euforia</div>
 <div id="picker"><ytcp-uploads-file-picker><input type="file" name="Filedata"></ytcp-uploads-file-picker></div>
 <div id="det" style="display:none">
  <div id="title-textarea"><div id="textbox" contenteditable="true">nome-do-arquivo</div></div>

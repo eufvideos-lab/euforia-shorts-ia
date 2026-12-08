@@ -77,10 +77,25 @@ class Studio {
   /** Abre o Studio do canal e devolve o nome: prova que a conta Editor tem acesso. */
   async conferir(t) {
     await this.etapa('abrir o Studio do canal', () => this.ir(`${BASE}/channel/${t.canal}`));
-    await this.achar('ytcp-app, #entity-name, ytcp-navigation-drawer', 40000);
-    const nome = await this.js(`(document.querySelector('#entity-name, .entity-name, ytcp-navigation-drawer #channel-title')||{}).textContent||document.title`);
-    if (/permission|permissão|não tem acesso|don't have access/i.test(await this.js('document.body.innerText.slice(0,3000)'))) throw new Error('a conta do robô não tem acesso a este canal (pedir ao cliente para dar acesso de Editor)');
-    return { ok: true, canal_nome: String(nome).trim(), print: await this.print(`${t.id}-conferir`) };
+    // O Studio muda o layout com frequência: em vez de um elemento fixo, espera a página do canal carregar o texto.
+    await this.etapa('esperar o painel do canal', async () => {
+      const fim = Date.now() + 60000;
+      while (Date.now() < fim) {
+        const txt = await this.js('document.body ? document.body.innerText.slice(0, 4000) : ""');
+        if (/permission|permissão|não tem acesso|don't have access/i.test(txt)) throw new Error('a conta do robô não tem acesso a este canal (pedir ao cliente para dar acesso de Editor)');
+        if (txt.length > 20 && /Painel|Dashboard|Conteúdo|Content|Studio/i.test(txt)) return;
+        await espera(1000);
+      }
+      throw new Error('o painel do canal não carregou em 60 s');
+    });
+    const info = await this.js(`(() => {
+      const sel = ['#entity-name', 'ytcp-navigation-drawer #channel-title', '.entity-name', '#channel-title'];
+      for (const s of sel) { const e = document.querySelector(s); if (e && e.textContent.trim()) return { nome: e.textContent.trim() }; }
+      const linhas = document.body.innerText.split('\\n').map((l) => l.trim()).filter(Boolean);
+      const i = linhas.findIndex((l) => /^(Editor|Proprietário|Gerente|Owner|Manager)$/i.test(l));
+      return { nome: i > 0 ? linhas[i - 1] : document.title, papel: i >= 0 ? linhas[i] : '' };
+    })()`);
+    return { ok: true, canal_nome: info.nome, papel: info.papel || '', print: await this.print(`${t.id}-conferir`) };
   }
 
   async publicar(t) {
