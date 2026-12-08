@@ -1,0 +1,58 @@
+{
+  "name": "euforia-robo",
+  "productName": "Euforia Robô",
+  "version": "0.1.0",
+  "description": "Robô do YouTube Studio da Euforia: publica, agenda e confere vídeos dos clientes num navegador próprio, já logado",
+  "main": "main.js",
+  "author": "Grupo Euforia",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "dev": "electron .",
+    "teste": "node teste.js",
+    "windows": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "br.com.grupoeuforia.robo",
+    "productName": "Euforia Robô",
+    "asar": false,
+    "files": [
+      "main.js",
+      "robo.js",
+      "fila.js",
+      "studio.js",
+      "chrome.js",
+      "preload.js",
+      "package.json",
+      "ui/**",
+      "node_modules/**"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Euforia Robô",
+      "artifactName": "Euforia-Robo-Setup-${version}.exe"
+    },
+    "publish": null
+  },
+  "dependencies": {
+    "playwright-core": "1.63.0"
+  }
+}
