@@ -50,7 +50,7 @@ const C = {
   padIdioma: '#settings-dialog #audio-language',
   salvarConfig: '#settings-dialog #submit-button, #submit-button',
   cancelarConfig: '#settings-dialog #cancel-button',
-  criar: 'ytcp-button#create-icon, #create-icon',
+  criar: 'ytcp-header ytcp-button.ytcpAppHeaderCreateIcon, ytcp-header ytcp-button:has-text("Criar"), ytcp-button#create-icon',
   plDialogo: 'ytcp-playlist-creation-dialog',
   plCriar: 'ytcp-playlist-creation-dialog #create-button',
 };
@@ -540,8 +540,10 @@ class Studio {
         if (pl.descricao) { await caixas.nth(1).click(); await this.page.keyboard.insertText(pl.descricao); }
         if (pl.visibilidade && VIS_PL[pl.visibilidade]) await this.selecionar(`${C.plDialogo} #visibility-selector`, VIS_PL[pl.visibilidade]);
         await P('playlist-' + String(pl.titulo).replace(/[^\w]+/g, '-').slice(0, 30));
-        if (t.simular) { await this.page.keyboard.press('Escape'); return 'simulação: não criei'; }
-        await this.clicar(C.plCriar); await espera(3000);
+        if (t.simular) return 'simulação: não criei'; // o diálogo não tem Cancelar nem Esc; a próxima navegação descarta (diálogo aceito)
+        await this.clicar(C.plCriar);
+        await this.page.locator(C.plDialogo).first().waitFor({ state: 'hidden', timeout: 20000 }).catch(() => { throw new Error('o diálogo da playlist não fechou depois do Criar'); });
+        await espera(1500);
       });
     }
 
