@@ -55,7 +55,7 @@ const C = {
   plCriar: 'ytcp-playlist-creation-dialog #create-button',
   plFechar: 'ytcp-playlist-creation-dialog #close-button',
 };
-const VIS_PL = { publico: 'Pública', nao_listado: 'Não listada', privado: 'Privada' };
+const VIS_PL = { publico: 'PUBLIC', nao_listado: 'UNLISTED', privado: 'PRIVATE' }; // test-id dos itens ("Particular" = PRIVATE)
 
 const BASE = process.env.ROBO_STUDIO || 'https://studio.youtube.com';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -539,7 +539,7 @@ class Studio {
         const caixas = this.page.locator(`${C.plDialogo} div#textbox`);
         await caixas.nth(0).click(); await this.page.keyboard.insertText(pl.titulo);
         if (pl.descricao) { await caixas.nth(1).click(); await this.page.keyboard.insertText(pl.descricao); }
-        if (pl.visibilidade && VIS_PL[pl.visibilidade]) await this.selecionar(`${C.plDialogo} #visibility-selector`, VIS_PL[pl.visibilidade]);
+        if (pl.visibilidade && VIS_PL[pl.visibilidade]) { await this.clicar(`${C.plDialogo} #visibility-selector`); await this.clicar(`tp-yt-paper-item[test-id="${VIS_PL[pl.visibilidade]}"]`, 10000); }
         await P('playlist-' + String(pl.titulo).replace(/[^\w]+/g, '-').slice(0, 30));
         if (t.simular) { await this.clicar(C.plFechar).catch(() => {}); return 'simulação: não criei'; }
         await this.clicar(C.plCriar);
