@@ -54,7 +54,8 @@ for (const it of $('Pedidos recentes').all()) { const x = it.json || {}; if (!x.
   const antes = robo[x.chave];
   if (!antes || String(x.atualizado || x.criado) > String(antes._t)) robo[x.chave] = { _t: x.atualizado || x.criado, status: x.status, titulo: x.titulo, quando: x.quando, link: x.link || '', erro: x.erro || '', arquivo: x.arquivo, por: x.por }; }
 for (const k in robo) delete robo[k]._t;
-const liberados = $('Canais liberados (lista)').all().map(i => i.json).filter(x => x.liberado === true && x.cliente_id).map(x => x.cliente_id);
+const ult = {}; for (const i of $('Canais liberados (lista)').all()) if (i.json.cliente_id) ult[i.json.cliente_id] = i.json.liberado === true;
+const liberados = Object.keys(ult).filter(k => ult[k]);
 return [{ json: { ok: true, robo, liberados } }];
 ` } } });
 const responderLista = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Responder lista', parameters: { respondWith: 'json', responseBody: '={{ JSON.stringify($json) }}', options: {} } } });
@@ -131,7 +132,7 @@ if (sem((h.parent || {}).database_id) !== '2d21b7a7166240f5afaa4d697c3d1ae8') re
 const plataforma = txt(hp['Plataforma']), formato = txt(hp['Formato']), diaSlot = txt(hp['Dia']), hora = txt(hp['Horário']);
 const clienteId = sem((((hp['Cliente'] || {}).relation || [])[0] || {}).id);
 const cliente = txt((ficha.properties || {})['Cliente']);
-const lib = $('Canais liberados').all().map(i => i.json).find(x => x.cliente_id === clienteId);
+const lib = $('Canais liberados').all().map(i => i.json).filter(x => x.cliente_id === clienteId).pop();
 if (!lib || lib.liberado !== true) return fim('sem_acesso');
 if (r.papel === 'teste' && clienteId !== '40598c0cdde081c78b98f3984e7009e8') return fim('permissao');
 if (plataforma !== 'YouTube') return fim('so_youtube');
