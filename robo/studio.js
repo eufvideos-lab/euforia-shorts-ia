@@ -40,6 +40,7 @@ const C = {
   recortePronto: 'ytcp-dialog#editor-dialog #done-button',
   config: '#settings-item',
   dialogo: '#settings-dialog',
+  dialogoVisivel: '#settings-dialog tp-yt-paper-dialog#dialog, #settings-dialog-title',
   pais: '#country-of-residence-select',
   palavras: '#keywords-container input#text-input, #keywords-container input',
   padTitulo: '#settings-dialog #title-textarea textarea',
@@ -472,11 +473,13 @@ class Studio {
 
     // 2) Configurações > Canal (país, palavras-chave) e Padrões de envio.
     if (Object.keys(cf).length || Object.keys(pd).length) {
-      await this.etapa('abrir Configurações', async () => {
+      // O host ytcp-dialog#settings-dialog tem altura 0 (o Playwright acha invisível): espera o tp-yt-paper-dialog de dentro.
+      const abriu = await (async () => { try { await this.etapa('abrir Configurações', async () => {
         await this.ir(`${BASE}/channel/${t.canal}`);
         await this.clicar(C.config, 60000);
-        await this.achar(C.dialogo, 30000); await espera(1500);
-      });
+        await this.achar(C.dialogoVisivel, 30000); await espera(1500);
+      }); return true; } catch (e) { avisos.push(`abrir Configurações: ${e.message}`); await P('erro-configuracoes'); return false; } })();
+      if (abriu) {
       const aba = (nome) => this.page.locator(C.dialogo).getByText(nome, { exact: true }).first().click().then(() => espera(1500));
       if (Object.keys(cf).length) {
         await parte('aba Canal', () => aba('Canal'));
@@ -507,6 +510,7 @@ class Studio {
         if (!(await this.ativo(C.salvarConfig))) throw new Error('o botão Salvar ficou desativado (nada mudou)');
         await this.clicar(C.salvarConfig); await espera(4000);
       });
+      }
     }
 
     // 3) Playlists novas (não mexe nas que já existem com o mesmo título).
