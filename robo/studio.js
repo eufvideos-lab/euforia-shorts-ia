@@ -102,22 +102,33 @@ class Studio {
     return '';
   }
 
-  /** Deixa ATIVO o canal pessoal da conta (sem ele o Studio nega os canais de cliente). */
+  /** Deixa ATIVO o canal pessoal da conta (sem ele o Studio nega os canais de cliente).
+   *  Depois do clique o account_advanced demora a mudar: relê por até 25 s. Na 1ª vez confere o nome na página. */
   async garantirBase(au = 0) {
     const nome = this.base[String(au)];
     if (!nome || process.env.ROBO_STUDIO) return;
-    if (this.baseId[au] && (await this.ativoId(au)) === this.baseId[au]) return;
+    const antes = await this.ativoId(au);
+    if (this.baseId[au] && antes === this.baseId[au]) return;
     await this.trocarPara(nome, au, 'https://www.youtube.com/account_advanced');
-    const id = await this.ativoId(au);
-    if (!id) throw new Error(`não consegui ler o canal ativo da conta ${au}`);
+    const fim = Date.now() + 25000;
+    let id = '';
+    while (Date.now() < fim) {
+      id = await this.ativoId(au);
+      if (this.baseId[au] ? id === this.baseId[au] : (id && id !== antes) || (id && (await this.js('document.body ? document.body.innerText : ""')).includes(nome))) break;
+      await espera(2500);
+    }
     if (this.baseId[au] && id !== this.baseId[au]) throw new Error(`não consegui voltar ao canal pessoal "${nome}" da conta ${au}`);
-    this.baseId[au] = id;
+    if (!this.baseId[au]) {
+      const txt = await this.js('document.body ? document.body.innerText : ""');
+      if (!id || !String(txt).includes(nome)) throw new Error(`não confirmei o canal pessoal "${nome}" da conta ${au}`);
+      this.baseId[au] = id;
+    }
   }
 
   /** Abre o Studio do canal pelo ID. 1º direto (vale para quem tem permissão de Studio, o caso da maioria dos clientes);
    *  2º, para canal da própria conta (conta de marca), troca pelo seletor do youtube.com com next=. Sempre confere o ID
    *  na URL do Studio: se o Studio cair em outro canal, NÃO aceita (caso Sônia × Aías, 08/12). */
-  async ativarCanal(canal, dica) {
+  async ativarCanal(canal, dica, soDireto) {
     const alvo = `${BASE}/channel/${canal}`;
     if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
     const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
@@ -126,14 +137,22 @@ class Studio {
       await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
       if (await this.noCanal(canal)) return 'direto';
     }
-    const tentar = async (nome, au) => { if (!(await this.trocarPara(nome, au, alvo))) return false; await this.ir(alvo); return this.noCanal(canal); };
+    if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
+    const tentar = async (nome, au) => {
+      if (!(await this.trocarPara(nome, au, alvo))) return false;
+      await this.ir(alvo);
+      if (await this.noCanal(canal)) return true;
+      await this.garantirBase(au); // troca errada: volta ao canal pessoal antes de seguir
+      return false;
+    };
     const m = this.mapa[canal];
     if (m && await tentar(m.nome, m.au || 0)) return 'troca';
     if (m) { delete this.mapa[canal]; this.lembrar(''); }
     const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const palavras = sem(dica).split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    // Nome parecido: todas as palavras do cliente (até 2 primeiras com 4+ letras) no nome do canal. Sempre conferido pelo ID.
+    const palavras = sem(dica).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !['consultoria', 'instituto', 'assessoria'].includes(w)).slice(0, 2);
     if (palavras.length) for (const c of await this.contas()) for (const nome of c.canais) {
-      if (!palavras.some((w) => sem(nome).includes(w))) continue;
+      if (!palavras.every((w) => sem(nome).includes(w))) continue;
       if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return 'troca'; }
     }
     throw new Error('a conta do robô não abre o Studio deste canal (pedir acesso de Editor no Studio para um dos e-mails do robô)');
@@ -219,11 +238,18 @@ class Studio {
    *  t.lista = [{ canal: 'UC…', cliente: 'Nome' }] (vem das fichas ativas). */
   async canais(t) {
     const contas = await this.etapa('ler as contas logadas', () => this.contas());
-    const acesso = [], falta = [];
+    const acesso = [], resto = [], falta = [];
+    // 1ª passada: só acesso direto (canal pessoal ativo); 2ª: troca para conta de marca, voltando ao pessoal no fim de cada uma.
     for (const c of (t.lista || [])) {
-      this.passo = `canal ${c.cliente || c.canal}`;
-      try { const como = await this.ativarCanal(c.canal, c.cliente); acesso.push({ ...c, como }); }
-      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; falta.push(c); }
+      this.passo = `direto ${c.cliente || c.canal}`;
+      try { acesso.push({ ...c, como: await this.ativarCanal(c.canal, c.cliente, true) }); }
+      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; resto.push(c); }
+    }
+    for (const c of resto) {
+      this.passo = `troca ${c.cliente || c.canal}`;
+      try { acesso.push({ ...c, como: await this.ativarCanal(c.canal, c.cliente) }); }
+      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+      try { await this.garantirBase(0); } catch {}
     }
     return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };
   }
