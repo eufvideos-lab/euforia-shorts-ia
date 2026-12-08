@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Euforia Robô</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+body{margin:0;background:#050505;color:#F2EFEA;font:15px/1.45 Inter,Segoe UI,sans-serif;padding:22px}
+h1{font:800 26px Archivo,Segoe UI,sans-serif;margin:0 0 4px}h1 b{color:#FF6518}
+.sub{opacity:.6;font-size:13px;margin-bottom:18px}
+.st{display:flex;gap:10px;align-items:center;font-size:18px;margin:10px 0 16px}.dot{width:12px;height:12px;border-radius:50%;background:#555}
+.on .dot{background:#2ecc71}.ocup .dot{background:#FF6518}
+button{background:#FF6518;color:#050505;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;margin:0 6px 8px 0}
+button.s{background:#1c1c1c;color:#F2EFEA}input{background:#111;border:1px solid #333;color:#F2EFEA;border-radius:8px;padding:8px;width:260px}
+ul{list-style:none;padding:0;margin:14px 0 0;max-height:250px;overflow:auto}li{padding:7px 0;border-bottom:1px solid #1c1c1c;font-size:13px}
+.ok{color:#2ecc71}.err{color:#ff6b6b}.log{opacity:.6;font-size:12px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body>
+<h1>Euforia <b>Robô</b></h1><div class="sub">Publica e confere vídeos no YouTube Studio. Pode minimizar: ele segue trabalhando.</div>
+<div id="st" class="st"><span class="dot"></span><span id="txt">carregando…</span></div>
+<button id="ligar">Ligar</button><button class="s" id="logar">Logar conta</button><button class="s" id="pasta">Abrir pasta da fila</button><button class="s" id="sair">Fechar de vez</button>
+<div style="margin-top:10px"><input id="canal" placeholder="ID do canal (UC…) para testar acesso"><button class="s" id="conf">Testar canal</button></div>
+<ul id="hist"></ul><div class="log" id="log"></div>
+<script>
+const $=(i)=>document.getElementById(i);let est={};
+function pinta(e){est=e;const st=$('st');st.className='st'+(e.ligado?' on':'')+(e.ocupado?' ocup':'');
+$('txt').textContent=e.ocupado?'Trabalhando…':e.ligado?`Ligado · ${e.pendentes} na fila`:'Pausado';
+$('ligar').textContent=e.ligado?'Pausar':'Ligar';
+$('hist').innerHTML=(e.historico||[]).map(h=>`<li><span class="${h.ok?'ok':'err'}">${h.ok?'✔':'✖'}</span> ${h.tipo} · ${h.cliente} — ${String(h.detalhe||'').replace(/</g,'&lt;')}</li>`).join('')||'<li>Nada feito ainda.</li>';
+if(e.ultima)$('log').textContent=e.ultima;}
+robo.aoMudar(pinta);robo.estado().then(pinta);
+$('ligar').onclick=async()=>pinta(await robo.ligar(!est.ligado));
+$('logar').onclick=async()=>pinta(await robo.logar());
+$('pasta').onclick=()=>robo.pasta();$('sair').onclick=()=>robo.sair();
+$('conf').onclick=async()=>{await robo.conferir($('canal').value);$('canal').value='';};
+setInterval(()=>robo.estado().then(pinta),5000);
+</script></body></html>

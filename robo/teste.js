@@ -1,0 +1,31 @@
+// Teste de ponta a ponta do robô contra o Studio falso (não toca no YouTube): node teste.js
+const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'robo-'));
+process.env.ROBO_PASTA = path.join(tmp, 'ROBO'); fs.mkdirSync(process.env.ROBO_PASTA);
+process.env.ROBO_PERFIL = path.join(tmp, 'perfil'); process.env.ROBO_HEADLESS = '1';
+process.env.ROBO_STUDIO = 'http://127.0.0.1:9444';
+process.env.ROBO_DRIVES = path.join(tmp, 'drives');
+const { srv, salvo } = require('./teste/studio-falso');
+srv.listen(9444, async () => {
+  const { Robo } = require('./robo'); const chrome = require('./chrome');
+  const video = path.join(tmp, 'v.mp4'); fs.writeFileSync(video, 'x'); const thumb = path.join(tmp, 't.png'); fs.writeFileSync(thumb, 'x');
+  const r = new Robo(() => {});
+  const canal = 'UC' + 'a'.repeat(22);
+  r.pedir({ tipo: 'conferir', canal, cliente: 'Teste' });
+  r.pedir({ tipo: 'publicar', canal, cliente: 'Teste', video, thumb, titulo: 'COMO CRESCER NO YOUTUBE', descricao: 'Descrição de teste\nlinha 2', tags: ['a', 'b'], visibilidade: 'nao_listado' });
+  r.pedir({ tipo: 'publicar', canal: 'xx', titulo: '' });
+  fs.mkdirSync(path.join(tmp, 'drives', 'EUFORIA MEDIA', 'CLIENTES'), { recursive: true });
+  fs.writeFileSync(path.join(tmp, 'drives', 'EUFORIA MEDIA', 'CLIENTES', 'v 2.mp4'), 'xx');
+  r.pedir({ tipo: 'publicar', canal, cliente: 'Teste', video: '@drive:EUFORIA MEDIA/CLIENTES/v 2.mp4', video_tamanho: 2, titulo: 'PELO DRIVE', visibilidade: 'privado' });
+  r.pedir({ tipo: 'publicar', canal, cliente: 'Teste', video: '@drive:EUFORIA MEDIA/CLIENTES/ainda-nao.mp4', titulo: 'ESPERA', visibilidade: 'privado' });
+  for (let i = 0; i < 5; i++) await r.rodada();
+  const feitos = fs.readdirSync(path.join(process.env.ROBO_PASTA, 'feito')).sort().map((n) => JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'feito', n))));
+  for (const f of feitos) console.log(f.tipo, f.ok, f.erro || f.link || f.canal_nome, f.visibilidade || '');
+  console.log('salvo no Studio falso:', JSON.stringify(salvo()));
+  const naFila = fs.readdirSync(path.join(process.env.ROBO_PASTA, 'fila')).length;
+  console.log('ainda na fila (esperando sync):', naFila);
+  const ok = feitos.length === 4 && naFila === 1 && feitos.filter((f) => f.ok).length === 3 && salvo()?.kids && feitos.some((f) => f.ok && f.visibilidade === 'privado') && feitos.some((f) => f.ok && f.visibilidade === 'nao_listado');
+  if (!ok) console.log({ s: salvo(), vis: feitos.map((f) => f.visibilidade) });
+  console.log(ok ? 'TESTE OK' : 'TESTE FALHOU');
+  chrome.fecharRobo(); srv.close(); process.exit(ok ? 0 : 1);
+});
