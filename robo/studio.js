@@ -34,6 +34,10 @@ class Studio {
   constructor(page, pastaPrints, log) {
     this.page = page; this.prints = pastaPrints; this.log = log; this.passo = '';
     try { this.mapa = JSON.parse(fs.readFileSync(path.join(pastaPrints, '..', 'canais.json'), 'utf8')); } catch { this.mapa = {}; }
+    // Canal pessoal de cada conta (authuser → nome no seletor). O acesso de Editor no Studio é dado ao e-mail, e o Studio só
+    // abre esses canais com o canal pessoal ATIVO (08/12: estrategia@ → "Aías Albuquerque"). Arquivo ROBO\\contas.json: {"0": "Nome"}.
+    try { this.base = JSON.parse(fs.readFileSync(path.join(pastaPrints, '..', 'contas.json'), 'utf8')); } catch { this.base = {}; }
+    this.baseId = {};
     // Mapa antigo (texto, sem conferência pelo ID) pode estar errado: só vale o que foi conferido pela URL do Studio.
     for (const k of Object.keys(this.mapa)) if (!this.mapa[k] || typeof this.mapa[k] !== 'object' || !this.mapa[k].ok) delete this.mapa[k];
   }
@@ -87,13 +91,41 @@ class Studio {
     return false;
   }
 
+  /** ID do canal ativo da conta au (no account_advanced o ID fica num campo input). */
+  async ativoId(au = 0) {
+    await this.ir(`https://www.youtube.com/account_advanced?authuser=${au}`);
+    for (let i = 0; i < 8; i++) {
+      const id = await this.js(`(() => { const v = [...document.querySelectorAll('input')].map((i) => i.value || '').find((v) => /^UC[\\w-]{22}$/.test(v)); if (v) return v; const m = (document.body.innerText || '').match(/UC[\\w-]{22}/); return m ? m[0] : ''; })()`);
+      if (id) return id;
+      await espera(1000);
+    }
+    return '';
+  }
+
+  /** Deixa ATIVO o canal pessoal da conta (sem ele o Studio nega os canais de cliente). */
+  async garantirBase(au = 0) {
+    const nome = this.base[String(au)];
+    if (!nome || process.env.ROBO_STUDIO) return;
+    if (this.baseId[au] && (await this.ativoId(au)) === this.baseId[au]) return;
+    await this.trocarPara(nome, au, 'https://www.youtube.com/account_advanced');
+    const id = await this.ativoId(au);
+    if (!id) throw new Error(`não consegui ler o canal ativo da conta ${au}`);
+    if (this.baseId[au] && id !== this.baseId[au]) throw new Error(`não consegui voltar ao canal pessoal "${nome}" da conta ${au}`);
+    this.baseId[au] = id;
+  }
+
   /** Abre o Studio do canal pelo ID. 1º direto (vale para quem tem permissão de Studio, o caso da maioria dos clientes);
    *  2º, para canal da própria conta (conta de marca), troca pelo seletor do youtube.com com next=. Sempre confere o ID
    *  na URL do Studio: se o Studio cair em outro canal, NÃO aceita (caso Sônia × Aías, 08/12). */
   async ativarCanal(canal, dica) {
     const alvo = `${BASE}/channel/${canal}`;
-    await this.ir(alvo);
-    if (process.env.ROBO_STUDIO || await this.noCanal(canal)) return 'direto';
+    if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
+    const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
+    for (const au of aus) {
+      await this.garantirBase(au);
+      await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
+      if (await this.noCanal(canal)) return 'direto';
+    }
     const tentar = async (nome, au) => { if (!(await this.trocarPara(nome, au, alvo))) return false; await this.ir(alvo); return this.noCanal(canal); };
     const m = this.mapa[canal];
     if (m && await tentar(m.nome, m.au || 0)) return 'troca';
