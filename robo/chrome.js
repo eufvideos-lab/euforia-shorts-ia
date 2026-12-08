@@ -23,7 +23,7 @@ function chromeExe() {
 }
 
 let proc = null;
-const base = () => ['--user-data-dir=' + PERFIL, '--no-first-run', '--no-default-browser-check', '--disable-features=Translate', ...(process.env.ROBO_HEADLESS ? ['--headless=new', '--no-sandbox'] : [])];
+const base = () => ['--user-data-dir=' + PERFIL, '--no-first-run', '--no-default-browser-check', '--disable-features=Translate', '--window-size=1700,1100', ...(process.env.ROBO_HEADLESS ? ['--headless=new', '--no-sandbox'] : [])];
 
 /** Abre o Chrome do robô sem controle, para logar a conta Editor. */
 function abrirParaLogin() {

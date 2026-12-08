@@ -31,7 +31,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Studio {
   /** page = aba do Chrome do robô (playwright-core ligado ao Chrome real por CDP). */
-  constructor(page, pastaPrints, log) { this.page = page; this.prints = pastaPrints; this.log = log; this.passo = ''; }
+  constructor(page, pastaPrints, log) {
+    this.page = page; this.prints = pastaPrints; this.log = log; this.passo = '';
+    try { this.mapa = JSON.parse(fs.readFileSync(path.join(pastaPrints, '..', 'canais.json'), 'utf8')); } catch { this.mapa = {}; }
+  }
 
   js(code) { return this.page.evaluate(code); }
 
@@ -46,13 +49,52 @@ class Studio {
     catch { throw new Error(`não achei na tela: ${sel}`); }
   }
 
-  async clicar(sel, ms) { await this.achar(sel, ms); await this.page.locator(sel).first().click(); await espera(700); }
+  async clicar(sel, ms) {
+    await this.achar(sel, ms);
+    const el = this.page.locator(sel).first();
+    await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+    try { await el.click({ timeout: 8000 }); }
+    catch { await el.click({ force: true, timeout: 8000 }).catch(() => el.evaluate((e) => e.click())); }
+    await espera(700);
+  }
+
+  /** O Studio só abre o canal ATIVO da conta. Troca pelo youtube.com/channel_switcher, lembrando nome↔ID em canais.json. */
+  async ativarCanal(canal, nomeDica) {
+    const alvo = `${BASE}/channel/${canal}`;
+    const semPermissao = async () => /não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""'));
+    await this.ir(alvo);
+    if (!(await semPermissao())) return;
+    if (process.env.ROBO_STUDIO) return; // teste local: sem troca
+    const mapa = this.mapa || {};
+    const tentar = async (nome) => {
+      await this.ir(`https://www.youtube.com/channel_switcher?next=${encodeURIComponent(alvo)}`);
+      const item = this.page.locator('ytd-account-item-renderer').filter({ hasText: nome }).first();
+      if (!(await item.count())) return false;
+      await item.click();
+      await this.page.waitForLoadState('domcontentloaded').catch(() => {});
+      await espera(3000);
+      if (!/studio\.youtube\.com/.test(this.page.url())) await this.ir(alvo);
+      return !(await semPermissao());
+    };
+    for (const nome of [mapa[canal], nomeDica].filter(Boolean)) if (await tentar(nome)) { this.lembrar(canal, nome); return; }
+    // Não sabe o nome: tenta cada canal da lista até o Studio abrir.
+    await this.ir(`https://www.youtube.com/channel_switcher?next=${encodeURIComponent(alvo)}`);
+    const nomes = await this.page.locator('ytd-account-item-renderer #channel-title, ytd-account-item-renderer yt-formatted-string#channel-title').allInnerTexts();
+    for (const nome of nomes.map((n) => n.trim()).filter(Boolean)) if (await tentar(nome)) { this.lembrar(canal, nome); return; }
+    throw new Error('a conta do robô não tem acesso a este canal (nenhum canal da lista abriu; pedir acesso de Editor)');
+  }
+
+  lembrar(canal, nome) {
+    this.mapa = { ...(this.mapa || {}), [canal]: nome };
+    try { fs.writeFileSync(path.join(this.prints, '..', 'canais.json'), JSON.stringify(this.mapa, null, 2)); } catch {}
+  }
 
   /** Campo contenteditable do Studio (título/descrição): apaga e escreve. */
   async escrever(sel, texto) {
     await this.achar(sel);
     const el = this.page.locator(sel).first();
-    await el.click();
+    // O diálogo de envio sobrepõe cabeçalho/rodapé ao campo; foca por código em vez de clicar.
+    await el.evaluate((e) => { e.scrollIntoView({ block: 'center' }); e.focus(); });
     await this.page.keyboard.press('Control+A');
     await this.page.keyboard.press('Delete');
     await this.page.keyboard.insertText(texto);
@@ -76,7 +118,7 @@ class Studio {
 
   /** Abre o Studio do canal e devolve o nome: prova que a conta Editor tem acesso. */
   async conferir(t) {
-    await this.etapa('abrir o Studio do canal', () => this.ir(`${BASE}/channel/${t.canal}`));
+    await this.etapa('abrir o Studio do canal', () => this.ativarCanal(t.canal, t.canal_nome));
     // O Studio muda o layout com frequência: em vez de um elemento fixo, espera a página do canal carregar o texto.
     await this.etapa('esperar o painel do canal', async () => {
       const fim = Date.now() + 60000;
@@ -100,6 +142,7 @@ class Studio {
 
   async publicar(t) {
     const vis = t.visibilidade || 'privado';
+    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.canal_nome));
     await this.etapa('abrir a tela de envio do canal', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
     await this.etapa('escolher o arquivo', () => this.arquivo(S.arquivo, t.video));
     await this.etapa('esperar a tela de detalhes', () => this.achar(S.titulo, 120000));
@@ -184,6 +227,7 @@ class Studio {
 
   /** Limpeza segura: deixa o vídeo PRIVADO (nunca apaga). */
   async ocultar(t) {
+    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.canal_nome));
     await this.etapa('abrir o vídeo no Studio', () => this.ir(`${BASE}/video/${t.videoId}/edit`));
     await this.etapa('abrir visibilidade', () => this.clicar('#visibility-container ytcp-icon-button, ytcp-video-metadata-visibility #select-button, #visibility-button'));
     await this.etapa('marcar privado', () => this.clicar(S.vis.privado));
