@@ -1,7 +1,7 @@
 {
   "name": "euforia-robo",
   "productName": "Euforia Robô",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Robô do YouTube Studio da Euforia: publica, agenda e confere vídeos dos clientes num navegador próprio, já logado",
   "main": "main.js",
   "author": "Grupo Euforia",

@@ -70,16 +70,22 @@ class Studio {
     return !/não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""'));
   }
 
-  /** ID do canal ativo agora (o Studio redireciona a raiz para /channel/UC…). */
-  async ativo() {
-    await this.ir(`${BASE}/`);
-    for (let i = 0; i < 10; i++) { const m = this.page.url().match(/\/channel\/(UC[\w-]{22})/); if (m) return m[1]; await espera(1000); }
+  /** ID do canal ativo da conta au no youtube.com (a página "Configurações avançadas" mostra o ID do canal).
+   *  0.2.2 lia pela raiz do Studio, que sempre volta ao canal padrão da conta: dava o mesmo ID para todos. */
+  async ativo(au = 0) {
+    await this.ir(`https://www.youtube.com/account_advanced?authuser=${au}`);
+    for (let i = 0; i < 8; i++) {
+      const txt = await this.js('document.body ? document.body.innerText : ""');
+      const m = String(txt).match(/UC[\w-]{22}/);
+      if (m) return m[0];
+      await espera(1000);
+    }
     return '';
   }
 
-  /** Clica no canal de nome EXATO no seletor da conta au e devolve o ID que ficou ativo. */
-  async trocarPara(nome, au) {
-    await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}`);
+  /** Clica no canal de nome EXATO no seletor da conta au. Com "proximo", o YouTube já leva para lá depois da troca. */
+  async trocarPara(nome, au, proximo) {
+    await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}${proximo ? '&next=' + encodeURIComponent(proximo) : ''}`);
     const itens = this.page.locator('ytd-account-item-renderer');
     const n = await itens.count();
     for (let i = 0; i < n; i++) {
@@ -89,7 +95,7 @@ class Studio {
       await it.click();
       await this.page.waitForLoadState('domcontentloaded').catch(() => {});
       await espera(3000);
-      return this.ativo();
+      return proximo ? 'ok' : this.ativo(au);
     }
     return '';
   }
@@ -102,7 +108,10 @@ class Studio {
       if (procurado && vistos.has(c.au + '|' + nome)) continue; // já sabe de quem é esse nome
       this.passo = `ler canal ${nome}`;
       const id = await this.trocarPara(nome, c.au);
-      if (id) this.lembrar(id, nome, c.au);
+      if (!id) continue;
+      const ja = this.mapa[id];
+      if (ja && ja.nome !== nome && ja.au === c.au) { delete this.mapa[id]; this.lembrar('', '', 0); throw new Error(`a troca de canal não funcionou: "${ja.nome}" e "${nome}" deram o mesmo ID ${id} (mapa não foi gravado)`); }
+      this.lembrar(id, nome, c.au);
       if (procurado && id === procurado) return true;
     }
     return false;
@@ -115,12 +124,15 @@ class Studio {
     if (await this.noCanal(canal)) return;
     const m = this.mapa[canal];
     if (m && typeof m === 'object' && m.ok) {
-      const id = await this.trocarPara(m.nome, m.au || 0);
-      if (id === canal) { await this.ir(alvo); if (await this.noCanal(canal)) return; }
-      if (id && id !== canal) this.lembrar(id, m.nome, m.au || 0);
+      await this.trocarPara(m.nome, m.au || 0, alvo);
+      await this.ir(alvo); if (await this.noCanal(canal)) return;
       delete this.mapa[canal];
     }
-    if (await this.mapear(canal)) { await this.ir(alvo); if (await this.noCanal(canal)) return; }
+    if (await this.mapear(canal)) {
+      const m2 = this.mapa[canal];
+      await this.trocarPara(m2.nome, m2.au || 0, alvo);
+      await this.ir(alvo); if (await this.noCanal(canal)) return;
+    }
     const contas = await this.contas();
     throw new Error(`nenhuma das ${contas.length} conta(s) do robô tem acesso a este canal (pedir acesso de Editor para um dos e-mails do robô)`);
   }
@@ -146,7 +158,7 @@ class Studio {
   }
 
   lembrar(canal, nome, au = 0) {
-    this.mapa = { ...(this.mapa || {}), [canal]: { nome, au, ok: true } };
+    if (canal) this.mapa = { ...(this.mapa || {}), [canal]: { nome, au, ok: true } };
     try { fs.writeFileSync(path.join(this.prints, '..', 'canais.json'), JSON.stringify(this.mapa, null, 2)); } catch {}
   }
 
