@@ -52,7 +52,7 @@ class Robo {
       finally { try { await page?.close(); } catch {} }
     }
     fila.concluir(this.raiz, t, res);
-    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
+    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : res.feito ? `${res.simulacao ? 'simulação · ' : ''}${res.feito.length} itens` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
     this.log(res.ok ? `✔ ${t.id} ${res.link || res.canal_nome || ''}` : `✖ ${t.id} ${res.erro}`);
     this.ocupado = false;
     if (/SEM_LOGIN/.test(res.erro || '')) { this.ligado = false; this.log('⏸ robô pausado: precisa logar a conta de novo'); }

@@ -25,7 +25,7 @@ function raiz() {
   return achada;
 }
 
-const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais'];
+const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais', 'canal'];
 
 /** "@drive:EUFORIA MEDIA/CLIENTES/.../video.mp4" (vem do n8n) → caminho no PC pelo Drive para computador. */
 function resolver(c) {
@@ -72,6 +72,18 @@ function validar(t) {
       if (isNaN(q)) erros.push('agendar precisa de "quando" (ex.: 2026-12-10T18:00:00-03:00)');
       else if (q - Date.now() < 20 * 60 * 1000) erros.push('"quando" precisa ser ao menos 20 min no futuro');
     }
+  }
+  if (t.tipo === 'canal') {
+    const im = t.imagens || {};
+    for (const k of ['banner', 'foto', 'marca']) if (im[k]) { im[k] = resolver(im[k]); if (!fs.existsSync(im[k])) erros.push(`${k} não encontrado no PC: ${im[k]}`); }
+    const pf = t.perfil || {};
+    if (!['perfil', 'imagens', 'config', 'padroes', 'playlists'].some((k) => t[k] && Object.keys(t[k]).length)) erros.push('canal precisa de perfil, imagens, config, padroes ou playlists');
+    if (pf.nome && String(pf.nome).length > 50) erros.push('nome passa de 50 caracteres');
+    if (pf.handle && !/^@?[\w.-]{3,30}$/.test(pf.handle)) erros.push('handle inválido (3 a 30 letras, números, ponto, hífen ou _)');
+    if (pf.descricao && String(pf.descricao).length > 1000) erros.push('descrição do canal passa de 1000 caracteres');
+    if ((pf.links || []).some((l) => !/^https?:\/\//.test(l.url || ''))) erros.push('link sem URL completa (https://...)');
+    if ((t.padroes?.descricao || '').length > 5000) erros.push('descrição padrão passa de 5000 caracteres');
+    if ((t.playlists || []).some((p) => !p.titulo || String(p.titulo).length > 150)) erros.push('playlist sem título ou com título longo demais');
   }
   if (t.tipo === 'ocultar' && !/^[\w-]{11}$/.test(t.videoId || '')) erros.push('ocultar precisa do videoId (11 caracteres)');
   return erros;
