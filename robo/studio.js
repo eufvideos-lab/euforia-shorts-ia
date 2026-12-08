@@ -445,6 +445,14 @@ class Studio {
       try { const r = await this.etapa(nome, fn); feito.push(nome); if (typeof r === 'string' && r) avisos.push(`${nome}: ${r}`); }
       catch (e) { avisos.push(`${nome}: ${e.message}`); this.log(`  ! ${nome}: ${e.message}`); await P('erro-' + nome.replace(/[^\w]+/g, '-')); }
     };
+    // "Descartar alterações?" (confirm) e beforeunload do Studio: aceitar. Sem isso o Playwright dispensa = não descarta,
+    // e a navegação seguinte trava 90 s. Antes de navegar, cada parte confere que o Salvar/Publicar terminou.
+    const aceitar = (d) => d.accept().catch(() => {});
+    this.page.on('dialog', aceitar);
+    try { return await this.canalPartes(t, feito, avisos, prints, P, parte); } finally { this.page.off('dialog', aceitar); }
+  }
+
+  async canalPartes(t, feito, avisos, prints, P, parte) {
     await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
     const pf = t.perfil || {}, im = t.imagens || {}, cf = t.config || {}, pd = t.padroes || {};
 
@@ -464,7 +472,9 @@ class Studio {
       if (t.simular) { if (await this.ativo(C.descartar)) await this.clicar(C.descartar); feito.push('perfil descartado (simulação)'); }
       else await parte('publicar Personalização', async () => {
         if (!(await this.ativo(C.publicar))) throw new Error('o botão Publicar ficou desativado (nada mudou ou o Studio recusou)');
-        await this.clicar(C.publicar); await espera(6000);
+        await this.clicar(C.publicar); await espera(4000);
+        for (let i = 0; i < 15 && (await this.ativo(C.publicar)); i++) await espera(2000); // publicado = botão apaga de novo
+        if (await this.ativo(C.publicar)) throw new Error('o Publicar não terminou em 30 s (conferir no Studio)');
         const erro = await this.js(`(()=>{const e=[...document.querySelectorAll('.error, [role=alert], ytcp-form-input-container[invalid] .error-area')].map(x=>x.innerText.trim()).filter(Boolean);return e.join(' | ')})()`);
         if (erro) throw new Error(`o Studio avisou: ${erro.slice(0, 300)}`);
       });
@@ -490,7 +500,7 @@ class Studio {
           const novas = cf.palavras.map((x) => String(x).trim()).filter((x) => x && !ja.includes(x.toLowerCase()));
           if (!novas.length) return 'já estavam todas no canal';
           const el = this.page.locator(C.palavras).first(); await el.click();
-          await this.page.keyboard.insertText(novas.join(',') + ','); await espera(800);
+          for (const w of novas) { await this.page.keyboard.insertText(w); await this.page.keyboard.press('Enter'); await espera(400); }
           return ja.length ? `${ja.length} palavra(s) antiga(s) mantidas` : '';
         });
         await P('config-canal-preenchido');
@@ -500,7 +510,7 @@ class Studio {
         await P('config-padroes-antes');
         if (pd.titulo != null) await parte('título padrão', () => this.page.locator(C.padTitulo).first().fill(pd.titulo));
         if (pd.descricao != null) await parte('descrição padrão', () => this.page.locator(C.padDescricao).first().fill(pd.descricao));
-        if (pd.tags?.length) await parte('tags padrão', async () => { await this.page.locator(C.padTags).first().click(); await this.page.keyboard.insertText(pd.tags.join(',') + ','); });
+        if (pd.tags?.length) await parte('tags padrão', async () => { await this.page.locator(C.padTags).first().click(); for (const w of pd.tags) { await this.page.keyboard.insertText(String(w)); await this.page.keyboard.press('Enter'); await espera(400); } });
         if (pd.categoria) await parte('categoria padrão', () => this.selecionar(C.padCategoria, pd.categoria));
         if (pd.idioma) await parte('idioma padrão', () => this.selecionar(C.padIdioma, pd.idioma));
         await P('config-padroes-preenchido');
@@ -508,7 +518,10 @@ class Studio {
       if (t.simular) { await this.clicar(C.cancelarConfig).catch(() => {}); feito.push('configurações descartadas (simulação)'); }
       else await parte('salvar Configurações', async () => {
         if (!(await this.ativo(C.salvarConfig))) throw new Error('o botão Salvar ficou desativado (nada mudou)');
-        await this.clicar(C.salvarConfig); await espera(4000);
+        await this.clicar(C.salvarConfig);
+        // Só segue quando o diálogo fechar: navegar antes faria o beforeunload (aceito) perder a mudança sem aviso.
+        await this.page.locator(C.dialogoVisivel).first().waitFor({ state: 'hidden', timeout: 30000 }).catch(() => { throw new Error('o diálogo de Configurações não fechou depois do Salvar'); });
+        await espera(1500);
       });
       }
     }
