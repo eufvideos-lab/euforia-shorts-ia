@@ -53,6 +53,7 @@ const C = {
   criar: 'ytcp-header ytcp-button.ytcpAppHeaderCreateIcon, ytcp-header ytcp-button:has-text("Criar"), ytcp-button#create-icon',
   plDialogo: 'ytcp-playlist-creation-dialog',
   plCriar: 'ytcp-playlist-creation-dialog #create-button',
+  plFechar: 'ytcp-playlist-creation-dialog #close-button',
 };
 const VIS_PL = { publico: 'Pública', nao_listado: 'Não listada', privado: 'Privada' };
 
@@ -534,15 +535,15 @@ class Studio {
         if (existe) return 'já existe com esse título; não criei outra';
         await this.clicar(C.criar);
         await this.page.locator('tp-yt-paper-item:has-text("Nova playlist"), [role="menuitem"]:has-text("Nova playlist")').first().click();
-        await this.achar(C.plDialogo, 15000); await espera(1000);
+        await this.achar(C.plCriar, 15000); // o host tem altura 0: espera o botão de dentro await espera(1000);
         const caixas = this.page.locator(`${C.plDialogo} div#textbox`);
         await caixas.nth(0).click(); await this.page.keyboard.insertText(pl.titulo);
         if (pl.descricao) { await caixas.nth(1).click(); await this.page.keyboard.insertText(pl.descricao); }
         if (pl.visibilidade && VIS_PL[pl.visibilidade]) await this.selecionar(`${C.plDialogo} #visibility-selector`, VIS_PL[pl.visibilidade]);
         await P('playlist-' + String(pl.titulo).replace(/[^\w]+/g, '-').slice(0, 30));
-        if (t.simular) return 'simulação: não criei'; // o diálogo não tem Cancelar nem Esc; a próxima navegação descarta (diálogo aceito)
+        if (t.simular) { await this.clicar(C.plFechar).catch(() => {}); return 'simulação: não criei'; }
         await this.clicar(C.plCriar);
-        await this.page.locator(C.plDialogo).first().waitFor({ state: 'hidden', timeout: 20000 }).catch(() => { throw new Error('o diálogo da playlist não fechou depois do Criar'); });
+        await this.page.locator(C.plCriar).first().waitFor({ state: 'hidden', timeout: 20000 }).catch(() => { throw new Error('o diálogo da playlist não fechou depois do Criar'); });
         await espera(1500);
       });
     }
