@@ -34,6 +34,12 @@ class Studio {
   constructor(page, pastaPrints, log) {
     this.page = page; this.prints = pastaPrints; this.log = log; this.passo = '';
     try { this.mapa = JSON.parse(fs.readFileSync(path.join(pastaPrints, '..', 'canais.json'), 'utf8')); } catch { this.mapa = {}; }
+    // Canal pessoal de cada conta (authuser → nome no seletor). O acesso de Editor no Studio é dado ao e-mail, e o Studio só
+    // abre esses canais com o canal pessoal ATIVO (08/12: estrategia@ → "Aías Albuquerque"). Arquivo ROBO\\contas.json: {"0": "Nome"}.
+    try { this.base = JSON.parse(fs.readFileSync(path.join(pastaPrints, '..', 'contas.json'), 'utf8')); } catch { this.base = {}; }
+    this.baseId = {};
+    // Mapa antigo (texto, sem conferência pelo ID) pode estar errado: só vale o que foi conferido pela URL do Studio.
+    for (const k of Object.keys(this.mapa)) if (!this.mapa[k] || typeof this.mapa[k] !== 'object' || !this.mapa[k].ok) delete this.mapa[k];
   }
 
   js(code) { return this.page.evaluate(code); }
@@ -58,33 +64,98 @@ class Studio {
     await espera(700);
   }
 
-  /** O Studio só abre o canal ATIVO da conta. Troca pelo youtube.com/channel_switcher, lembrando nome↔ID em canais.json.
-   *  Várias contas Google podem estar logadas no mesmo perfil (botão "Logar conta" → Adicionar conta):
-   *  cada uma é um authuser (0, 1, 2…) e o robô procura o canal em todas. */
-  async ativarCanal(canal, nomeDica) {
-    const alvo = `${BASE}/channel/${canal}`;
-    const semPermissao = async () => /não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""'));
-    await this.ir(alvo);
-    if (!(await semPermissao())) return;
-    if (process.env.ROBO_STUDIO) return; // teste local: sem troca
-    const tentar = async (nome, au) => {
-      await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}&next=${encodeURIComponent(alvo)}`);
-      const item = this.page.locator('ytd-account-item-renderer').filter({ hasText: nome }).first();
-      if (!(await item.count())) return false;
-      await item.click();
+  /** O Studio só abre o canal ATIVO da conta. Troca pelo youtube.com/channel_switcher, lembrando ID → {nome, au} em canais.json.
+   *  Várias contas Google podem estar logadas no mesmo perfil (botão "Logar conta" → Adicionar conta): cada uma é um authuser.
+   *  Trava (08/12, caso Sônia × Aías): só vale se a URL do Studio mostrar o ID pedido; se o Studio redirecionar para outro canal,
+   *  NÃO é o canal certo, mesmo sem mensagem de "sem permissão". */
+  async noCanal(canal) {
+    const url = this.page.url();
+    if (!url.includes(`/channel/${canal}`)) return false;
+    return !/não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""'));
+  }
+
+  /** Clica no canal de nome EXATO no seletor da conta au, com next= para o Studio do canal pedido. */
+  async trocarPara(nome, au, proximo) {
+    await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}&next=${encodeURIComponent(proximo)}`);
+    const itens = this.page.locator('ytd-account-item-renderer');
+    const n = await itens.count();
+    for (let i = 0; i < n; i++) {
+      const it = itens.nth(i);
+      const t = (((await it.locator('#channel-title').first().innerText().catch(() => '')) || (await it.innerText().catch(() => ''))).split('\n')[0] || '').trim();
+      if (t !== nome) continue;
+      await it.click();
       await this.page.waitForLoadState('domcontentloaded').catch(() => {});
       await espera(3000);
-      if (!/studio\.youtube\.com/.test(this.page.url())) await this.ir(alvo);
-      return !(await semPermissao());
+      return true;
+    }
+    return false;
+  }
+
+  /** ID do canal ativo da conta au (no account_advanced o ID fica num campo input). */
+  async ativoId(au = 0) {
+    await this.ir(`https://www.youtube.com/account_advanced?authuser=${au}`);
+    for (let i = 0; i < 8; i++) {
+      const id = await this.js(`(() => { const v = [...document.querySelectorAll('input')].map((i) => i.value || '').find((v) => /^UC[\\w-]{22}$/.test(v)); if (v) return v; const m = (document.body.innerText || '').match(/UC[\\w-]{22}/); return m ? m[0] : ''; })()`);
+      if (id) return id;
+      await espera(1000);
+    }
+    return '';
+  }
+
+  /** Deixa ATIVO o canal pessoal da conta (sem ele o Studio nega os canais de cliente).
+   *  Depois do clique o account_advanced demora a mudar: relê por até 25 s. Na 1ª vez confere o nome na página. */
+  async garantirBase(au = 0) {
+    const nome = this.base[String(au)];
+    if (!nome || process.env.ROBO_STUDIO) return;
+    const antes = await this.ativoId(au);
+    if (this.baseId[au] && antes === this.baseId[au]) return;
+    await this.trocarPara(nome, au, 'https://www.youtube.com/account_advanced');
+    const fim = Date.now() + 25000;
+    let id = '';
+    while (Date.now() < fim) {
+      id = await this.ativoId(au);
+      if (this.baseId[au] ? id === this.baseId[au] : (id && id !== antes) || (id && (await this.js('document.body ? document.body.innerText : ""')).includes(nome))) break;
+      await espera(2500);
+    }
+    if (this.baseId[au] && id !== this.baseId[au]) throw new Error(`não consegui voltar ao canal pessoal "${nome}" da conta ${au}`);
+    if (!this.baseId[au]) {
+      const txt = await this.js('document.body ? document.body.innerText : ""');
+      if (!id || !String(txt).includes(nome)) throw new Error(`não confirmei o canal pessoal "${nome}" da conta ${au}`);
+      this.baseId[au] = id;
+    }
+  }
+
+  /** Abre o Studio do canal pelo ID. 1º direto (vale para quem tem permissão de Studio, o caso da maioria dos clientes);
+   *  2º, para canal da própria conta (conta de marca), troca pelo seletor do youtube.com com next=. Sempre confere o ID
+   *  na URL do Studio: se o Studio cair em outro canal, NÃO aceita (caso Sônia × Aías, 08/12). */
+  async ativarCanal(canal, dica, soDireto) {
+    const alvo = `${BASE}/channel/${canal}`;
+    if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
+    const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
+    for (const au of aus) {
+      await this.garantirBase(au);
+      await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
+      if (await this.noCanal(canal)) return 'direto';
+    }
+    if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
+    const tentar = async (nome, au) => {
+      if (!(await this.trocarPara(nome, au, alvo))) return false;
+      await this.ir(alvo);
+      if (await this.noCanal(canal)) return true;
+      await this.garantirBase(au); // troca errada: volta ao canal pessoal antes de seguir
+      return false;
     };
-    const salvo = this.mapa[canal];
-    const conhecido = salvo && (typeof salvo === 'string' ? { nome: salvo, au: 0 } : salvo);
-    if (conhecido && await tentar(conhecido.nome, conhecido.au || 0)) return;
-    // Não sabe (ou mudou): olha os canais de cada conta logada e tenta até o Studio abrir.
-    const contas = await this.contas();
-    if (nomeDica) for (const c of contas) if (c.canais.some((n) => n.toLowerCase() === String(nomeDica).toLowerCase()) && await tentar(nomeDica, c.au)) { this.lembrar(canal, nomeDica, c.au); return; }
-    for (const c of contas) for (const nome of c.canais) if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return; }
-    throw new Error(`nenhuma das ${contas.length} conta(s) do robô tem acesso a este canal (pedir acesso de Editor para um dos e-mails do robô)`);
+    const m = this.mapa[canal];
+    if (m && await tentar(m.nome, m.au || 0)) return 'troca';
+    if (m) { delete this.mapa[canal]; this.lembrar(''); }
+    const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    // Nome parecido: todas as palavras do cliente (até 2 primeiras com 4+ letras) no nome do canal. Sempre conferido pelo ID.
+    const palavras = sem(dica).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !['consultoria', 'instituto', 'assessoria'].includes(w)).slice(0, 2);
+    if (palavras.length) for (const c of await this.contas()) for (const nome of c.canais) {
+      if (!palavras.every((w) => sem(nome).includes(w))) continue;
+      if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return 'troca'; }
+    }
+    throw new Error('a conta do robô não abre o Studio deste canal (pedir acesso de Editor no Studio para um dos e-mails do robô)');
   }
 
   /** Lista as contas Google logadas no perfil do robô e os canais que cada uma enxerga. */
@@ -108,7 +179,7 @@ class Studio {
   }
 
   lembrar(canal, nome, au = 0) {
-    this.mapa = { ...(this.mapa || {}), [canal]: { nome, au } };
+    if (canal) this.mapa = { ...(this.mapa || {}), [canal]: { nome, au, ok: true } };
     try { fs.writeFileSync(path.join(this.prints, '..', 'canais.json'), JSON.stringify(this.mapa, null, 2)); } catch {}
   }
 
@@ -141,7 +212,7 @@ class Studio {
 
   /** Abre o Studio do canal e devolve o nome: prova que a conta Editor tem acesso. */
   async conferir(t) {
-    await this.etapa('abrir o Studio do canal', () => this.ativarCanal(t.canal, t.canal_nome));
+    await this.etapa('abrir o Studio do canal', () => this.ativarCanal(t.canal, t.cliente));
     // O Studio muda o layout com frequência: em vez de um elemento fixo, espera a página do canal carregar o texto.
     await this.etapa('esperar o painel do canal', async () => {
       const fim = Date.now() + 60000;
@@ -167,19 +238,27 @@ class Studio {
    *  t.lista = [{ canal: 'UC…', cliente: 'Nome' }] (vem das fichas ativas). */
   async canais(t) {
     const contas = await this.etapa('ler as contas logadas', () => this.contas());
-    const acesso = [], falta = [];
+    const acesso = [], resto = [], falta = [];
+    // 1ª passada: só acesso direto (canal pessoal ativo); 2ª: troca para conta de marca, voltando ao pessoal no fim de cada uma.
     for (const c of (t.lista || [])) {
-      this.passo = `canal ${c.cliente || c.canal}`;
-      try { await this.ativarCanal(c.canal, c.nome); const m = this.mapa[c.canal] || {}; acesso.push({ ...c, nome: m.nome || '', email: (contas.find((x) => x.au === (m.au || 0)) || {}).email || '' }); }
-      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+      this.passo = `direto ${c.cliente || c.canal}`;
+      try { acesso.push({ ...c, como: await this.ativarCanal(c.canal, c.cliente, true) }); }
+      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; resto.push(c); }
     }
-    return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length })), acesso, falta };
+    for (const c of resto) {
+      this.passo = `troca ${c.cliente || c.canal}`;
+      try { acesso.push({ ...c, como: await this.ativarCanal(c.canal, c.cliente) }); }
+      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+      try { await this.garantirBase(0); } catch {}
+    }
+    return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };
   }
 
   async publicar(t) {
     const vis = t.visibilidade || 'privado';
-    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.canal_nome));
+    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
     await this.etapa('abrir a tela de envio do canal', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
+    if (!process.env.ROBO_STUDIO && !this.page.url().includes(t.canal)) throw new Error('o Studio abriu outro canal na tela de envio; nada foi enviado');
     await this.etapa('escolher o arquivo', () => this.arquivo(S.arquivo, t.video));
     await this.etapa('esperar a tela de detalhes', () => this.achar(S.titulo, 120000));
     await espera(2500);
@@ -267,7 +346,7 @@ class Studio {
 
   /** Limpeza segura: deixa o vídeo PRIVADO (nunca apaga). */
   async ocultar(t) {
-    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.canal_nome));
+    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
     await this.etapa('abrir o vídeo no Studio', () => this.ir(`${BASE}/video/${t.videoId}/edit`));
     await this.etapa('abrir visibilidade', () => this.clicar('#visibility-container ytcp-icon-button, ytcp-video-metadata-visibility #select-button, #visibility-button'));
     await this.etapa('marcar privado', () => this.clicar(S.vis.privado));
