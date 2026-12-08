@@ -17,7 +17,10 @@ function candidatas() {
 }
 
 function raiz() {
-  const achada = candidatas().find((p) => fs.existsSync(p)) || candidatas().at(-1);
+  // Prefere a pasta ROBO do Drive; se ela sumiu mas a pasta-mãe da máquina existe, recria ali (nunca cai em Documentos
+  // em silêncio quando o Drive está montado).
+  const c = candidatas();
+  const achada = c.find((p) => fs.existsSync(p)) || c.find((p) => p.endsWith('ROBO') && fs.existsSync(path.dirname(p))) || c.at(-1);
   for (const sub of ['fila', 'fazendo', 'feito', 'prints']) fs.mkdirSync(path.join(achada, sub), { recursive: true });
   return achada;
 }
