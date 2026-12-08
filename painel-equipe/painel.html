@@ -271,6 +271,14 @@ button.slot:hover,.slot .abre:hover b{border-color:var(--muted)}
 .slot .apr button[aria-pressed="true"].a-env{background:var(--warn-soft);border-color:var(--warn);color:var(--warn)}
 .slot .apr button[aria-pressed="true"].a-ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
 .slot .marcar button.travado{opacity:.45;cursor:not-allowed}
+.slot .robo{width:100%;margin-top:4px;font:inherit;font-size:11px;font-weight:600;padding:4px;border-radius:6px;border:1px dashed var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.slot .robo:hover{border-color:var(--accent);color:var(--ink)}
+.slot .robo-st{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.slot .robo-st.erro{color:var(--accent)}
+.robo-plano{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.robo-plano .it{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.robo-plano .it b{display:block}
+.robo-plano ul{margin:4px 0 0 18px;padding:0}
 .slot.apr-atras{border-left-color:var(--bad)}
 .semnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 /* Calendário de entregas (04/12/2026) */
@@ -1086,7 +1094,7 @@ const VIEWS = {
         <span class="sub">${h.horario ? esc(h.horario) : 'sem horário'}${h.status.includes('Pausado') ? ' · pausado' : h.status.includes('Confirmar') ? ' · ❓ confirmar' : ''}</span></button>
         ${m ? `<span class="quem">${st === 'postado' ? '✓ Postado' : '🕒 Programado'} · ${esc(m.por)} ${esc(m.quando)}${m.link ? ` · <a href="${esc(m.link)}" target="_blank" rel="noopener">link</a>` : ''}</span>` : ''}
         ${aps && (ap || !st) ? blocoAprov(h, dt, ap, aps) : ''}
-        ${G.podeMarcar !== false ? `<div class="marcar">${bt('programado', 'Programado')}${bt('postado', 'Postado')}</div>` : ''}</div>`; };
+        ${G.podeMarcar !== false ? `<div class="marcar">${bt('programado', 'Programado')}${bt('postado', 'Postado')}</div>` : ''}${roboNoCartao(h, dt, st, trava)}</div>`; };
       const soEstreia = i => GP !== 'YouTube' ? [] : EST.filter(e => e.data === iso(i) && (!GC || e.cliente === GC) && !hs.some(h => h.cliente === e.cliente && h.dia === GDIAS[i] && h.formato !== 'Shorts'));
       const cartaoEstreia = e => `<div class="slot YouTube estreia"><span class="chip estreia">🚀 Vídeo 1 · estreia</span><b>${esc(nome(e.cliente) || e.clienteNome)}</b><span class="sub">YouTube · Vídeo 1 · ${esc(e.hora || 'sem horário')}</span></div>`;
       const cols = GDIAS.map((d, i) => { const l = hs.filter(h => h.dia === d), x = soEstreia(i), dt = new Date(seg.getTime() + i * 864e5);
@@ -2295,7 +2303,7 @@ const GFORM = ['Vídeo padrão', 'Shorts', 'Corte horizontal', 'Podcast', 'Carro
 const GMOTIVO = { link_youtube:'Cole o link do vídeo no YouTube (youtu.be/... ou youtube.com/watch?v=...).', nao_no_ar:'Esse vídeo ainda não está no ar no YouTube. Se está agendado, marque Programado; Postado só depois que ele estiver público.', aprovacao:'Esse cliente aprova antes de ir ao ar. Mande o vídeo para ele aprovar e marque "Cliente aprovou" primeiro.', bloqueio:'Esse cliente não está com você.',permissao:'Só o Ismael e o Rômulo mudam a grade.', campos:'Escolha plataforma, formato e dia.', horario:'Esse horário mudou. A grade foi atualizada.', cliente:'Escolha um cliente ativo.', acesso: MOTIVO.acesso};
 async function carregarGrade(){
   if (carregarGrade.indo) return; carregarGrade.indo = true;
-  try { const r = await api('euforia-painel-grade', { acao: 'listar' }); if (r && r.ok) { G = r; if (['grade', 'geral', 'fila', 'entregas'].includes(view) && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { PIN = ''; carregar(); } }
+  try { const r = await api('euforia-painel-grade', { acao: 'listar' }); if (r && r.ok) { G = r; carregarRobo(); if (['grade', 'geral', 'fila', 'entregas'].includes(view) && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { PIN = ''; carregar(); } }
   catch (e) { if (view === 'grade' && !G) $('#main').innerHTML = `<div class="view"><h1>Grade de postagem</h1><p class="sub">${ERRO}</p></div>`; }
   carregarGrade.indo = false;
 }
@@ -2498,6 +2506,76 @@ async function gravarAprov(b, nova, link){
 }
 // Programado / Postado: muda na tela na hora e grava; se der erro, volta como estava.
 // Henrique 05/11: para marcar é obrigatório colar o link da publicação (desmarcar não pede).
+// Robô do YouTube Studio (08/12/2026, pedido do Henrique): na Grade do YouTube, quem posta cola o link do Drive do vídeo
+// aprovado (ou da pasta dos shorts) e o robô do PC publica agendado no horário da grade, com SEO da máquina e thumb.
+// Fluxos "Robô | Pedir publicação (V1)" (prévia/enviar/listar) e "Robô | Ler resultados (V1)" (marca Programado com o link).
+const ROBO_NO_AR = true;
+let RB = null;
+const roboPode = () => (DEMO || ROBO_NO_AR) && ['revisor', 'conferente', 'calls', 'diretor', 'teste'].includes(papel());
+const RMOTIVO = { acesso: MOTIVO.acesso, permissao: 'Só quem posta pode mandar para o robô.', horario: 'Esse horário mudou. A grade foi atualizada.', so_youtube: 'O robô por enquanto só publica no YouTube.',
+  sem_hora: 'Esse horário está sem hora na grade. Ajuste a hora antes.', data: 'Essa data não bate com o dia do horário.', sem_canal: 'A ficha do cliente está sem o link do canal do YouTube. Avise a diretoria.',
+  link: 'Não achei esse link no Drive. Copie o link pelo botão Compartilhar do arquivo ou da pasta.', fora_do_drive: 'O vídeo precisa estar no Drive compartilhado EUFORIA MEDIA (pasta do cliente).',
+  sem_video: 'Não achei vídeo nesse link. Cole o link do vídeo aprovado ou da pasta com os shorts.', varios_videos: 'Essa pasta tem mais de um vídeo. Para o vídeo longo, cole o link do arquivo aprovado.',
+  muitos_videos: 'No máximo 6 shorts por vez.', pasta_funda: 'A pasta está funda demais no Drive. Avise a diretoria.', ja_pedido: 'Esse horário já foi mandado para o robô.', falta: 'Ainda falta coisa para o robô publicar:' };
+async function carregarRobo(){
+  if (!roboPode() || carregarRobo.indo) return; carregarRobo.indo = true;
+  try { const r = await api('euforia-painel-robo', { acao: 'listar' }); if (r && r.ok) { RB = r.robo || {}; if (view === 'grade' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
+  carregarRobo.indo = false;
+}
+function roboNoCartao(h, dt, st, trava){
+  if (h.plataforma !== 'YouTube' || !roboPode() || !h.status.includes('Publicar')) return '';
+  const r = RB && RB[h.id + '|' + dt];
+  if (r && (r.status === 'fila' || r.status === 'fazendo')) return `<span class="robo-st">🤖 Com o robô · ${esc(r.arquivo || '')}</span>`;
+  if (r && r.status === 'agendado') return st ? '' : `<span class="robo-st">🤖 Agendado pelo robô</span>`;
+  const erro = r && r.status === 'erro' ? `<span class="robo-st erro">🤖 O robô não conseguiu. Deu erro, a diretoria está resolvendo.</span>` : '';
+  if (st || trava || dt < D.hoje) return erro;
+  return erro + `<button type="button" class="robo" data-robo="1" data-ms="${h.id}" data-md="${dt}" title="Colar o link do Drive e o robô publica agendado">🤖 Robô publica</button>`;
+}
+function roboSlot(b){
+  const h = (G.horarios || []).find(x => x.id === b.dataset.ms) || {};
+  const nomeC = ((G.clientes || []).find(c => c.id === h.cliente) || {}).nome || '';
+  const short = h.formato === 'Shorts';
+  $('#layer').innerHTML = `<div class="scrim" data-x></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="rb-t"><div class="drawer-in">
+    <button class="close" data-x>Fechar</button>
+    <div><p class="eyebrow">🤖 Robô publica · ${esc(fmt(b.dataset.md))}${h.horario ? ' · ' + esc(h.horario) : ''}</p><h2 id="rb-t" style="font-size:26px">${esc(nomeC)}</h2><p class="sub">YouTube · ${esc(h.formato || '')}${h.qtd > 1 ? ' ×' + h.qtd : ''}</p></div>
+    <form id="frobo"><label for="rb-url"><b>${short ? 'Link da pasta com os shorts aprovados' : 'Link do vídeo aprovado no Drive'}</b></label>
+      <input id="rb-url" type="url" inputmode="url" required placeholder="https://drive.google.com/..." style="width:100%">
+      <p class="note">${short ? 'Cada short vai para um horário de Shorts do cliente, a partir deste, na ordem dos nomes (SHORT 1, SHORT 2…).' : 'A thumb e o título/descrição da máquina precisam estar na mesma pasta do vídeo.'} Nada vai ao ar antes de você confirmar.</p>
+      <div class="actions"><button class="btn" type="submit" id="rb-ver">Ver o que vai subir</button></div></form>
+    <div id="rb-plano"></div></div></aside>`;
+  setTimeout(() => { const i = $('#rb-url'); if (i) i.focus(); }, 50);
+  let plano = null;
+  const pedir = acao => api('euforia-painel-robo', { acao, link: $('#rb-url').value.trim(), data: b.dataset.md, slot: { id: b.dataset.ms } });
+  const mostrar = r => {
+    const box = $('#rb-plano'); if (!box) return;
+    if (!r || !r.ok) {
+      const lista = (r && r.falta && r.falta.length) ? `<ul>${r.falta.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
+      const arqs = (r && r.arquivos) ? `<ul>${r.arquivos.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
+      box.innerHTML = `<div class="robo-plano"><p><b>${esc(RMOTIVO[(r && r.motivo) || ''] || ERRO)}</b></p>${lista}${arqs}</div>`; plano = null; return;
+    }
+    plano = r;
+    box.innerHTML = `<div class="robo-plano"><p class="note">Vai subir agendado no canal de ${esc(r.cliente || nomeC)}:</p>
+      ${(r.itens || []).map(i => `<div class="it"><b>${esc(i.quando)}</b>${esc(i.titulo)}<span class="sub" style="display:block">${esc(i.arquivo)}${i.thumb ? ' · thumb ' + esc(i.thumb) : ''}</span></div>`).join('')}
+      <div class="actions"><button class="btn primary" type="button" id="rb-ok">Confirmar e mandar pro robô</button></div></div>`;
+  };
+  $('#layer').onclick = async ev => {
+    if (ev.target.closest('[data-x]')) { fechar(); return; }
+    const ok = ev.target.closest('#rb-ok'); if (!ok || !plano) return;
+    ok.disabled = true; ok.textContent = 'Mandando…';
+    try { const r = await pedir('enviar');
+      if (r && r.ok && r.enviados) { fechar(); toast(`🤖 ${r.enviados.length === 1 ? 'Vídeo mandado' : r.enviados.length + ' vídeos mandados'} pro robô. A grade marca Programado sozinha quando ele terminar.`); RB = RB || {}; r.enviados.forEach(e => { RB[e.chave] = { status: 'fila', arquivo: e.arquivo }; }); render(); carregarRobo(); }
+      else { mostrar(r); }
+    } catch (e) { toast(ERRO); ok.disabled = false; ok.textContent = 'Confirmar e mandar pro robô'; }
+  };
+  $('#layer').onsubmit = async ev => {
+    if (ev.target.id !== 'frobo') return; ev.preventDefault();
+    const link = $('#rb-url').value.trim();
+    if (!/^https:\/\/(drive|docs)\.google\.com\//i.test(link)) { toast('Cole o link do Google Drive (drive.google.com/…)'); return; }
+    const v = $('#rb-ver'); v.disabled = true; v.textContent = 'Conferindo…'; $('#rb-plano').innerHTML = '<p class="note">Conferindo vídeo, thumb, título e horários…</p>';
+    try { mostrar(await pedir('previa')); } catch (e) { mostrar(null); }
+    v.disabled = false; v.textContent = 'Ver o que vai subir';
+  };
+}
 function marcarSlot(b){
   if (b.disabled) return;
   if (b.dataset.trava) { toast(GMOTIVO.aprovacao); return; }
@@ -2767,6 +2845,7 @@ document.addEventListener('click', async e => {
   const cp = e.target.closest('#main [data-criarpac]'); if (cp) { criarPacote(cp); return; }
   const ew = e.target.closest('#main [data-ew]'); if (ew) { const n = Number(ew.dataset.ew); EW = n === 0 ? 0 : Math.max(-2, Math.min(4, EW + n)); render(); return; }
   const gw = e.target.closest('#main [data-gw]'); if (gw) { const n = Number(gw.dataset.gw); GW = n === 0 ? 0 : Math.max(-2, Math.min(1, GW + n)); render(); return; }
+  const rb = e.target.closest('#main [data-robo]'); if (rb) { roboSlot(rb); return; }
   const mk = e.target.closest('#main [data-marca]'); if (mk) { marcarSlot(mk); return; }
   const apv = e.target.closest('#main [data-aprov]'); if (apv) { aprovarSlot(apv); return; }
   const fo = e.target.closest('#main [data-form]'); if (fo) { abrirFormulario(fo.dataset.form); return; }
@@ -3693,6 +3772,12 @@ function demoApi(path, b){
   if (path === 'euforia-painel-publicacao') return wait({ ok: true, pacotes: [
     { tipo: 'longo', nome: 'Vídeo 00', titulo: 'Dívida com tributos não é falta de dinheiro: é gestão', outros: ['Por que sua empresa parcela o imposto e volta a dever'], descricao: 'Sua empresa parcela os tributos e volta a dever?\n\nCapítulos:\n0:00 O problema não é o número\n0:28 Quem sou eu', tags: 'tributos empresa, dívida tributária, gestão tributária', comentario: 'A última dívida da sua empresa foi falta de dinheiro ou uma decisão adiada?', criado: '2026-11-16' },
     { tipo: 'short', nome: 'SHORT 1', titulo: 'Sua empresa parcela, paga e volta a dever?', outros: [], descricao: 'O número é o sintoma: a causa está nas decisões. #shorts #tributos', tags: 'dívida tributária', criado: '2026-11-16' }] });
+  if (path === 'euforia-painel-robo') {
+    if (b.acao === 'listar') return wait({ ok: true, robo: {} });
+    const it = { arquivo: 'VIDEO 01 APROVADO.mp4', quando: 'qui 10/12 às 18:00', titulo: 'POR QUE SUA EMPRESA PARCELA E VOLTA A DEVER', thumb: 'THUMB 01.png', dia: b.data, slot: b.slot.id };
+    if (b.acao === 'previa') return wait({ ok: true, cliente: 'Cliente Demo', formato: 'Vídeo padrão', itens: [it] });
+    return wait({ ok: true, enviados: [{ arquivo: it.arquivo, quando: it.quando, chave: b.slot.id + '|' + b.data }] });
+  }
   if (path === 'euforia-painel-grade') {
     if (b.acao === 'listar') return wait(JSON.parse(JSON.stringify(DEMO_G)));
     if (b.acao === 'aprovacao') { const k = b.slot.id + '|' + b.data, m = { status: b.aprov, por: DEMO_D.nome, quando: '26/10 ' + new Date().toTimeString().slice(0, 5), link: b.link || '' }; DEMO_G.aprov = DEMO_G.aprov || {}; if (b.aprov) DEMO_G.aprov[k] = m; else delete DEMO_G.aprov[k]; return wait({ ok: true, aprov: Object.assign({ chave: k, slot: b.slot.id, dia: b.data }, m) }); }
