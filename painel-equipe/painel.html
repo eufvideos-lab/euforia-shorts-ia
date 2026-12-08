@@ -2510,16 +2510,17 @@ async function gravarAprov(b, nova, link){
 // aprovado (ou da pasta dos shorts) e o robô do PC publica agendado no horário da grade, com SEO da máquina e thumb.
 // Fluxos "Robô | Pedir publicação (V1)" (prévia/enviar/listar) e "Robô | Ler resultados (V1)" (marca Programado com o link).
 const ROBO_NO_AR = true;
-let RB = null;
+let RB = null, RBL = null;
+const roboLiberado = c => !!RBL && RBL.has(String(c || '').replace(/-/g, '').toLowerCase());
 const roboPode = () => (DEMO || ROBO_NO_AR) && ['revisor', 'conferente', 'calls', 'diretor', 'teste'].includes(papel());
 const RMOTIVO = { acesso: MOTIVO.acesso, permissao: 'Só quem posta pode mandar para o robô.', horario: 'Esse horário mudou. A grade foi atualizada.', so_youtube: 'O robô por enquanto só publica no YouTube.',
   sem_hora: 'Esse horário está sem hora na grade. Ajuste a hora antes.', data: 'Essa data não bate com o dia do horário.', sem_canal: 'A ficha do cliente está sem o link do canal do YouTube. Avise a diretoria.',
   link: 'Não achei esse link no Drive. Copie o link pelo botão Compartilhar do arquivo ou da pasta.', fora_do_drive: 'O vídeo precisa estar no Drive compartilhado EUFORIA MEDIA (pasta do cliente).',
   sem_video: 'Não achei vídeo nesse link. Cole o link do vídeo aprovado ou da pasta com os shorts.', varios_videos: 'Essa pasta tem mais de um vídeo. Para o vídeo longo, cole o link do arquivo aprovado.',
-  muitos_videos: 'No máximo 6 shorts por vez.', pasta_funda: 'A pasta está funda demais no Drive. Avise a diretoria.', ja_pedido: 'Esse horário já foi mandado para o robô.', falta: 'Ainda falta coisa para o robô publicar:' };
+  muitos_videos: 'No máximo 6 shorts por vez.', pasta_funda: 'A pasta está funda demais no Drive. Avise a diretoria.', sem_acesso: 'O robô ainda não tem acesso a este canal. Avise a diretoria.', ja_pedido: 'Esse horário já foi mandado para o robô.', falta: 'Ainda falta coisa para o robô publicar:' };
 async function carregarRobo(){
   if (!roboPode() || carregarRobo.indo) return; carregarRobo.indo = true;
-  try { const r = await api('euforia-painel-robo', { acao: 'listar' }); if (r && r.ok) { RB = r.robo || {}; if (view === 'grade' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
+  try { const r = await api('euforia-painel-robo', { acao: 'listar' }); if (r && r.ok) { RB = r.robo || {}; RBL = new Set((r.liberados || []).map(c => String(c).replace(/-/g, '').toLowerCase())); if (view === 'grade' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
   carregarRobo.indo = false;
 }
 function roboNoCartao(h, dt, st, trava){
@@ -2529,6 +2530,7 @@ function roboNoCartao(h, dt, st, trava){
   if (r && r.status === 'agendado') return st ? '' : `<span class="robo-st">🤖 Agendado pelo robô</span>`;
   const erro = r && r.status === 'erro' ? `<span class="robo-st erro">🤖 O robô não conseguiu. Deu erro, a diretoria está resolvendo.</span>` : '';
   if (st || trava || dt < D.hoje) return erro;
+  if (!roboLiberado(h.cliente)) return erro + (RBL ? `<span class="robo-st" title="A conta do robô ainda não tem acesso de Editor ao canal deste cliente">🔒 Robô ainda sem acesso a este canal</span>` : '');
   return erro + `<button type="button" class="robo" data-robo="1" data-ms="${h.id}" data-md="${dt}" title="Colar o link do Drive e o robô publica agendado">🤖 Robô publica</button>`;
 }
 function roboSlot(b){
@@ -3773,7 +3775,7 @@ function demoApi(path, b){
     { tipo: 'longo', nome: 'Vídeo 00', titulo: 'Dívida com tributos não é falta de dinheiro: é gestão', outros: ['Por que sua empresa parcela o imposto e volta a dever'], descricao: 'Sua empresa parcela os tributos e volta a dever?\n\nCapítulos:\n0:00 O problema não é o número\n0:28 Quem sou eu', tags: 'tributos empresa, dívida tributária, gestão tributária', comentario: 'A última dívida da sua empresa foi falta de dinheiro ou uma decisão adiada?', criado: '2026-11-16' },
     { tipo: 'short', nome: 'SHORT 1', titulo: 'Sua empresa parcela, paga e volta a dever?', outros: [], descricao: 'O número é o sintoma: a causa está nas decisões. #shorts #tributos', tags: 'dívida tributária', criado: '2026-11-16' }] });
   if (path === 'euforia-painel-robo') {
-    if (b.acao === 'listar') return wait({ ok: true, robo: {} });
+    if (b.acao === 'listar') return wait({ ok: true, robo: {}, liberados: (DEMO_G.clientes || []).slice(1).map(c => c.id) });
     const it = { arquivo: 'VIDEO 01 APROVADO.mp4', quando: 'qui 10/12 às 18:00', titulo: 'POR QUE SUA EMPRESA PARCELA E VOLTA A DEVER', thumb: 'THUMB 01.png', dia: b.data, slot: b.slot.id };
     if (b.acao === 'previa') return wait({ ok: true, cliente: 'Cliente Demo', formato: 'Vídeo padrão', itens: [it] });
     return wait({ ok: true, enviados: [{ arquivo: it.arquivo, quando: it.quando, chave: b.slot.id + '|' + b.data }] });

@@ -12,6 +12,7 @@ const NOTION_HDR = { parameters: [{ name: 'Notion-Version', value: '2022-06-28' 
 const ORIGENS = 'https://lp.grupoeuforia.tech,https://grupoeuforia.com.br,https://www.grupoeuforia.com.br';
 const ACESSO = { __rl: true, mode: 'id', value: 'ilXDZWGAcOjoajx7', cachedResultName: 'Painel equipe · acesso' };
 const PACOTES = { __rl: true, mode: 'id', value: 'OR12YYdijdU644yQ', cachedResultName: 'Publicação · títulos e descrições' };
+const LIBERADOS = { __rl: true, mode: 'id', value: '5tA5FNpVqd4kF7o7', cachedResultName: 'Robô · canais liberados' };
 const PEDIDOS = { __rl: true, mode: 'id', value: 'FaGQ7cZ15lqewgft', cachedResultName: 'Robô · pedidos de publicação' };
 const FILA = '1Cbwv8OcIxunqsF6lJfAFLyyTks9e_QRt'; // EUFORIA MEDIA/00 - SHORTS IA (MÁQUINA)/ROBO/fila
 const SHARED = '0AGhEQwuC5NyjUk9PVA';             // drive compartilhado EUFORIA MEDIA
@@ -43,15 +44,18 @@ const ehListar = ifElse({ version: 2.2, config: { name: 'Só listar?', parameter
 const pedidosRecentes = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config: { name: 'Pedidos recentes', alwaysOutputData: true, executeOnce: true, parameters: {
   resource: 'row', operation: 'get', dataTableId: PEDIDOS, matchType: 'allConditions',
   filters: { conditions: [{ keyName: 'dia', condition: 'gte', keyValue: '={{ DateTime.now().setZone("America/Recife").minus({ days: 21 }).toISODate() }}' }] }, returnAll: true } } });
+const liberadosLista = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config: { name: 'Canais liberados (lista)', alwaysOutputData: true, executeOnce: true, parameters: {
+  resource: 'row', operation: 'get', dataTableId: LIBERADOS, returnAll: true } } });
 const resumir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Resumir pedidos', executeOnce: true, parameters: { jsCode: `const p = $('Ler pedido').first().json;
 const r = $('Achar pessoa').first().json || {};
 if (!(r.token && r.token === p.u && r.ativo === true && String(r.pin) === p.pin)) return [{ json: { ok: false, motivo: 'acesso' } }];
 const robo = {};
-for (const it of $input.all()) { const x = it.json || {}; if (!x.chave) continue;
+for (const it of $('Pedidos recentes').all()) { const x = it.json || {}; if (!x.chave) continue;
   const antes = robo[x.chave];
   if (!antes || String(x.atualizado || x.criado) > String(antes._t)) robo[x.chave] = { _t: x.atualizado || x.criado, status: x.status, titulo: x.titulo, quando: x.quando, link: x.link || '', erro: x.erro || '', arquivo: x.arquivo, por: x.por }; }
 for (const k in robo) delete robo[k]._t;
-return [{ json: { ok: true, robo } }];
+const liberados = $('Canais liberados (lista)').all().map(i => i.json).filter(x => x.liberado === true && x.cliente_id).map(x => x.cliente_id);
+return [{ json: { ok: true, robo, liberados } }];
 ` } } });
 const responderLista = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Responder lista', parameters: { respondWith: 'json', responseBody: '={{ JSON.stringify($json) }}', options: {} } } });
 
@@ -101,6 +105,9 @@ const pedidosCli = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config
   resource: 'row', operation: 'get', dataTableId: PEDIDOS, matchType: 'allConditions',
   filters: { conditions: [{ keyName: 'cliente_id', condition: 'eq', keyValue: '={{ String((($("Horário").first().json.properties || {})["Cliente"] || {}).relation?.[0]?.id || "x").replace(/-/g, "") }}' }] }, returnAll: true } } });
 
+// Henrique 08/12: canal que a conta do robô ainda não abre fica travado no painel (tabela "Robô · canais liberados").
+const liberadosCli = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config: { name: 'Canais liberados', alwaysOutputData: true, executeOnce: true, parameters: {
+  resource: 'row', operation: 'get', dataTableId: LIBERADOS, returnAll: true } } });
 const montar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Montar plano', executeOnce: true, parameters: { jsCode: `const Z = 'America/Recife';
 const p = $('Ler pedido').first().json;
 const r = $('Achar pessoa').first().json || {};
@@ -124,6 +131,8 @@ if (sem((h.parent || {}).database_id) !== '2d21b7a7166240f5afaa4d697c3d1ae8') re
 const plataforma = txt(hp['Plataforma']), formato = txt(hp['Formato']), diaSlot = txt(hp['Dia']), hora = txt(hp['Horário']);
 const clienteId = sem((((hp['Cliente'] || {}).relation || [])[0] || {}).id);
 const cliente = txt((ficha.properties || {})['Cliente']);
+const lib = $('Canais liberados').all().map(i => i.json).find(x => x.cliente_id === clienteId);
+if (!lib || lib.liberado !== true) return fim('sem_acesso');
 if (r.papel === 'teste' && clienteId !== '40598c0cdde081c78b98f3984e7009e8') return fim('permissao');
 if (plataforma !== 'YouTube') return fim('so_youtube');
 if (!/^\\d{2}:\\d{2}$/.test(hora)) return fim('sem_hora');
@@ -239,8 +248,8 @@ const responderEnvio = node({ type: 'n8n-nodes-base.respondToWebhook', version: 
 
 export default workflow('robo-pedir-publicacao', 'Robô | Pedir publicação (V1)')
   .add(pedir).to(ler).to(acesso).to(ehListar
-    .onTrue(pedidosRecentes.to(resumir).to(responderLista))
+    .onTrue(pedidosRecentes.to(liberadosLista).to(resumir).to(responderLista))
     .onFalse(slotAtual.to(clienteNode).to(gradeCli).to(arquivo).to(filhos).to(p1).to(p2).to(p3).to(p4).to(p5).to(p6).to(p7).to(nomeDrive)
-      .to(pacotes).to(pedidosCli).to(montar).to(vaiEnviar
+      .to(pacotes).to(pedidosCli).to(liberadosCli).to(montar).to(vaiEnviar
         .onTrue(separar.to(gravarFila).to(registrar).to(responderEnvio))
         .onFalse(responderPrevia))));
