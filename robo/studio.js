@@ -58,16 +58,17 @@ class Studio {
     await espera(700);
   }
 
-  /** O Studio só abre o canal ATIVO da conta. Troca pelo youtube.com/channel_switcher, lembrando nome↔ID em canais.json. */
+  /** O Studio só abre o canal ATIVO da conta. Troca pelo youtube.com/channel_switcher, lembrando nome↔ID em canais.json.
+   *  Várias contas Google podem estar logadas no mesmo perfil (botão "Logar conta" → Adicionar conta):
+   *  cada uma é um authuser (0, 1, 2…) e o robô procura o canal em todas. */
   async ativarCanal(canal, nomeDica) {
     const alvo = `${BASE}/channel/${canal}`;
     const semPermissao = async () => /não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""'));
     await this.ir(alvo);
     if (!(await semPermissao())) return;
     if (process.env.ROBO_STUDIO) return; // teste local: sem troca
-    const mapa = this.mapa || {};
-    const tentar = async (nome) => {
-      await this.ir(`https://www.youtube.com/channel_switcher?next=${encodeURIComponent(alvo)}`);
+    const tentar = async (nome, au) => {
+      await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}&next=${encodeURIComponent(alvo)}`);
       const item = this.page.locator('ytd-account-item-renderer').filter({ hasText: nome }).first();
       if (!(await item.count())) return false;
       await item.click();
@@ -76,16 +77,38 @@ class Studio {
       if (!/studio\.youtube\.com/.test(this.page.url())) await this.ir(alvo);
       return !(await semPermissao());
     };
-    for (const nome of [mapa[canal], nomeDica].filter(Boolean)) if (await tentar(nome)) { this.lembrar(canal, nome); return; }
-    // Não sabe o nome: tenta cada canal da lista até o Studio abrir.
-    await this.ir(`https://www.youtube.com/channel_switcher?next=${encodeURIComponent(alvo)}`);
-    const nomes = await this.page.locator('ytd-account-item-renderer #channel-title, ytd-account-item-renderer yt-formatted-string#channel-title').allInnerTexts();
-    for (const nome of nomes.map((n) => n.trim()).filter(Boolean)) if (await tentar(nome)) { this.lembrar(canal, nome); return; }
-    throw new Error('a conta do robô não tem acesso a este canal (nenhum canal da lista abriu; pedir acesso de Editor)');
+    const salvo = this.mapa[canal];
+    const conhecido = salvo && (typeof salvo === 'string' ? { nome: salvo, au: 0 } : salvo);
+    if (conhecido && await tentar(conhecido.nome, conhecido.au || 0)) return;
+    // Não sabe (ou mudou): olha os canais de cada conta logada e tenta até o Studio abrir.
+    const contas = await this.contas();
+    if (nomeDica) for (const c of contas) if (c.canais.some((n) => n.toLowerCase() === String(nomeDica).toLowerCase()) && await tentar(nomeDica, c.au)) { this.lembrar(canal, nomeDica, c.au); return; }
+    for (const c of contas) for (const nome of c.canais) if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return; }
+    throw new Error(`nenhuma das ${contas.length} conta(s) do robô tem acesso a este canal (pedir acesso de Editor para um dos e-mails do robô)`);
   }
 
-  lembrar(canal, nome) {
-    this.mapa = { ...(this.mapa || {}), [canal]: nome };
+  /** Lista as contas Google logadas no perfil do robô e os canais que cada uma enxerga. */
+  async contas() {
+    if (this._contas) return this._contas;
+    const lista = [], vistos = new Set();
+    for (let au = 0; au < 8; au++) {
+      try { await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}`); } catch (e) { if (au === 0) throw e; break; }
+      const dados = await this.js(`(() => {
+        const nomes = [...document.querySelectorAll('ytd-account-item-renderer')].map((e) => ((e.querySelector('#channel-title') || e).innerText || '').split('\\n')[0].trim()).filter(Boolean);
+        const m = (document.body.innerText || '').match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/);
+        return { nomes, email: m ? m[0] : '' };
+      })()`);
+      const chave = dados.email || dados.nomes.join('|');
+      if (!dados.nomes.length || vistos.has(chave)) break; // authuser inexistente cai na conta 0: para
+      vistos.add(chave);
+      lista.push({ au, email: dados.email, canais: [...new Set(dados.nomes)] });
+    }
+    this._contas = lista;
+    return lista;
+  }
+
+  lembrar(canal, nome, au = 0) {
+    this.mapa = { ...(this.mapa || {}), [canal]: { nome, au } };
     try { fs.writeFileSync(path.join(this.prints, '..', 'canais.json'), JSON.stringify(this.mapa, null, 2)); } catch {}
   }
 
@@ -140,6 +163,19 @@ class Studio {
     return { ok: true, canal_nome: info.nome, papel: info.papel || '', print: await this.print(`${t.id}-conferir`) };
   }
 
+  /** Varredura de acesso: quais canais as contas do robô abrem no Studio e quais faltam.
+   *  t.lista = [{ canal: 'UC…', cliente: 'Nome' }] (vem das fichas ativas). */
+  async canais(t) {
+    const contas = await this.etapa('ler as contas logadas', () => this.contas());
+    const acesso = [], falta = [];
+    for (const c of (t.lista || [])) {
+      this.passo = `canal ${c.cliente || c.canal}`;
+      try { await this.ativarCanal(c.canal, c.nome); const m = this.mapa[c.canal] || {}; acesso.push({ ...c, nome: m.nome || '', email: (contas.find((x) => x.au === (m.au || 0)) || {}).email || '' }); }
+      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+    }
+    return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length })), acesso, falta };
+  }
+
   async publicar(t) {
     const vis = t.visibilidade || 'privado';
     await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.canal_nome));
@@ -149,7 +185,11 @@ class Studio {
     await espera(2500);
     await this.etapa('título', () => this.escrever(S.titulo, t.titulo));
     if (t.descricao) await this.etapa('descrição', () => this.escrever(S.descricao, t.descricao));
-    if (t.thumb) await this.etapa('thumb', () => this.arquivo(S.thumb, t.thumb));
+    let avisoThumb;
+    if (t.thumb) {
+      try { await this.etapa('thumb', () => this.arquivo(S.thumb, t.thumb)); }
+      catch (e) { avisoThumb = 'a thumb não entrou (canal sem thumb personalizada liberada?); subir a thumb à mão'; this.log('  ! ' + avisoThumb); }
+    }
     await this.etapa('marcar "não é conteúdo para crianças"', () => this.clicar(S.naoInfantil));
     if (t.tags?.length) {
       await this.etapa('tags', async () => {
@@ -185,7 +225,7 @@ class Studio {
       ok: true,
       videoId, link: videoId ? `https://youtu.be/${videoId}` : link,
       visibilidade: vis === 'agendar' ? (agendado ? `agendado ${t.quando}` : 'privado (agendar à mão)') : vis,
-      aviso: vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : undefined,
+      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || ''].filter(Boolean).join(' · ') || undefined,
       print,
     };
   }

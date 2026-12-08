@@ -35,6 +35,8 @@ class Robo {
     this.ocupado = true;
     this.log(`▶ ${t.tipo} · ${t.cliente || t.canal} · ${t.id}`);
     let res;
+    t.video = fila.resolver(t.video); t.thumb = fila.resolver(t.thumb);
+    if (fila.aindaSincronizando(t)) { this.log(`  … ${t.id}: vídeo ainda sincronizando no Drive, tento de novo em 3 min`); fila.adiar(this.raiz, t); this.ocupado = false; return; }
     const problemas = fila.validar(t);
     if (problemas.length) res = { ok: false, erro: 'pedido inválido: ' + problemas.join('; ') };
     else {
@@ -50,7 +52,7 @@ class Robo {
       finally { try { await page?.close(); } catch {} }
     }
     fila.concluir(this.raiz, t, res);
-    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.link || res.canal_nome || res.visibilidade || '') : res.erro, hora: new Date().toISOString() });
+    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
     this.log(res.ok ? `✔ ${t.id} ${res.link || res.canal_nome || ''}` : `✖ ${t.id} ${res.erro}`);
     this.ocupado = false;
     if (/SEM_LOGIN/.test(res.erro || '')) { this.ligado = false; this.log('⏸ robô pausado: precisa logar a conta de novo'); }

@@ -25,13 +25,39 @@ function raiz() {
   return achada;
 }
 
-const TIPOS = ['conferir', 'publicar', 'ocultar'];
+const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais'];
+
+/** "@drive:EUFORIA MEDIA/CLIENTES/.../video.mp4" (vem do n8n) → caminho no PC pelo Drive para computador. */
+function resolver(c) {
+  if (!c || !String(c).startsWith('@drive:')) return c;
+  const resto = String(c).slice(7).split('/').filter(Boolean);
+  const bases = [];
+  if (process.env.ROBO_DRIVES) bases.push(process.env.ROBO_DRIVES);
+  if (process.platform === 'win32') for (const l of ['G', ...'DEFHIJKLMNOPQRSTUVWXYZ'.split('')]) for (const d of ['Drives compartilhados', 'Shared drives']) bases.push(`${l}:\\${d}`);
+  for (const b of bases) { const x = path.join(b, ...resto); if (fs.existsSync(x)) return x; }
+  return path.join(bases[0] || '', ...resto);
+}
+
+/** Pedido do n8n chega antes do Drive terminar de baixar o vídeo no PC: espera até 60 min. */
+function aindaSincronizando(t) {
+  if (t.tipo !== 'publicar' || !t.video) return false;
+  const idade = Date.now() - (Date.parse(t._criado || '') || Date.now());
+  if (idade > 60 * 60 * 1000) return false;
+  try {
+    if (!fs.existsSync(t.video)) return true;
+    if (t.video_tamanho && fs.statSync(t.video).size !== Number(t.video_tamanho)) return true;
+    if (t.thumb && !fs.existsSync(t.thumb)) return true;
+  } catch { return true; }
+  return false;
+}
 
 /** Valida o pedido; devolve a lista de problemas (vazia = ok). */
 function validar(t) {
   const erros = [];
+  t.video = resolver(t.video); t.thumb = resolver(t.thumb);
   if (!TIPOS.includes(t.tipo)) erros.push(`tipo deve ser ${TIPOS.join('/')}`);
-  if (!/^UC[\w-]{22}$/.test(t.canal || '')) erros.push('canal deve ser o ID do canal (UC... com 24 caracteres)');
+  if (t.tipo === 'canais') { if (!Array.isArray(t.lista) || !t.lista.length) erros.push('canais precisa de lista [{canal, cliente}]'); else if (t.lista.some((c) => !/^UC[\w-]{22}$/.test(c.canal || ''))) erros.push('lista com canal inválido'); }
+  else if (!/^UC[\w-]{22}$/.test(t.canal || '')) erros.push('canal deve ser o ID do canal (UC... com 24 caracteres)');
   if (t.tipo === 'publicar') {
     if (!t.video) erros.push('falta o caminho do vídeo');
     else if (!fs.existsSync(t.video)) erros.push(`vídeo não encontrado no PC: ${t.video}`);
@@ -55,18 +81,31 @@ function validar(t) {
 function proxima(r) {
   const nomes = fs.readdirSync(path.join(r, 'fila')).filter((n) => n.endsWith('.json')).sort();
   for (const n of nomes) {
+    if ((esperar[n] || 0) > Date.now()) continue;
+    if (fs.existsSync(path.join(r, 'feito', n))) { // já feito (pedido repetido): não publica duas vezes
+      try { fs.renameSync(path.join(r, 'fila', n), path.join(r, 'feito', n.replace(/\.json$/, '') + '.repetido.json')); } catch {}
+      continue;
+    }
     const de = path.join(r, 'fila', n), para = path.join(r, 'fazendo', n);
     try {
       fs.renameSync(de, para);
       const t = JSON.parse(fs.readFileSync(para, 'utf8'));
       t._arquivo = n;
       t.id = t.id || n.replace(/\.json$/, '');
+      t._criado = t._criado || fs.statSync(para).birthtime.toISOString();
       return t;
     } catch (e) {
       try { fs.writeFileSync(path.join(r, 'feito', n), JSON.stringify({ ok: false, erro: `pedido ilegível: ${e.message}` }, null, 2)); fs.rmSync(para, { force: true }); } catch {}
     }
   }
   return null;
+}
+
+const esperar = {};
+/** Devolve o pedido para a fila e só olha de novo daqui a alguns minutos (vídeo ainda sincronizando no Drive). */
+function adiar(r, t, minutos = 3) {
+  try { fs.renameSync(path.join(r, 'fazendo', t._arquivo), path.join(r, 'fila', t._arquivo)); } catch {}
+  esperar[t._arquivo] = Date.now() + minutos * 60 * 1000;
 }
 
 function concluir(r, t, resultado) {
@@ -86,4 +125,4 @@ function recuperar(r) {
   }
 }
 
-module.exports = { raiz, validar, proxima, concluir, recuperar, TIPOS };
+module.exports = { raiz, validar, proxima, concluir, recuperar, adiar, aindaSincronizando, resolver, TIPOS };
