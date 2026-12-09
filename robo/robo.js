@@ -48,6 +48,8 @@ class Robo {
         const st = new Studio(page, path.join(this.raiz, 'prints'), (m) => this.log(m));
         try { res = await st[t.tipo](t); }
         catch (e) { res = { ok: false, erro: `${e.message}`, passo: st.passo, print: await st.print(`${t.id}-erro`) }; }
+        // Toda tarefa termina com o canal pessoal ativo (canal de marca ativo derruba a próxima tarefa de Editor).
+        if (!process.env.ROBO_STUDIO) { try { await st.garantirBase(0); } catch (e) { this.log(`  ! não voltei ao canal pessoal: ${e.message}`); } }
       } catch (e) { res = { ok: false, erro: e.message }; }
       finally { try { await page?.close(); } catch {} }
     }

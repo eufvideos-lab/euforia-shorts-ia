@@ -451,11 +451,7 @@ class Studio {
     const aceitar = (d) => d.accept().catch(() => {});
     this.page.on('dialog', aceitar);
     try { return await this.canalPartes(t, feito, avisos, prints, P, parte); }
-    finally {
-      // Canal de marca (ex.: Flau) fica ativo no fim: volta ao canal pessoal para a próxima tarefa de Editor abrir direto.
-      try { await this.garantirBase(0); } catch (e) { this.log(`  ! não voltei ao canal pessoal: ${e.message}`); }
-      this.page.off('dialog', aceitar);
-    }
+    finally { this.page.off('dialog', aceitar); } // a volta ao canal pessoal fica no robo.js, para toda tarefa
   }
 
   async canalPartes(t, feito, avisos, prints, P, parte) {
