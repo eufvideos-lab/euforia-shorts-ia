@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Testes do Juiz e da régua (sem vídeo, sem rede): python3 longos/testes/teste_juiz.py"""
+import json, os, sys, tempfile
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(AQUI, '..'))
+sys.path.insert(0, os.path.join(AQUI, '..', 'regua'))
+import juiz, medir
+
+
+def W(txt, t0=0.0, passo=0.4):
+    return [{'word': p, 'start': round(t0 + i * passo, 2), 'end': round(t0 + i * passo + 0.3, 2)}
+            for i, p in enumerate(txt.split())]
+
+
+def teste_repeticoes():
+    # caso Sônia 3:14: a palavra "segurança" duas vezes seguidas
+    r = juiz.repeticoes(W('a empresa precisa de segurança segurança para crescer'))
+    assert [x['criterio'] for x in r] == ['fala_repetida'], r
+    # caso Valicir 3:46: frase que recomeça
+    r = juiz.repeticoes(W('da próxima vez que pensar em contar da próxima vez que pensar em contar uma história'))
+    assert any(x['criterio'] == 'tomada_errada' for x in r), r
+    # recomeço na hora com 3 palavras (caso Priscilia 1:30)
+    r = juiz.repeticoes(W('então você pode ser você pode ser a melhor líder'))
+    assert any(x['criterio'] == 'tomada_errada' for x in r), r
+    # 3 palavras iguais longe uma da outra (paralelismo de propósito) não viram suspeita
+    r = juiz.repeticoes(W('quem tem medo de errar não cresce e fica parado no mesmo lugar porque quem tem medo trava'))
+    assert not r, r
+    # fala limpa
+    assert not juiz.repeticoes(W('hoje eu vou te mostrar três perguntas para fazer antes de contratar alguém'))
+
+
+def teste_pausas():
+    passo = 0.05
+    env = [-15.0] * 200 + [-50.0] * 60 + [-15.0] * 200 + [-50.0] * 10 + [-15.0] * 200   # 3 s de buraco em 10 s
+    ps, voz, fundo = juiz.pausas(env, passo, len(env) * passo)
+    assert len(ps) == 1 and abs(ps[0][0] - 10.0) < 0.2 and abs(ps[0][1] - 13.0) < 0.2, ps
+    # buraco no começo (vinheta) não conta
+    env = [-50.0] * 60 + [-15.0] * 600
+    assert not juiz.pausas(env, passo, len(env) * passo)[0]
+
+
+def teste_enquadramento():
+    assert not juiz.enquadramento((0.5, 0.36, 0.2, 0.3))
+    assert [c for c, _ in juiz.enquadramento((0.5, 0.12, 0.2, 0.3))] == ['cabeca_cortada']
+    assert [c for c, _ in juiz.enquadramento((0.13, 0.4, 0.15, 0.25))] == ['fora_do_centro']
+
+
+def _pasta(suspeitas, parecer):
+    d = tempfile.mkdtemp()
+    json.dump({'suspeitas': suspeitas, 'folhas': [{'arquivo': 'folha-01.png'}], 'medidas': {}},
+              open(os.path.join(d, 'evidencias.json'), 'w'))
+    if parecer is not None:
+        json.dump(parecer, open(os.path.join(d, 'parecer.json'), 'w'))
+    return d
+
+
+def teste_fechar():
+    S = [{'id': 'S1', 't': 194.0, 'minuto': '3:14', 'criterio': 'fala_repetida', 'texto': 'x', 'auto': 'conferir'},
+         {'id': 'S2', 't': 30.0, 'minuto': '0:30', 'criterio': 'pausa_longa', 'texto': 'y', 'auto': 'conferir'}]
+    notas = {'fala': 9, 'imagem': 9, 'marca': 9, 'som': 9}
+    # sem parecer, parecer sem folha vista, suspeita sem motivo: incompleto (3)
+    assert juiz.fechar(_pasta(S, None)) == 3
+    assert juiz.fechar(_pasta(S, {'folhas_vistas': [], 'suspeitas': {}, 'notas': notas})) == 3
+    assert juiz.fechar(_pasta(S, {'folhas_vistas': ['folha-01.png'], 'notas': notas,
+                                  'suspeitas': {'S1': {'confirma': False}, 'S2': {'confirma': False, 'motivo': 'cartão'}}})) == 3
+    ok = {'S1': {'confirma': False, 'motivo': 'ênfase'}, 'S2': {'confirma': False, 'motivo': 'cartão de tópico'}}
+    # tudo descartado com motivo e notas boas: aprovado
+    assert juiz.fechar(_pasta(S, {'folhas_vistas': ['folha-01.png'], 'suspeitas': ok, 'notas': notas})) == 0
+    # suspeita confirmada reprova e vai para a estação certa
+    d = _pasta(S, {'folhas_vistas': ['folha-01.png'], 'notas': notas,
+                   'suspeitas': {**ok, 'S1': {'confirma': True, 'motivo': 'repetiu sem ênfase'}}})
+    assert juiz.fechar(d) == 2
+    V = json.load(open(os.path.join(d, 'veredito.json')))
+    assert V['estacoes'] == ['corte'] and V['reprovas'] == 1
+    # achado do parecer reprova; aviso não reprova; nota baixa reprova
+    base = {'folhas_vistas': ['folha-01.png'], 'suspeitas': ok, 'notas': notas}
+    assert juiz.fechar(_pasta(S, {**base, 'achados': [{'minuto': '2:18', 'criterio': 'broll_sem_relacao',
+                                                       'gravidade': 'reprova', 'o_que': 'esmerilhadeira'}]})) == 2
+    assert juiz.fechar(_pasta(S, {**base, 'achados': [{'minuto': '2:18', 'criterio': 'broll_ruim',
+                                                       'gravidade': 'aviso', 'o_que': 'meio escuro'}]})) == 0
+    assert juiz.fechar(_pasta(S, {**base, 'notas': {**notas, 'imagem': 6}})) == 2
+    # suspeita automática de reprova não pode ser descartada pelo parecer
+    S2 = [{'id': 'S1', 't': None, 'minuto': '', 'criterio': 'resolucao', 'texto': '1280x720', 'auto': 'reprova'}]
+    assert juiz.fechar(_pasta(S2, {'folhas_vistas': ['folha-01.png'], 'notas': notas,
+                                   'suspeitas': {'S1': {'confirma': False, 'motivo': 'parece ok'}}})) == 2
+
+
+def teste_regua():
+    caso = {'itens': [{'minuto': '2:18', 'criterio': 'broll_sem_relacao'}, {'minuto': '3:14', 'criterio': 'fala_repetida'},
+                      {'minuto': None, 'criterio': 'cabeca_cortada'}, {'minuto': '5:10', 'criterio': 'tomada_errada'}]}
+    ap = [{'t': 140.0, 'criterio': 'broll_sem_relacao'}, {'t': 196.0, 'criterio': 'tomada_errada'},
+          {'t': 12.0, 'criterio': 'cabeca_cortada'}, {'t': 400.0, 'criterio': 'tomada_errada'}]
+    r = [ok for _, ok in medir.medir(caso, ap)]
+    assert r == ['criterio', 'criterio', 'criterio', ''], r
+    assert medir.medir({'itens': [{'minuto': '3:31', 'criterio': 'tomada_errada'}]}, [{'t': 213.0, 'criterio': 'frame_solto'}])[0][1] == 'ponto'
+    casos = json.load(open(os.path.join(AQUI, '..', 'regua', 'casos.json')))['casos']
+    assert len(casos) >= 17
+    for c in casos:
+        for it in c['itens']:
+            assert it['criterio'] in juiz.CRITERIOS, (c['id'], it)
+            juiz.seg(it['minuto'])
+
+
+if __name__ == '__main__':
+    for nome, f in sorted(globals().items()):
+        if nome.startswith('teste_'):
+            f(); print('ok', nome)

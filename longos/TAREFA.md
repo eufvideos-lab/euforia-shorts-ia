@@ -93,9 +93,17 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    Ela transcreve de novo o áudio JÁ CORTADO e compara com o plano. Código 2 = achou palavra comida numa emenda, frase
    repetida (1ª tomada que ficou) ou frame solto; o `conferencia.md` diz o minuto e o texto. Corrija o plano (trecho
    começa/termina uma palavra antes ou depois; tire a 1ª tomada) e rode `cortar.py` de novo; depois a conferência de
-   novo. Até 2 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
-   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status. Para os outros problemas: se ainda acusar, siga, ponha "🔎 Revisão obrigatória (Daniel): conferência da fala" na 1ª linha
-   do log e cole o `conferencia.md`. Cole a conferência no log sempre (mesmo "Nenhum problema").
+   novo. Até 3 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
+   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status.
+   **A conferência é TRAVA, não aviso (09/12/2026; 15 de 53 vídeos tinham ido ao revisor com ela acusando):** não entra
+   imagem (passo 6b em diante) enquanto houver item aberto. Se depois de 3 voltas ainda acusar, tire a dúvida de cada
+   item que sobrou: corte 6 s de áudio em volta do minuto acusado
+   (`ffmpeg -ss <t-3> -t 6 -i pedidos/<id-curto>/conferencia.mp3 duvida.mp3`), transcreva só esse pedaço
+   (`python3 -c "import sys; sys.path.insert(0,'pipeline'); import ponte; print(ponte.transcrever('duvida.mp3')['text'])"`)
+   e compare com o que o plano manda falar ali. Bateu = alarme falso: anote no log "conferência: <minuto> conferido à
+   parte, fala inteira" e siga. Não bateu = o corte está errado mesmo: mude o trecho no plano (uma palavra antes ou
+   depois, ou tire a frase) e corte de novo. Só siga com TODOS os itens resolvidos ou conferidos à parte. Cole a
+   conferência no log sempre (mesmo "Nenhum problema").
 6b. (No modelo Podcast o olhar não se aplica; o comando só grava um olhar.json vazio.)
    `python3 longos/olhar.py pedidos/<id-curto>`: lista os trechos em que a pessoa não olha para a câmera. Cubra
    TODOS no plano (B-roll, foto ou cartão; regra em plano_longo.md) antes de seguir. O `montar.py` para se faltar.
@@ -109,7 +117,32 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    `python3 longos/montar.py pedidos/<id-curto> --sem-gfx` para o final (~15 min para 8 min de vídeo).
    IMPORTANTE: nunca encerre a sua vez esperando um comando em segundo plano. Rode em primeiro plano com timeout
    longo, ou fique conferindo com `sleep 120` em loop até terminar.
-9. Confira o final: 12 quadros espalhados (cartões, textos, B-rolls, tela final) e a duração.
+9. **O JUIZ (09/12/2026, obrigatório; é a única porta de saída do vídeo).** Confira a duração e rode
+   `python3 longos/juiz.py examinar pedidos/<id-curto>/final.mp4 pedidos/<id-curto>/juiz --cliente pedidos/<id-curto>/cliente.json`
+   (no modelo Podcast acrescente `--modelo podcast`; ~3 min). Ele reassiste o vídeo PRONTO: transcreve o áudio final,
+   mede o som, separa um quadro de cada inserção e do cliente ao longo do vídeo e levanta as suspeitas.
+   **O parecer é de quem NÃO editou.** Abra um agente novo (ferramenta Agent/Task) só com este texto: "Você é o Juiz da
+   máquina de edição. Leia longos/prompts/juiz.md e dê o parecer da pasta pedidos/<id-curto>/juiz. Não leia mais nada
+   do pedido." Não passe o plano nem o que você decidiu. Sem ferramenta de agente, dê você o parecer seguindo
+   `longos/prompts/juiz.md` à risca, olhando folha por folha como se o vídeo fosse de outra pessoa.
+   Depois `python3 longos/juiz.py fechar pedidos/<id-curto>/juiz`:
+   - **código 0 = APROVADO:** siga para o 9a. A 1ª linha do log do pedido é "⚖️ Juiz: APROVADO na volta N (fala X ·
+     imagem X · marca X · som X)".
+   - **código 2 = REPROVADO:** o `veredito.md` diz o minuto, o motivo e a estação que conserta. Conserte SÓ o que ele
+     listou, como num "Ajustar" (cirúrgico: mexa naquele ponto do plano, o resto volta igual): "corte" = passos 6 e 6a
+     de novo; "imagem" = troque ou tire aquele B-roll/foto, ou acerte o enquadramento (`"reenquadrar"`,
+     `centro_zoom`), e monte de novo; "som" = `volume_trilha_db`/`reduzir_ruido` e monte de novo. Renderize e rode o
+     Juiz outra vez numa pasta nova (`juiz2`, `juiz3`), com parecer de um agente novo. **Até 3 voltas.**
+   - **Reprovado na 3ª volta:** o vídeo NÃO ganha o selo. Entregue mesmo assim para uma pessoa terminar (passos 9a em
+     diante), mas a 1ª linha do log é "⛔ Juiz: REPROVADO depois de 3 voltas" seguida do `veredito.md` inteiro, vale
+     "🔎 Revisão obrigatória (Daniel): reprovado pelo Juiz", e o aviso do passo 12 diz "precisa de ajuste à mão: ver o
+     log". Mande também uma linha no #ia-status com o link do pedido e os critérios que reprovaram.
+   - **código 3:** o parecer ficou incompleto (folha não olhada ou suspeita sem resposta). Complete e feche de novo.
+   **Placar (toda volta, aprovada ou não):** grave uma linha na tabela n8n "Máquina de edição · placar do Juiz"
+   (conector do n8n, add_data_table_rows): `dia` (AAAA-MM-DD, Recife), `pedido` (link), `cliente`, `volta` (1 a 3),
+   `aprovado` (true/false), `notas` ("fala 8 · imagem 6 · marca 9 · som 9"), `reprovas` (critério@minuto separados
+   por vírgula, ou vazio) e `duracao_s`. É com ela que se mede o Juiz contra a revisão. Se a tabela falhar, siga e
+   conte no #ia-status.
 9a. **Título, descrição e SEO** (16/11/2026; substitui o Gemini que a equipe usava): leia `prompts/publicacao.md` e
    escreva `pedidos/<id-curto>/publicacao.json` só com `longo`, COM `capitulos` (índices de palavra do `palavras.txt`
    em trechos mantidos; o script põe os minutos do vídeo final). Use a transcrição, o roteiro e a ficha do cliente.
