@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Telão da equipe · Grupo Euforia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--cinza:#9a948d;--linha:#221f1c;--card:#0f0e0d;--verde:#4ade80}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+body{font-size:clamp(12px,1.05vw,22px)}
+.tela{height:100vh;display:grid;grid-template-rows:auto 1fr auto;gap:1.1vw;padding:1.3vw 1.6vw}
+header{display:flex;align-items:center;justify-content:space-between;gap:2vw}
+.marca{display:flex;align-items:center;gap:1vw}
+.marca svg{width:2.6vw;height:2.6vw}
+.marca h1{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:900;font-size:2.1vw;letter-spacing:-.01em;line-height:1}
+.marca p{color:var(--laranja);font-weight:700;letter-spacing:.18em;font-size:.72vw;text-transform:uppercase;margin-top:.3vw}
+.hora{text-align:right}
+.hora b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:800;font-size:2.4vw;line-height:1;display:block}
+.hora span{color:var(--cinza);font-size:.85vw}
+.vivo{display:inline-flex;align-items:center;gap:.4vw;color:var(--verde);font-weight:600}
+.vivo i{width:.6vw;height:.6vw;border-radius:50%;background:currentColor;animation:p 1.6s infinite}
+.vivo.off{color:#ff8a5c}.vivo.off i{animation:none}
+@keyframes p{50%{opacity:.25}}
+main{display:grid;grid-template-columns:1fr 27vw;gap:1.1vw;min-height:0}
+.esq{display:grid;grid-template-rows:1.15fr 1fr;gap:1.1vw;min-height:0}
+h2{font-family:Archivo,sans-serif;font-stretch:120%;font-weight:800;font-size:1.05vw;letter-spacing:.06em;text-transform:uppercase;color:var(--cinza);margin-bottom:.6vw;display:flex;align-items:center;gap:.6vw}
+h2 em{font-style:normal;color:var(--laranja)}
+.bloco{min-height:0;display:flex;flex-direction:column}
+.tipos{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:.8vw;flex:1;min-height:0}
+.tipo{background:var(--card);border:1px solid var(--linha);border-radius:.9vw;padding:.9vw 1vw;display:flex;flex-direction:column;gap:.45vw;min-height:0;overflow:hidden;position:relative}
+.tipo.ativo{border-color:#3a2414}
+.tipo.ativo::before{content:"";position:absolute;inset:0 auto 0 0;width:.3vw;background:var(--laranja)}
+.tipo .cab{display:flex;justify-content:space-between;align-items:baseline;gap:.5vw}
+.tipo h3{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:800;font-size:1.3vw;line-height:1.1}
+.tipo .n{font-family:Archivo,sans-serif;font-weight:900;font-size:1.9vw;color:var(--laranja);line-height:1}
+.tipo .n small{font-size:.75vw;color:var(--cinza);font-family:Inter;font-weight:500;margin-left:.2vw}
+.tipo ul{list-style:none;display:flex;flex-direction:column;gap:.3vw}
+.tipo li{font-size:.95vw;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tipo li::before{content:"● ";color:var(--laranja);font-size:.7em;vertical-align:.15em}
+.tipo .prox{margin-top:auto;font-size:.8vw;color:var(--cinza);line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tipo .prox b{color:#c9c3bb;font-weight:600}
+.tipo .vazio{color:#5d5852;font-size:.95vw}
+.ordens{display:grid;grid-template-columns:repeat(3,1fr);gap:.8vw;flex:1;min-height:0}
+.pessoa{background:var(--card);border:1px solid var(--linha);border-radius:.9vw;padding:.9vw 1vw;display:flex;flex-direction:column;gap:.5vw;min-height:0;overflow:hidden}
+.pessoa .cab{display:flex;align-items:center;gap:.7vw}
+.av{width:2.4vw;height:2.4vw;border-radius:50%;background:var(--laranja);color:var(--preto);display:grid;place-items:center;font-family:Archivo,sans-serif;font-weight:900;font-size:1.2vw;flex:none}
+.pessoa h3{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:800;font-size:1.45vw;line-height:1}
+.pessoa .papel{font-size:.75vw;color:var(--cinza)}
+.pessoa .tot{margin-left:auto;font-size:.8vw;color:var(--cinza);text-align:right}
+.pessoa .tot b{display:block;font-family:Archivo,sans-serif;font-size:1.5vw;color:var(--off);line-height:1}
+.pessoa ol{list-style:none;counter-reset:o;display:flex;flex-direction:column;gap:.38vw}
+.pessoa li{counter-increment:o;display:flex;gap:.55vw;font-size:.98vw;line-height:1.28}
+.pessoa li::before{content:counter(o);flex:none;width:1.35vw;height:1.35vw;border-radius:.35vw;background:#1d1a17;color:var(--cinza);display:grid;place-items:center;font-size:.72vw;font-weight:700;margin-top:.05vw}
+.pessoa li.urg::before{background:var(--laranja);color:var(--preto)}
+.pessoa li span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pessoa .mais{color:var(--cinza);font-size:.8vw;margin-top:auto}
+.dir{display:flex;flex-direction:column;min-height:0}
+.avisos{display:flex;flex-direction:column;gap:.55vw;flex:1;min-height:0;overflow:hidden}
+.aviso{background:var(--card);border:1px solid var(--linha);border-left:.3vw solid #3a3530;border-radius:.7vw;padding:.7vw .85vw;display:flex;gap:.7vw;align-items:flex-start}
+.aviso.urg{border-left-color:var(--laranja);background:#170d07}
+.aviso .ic{font-size:1.3vw;line-height:1;flex:none}
+.aviso p{font-size:.98vw;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.aviso small{display:block;font-size:.72vw;color:var(--laranja);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.15vw}
+.aviso:not(.urg) small{color:var(--cinza)}
+.semaviso{color:var(--cinza);font-size:1vw;padding:1vw 0}
+footer{display:flex;gap:.6vw;flex-wrap:wrap;align-items:center}
+footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-right:.3vw}
+.maq{display:inline-flex;align-items:center;gap:.45vw;background:var(--card);border:1px solid var(--linha);border-radius:99px;padding:.35vw .8vw;font-size:.82vw}
+.maq i{width:.55vw;height:.55vw;border-radius:50%;background:var(--verde)}
+.maq.apertada i{background:#facc15}.maq.cheia i,.maq.sem-leitura i{background:var(--laranja)}.maq.parada i{background:#5d5852}
+.maq b{font-weight:600}
+.maq span{color:var(--cinza)}
+.erro{position:fixed;inset:auto 1.6vw 1.3vw auto;background:#2a1206;border:1px solid var(--brasa);color:#ffb184;padding:.5vw .9vw;border-radius:.6vw;font-size:.85vw}
+</style>
+</head>
+<body>
+<div class="tela">
+  <header>
+    <div class="marca">
+      <svg viewBox="-14 -28 178 178" aria-hidden="true"><path fill="#FF6518" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>
+      <div><h1>OPERAÇÃO AO VIVO</h1><p>Grupo Euforia · telão da equipe</p></div>
+    </div>
+    <div class="hora"><b id="relogio">--:--</b><span id="data"></span> · <span class="vivo" id="vivo"><i></i><span id="vivo-t">conectando</span></span></div>
+  </header>
+  <main>
+    <div class="esq">
+      <section class="bloco"><h2>O que as máquinas e a equipe estão fazendo <em>agora</em></h2><div class="tipos" id="tipos"></div></section>
+      <section class="bloco"><h2>Ordens do dia · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></section>
+    </div>
+    <aside class="dir"><h2>Avisos</h2><div class="avisos" id="avisos"></div></aside>
+  </main>
+  <footer id="maqs"></footer>
+</div>
+<div class="erro" id="erro" hidden></div>
+<script>
+(function(){
+  var URL_DADOS = 'https://n8n.grupoeuforia.tech/webhook/fabrica-ao-vivo';
+  var $ = function(id){ return document.getElementById(id); };
+  var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); };
+  var ICONE = { 'Edição': '🎬', 'Pacote semanal': '📦', 'Apresentações': '🎤', 'Postagens': '📺', 'Limpeza de canal': '🧹', 'Correções pedidas pelo cliente': '🔁' };
+  var CURTO = { 'Correções pedidas pelo cliente': 'Correções' };
+  var PAPEL = { 'Rômulo': 'Relação com os clientes', 'Ismael': 'Entregas e postagem', 'Daniel': 'Produção e revisão' };
+  var AVISO = { resposta: ['💬', 'Cliente esperando'], promessa: ['🤝', 'Promessa'], correcao: ['🔁', 'Correção'] };
+  var ultimo = 0;
+
+  function relogio(){
+    var d = new Date();
+    $('relogio').textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' });
+    $('data').textContent = d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', timeZone: 'America/Recife' });
+    if (ultimo) {
+      var min = Math.round((Date.now() - ultimo) / 60000);
+      $('vivo-t').textContent = min < 2 ? 'ao vivo' : 'atualizado há ' + min + ' min';
+      $('vivo').className = 'vivo' + (min >= 5 ? ' off' : '');
+    }
+  }
+
+  function desenhar(d){
+    var p = d.projetor || { tipos: [], avisos: [], ordens: {} };
+    $('tipos').innerHTML = (p.tipos || []).map(function(t){
+      var ag = t.agora || [], px = t.proximos || [];
+      var max = 4, lista = ag.slice(0, max);
+      return '<div class="tipo' + (ag.length ? ' ativo' : '') + '"><div class="cab"><h3>' + (ICONE[t.tipo] || '•') + ' ' + esc(CURTO[t.tipo] || t.tipo) + '</h3><span class="n">' + ag.length + '<small>agora</small></span></div>' +
+        (lista.length ? '<ul>' + lista.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + (ag.length > max ? '<li>+' + (ag.length - max) + ' outros</li>' : '') + '</ul>' : '<p class="vazio">Nada rodando agora</p>') +
+        (px.length ? '<p class="prox"><b>Próximos:</b> ' + esc(px.slice(0, 4).join(' · ')) + (px.length > 4 ? ' · +' + (px.length - 4) : '') + '</p>' : '') + '</div>';
+    }).join('');
+    var ord = p.ordens || {};
+    $('ordens').innerHTML = ['Rômulo', 'Ismael', 'Daniel'].map(function(n){
+      var l = ord[n] || [], urg = l.filter(function(x){ return x.urg; }).length, max = 5;
+      return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div><div class="tot"><b>' + l.length + '</b>' + (urg ? urg + ' urgente' + (urg > 1 ? 's' : '') : 'tarefas') + '</div></div>' +
+        (l.length ? '<ol>' + l.slice(0, max).map(function(x){ return '<li class="' + (x.urg ? 'urg' : '') + '"><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ol>' + (l.length > max ? '<p class="mais">+' + (l.length - max) + ' no painel</p>' : '') : '<p class="vazio" style="color:var(--cinza)">Tudo em dia. 👊</p>') + '</div>';
+    }).join('');
+    var av = p.avisos || [];
+    $('avisos').innerHTML = av.length ? av.slice(0, 10).map(function(a){
+      var k = AVISO[a.tipo] || ['⚠️', 'Aviso'];
+      return '<div class="aviso' + (a.urg ? ' urg' : '') + '"><span class="ic">' + k[0] + '</span><p><small>' + k[1] + (a.urg ? ' · urgente' : '') + '</small>' + esc(a.t) + '</p></div>';
+    }).join('') + (av.length > 10 ? '<p class="semaviso">+' + (av.length - 10) + ' avisos</p>' : '') : '<p class="semaviso">Nenhum aviso agora. ✅</p>';
+    var NOMEC = { longos: 'Longos', shorts: 'Shorts', carrosseis: 'Carrosséis', escritorio: 'Escritório', pacote: 'Pacote semanal', robo: 'Robô do YouTube', juiz: 'Juiz da edição', cs: 'CS da Érica' };
+    var EST = { livre: 'livre', apertada: 'apertada', cheia: 'cheia', parada: 'fora do horário', 'sem-leitura': 'sem leitura' };
+    $('maqs').innerHTML = '<span class="lbl">Máquinas</span>' + (d.capacidade || []).filter(function(c){ return NOMEC[c.id]; }).map(function(c){
+      var extra = c.fila ? ' · ' + c.fila + ' na fila' : '';
+      return '<span class="maq ' + esc(c.estado) + '"><i></i><b>' + esc(NOMEC[c.id]) + '</b><span>' + esc(EST[c.estado] || c.estado || '') + extra + '</span></span>';
+    }).join('');
+  }
+
+  function buscar(){
+    fetch(URL_DADOS, { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function(d){ if (Array.isArray(d)) d = d[0]; desenhar(d); ultimo = Date.now(); $('erro').hidden = true; relogio(); })
+      .catch(function(){ if (!ultimo) { $('erro').textContent = 'Sem conexão com os dados. Tentando de novo…'; $('erro').hidden = false; } relogio(); });
+  }
+  relogio(); setInterval(relogio, 15000);
+  buscar(); setInterval(buscar, 60000);
+  // Recarrega a página uma vez por dia (madrugada) para pegar versões novas sem ninguém mexer no projetor.
+  setInterval(function(){ var h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', timeZone: 'America/Recife' }); if (h === '04' && performance.now() > 3600e3) location.reload(); }, 600000);
+})();
+</script>
+</body>
+</html>
