@@ -1484,12 +1484,12 @@ function pedirAjusteDe(c){
 let CR = null;
 async function carregarCorrecoes(){
   if (carregarCorrecoes.indo) return; carregarCorrecoes.indo = true;
-  try { const r = await api('euforia-ajustes-dados', { acao: 'lista' }); if (r && r.ok) { CR = r.todos || []; if (view === 'correcoes' && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { CR = []; } }
+  try { const r = await api('euforia-ajustes-dados', { acao: 'lista' }); if (r && r.ok) { CR = r.todos || []; if (view === 'correcoes' && !ocupado && !$('#layer').innerHTML) render(); else if (view === 'conversas' && CVA && !ocupado && !$('#layer').innerHTML && !(document.activeElement && document.activeElement.id === 'cvt')) { render(); cvRolar(); } } else if (r && r.motivo === 'acesso') { CR = []; } }
   catch (e) { CR = CR || []; }
   carregarCorrecoes.indo = false;
 }
 const CMOTIVO = { link: 'Esse cliente não está ativo no sistema de ajustes.', peca: 'Essa peça não é desse cliente. Escolha outra ou use "Outra coisa".', vazio: 'Cole a mensagem do cliente ou escreva o que fazer.', audio: 'Não deu para entender o áudio. Escreva o pedido.', acesso: 'Seu acesso mudou. Entre de novo com o PIN.' };
-function abrirCorrecao(clienteId, cardId){
+function abrirCorrecao(clienteId, cardId, msgInicial, chatOrigem){
   const nomes = D.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome));
   const est = { pecas: [], audio: null, arqs: [], rec: null };
   $('#layer').innerHTML = `<div class="scrim" data-x></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cr-t"><div class="drawer-in">
@@ -1508,6 +1508,7 @@ function abrirCorrecao(clienteId, cardId){
       <p class="note" id="cr-st"></p>
     </form><div id="cr-ok"></div></div></aside>`;
   const sel = $('#cr-c');
+  if (msgInicial) $('#cr-msg').value = msgInicial;
   const tipoAtual = () => { const v = (document.querySelector('input[name="crp"]:checked') || {}).value || ''; if (v === 'outro') return $('#cr-tipo').value; return (est.pecas.find(p => p.id === v) || {}).tipo || ''; };
   const ajusta = () => { const v = (document.querySelector('input[name="crp"]:checked') || {}).value || ''; $('#cr-tipo-l').hidden = v !== 'outro'; $('#cr-min-l').hidden = !['Vídeo longo', 'Shorts', 'Podcast'].includes(tipoAtual()); };
   const carregarPecas = async (marcar) => {
@@ -1571,6 +1572,11 @@ function abrirCorrecao(clienteId, cardId){
       $('#fcorr').hidden = true;
       $('#cr-ok').innerHTML = `<div class="robo-plano"><p><b>✓ Levado para correção</b></p><p>${esc(r.peca || '')} · ${r.destino === 'card novo' ? 'card novo em Ajustes' : 'card da peça foi para Ajustes'}</p><p>Previsão: <b>${esc(r.previsaoTexto || '')}</b></p><p class="note">Se o vídeo foi feito pela máquina, ela pega sozinha em até 5 minutos. Para responder o cliente, use a aba Conversas.</p><div class="actions"><button class="btn" type="button" id="cr-novo">Levar outra</button><button class="btn" type="button" data-x>Fechar</button></div></div>`;
       CR = null; carregarCorrecoes();
+      // Veio da aba Conversas (09/12, Henrique: "tudo no mesmo painel de resposta"): já deixa a confirmação pronta na caixa de resposta do grupo.
+      if (chatOrigem) { const nm = primeiroNome((D.clientes.find(c => c.id === sel.value) || {}).nome);
+        CVRASC[chatOrigem] = `Oi${nm ? ', ' + nm : ''}! Já pedimos o ajuste${r.peca ? ' em ' + r.peca : ''}.\n\nA previsão é ${r.previsaoTexto || 'em breve'}. Assim que ficar pronto, mandamos aqui.`;
+        $('#cr-ok').insertAdjacentHTML('beforeend', '<p class="note">Deixei a confirmação para o cliente pronta na caixa de resposta da conversa. Confira e clique em Enviar.</p>');
+        if (view === 'conversas' && CVA === chatOrigem) { const t = $('#cvt'); if (t) { t.value = CVRASC[chatOrigem]; cvCaixa(); } } }
     } catch (x) { st.textContent = 'Não deu para enviar agora. Tente de novo.'; bt.disabled = false; }
     ocupado = false;
   };
@@ -3634,6 +3640,23 @@ const CVRASC = {};
 const SUGERIR_NO_AR = true;
 const CVSUG = {};
 const CV_SUG_MOTIVO = { direcao: 'Assunto da diretoria: sem sugestão aqui.', ficha: 'Não achei a ficha desse cliente.', grupo: 'Esse grupo não é de cliente do suporte.', ia: 'A sugestão não veio agora. Tente de novo.', prompt: 'Deu erro, a diretoria está resolvendo.', notion: 'Não consegui criar o caso agora. Tente de novo.', acesso: 'Seu acesso caiu. Abra o painel de novo.' };
+// Correção pelo painel de resposta (09/12/2026, Henrique): "levar para correção" fica junto da Sugestão de resposta.
+// Pega a mensagem do cliente, leva para a máquina e, quando a correção fica pronta, deixa o aviso ao cliente pronto para enviar.
+const semAc = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const primeiroNome = n => (String(n || '').split(/\s+/).find(w => w && !/^(dra?|prof[a]?|sr[a]?)\.?$/i.test(w)) || '');
+function cvClienteId(nome){ const n = semAc(nome); const c = D.clientes.find(x => semAc(x.nome) === n) || D.clientes.find(x => n && (semAc(x.nome).includes(n) || n.includes(semAc(x.nome)))); return c ? c.id : ''; }
+function cvMsgCliente(){ const M = CVM && CVM.chat === CVA ? CVM : null; if (!M || !M.mensagens) return '';
+  const L = M.mensagens; let i = L.length - 1; const out = [];
+  while (i >= 0 && !L[i].eu && !L[i].resolvido) { if (!L[i].oculto && L[i].texto) out.unshift(L[i].texto); i--; }
+  return out.join('\n').slice(0, 2000); }
+function cvCorrHtml(){
+  const x = CV && CV.conversas.find(c => c.chat === CVA); if (!x) return '';
+  if (CR === null) { carregarCorrecoes(); return ''; }
+  const n = semAc(x.nome), meus = (CR || []).filter(r => semAc(r.cliente) === n).slice(0, 4);
+  if (!meus.length) return '';
+  return meus.map((r, k) => r.pronto ? `<span>✅ <b>Correção pronta:</b> ${esc(r.peca || r.tipo || 'peça')}${r.resumo ? ' · ' + esc(r.resumo) : ''} <button class="btn" data-cvavisar="${k}" style="padding:2px 10px;margin-left:6px">✉️ Avisar o cliente</button>${r.card ? ` <a href="https://www.notion.so/${esc(String(r.card).replace(/-/g, ''))}" target="_blank" rel="noopener">abrir card</a>` : ''}</span>`
+    : `<span>🔁 <b>Em correção:</b> ${esc(r.peca || r.tipo || 'peça')}${r.resumo ? ' · ' + esc(r.resumo) : ''} · previsão <b>${esc(String(r.previsao || '').split('-').reverse().join('/'))}</b></span>`).join('');
+}
 function cvSugHtml(){
   if (!(DEMO || SUGERIR_NO_AR)) return '';
   const g = CVSUG[CVA] || {};
@@ -3643,8 +3666,9 @@ function cvSugHtml(){
   if (g.conferir) info.push(`<span><b>Confira antes de enviar:</b> ${esc(g.conferir)}</span>`);
   if (g.produzir) info.push(`<span><b>Precisa produzir:</b> ${esc(g.o_que_produzir || 'peça para mandar junto')}. Passe para a Gerente antes de enviar.</span>`);
   if (g.diretoria) info.push(`<span><b>🚨 Decisão da diretoria:</b> ${esc(g.diretoria)}</span>`);
+  const corr = cvCorrHtml(); if (corr) info.push(corr);
   if (g.caso) info.push(`<span>🪄 Caso criado para a Gerente. Ela faz e traz pronto para aprovação.${g.card ? ` <a href="${esc(g.card)}" target="_blank" rel="noopener">Ver card</a>` : ''}</span>`);
-  return `<div class="cv-sug"><button class="btn" data-cvsug ${g.indo ? 'disabled' : ''}>${g.indo === 'sugerir' ? 'Pensando…' : '✨ Sugerir resposta'}</button><button class="btn" data-cvger ${g.indo || g.caso ? 'disabled' : ''}>${g.indo === 'gerente' ? 'Criando…' : '🪄 Passar para a Gerente'}</button></div>${info.length ? `<div class="cv-sug-info">${info.join('')}</div>` : ''}`;
+  return `<div class="cv-sug"><button class="btn" data-cvsug ${g.indo ? 'disabled' : ''}>${g.indo === 'sugerir' ? 'Pensando…' : '✨ Sugerir resposta'}</button><button class="btn" data-cvger ${g.indo || g.caso ? 'disabled' : ''}>${g.indo === 'gerente' ? 'Criando…' : '🪄 Passar para a Gerente'}</button>${D.papel !== 'editor' ? '<button class="btn" data-cvcorr>🔁 Levar para correção</button>' : ''}</div>${info.length ? `<div class="cv-sug-info">${info.join('')}</div>` : ''}`;
 }
 const CV_MOTIVO = { aprovacao: 'Sua resposta foi para a diretoria aprovar antes de sair. Não precisa mandar de novo.', sodiretoria: 'Respostas aos grupos agora passam pela diretoria.', grupo: 'Esse grupo não é de cliente do suporte.', noite: 'Fora do horário (22h às 7h). O texto fica guardado aqui; mande de manhã.', direcao: 'O cliente falou de assunto da diretoria (dinheiro, contrato ou jurídico). A diretoria responde; não responda por aqui.', texto: 'Escreva a resposta.', whatsapp: 'O WhatsApp não mandou. Tente de novo em 1 minuto.', acesso: 'Seu acesso caiu. Abra o painel de novo.', foto: 'Não consegui abrir essa foto agora.', proibido: 'Não pode ir para o cliente: concordar com reclamação, admitir falha ou atraso, "agência" ou IA. Reescreva sem isso.' };
 function conversasHtml(){
@@ -3769,6 +3793,12 @@ document.addEventListener('click', async e => {
       CVSUG[chat] = r; CVRASC[chat] = r.texto; }
     catch (er) { CVSUG[chat] = { erro: er.message }; }
     if (view === 'conversas' && CVA === chat) { CVTPOS[chat] = { a: 0, b: 0, top: 0, foco: true }; render(); cvCaixa(true); } return; }
+  if (e.target.closest('#main [data-cvcorr]')) { const x = CV.conversas.find(c => c.chat === CVA) || {}; abrirCorrecao(cvClienteId(x.nome), '', cvMsgCliente(), CVA); return; }
+  const av = e.target.closest('#main [data-cvavisar]');
+  if (av) { const x = CV.conversas.find(c => c.chat === CVA) || {}, n = semAc(x.nome), r = (CR || []).filter(q => semAc(q.cliente) === n)[+av.dataset.cvavisar]; if (!r) return;
+    const nm = primeiroNome(x.nome);
+    CVRASC[CVA] = `Oi${nm ? ', ' + nm : ''}! O ajuste${r.peca ? ' em ' + r.peca : ''} ficou pronto.\n\nSegue o link: `;
+    CVTPOS[CVA] = { a: CVRASC[CVA].length, b: CVRASC[CVA].length, top: 99999, foco: true }; render(); cvCaixa(true); toast('Cole o link da peça pronta no fim e envie.'); return; }
   if (e.target.closest('#main [data-cvger]')) { const chat = CVA, g = CVSUG[chat] || {};
     const pedido = prompt('O que a Gerente deve resolver para esse cliente?', g.o_que_produzir || g.entender || '');
     if (pedido === null) return; CVSUG[chat] = Object.assign({}, g, { indo: 'gerente' }); render();
