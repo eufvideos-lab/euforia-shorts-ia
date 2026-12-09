@@ -291,7 +291,13 @@ class Studio {
     await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
     await this.etapa('abrir a tela de envio do canal', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
     if (!process.env.ROBO_STUDIO && !this.page.url().includes(t.canal)) throw new Error('o Studio abriu outro canal na tela de envio; nada foi enviado');
-    await this.etapa('escolher o arquivo', () => this.arquivo(S.arquivo, t.video));
+    // Às vezes a tela de envio não abre (painel escurecido, sem o seletor de arquivo): recarrega e tenta mais uma vez.
+    try { await this.etapa('escolher o arquivo', () => this.arquivo(S.arquivo, t.video)); }
+    catch (e) {
+      this.log(`  ! a tela de envio não abriu (${e.message}); tentando de novo`);
+      await this.etapa('abrir a tela de envio de novo', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
+      await this.etapa('escolher o arquivo (2ª tentativa)', () => this.arquivo(S.arquivo, t.video));
+    }
     await this.etapa('esperar a tela de detalhes', () => this.achar(S.titulo, 120000));
     await espera(2500);
     await this.etapa('título', () => this.escrever(S.titulo, t.titulo));
@@ -328,17 +334,61 @@ class Studio {
     await this.etapa('esperar o envio terminar', () => this.esperarEnvio());
     const print = await this.print(`${t.id}-antes-de-salvar`);
     await this.etapa('salvar', () => this.clicar(S.pronto));
-    await espera(3000);
+    // Depois de Programar/Publicar o Studio pode abrir "Ainda estamos verificando seu conteúdo" com um botão Ok.
+    // Sem o Ok o envio não é confirmado e o vídeo fica RASCUNHO (teste de 09/12 no Flau).
+    await this.etapa('confirmar o envio', () => this.confirmarEnvio());
     await this.print(`${t.id}-salvo`);
     try { await this.clicar(S.fechar, 8000); } catch {}
     const videoId = (link.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/) || [])[1] || '';
+    // Só dá ok depois de ler o status na lista de vídeos do canal: Rascunho = erro.
+    let status = '', avisoStatus;
+    if (videoId && !process.env.ROBO_STUDIO) {
+      status = await this.etapa('conferir o status no Studio', () => this.statusVideo(t.canal, videoId));
+      this.log(`  · status no Studio: ${status || '(não li)'}`);
+      if (/rascunho/i.test(status)) throw new Error(`o vídeo ${videoId} ficou como RASCUNHO no Studio (envio não confirmado)`);
+      if (vis === 'agendar' && agendado && status && !/programad/i.test(status)) throw new Error(`pedi agendamento, mas o Studio mostra "${status}" para ${videoId}`);
+      if (!status) avisoStatus = 'não consegui ler o status no Studio; conferir à mão';
+    }
     return {
       ok: true,
       videoId, link: videoId ? `https://youtu.be/${videoId}` : link,
       visibilidade: vis === 'agendar' ? (agendado ? `agendado ${t.quando}` : 'privado (agendar à mão)') : vis,
-      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || ''].filter(Boolean).join(' · ') || undefined,
+      status_studio: status || undefined,
+      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || '', avisoStatus || ''].filter(Boolean).join(' · ') || undefined,
       print,
     };
+  }
+
+  /** Clica em Ok/Entendi de avisos que aparecem depois do Salvar e espera o diálogo de envio fechar (até 60 s). */
+  async confirmarEnvio() {
+    const ok = this.page.locator('ytcp-button:visible, button:visible').filter({ hasText: /^\s*(ok|entendi|got it)\s*$/i });
+    const fim = Date.now() + 60000;
+    let cliques = 0;
+    while (Date.now() < fim) {
+      await espera(1500);
+      if (await ok.count().catch(() => 0)) {
+        try { await ok.first().click({ timeout: 5000 }); cliques++; this.log('  · cliquei Ok no aviso do Studio'); continue; } catch {}
+      }
+      const aberto = await this.js(`!!document.querySelector('ytcp-uploads-dialog tp-yt-paper-dialog:not([aria-hidden="true"]) #done-button') && !!document.querySelector('#done-button')?.offsetParent`).catch(() => false);
+      if (!aberto) return cliques;
+    }
+    throw new Error('a tela de envio não fechou em 60 s depois do Salvar (conferir no Studio)');
+  }
+
+  /** Texto da coluna de visibilidade do vídeo na lista do canal (Programado, Privado, Público, Rascunho...). */
+  async statusVideo(canal, videoId) {
+    await this.ir(`${BASE}/channel/${canal}/videos/upload`);
+    const fim = Date.now() + 30000;
+    while (Date.now() < fim) {
+      const txt = await this.js(`(()=>{const a=[...document.querySelectorAll('ytcp-video-row')].find(r=>r.querySelector('a[href*="${videoId}"]'));if(!a)return '';const v=a.querySelector('.tablecell-visibility, #visibility, [class*="visibility"]');return (v?v.innerText:a.innerText).replace(/\s+/g,' ').trim().slice(0,200)})()`).catch(() => '');
+      if (txt) {
+        if (/rascunho/i.test(txt)) return 'Rascunho';
+        const m = txt.match(/programad[oa][^·]*|privad[oa]|p[úu]blico|n[ãa]o listado/i);
+        return m ? m[0].trim() : txt.slice(0, 60);
+      }
+      await espera(2000);
+    }
+    return '';
   }
 
   /** Data e hora no fuso de Recife, no formato que o Studio em português aceita. */
