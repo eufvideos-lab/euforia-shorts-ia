@@ -26,7 +26,7 @@ const pacotes = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config:
 
 const decidir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Decidir', parameters: { jsCode: `
 // Manual = só lista (nada é criado nem pedido).
-const SECO = $execution.mode === 'manual';
+const SECO = $execution.mode !== 'production'; // teste no editor ou execução manual = só lista
 // Encerrados/parados/tratados à parte: nunca abrir pacote.
 const EXCLUIR = ['VALICIR', 'IGN', 'SANDRA', 'ANA MANGIA', 'JEAN', 'MAÍRA', 'MAIRA', 'LUBRA'];
 const LIMITE_RODADA = 3;   // pacotes pedidos por rodada (o Escritório também tem a fila dele)
@@ -77,6 +77,7 @@ if (PEDIR) {
     const nome = titulo.split('|')[0].trim().toUpperCase();
     if (EXCLUIR.some(t => nome.includes(t)) || /^TESTE/i.test(nome) || FECHADO.includes(st)) continue;
     const postar = (P['Postar em'] && P['Postar em'].date || {}).start || '', prazo = (P['Prazo'] && P['Prazo'].date || {}).start || postar;
+    if (!postar || postar.slice(0, 10) <= iso(hoje)) continue; // longo já foi ao ar (ou vai hoje): o pacote não volta para a máquina
     if (!postar || postar.slice(0, 10) > iso(add(hoje, 4))) { resumo.esperando.push(titulo); continue; } // ainda longe: abre 4 dias antes do longo
     const obs = txt(P['Obs']);
     const m = [...obs.matchAll(/\\[Maestro [^\\]]*\\] OK (\\d+)\\/(\\d+)/g)].pop();
