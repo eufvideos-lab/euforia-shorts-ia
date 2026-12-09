@@ -124,6 +124,17 @@ main.nova{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap
 .avisos .aviso p{font-size:1.15vw;-webkit-line-clamp:5}
 .avisos .aviso small{font-size:.8vw}
 @keyframes entra{from{opacity:0;transform:translateY(.6vw)}to{opacity:1;transform:none}}
+.trava{display:flex;align-items:center;gap:1.2vw;background:var(--laranja);color:var(--preto);border-radius:.9vw;padding:.8vw 1.4vw;animation:pisca 1.1s steps(1) infinite}
+.trava[hidden]{display:none}
+.trava .ic{font-size:2.4vw;line-height:1}
+.trava b{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:900;font-size:2.1vw;line-height:1.05;text-transform:uppercase;flex:1}
+.trava span{font-size:.95vw;font-weight:600;text-align:right;max-width:22vw}
+@keyframes pisca{0%{background:var(--laranja);color:var(--preto)}50%{background:#fff;color:var(--brasa)}}
+main.nova.comtrava{grid-template-rows:auto 1fr auto}
+.livres{font-size:1vw;color:var(--cinza);padding:.3vw .4vw}
+.livres b{color:#c9c3bb}
+.andam{overflow:hidden}
+.trava b{font-size:1.8vw!important}
 .erro{position:fixed;inset:auto 1.6vw 1.3vw auto;background:#2a1206;border:1px solid var(--brasa);color:#ffb184;padding:.5vw .9vw;border-radius:.6vw;font-size:.85vw}
 </style>
 </head>
@@ -136,7 +147,8 @@ main.nova{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap
     </div>
     <div class="hora"><b id="relogio">--:--</b><span id="data"></span> · <span class="vivo" id="vivo"><i></i><span id="vivo-t">conectando</span></span></div>
   </header>
-  <main class="nova">
+  <main class="nova" id="main">
+    <div class="trava" id="trava" hidden><span class="ic">🚨</span><b id="trava-t"></b><span id="trava-d"></span></div>
     <section class="bloco"><h2>Andamento das máquinas · <em>o que está sendo feito e quando fica pronto</em></h2><div class="andam" id="andam"></div></section>
     <section class="baixo">
       <div class="bloco"><h2>Sua próxima tarefa · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></div>
@@ -154,7 +166,16 @@ main.nova{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap
   var CURTO = { 'Correções pedidas pelo cliente': 'Correções' };
   var PAPEL = { 'Rômulo': 'Relação com os clientes', 'Ismael': 'Entregas e postagem', 'Daniel': 'Produção e revisão' };
   var AVISO = { resposta: ['💬', 'Cliente esperando'], promessa: ['🤝', 'Promessa'], correcao: ['🔁', 'Correção'] };
-  var ultimo = 0, AV = [], AVI = 0;
+  var ultimo = 0, AV = [], AVI = 0, TR = [], TRI = 0;
+  function mostrarTrava(){
+    var box = $('trava');
+    if (!TR.length) { box.hidden = true; $('main').classList.remove('comtrava'); return; }
+    var t = TR[TRI % TR.length]; box.hidden = false; $('main').classList.add('comtrava');
+    $('trava-t').textContent = (t.quem ? t.quem + ', ' : '') + String(t.ordem || '').replace(/[.!]+$/, '') + '!';
+    var min = t.desde ? Math.round((Date.now() - new Date(t.desde)) / 60000) : null;
+    $('trava-d').textContent = [t.item, t.motivo, min !== null ? 'travado há ' + (min >= 60 ? Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0') : min + ' min') : '', TR.length > 1 ? (TRI % TR.length + 1) + ' de ' + TR.length : ''].filter(Boolean).join(' · ');
+  }
+  setInterval(function(){ if (TR.length > 1) { TRI = (TRI + 1) % TR.length; mostrarTrava(); } }, 7000);
   function mostrarAviso(){
     if (!AV.length) { $('avisos').innerHTML = '<div class="aviso"><span class="ic">✅</span><p>Nenhum aviso agora.</p></div>'; $('av-n').textContent = ''; return; }
     var a = AV[AVI], k = AVISO[a.tipo] || ['⚠️', 'Aviso'];
@@ -182,6 +203,7 @@ main.nova{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap
       return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div>' + (l.length > 1 ? '<div class="tot"><b>+' + (l.length - 1) + '</b>no painel</div>' : '') + '</div>' +
         '<div class="uma">' + (x ? '<span class="tag' + (x.urg ? '' : ' ok') + '">' + (x.urg ? 'Faça agora' : 'Próxima') + '</span><p class="t">' + esc(x.t) + '</p>' : '<span class="tag ok">Tudo em dia</span><p class="t">Nenhuma tarefa pendente. 👊</p>') + '</div></div>';
     }).join('');
+    TR = (p.travas || []).slice().sort(function(a, b){ return String(a.desde || '').localeCompare(String(b.desde || '')); }); mostrarTrava();
     AV = p.avisos || []; if (AVI >= AV.length) AVI = 0; mostrarAviso();
     var NOMEC = { longos: ['🎬', 'Longos'], shorts: ['✂️', 'Shorts'], carrosseis: ['🖼️', 'Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
     var hm = function(iso){ return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' }); };
@@ -198,13 +220,14 @@ main.nova{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap
       if (f.length) return '<div class="px"><b>Na fila:</b> ' + f.slice(0, 4).map(function(x){ return esc(x.item) + (x.comeca_previsto ? ' <b>' + hm(x.comeca_previsto) + '</b>' : ''); }).join(' · ') + (c.fila > 4 ? ' · +' + (c.fila - 4) : '') + '</div>';
       var l = c.proximos || []; return l.length ? '<div class="px"><b>Na fila:</b> ' + esc(l.slice(0, 4).join(' · ')) + (c.fila > 4 ? ' · +' + (c.fila - 4) : '') + '</div>' : ''; };
     linhas.sort(function(x, y){ return (y.a ? 1 : 0) - (x.a ? 1 : 0); });
-    $('andam').innerHTML = linhas.slice(0, 6).map(function(l){
+    var livres = linhas.filter(function(l){ return !l.a; }); linhas = linhas.filter(function(l){ return l.a; });
+    $('andam').innerHTML = linhas.slice(0, 5).map(function(l){
       var n = NOMEC[l.c.id], a = l.a;
       if (!a) return '<div class="bar parada"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + '</span></div><div class="meio"><div class="it">Parada agora' + ('') + '</div><div class="trilho livre"><i></i></div>' + px(l.c) + '</div><div class="fim"><b>livre</b></div></div>';
       var pct = typeof a.pct === 'number' ? Math.max(2, Math.min(100, a.pct)) : (a.inicio && a.fim_previsto ? Math.max(2, Math.min(99, Math.round((Date.now() - new Date(a.inicio)) / (new Date(a.fim_previsto) - new Date(a.inicio)) * 100))) : null);
       var fim = a.atrasado ? '<b style="font-size:1.25vw;color:#ffb184">passou do previsto</b><span>' + (pct !== null ? pct + '% · ' : '') + 'conferir</span>' : a.fim_previsto ? '<b>' + hm(a.fim_previsto) + '</b><span>fica pronto' + (pct !== null ? ' · ' + pct + '%' : '') + '</span>' : '<b style="font-size:1vw;color:var(--cinza)">rodando</b><span>sem previsão</span>';
       return '<div class="bar"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + (l.extra ? ' · +' + l.extra + ' rodando' : '') + '</span></div><div class="meio"><div class="it">' + esc(a.item) + (a.etapa ? '<em>' + esc(a.etapa) + '</em>' : '') + '</div><div class="trilho' + (pct === null ? ' ind' : '') + '"><i style="width:' + (pct || 0) + '%"></i></div>' + px(l.c) + '</div><div class="fim">' + fim + '</div></div>';
-    }).join('');
+    }).join('') + (livres.length ? '<div class="livres"><b>Paradas agora (livres):</b> ' + livres.map(function(l){ var n = NOMEC[l.c.id]; return n[0] + ' ' + n[1]; }).join(' · ') + '</div>' : '');
   }
 
   function buscar(){
