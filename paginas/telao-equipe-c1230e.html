@@ -13,7 +13,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;overflow:hidden}
 body{font-size:clamp(12px,1.05vw,22px)}
-.tela{height:100vh;display:grid;grid-template-rows:auto 1fr auto;gap:1.1vw;padding:1.3vw 1.6vw}
+.tela{height:100vh;display:grid;grid-template-rows:auto 1fr;gap:1.1vw;padding:1.3vw 1.6vw}
 header{display:flex;align-items:center;justify-content:space-between;gap:2vw}
 .marca{display:flex;align-items:center;gap:1vw}
 .marca svg{width:2.6vw;height:2.6vw}
@@ -75,6 +75,36 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
 .maq.apertada i{background:#facc15}.maq.cheia i,.maq.sem-leitura i{background:var(--laranja)}.maq.parada i{background:#5d5852}
 .maq b{font-weight:600}
 .maq span{color:var(--cinza)}
+.esq{display:grid;grid-template-rows:auto auto 1fr;gap:1.1vw;min-height:0}
+.tipos{grid-template-columns:repeat(6,1fr)!important;grid-template-rows:1fr!important}
+.tipo{padding:.7vw .8vw!important}
+.tipo h3{font-size:.95vw!important;white-space:nowrap}
+.tipo .cab{flex-direction:column;align-items:flex-start!important;gap:.2vw!important}
+.tipo .prox{display:none!important}
+.tipo .vazio{font-size:.8vw!important}
+.tipo .n{font-size:1.6vw!important}
+.tipo li{font-size:.8vw!important}
+.andam{display:flex;flex-direction:column;gap:.4vw}
+.bar{display:grid;grid-template-columns:15vw 1fr 8vw;gap:1vw;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:.7vw;padding:.45vw 1vw}
+.bar .m b{display:block;font-family:Archivo,sans-serif;font-stretch:110%;font-weight:800;font-size:1.05vw;line-height:1.1;white-space:nowrap}
+.bar .m span{font-size:.75vw;color:var(--cinza)}
+.bar .meio{min-width:0;display:flex;flex-direction:column;gap:.35vw}
+.bar .it{font-size:1vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .it em{font-style:normal;color:var(--cinza);font-size:.85vw;margin-left:.5vw}
+.trilho{height:.75vw;border-radius:99px;background:#1d1a17;overflow:hidden;position:relative}
+.trilho i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,var(--brasa),var(--laranja));transition:width 1s}
+.trilho.ind i{width:35%!important;animation:ind 2.2s ease-in-out infinite}
+.trilho.livre i{width:0!important}
+@keyframes ind{0%{left:-35%}100%{left:100%}}
+.bar .fim{text-align:right}
+.bar .fim b{display:block;font-family:Archivo,sans-serif;font-weight:900;font-size:1.35vw;color:var(--laranja);line-height:1}
+.bar .fim span{font-size:.75vw;color:var(--cinza)}
+.bar.parada{opacity:.55}
+.bar.parada .fim b{color:var(--cinza);font-size:1.05vw}
+.uma{display:flex;flex-direction:column;gap:.6vw;justify-content:center;flex:1}
+.uma .t{font-family:Archivo,sans-serif;font-stretch:105%;font-weight:700;font-size:1.4vw;line-height:1.2}
+.uma .tag{align-self:flex-start;background:var(--laranja);color:var(--preto);font-weight:800;font-size:.72vw;letter-spacing:.1em;text-transform:uppercase;padding:.2vw .6vw;border-radius:99px}
+.uma .tag.ok{background:#1d1a17;color:var(--cinza)}
 .erro{position:fixed;inset:auto 1.6vw 1.3vw auto;background:#2a1206;border:1px solid var(--brasa);color:#ffb184;padding:.5vw .9vw;border-radius:.6vw;font-size:.85vw}
 </style>
 </head>
@@ -89,12 +119,12 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
   </header>
   <main>
     <div class="esq">
-      <section class="bloco"><h2>O que as máquinas e a equipe estão fazendo <em>agora</em></h2><div class="tipos" id="tipos"></div></section>
-      <section class="bloco"><h2>Ordens do dia · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></section>
+      <section class="bloco"><h2>Andamento das máquinas · <em>o que está sendo feito e quando fica pronto</em></h2><div class="andam" id="andam"></div></section>
+      <section class="bloco"><h2>Agora, por tipo</h2><div class="tipos" id="tipos"></div></section>
+      <section class="bloco"><h2>Sua próxima tarefa · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></section>
     </div>
     <aside class="dir"><h2>Avisos</h2><div class="avisos" id="avisos"></div></aside>
   </main>
-  <footer id="maqs"></footer>
 </div>
 <div class="erro" id="erro" hidden></div>
 <script>
@@ -123,27 +153,39 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
     var p = d.projetor || { tipos: [], avisos: [], ordens: {} };
     $('tipos').innerHTML = (p.tipos || []).map(function(t){
       var ag = t.agora || [], px = t.proximos || [];
-      var max = 4, lista = ag.slice(0, max);
+      var max = 1, lista = ag.slice(0, max);
       return '<div class="tipo' + (ag.length ? ' ativo' : '') + '"><div class="cab"><h3>' + (ICONE[t.tipo] || '•') + ' ' + esc(CURTO[t.tipo] || t.tipo) + '</h3><span class="n">' + ag.length + '<small>agora</small></span></div>' +
-        (lista.length ? '<ul>' + lista.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + (ag.length > max ? '<li>+' + (ag.length - max) + ' outros</li>' : '') + '</ul>' : '<p class="vazio">Nada rodando agora</p>') +
-        (px.length ? '<p class="prox"><b>Próximos:</b> ' + esc(px.slice(0, 4).join(' · ')) + (px.length > 4 ? ' · +' + (px.length - 4) : '') + '</p>' : '') + '</div>';
+        (lista.length ? '<ul>' + lista.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + (ag.length > max ? '<li>+' + (ag.length - max) + '</li>' : '') + '</ul>' : '<p class="vazio">Nada rodando agora</p>') +
+        (px.length ? '<p class="prox"><b>Próximos:</b> ' + px.length + '</p>' : '') + '</div>';
     }).join('');
     var ord = p.ordens || {};
     $('ordens').innerHTML = ['Rômulo', 'Ismael', 'Daniel'].map(function(n){
-      var l = ord[n] || [], urg = l.filter(function(x){ return x.urg; }).length, max = 5;
-      return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div><div class="tot"><b>' + l.length + '</b>' + (urg ? urg + ' urgente' + (urg > 1 ? 's' : '') : 'tarefas') + '</div></div>' +
-        (l.length ? '<ol>' + l.slice(0, max).map(function(x){ return '<li class="' + (x.urg ? 'urg' : '') + '"><span>' + esc(x.t) + '</span></li>'; }).join('') + '</ol>' + (l.length > max ? '<p class="mais">+' + (l.length - max) + ' no painel</p>' : '') : '<p class="vazio" style="color:var(--cinza)">Tudo em dia. 👊</p>') + '</div>';
+      var l = ord[n] || [], x = l[0];
+      return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div>' + (l.length > 1 ? '<div class="tot"><b>+' + (l.length - 1) + '</b>no painel</div>' : '') + '</div>' +
+        '<div class="uma">' + (x ? '<span class="tag' + (x.urg ? '' : ' ok') + '">' + (x.urg ? 'Faça agora' : 'Próxima') + '</span><p class="t">' + esc(x.t) + '</p>' : '<span class="tag ok">Tudo em dia</span><p class="t">Nenhuma tarefa pendente. 👊</p>') + '</div></div>';
     }).join('');
     var av = p.avisos || [];
-    $('avisos').innerHTML = av.length ? av.slice(0, 10).map(function(a){
+    $('avisos').innerHTML = av.length ? av.slice(0, 8).map(function(a){
       var k = AVISO[a.tipo] || ['⚠️', 'Aviso'];
       return '<div class="aviso' + (a.urg ? ' urg' : '') + '"><span class="ic">' + k[0] + '</span><p><small>' + k[1] + (a.urg ? ' · urgente' : '') + '</small>' + esc(a.t) + '</p></div>';
-    }).join('') + (av.length > 10 ? '<p class="semaviso">+' + (av.length - 10) + ' avisos</p>' : '') : '<p class="semaviso">Nenhum aviso agora. ✅</p>';
-    var NOMEC = { longos: 'Longos', shorts: 'Shorts', carrosseis: 'Carrosséis', escritorio: 'Escritório', pacote: 'Pacote semanal', robo: 'Robô do YouTube', juiz: 'Juiz da edição', cs: 'CS da Érica' };
-    var EST = { livre: 'livre', apertada: 'apertada', cheia: 'cheia', parada: 'fora do horário', 'sem-leitura': 'sem leitura' };
-    $('maqs').innerHTML = '<span class="lbl">Máquinas</span>' + (d.capacidade || []).filter(function(c){ return NOMEC[c.id]; }).map(function(c){
-      var extra = c.fila ? ' · ' + c.fila + ' na fila' : '';
-      return '<span class="maq ' + esc(c.estado) + '"><i></i><b>' + esc(NOMEC[c.id]) + '</b><span>' + esc(EST[c.estado] || c.estado || '') + extra + '</span></span>';
+    }).join('') + (av.length > 8 ? '<p class="semaviso">+' + (av.length - 8) + ' avisos</p>' : '') : '<p class="semaviso">Nenhum aviso agora. ✅</p>';
+    var NOMEC = { longos: ['🎬', 'Máquina de Longos'], shorts: ['✂️', 'Máquina de Shorts'], carrosseis: ['🖼️', 'Máquina de Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
+    var hm = function(iso){ return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' }); };
+    var and = (p.andamento || []), linhas = [];
+    (d.capacidade || []).filter(function(c){ return NOMEC[c.id]; }).forEach(function(c){
+      var meus = and.filter(function(a){ return a.maquina === c.id; });
+      if (!meus.length) meus = (c.agora || []).map(function(x){ return { maquina: c.id, item: x }; });
+      var fila = c.fila ? c.fila + ' na fila' : 'fila vazia';
+      if (!meus.length) { linhas.push({ c: c, a: null, fila: fila }); return; }
+      linhas.push({ c: c, a: meus[0], fila: fila, extra: meus.length - 1 });
+    });
+    linhas.sort(function(x, y){ return (y.a ? 1 : 0) - (x.a ? 1 : 0); });
+    $('andam').innerHTML = linhas.slice(0, 6).map(function(l){
+      var n = NOMEC[l.c.id], a = l.a;
+      if (!a) return '<div class="bar parada"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + '</span></div><div class="meio"><div class="it">Parada agora' + ((l.c.proximos || [])[0] ? '<em>próximo: ' + esc(l.c.proximos[0]) + '</em>' : '') + '</div><div class="trilho livre"><i></i></div></div><div class="fim"><b>livre</b></div></div>';
+      var pct = typeof a.pct === 'number' ? Math.max(2, Math.min(100, a.pct)) : (a.inicio && a.fim_previsto ? Math.max(2, Math.min(99, Math.round((Date.now() - new Date(a.inicio)) / (new Date(a.fim_previsto) - new Date(a.inicio)) * 100))) : null);
+      var fim = a.fim_previsto ? '<b>' + hm(a.fim_previsto) + '</b><span>previsão' + (pct !== null ? ' · ' + pct + '%' : '') + '</span>' : '<b style="font-size:1vw;color:var(--cinza)">rodando</b><span>sem previsão</span>';
+      return '<div class="bar"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + (l.extra ? ' · +' + l.extra + ' rodando' : '') + '</span></div><div class="meio"><div class="it">' + esc(a.item) + (a.etapa ? '<em>' + esc(a.etapa) + '</em>' : '') + '</div><div class="trilho' + (pct === null ? ' ind' : '') + '"><i style="width:' + (pct || 0) + '%"></i></div></div><div class="fim">' + fim + '</div></div>';
     }).join('');
   }
 
