@@ -201,7 +201,7 @@ const ontemD = new Date(AGORA - recifeOff - 86400e3).toISOString().slice(0, 10);
 const dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
 const capDe = id => capacidade.find(x => x.id === id) || { agora: [], proximos: [] };
 const tipos = { edicao: { tipo: 'Edição', agora: [], proximos: [] }, pacote: { tipo: 'Pacote semanal', agora: [], proximos: [] }, apresentacao: { tipo: 'Apresentações', agora: [], proximos: [] },
-  postagem: { tipo: 'Postagens', agora: [], proximos: [] }, limpeza: { tipo: 'Limpeza de canal', agora: [], proximos: [] } };
+  postagem: { tipo: 'Postagens', agora: [], proximos: [] }, limpeza: { tipo: 'Limpeza de canal', agora: [], proximos: [] }, correcao: { tipo: 'Correções pedidas pelo cliente', agora: [], proximos: [] } };
 for (const x of capDe('longos').agora) tipos.edicao.agora.push(x + ' · longo (máquina)');
 for (const x of capDe('shorts').agora) tipos.edicao.agora.push(x + ' · shorts (máquina)');
 for (const x of capDe('longos').proximos) tipos.edicao.proximos.push(x + ' · longo');
@@ -250,6 +250,13 @@ for (const x of (r.prom || [])) {
   const marco = String(x.marco || '').slice(0, 90);
   avisos.push({ tipo: 'promessa', urg: q <= hoje, t: 'Promessa de ' + cli + ' ' + quando + ': ' + marco + (x.dep === 'true' ? ' (depende do cliente)' : '') + (quem ? ' · ' + quem : '') });
   if (ordens[quem]) ordem(quem, 'Cumpra a promessa de ' + cli + ' (' + quando + '): ' + marco, q <= hoje);
+}
+// correções pedidas pelo link de ajustes (tabela ajustes_pedido): aberta enquanto o card está em A fazer, Fazendo ou Ajustes
+for (const a of (r.aj || [])) {
+  if (!['A fazer', 'Fazendo', 'Ajustes'].includes(a.st) || !limpo(a.cliente) || !limpo(a.peca)) continue;
+  const cli = cap(a.cliente || ''), pv = a.previsao ? String(a.previsao).slice(0, 10) : '';
+  (a.st === 'Fazendo' ? tipos.correcao.agora : tipos.correcao.proximos).push(cli + ' · ' + String(a.peca || 'peça').slice(0, 40) + (pv ? ' · prev. ' + dm(pv) : ''));
+  if (pv && pv <= hoje) avisos.push({ tipo: 'correcao', urg: true, t: 'Correção de ' + cli + (pv < hoje ? ' passou da previsão (' + dm(pv) + ')' : ' tem previsão para hoje') + ': ' + String(a.peca || '').slice(0, 60) });
 }
 avisos.sort((a, b) => (b.urg ? 1 : 0) - (a.urg ? 1 : 0));
 for (const q in ordens) ordens[q].sort((a, b) => (b.urg ? 1 : 0) - (a.urg ? 1 : 0));
