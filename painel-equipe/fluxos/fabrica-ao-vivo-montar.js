@@ -128,12 +128,12 @@ const ROD = { longos: { porRodada: 1, horas: [8, 9, 10, 11, 12, 13, 14, 15, 16, 
 const rec = new Date(AGORA - recifeOff), hRec = rec.getUTCHours(), dSem = rec.getUTCDay();
 const rodadasHoje = k => (dSem === 0 || dSem === 6) ? 0 : ROD[k].horas.filter(h => h >= hRec).length;
 const pt = v => { if (!v) return ''; if (v.title) return v.title.map(x => x.plain_text).join(''); if (v.rich_text) return v.rich_text.map(x => x.plain_text).join(''); if (v.select) return v.select.name || ''; if (v.status) return v.status.name || ''; if (v.date) return v.date.start || ''; return ''; };
-const quadro = nome => { const o = { fila: 0, fazendo: 0, erro: 0, feitos7: 0, ok: true, agora: [], proximos: [], run: [], prox: [] };
+const quadro = nome => { const o = { fila: 0, fazendo: 0, erro: 0, feitos7: 0, ok: true, agora: [], proximos: [], run: [], prox: [], errs: [] };
   let pages = []; try { for (const it of $(nome).all()) { if (it.json.error || it.json.object === 'error') o.ok = false; pages = pages.concat(it.json.results || []); } } catch (e) { o.ok = false; }
   for (const pg of pages) { const pr = pg.properties || {}, s = pt(pr['Status']); const cli = cap(pt(pr['Pedido']).split('|')[0].trim()) || 'Cliente';
     if (['Editar', 'Criar', 'Ajustar'].includes(s)) { o.fila++; if (o.proximos.length < 6) o.proximos.push(cli + (s === 'Ajustar' ? ' (ajuste)' : '')); o.prox.push({ item: cli + (s === 'Ajustar' ? ' · ajuste' : ''), criado: pg.created_time || '' }); }
     else if (['Em edição', 'Em produção'].includes(s)) { o.fazendo++; o.agora.push(cli); const lg = pt(pr['Log da máquina']).trim().split('\n').filter(Boolean).pop() || ''; o.run.push({ item: cli, inicio: pg.last_edited_time || '', etapa: lg.replace(/https?:\/\/\S+/g, '').replace(/^\[[^\]]*\]\s*/, '').slice(0, 70) }); }
-    else if (s === 'Erro') o.erro++;
+    else if (s === 'Erro') { o.erro++; o.errs.push({ item: cli, desde: pg.last_edited_time || '', log: pt(pr['Log da máquina']).trim().split('\n').filter(Boolean).slice(-3).join(' ') }); }
     if (pt(pr['Entregue em'])) o.feitos7++; }
   o.prox.sort((a, b) => String(a.criado).localeCompare(String(b.criado)));
   return o; };
@@ -287,7 +287,25 @@ for (const m of ['longos', 'shorts', 'carrosseis']) (((RUN[m] || {}).prox) || []
 esc.prox.sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 8).forEach((x, i) => { if (limpo(x.item)) fila_maquinas.push({ maquina: 'escritorio', item: x.item, comeca_previsto: proxRodada('escritorio', Math.floor(i / ROD.escritorio.porRodada)) }); });
 { const livre = Math.max(AGORA, ...andamento.filter(a => a.maquina === 'robo' && a.fim_previsto).map(a => new Date(a.fim_previsto).getTime()));
   rob.prox.sort((a, b) => String(a.criado).localeCompare(String(b.criado))).slice(0, 8).forEach((x, i) => fila_maquinas.push({ maquina: 'robo', item: x.item, comeca_previsto: iso(livre + i * DUR.robo * 60e3) })); }
-const projetor = { tipos: Object.values(tipos), avisos: avisos.slice(0, 14), ordens, andamento, fila_maquinas };
+// travas para a faixa piscando do telão (09/12): só o que a EQUIPE resolve (falta de material, postagem que o robô não fez).
+// Erro técnico de máquina fica com a diretoria e não vira ordem para a equipe.
+const travas = [];
+const FALTA = /bruto|material|sem v[ií]deo|link|drive|arquivo|n[ãa]o encontr|sem acesso ao|pasta vazia|falta/i;
+const PEC = { longos: 'vídeo longo', shorts: 'shorts', carrosseis: 'carrossel' };
+for (const m of ['longos', 'shorts', 'carrosseis']) for (const x of (((RUN[m] || {}).errs) || [])) {
+  if (!FALTA.test(x.log) || !limpo(x.item)) continue;
+  const d = new Date(x.desde || 0).getTime(); if (!d || d < AGORA - 7 * 86400e3) continue;
+  travas.push({ quem: 'Rômulo', ordem: 'consiga o bruto ' + (m === 'carrosseis' ? 'ou o material ' : '') + 'de ' + x.item + ' e ponha no Drive', maquina: m, item: x.item + ' · ' + PEC[m], desde: iso(d), motivo: 'máquina parada por falta de material' });
+}
+const vistoT = new Set();
+for (const e of ev) if (e.tipo === 'trava' && /falta|sem bruto|n[ãa]o h[áa]|material/i.test(e.t) && e.c && !vistoT.has(e.c) && ['escritorio', 'longos', 'shorts', 'carrosseis', 'canva', 'promessas'].includes(e.st)) {
+  vistoT.add(e.c); travas.push({ quem: 'Rômulo', ordem: 'peça a ' + e.c + ' o material que falta e ponha no Drive', maquina: e.st, item: e.c, desde: iso(e.ts), motivo: e.t.slice(0, 120) });
+}
+for (const it of $('Robô · pedidos').all()) { const x = it.json || {}; if (x.status !== 'erro' || String(x.atualizado || '').slice(0, 10) < ontemD) continue;
+  const c = cap(x.cliente || ''); if (!c || !limpo(c)) continue;
+  travas.push({ quem: 'Ismael', ordem: 'poste à mão ' + (x.tipo || 'o vídeo') + ' de ' + c + ' (o robô não conseguiu)', maquina: 'robo', item: c + ' · ' + (x.tipo || 'vídeo'), desde: x.atualizado || x.criado || iso(AGORA), motivo: 'o robô não conseguiu postar' }); }
+travas.sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+const projetor = { tipos: Object.values(tipos), avisos: avisos.slice(0, 14), ordens, andamento, fila_maquinas, travas: travas.slice(0, 10) };
 
 ev.sort((a, b) => a.ts - b.ts);
 return [{ json: {
