@@ -135,11 +135,12 @@ class Studio {
 
   /** Deixa ATIVO o canal pessoal da conta (sem ele o Studio nega os canais de cliente).
    *  Depois do clique o account_advanced demora a mudar: relê por até 25 s. Na 1ª vez confere o nome na página. */
-  async garantirBase(au = 0) {
+  async garantirBase(au = 0, forcar = false) {
     const nome = this.base[String(au)];
     if (!nome || process.env.ROBO_STUDIO) return;
     const antes = await this.ativoId(au);
-    if (this.baseId[au] && antes === this.baseId[au]) return;
+    // forcar (fim de tarefa): o account_advanced demora a refletir a troca e ainda mostra o canal pessoal; troca sempre.
+    if (!forcar && this.baseId[au] && antes === this.baseId[au]) return;
     await this.trocarPara(nome, au, 'https://www.youtube.com/account_advanced');
     const fim = Date.now() + 25000;
     let id = '';
