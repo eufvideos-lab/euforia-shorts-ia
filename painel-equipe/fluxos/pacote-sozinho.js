@@ -1,0 +1,139 @@
+import { workflow, node, trigger, ifElse, sticky } from '@n8n/workflow-sdk';
+
+// 09/12/2026 (Henrique escolheu "Pacote semanal sozinho"): o pacote abre, monta e volta sozinho até fechar, sem ninguém clicar.
+// Substitui o "Pacote | Abrir pacote semanal (V1)" ni8wz34M2YBxm0GM (despublicado) e usa o mesmo caminho do botão Criar pacote:
+// "Isa | Ações do escritório" (claude_completo) segue pacote/TAREFA.md. Nada vai ao cliente: pacote completo vai para Em revisão (Ismael).
+// Relógio do n8n é o de Nova York: a hora de Recife é decidida no código.
+const NOTION = { httpHeaderAuth: { id: 'VYOze6gUMvjy3QXF', name: 'Notion Euforia' } };
+const HDR = { parameters: [{ name: 'Notion-Version', value: '2022-06-28' }] };
+const ISA = { __rl: true, mode: 'id', value: 'Sb7JPe6qhDOItUDR', cachedResultName: 'Isa | Ações do escritório (V1)' };
+const SCHEMA_ISA = [
+  { id: 'acao', displayName: 'acao', required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' },
+  { id: 'dados', displayName: 'dados', required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' },
+  { id: 'pedido_id', displayName: 'pedido_id', required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'number' }];
+const PAG = { pagination: { pagination: { paginationMode: 'updateAParameterInEachRequest', parameters: { parameters: [{ type: 'body', name: 'start_cursor', value: '={{ $response.body.next_cursor }}' }] }, paginationCompleteWhen: 'other', completeExpression: '={{ !$response.body.has_more }}', limitPagesFetched: true, maxRequests: 20 } } };
+const horario = trigger({ type: 'n8n-nodes-base.scheduleTrigger', version: 1.3, config: { name: 'De hora em hora', parameters: { rule: { interval: [{ field: 'cronExpression', expression: '0 15 * * * *' }] } } } });
+const manual = trigger({ type: 'n8n-nodes-base.manualTrigger', version: 1, config: { name: 'Rodar agora (só lista)' } });
+const grade = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Buscar longos da grade', credentials: NOTION, executeOnce: true, parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/2d21b7a7166240f5afaa4d697c3d1ae8/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { property: "Status do slot", select: { equals: "✅ Publicar" } } }) }}', options: PAG } } });
+const clientes = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Buscar clientes', credentials: NOTION, executeOnce: true, parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/3ddc91b406be49e98e630c298d9162d8/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { property: "Grade de postagem", relation: { is_not_empty: true } } }) }}', options: PAG } } });
+const pacotes = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Buscar pacotes', credentials: NOTION, executeOnce: true, parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { and: [ { property: "Entrega", title: { contains: "PACOTE SEMANAL" } }, { property: "Postar em", date: { on_or_after: $now.setZone("America/Recife").toISODate() } } ] } }) }}', options: PAG } } });
+
+const decidir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Decidir', parameters: { jsCode: `
+// Manual = só lista (nada é criado nem pedido).
+const SECO = $execution.mode === 'manual';
+// Encerrados/parados/tratados à parte: nunca abrir pacote.
+const EXCLUIR = ['VALICIR', 'IGN', 'SANDRA', 'ANA MANGIA', 'JEAN', 'MAÍRA', 'MAIRA', 'LUBRA'];
+const LIMITE_RODADA = 3;   // pacotes pedidos por rodada (o Escritório também tem a fila dele)
+const VOLTAS_DIA = 4;      // depois disso no mesmo dia, para e vira trava para a diretoria
+const ENTREGAS = '74b3076a325749e3bac4ba6659215e48', ESCRITORIO = '3ea98c0c-dde0-812b-ba06-cba7e4261426';
+const DIAS = ['7 Dom','1 Seg','2 Ter','3 Qua','4 Qui','5 Sex','6 Sáb'], SIGLA = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
+const LONGO = ['Vídeo padrão', 'Corte horizontal', 'Podcast'];
+const FECHADO = ['Em revisão', 'Aguardando cliente', 'Aprovado', 'Agendado', 'Feito', 'Postado', 'Cancelado'];
+const txt = p => p ? ((p.title || p.rich_text || []).map(t => t.plain_text).join('')) : '';
+const sel = p => (p && (p.select || p.status)) ? (p.select || p.status).name : '';
+const rel = p => (p && p.relation) ? p.relation.map(r => r.id) : [];
+const todas = n => $(n).all().flatMap(i => i.json.results || []);
+const rec = new Date(Date.now() - 3 * 3600e3), H = rec.getUTCHours(), WD = rec.getUTCDay();
+const hoje = new Date(Date.UTC(rec.getUTCFullYear(), rec.getUTCMonth(), rec.getUTCDate()));
+const iso = d => d.toISOString().slice(0, 10), ddmm = d => iso(d).slice(8, 10) + '/' + iso(d).slice(5, 7);
+const add = (d, n) => new Date(d.getTime() + n * 86400e3);
+const carimbo = String(rec.getUTCDate()).padStart(2, '0') + '/' + String(rec.getUTCMonth() + 1).padStart(2, '0') + ' ' + String(H).padStart(2, '0') + ':' + String(rec.getUTCMinutes()).padStart(2, '0');
+const ABRIR = SECO || H === 6;                                       // abre os cards às 6h
+const PEDIR = SECO || ([7, 9, 11, 13, 15, 17].includes(H) && WD !== 0); // pede ao maestro nas horas ímpares, seg a sáb
+if (!ABRIR && !PEDIR) return [];
+const cli = {}; for (const c of todas('Buscar clientes')) cli[c.id] = txt(c.properties['Cliente']);
+const abertos = todas('Buscar pacotes');
+const jaTem = new Set(abertos.map(p => txt(p.properties['Entrega']).trim().toUpperCase()));
+const out = [], resumo = { seco: SECO, hora_recife: H, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
+if (ABRIR) for (let n = 1; n <= 8; n++) {
+  const dia = add(hoje, n), wd = dia.getUTCDay();
+  for (const s of todas('Buscar longos da grade')) {
+    const P = s.properties; if (sel(P['Dia']) !== DIAS[wd] || !LONGO.includes(sel(P['Formato']))) continue;
+    const clienteId = rel(P['Cliente'])[0];
+    const nome = (txt(P['Slot']).split('|')[0].trim() || cli[clienteId] || '').toUpperCase();
+    if (!nome || EXCLUIR.some(t => nome.includes(t))) continue;
+    const titulo = nome + ' | PACOTE SEMANAL · ' + SIGLA[wd] + ' ' + ddmm(dia);
+    if (jaTem.has(titulo)) continue; jaTem.add(titulo);
+    let prazo = add(dia, -2); if (prazo.getUTCDay() === 6) prazo = add(prazo, -1); if (prazo.getUTCDay() === 0) prazo = add(prazo, -2); if (prazo < hoje) prazo = hoje;
+    const obs = 'Aberto pela máquina de pacote semanal (sozinha). Longo vai ao ar ' + SIGLA[wd] + ' ' + ddmm(dia) + '. Pacote completo na pasta até ' + SIGLA[prazo.getUTCDay()] + ' ' + ddmm(prazo) + ' (48h antes). O maestro é chamado sozinho a partir de 4 dias antes do longo.';
+    const props = { 'Entrega': { title: [{ text: { content: titulo } }] }, 'Tipo': { select: { name: 'Outro' } }, 'Status': { select: { name: 'A fazer' } },
+      'Origem': { select: { name: 'Pacote semanal' } }, 'Prioridade': { select: { name: 'Alta' } }, 'Postar em': { date: { start: iso(dia) } }, 'Prazo': { date: { start: iso(prazo) } },
+      'Responsável': { relation: [{ id: ESCRITORIO }] }, '🏢 Escritório IA': { select: { name: 'Foi para outra máquina' } }, 'Obs': { rich_text: [{ text: { content: obs } }] } };
+    if (clienteId) props['Cliente'] = { relation: [{ id: clienteId }] };
+    resumo.criar.push(titulo);
+    if (!SECO) out.push({ json: { tipo: 'criar', body: JSON.stringify({ parent: { database_id: ENTREGAS }, properties: props }) } });
+  }
+}
+if (PEDIR) {
+  const fila = [];
+  for (const p of abertos) {
+    const P = p.properties, titulo = txt(P['Entrega']).trim(), st = sel(P['Status']);
+    const nome = titulo.split('|')[0].trim().toUpperCase();
+    if (EXCLUIR.some(t => nome.includes(t)) || /^TESTE/i.test(nome) || FECHADO.includes(st)) continue;
+    const postar = (P['Postar em'] && P['Postar em'].date || {}).start || '', prazo = (P['Prazo'] && P['Prazo'].date || {}).start || postar;
+    if (!postar || postar.slice(0, 10) > iso(add(hoje, 4))) { resumo.esperando.push(titulo); continue; } // ainda longe: abre 4 dias antes do longo
+    const obs = txt(P['Obs']);
+    const m = [...obs.matchAll(/\\[Maestro [^\\]]*\\] OK (\\d+)\\/(\\d+)/g)].pop();
+    if (m && +m[1] >= +m[2]) { resumo.completos.push(titulo); continue; }
+    const voltas = [...obs.matchAll(/\\[Pacote auto (\\d\\d)\\/(\\d\\d) (\\d\\d):(\\d\\d)\\]/g)];
+    const ult = voltas.pop();
+    if (ult) { const t = Date.UTC(rec.getUTCFullYear(), +ult[2] - 1, +ult[1], +ult[3], +ult[4]); if (rec.getTime() - t < 110 * 60e3) continue; }
+    const hojeVoltas = [...obs.matchAll(/\\[Pacote auto (\\d\\d)\\/(\\d\\d) /g)].filter(x => x[1] + '/' + x[2] === carimbo.slice(0, 5)).length;
+    if (hojeVoltas >= VOLTAS_DIA) { resumo.travas.push(titulo + ' (' + hojeVoltas + ' voltas hoje, ' + (m ? m[1] + '/' + m[2] : 'sem conferência') + ')'); continue; }
+    fila.push({ p, titulo, postar: postar.slice(0, 10), prazo: prazo.slice(0, 10), obs, prog: m ? m[1] + '/' + m[2] : '0', volta: voltas.length + (ult ? 2 : 1) });
+  }
+  fila.sort((a, b) => a.prazo.localeCompare(b.prazo));
+  for (const f of fila.slice(0, LIMITE_RODADA)) {
+    resumo.pedir.push(f.titulo + ' (' + f.prog + ', volta ' + f.volta + ')');
+    if (SECO) continue;
+    const linha = '[Pacote auto ' + carimbo + '] maestro chamado sozinho (volta ' + f.volta + ', estava ' + f.prog + ').';
+    const novo = (f.obs ? f.obs + '\\n' : '') + linha;
+    const corpo = novo.length > 1990 ? novo.slice(-1990) : novo;
+    const texto = [
+      'MONTAR O PACOTE SEMANAL (rodada automática, volta ' + f.volta + '). Card: ' + f.titulo + '. O longo vai ao ar ' + f.postar + '; a pasta tem que estar completa até ' + f.prazo + ' (48h antes).',
+      'Card do pacote no Entregas: ' + (f.p.url || ''),
+      '',
+      'O que fazer: siga pacote/TAREFA.md do repositório eufvideos-lab/euforia-shorts-ia (se não estiver na main, use a branch claude/project-thread-s9c5ll) SÓ para este card. Se a pasta já existe, NÃO recomece: leia a última linha [Maestro ...] do Obs, confira o que já está pronto, peça às máquinas só o que falta e cobre o que está parado. Termine SEMPRE com a linha [Maestro dd/MM HH:mm] OK n/N falta: ... no Obs.',
+      'Longo: só conta como pronto com o veredito APROVADO do Juiz da edição (passo 9 do TAREFA.md dos longos; tabela n8n "Máquina de edição · placar do Juiz"). Longo feito fora da máquina de longos: rode longos/juiz.py examinar no arquivo final; reprovado volta à máquina de longos com os pontos do Juiz.',
+      '',
+      'REGRAS (valem acima de qualquer outra coisa)',
+      '1. Só produzir. É PROIBIDO mandar mensagem a cliente ou em grupo de cliente, prometer data, postar ou publicar.',
+      '2. Pacote completo: card do pacote em Em revisão com Revisor Ismael, como manda a seção Completo do TAREFA.md.',
+      '3. Nenhum palavrão. Capricho: foto de ensaio em alta, recortada, rosto grande e centralizado; títulos em CAIXA ALTA; sem LinkedIn.',
+      '4. Faltou bruto ou informação: não invente; anote no Obs como falta do cliente (com a palavra "falta") e siga com o resto.',
+      '5. Nada de dinheiro, contrato ou jurídico.'
+    ].join('\\n');
+    out.push({ json: { tipo: 'pedir', cardId: f.p.id, ajustar: JSON.stringify({ properties: { 'Obs': { rich_text: [{ text: { content: corpo } }] } } }), dados: JSON.stringify({ texto }) } });
+  }
+}
+if (SECO || !out.length) return [{ json: Object.assign({ tipo: 'resumo' }, resumo) }];
+return out;
+` } } });
+
+const ehCriar = ifElse({ version: 2.2, config: { name: 'Criar card?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+  conditions: [{ leftValue: '={{ $json.tipo }}', rightValue: 'criar', operator: { type: 'string', operation: 'equals' } }], combinator: 'and' } } } });
+const ehPedir = ifElse({ version: 2.2, config: { name: 'Pedir ao maestro?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+  conditions: [{ leftValue: '={{ $json.tipo }}', rightValue: 'pedir', operator: { type: 'string', operation: 'equals' } }], combinator: 'and' } } } });
+const criar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Criar card do pacote', credentials: NOTION, onError: 'continueRegularOutput', parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/pages', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ $json.body }}', options: { batching: { batch: { batchSize: 1, batchInterval: 400 } } } } } });
+const anotar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Anotar a volta no card', credentials: NOTION, onError: 'continueRegularOutput', parameters: {
+  method: 'PATCH', url: '={{ "https://api.notion.com/v1/pages/" + $json.cardId }}', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ $json.ajustar }}', options: { batching: { batch: { batchSize: 1, batchInterval: 400 } } } } } });
+const isa = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, config: { name: 'Pedir ao maestro (Isa)', onError: 'continueRegularOutput', alwaysOutputData: true, parameters: {
+  source: 'database', workflowId: ISA, mode: 'each', options: { waitForSubWorkflow: false },
+  workflowInputs: { mappingMode: 'defineBelow', value: { acao: 'claude_completo', dados: '={{ $("Pedir ao maestro?").item.json.dados }}' }, matchingColumns: [], schema: SCHEMA_ISA } } } });
+
+const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. De hora em hora (o código decide pela hora de Recife):\n• 6h: abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes).\n• 7, 9, 11, 13, 15 e 17h (seg a sáb): chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em até 4 dias, até 3 por rodada, mais apertado primeiro. Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 4 voltas no dia.\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
+
+export default workflow('pacote-sozinho', 'Pacote | Pacote semanal sozinho (V2)')
+  .add(horario).to(grade).to(clientes).to(pacotes).to(decidir)
+  .to(ehCriar.onTrue(criar).onFalse(ehPedir.onTrue(anotar.to(isa))))
+  .add(manual).to(grade)
+  .add(nota);
