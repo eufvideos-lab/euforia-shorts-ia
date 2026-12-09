@@ -450,7 +450,12 @@ class Studio {
     // e a navegação seguinte trava 90 s. Antes de navegar, cada parte confere que o Salvar/Publicar terminou.
     const aceitar = (d) => d.accept().catch(() => {});
     this.page.on('dialog', aceitar);
-    try { return await this.canalPartes(t, feito, avisos, prints, P, parte); } finally { this.page.off('dialog', aceitar); }
+    try { return await this.canalPartes(t, feito, avisos, prints, P, parte); }
+    finally {
+      // Canal de marca (ex.: Flau) fica ativo no fim: volta ao canal pessoal para a próxima tarefa de Editor abrir direto.
+      try { await this.garantirBase(0); } catch (e) { this.log(`  ! não voltei ao canal pessoal: ${e.message}`); }
+      this.page.off('dialog', aceitar);
+    }
   }
 
   async canalPartes(t, feito, avisos, prints, P, parte) {
