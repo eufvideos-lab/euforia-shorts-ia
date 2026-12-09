@@ -362,12 +362,17 @@ class Studio {
   /** Clica em Ok/Entendi de avisos que aparecem depois do Salvar e espera o diálogo de envio fechar (até 60 s). */
   async confirmarEnvio() {
     const ok = this.page.locator('ytcp-button:visible, button:visible').filter({ hasText: /^\s*(ok|entendi|got it)\s*$/i });
+    // "Processando vídeo" (o vídeo ainda processa no Salvar): é sucesso; só fecha clicando em Fechar (teste de 09/12).
+    const fechar = this.page.locator('ytcp-button:visible, button:visible').filter({ hasText: /^\s*(fechar|close)\s*$/i });
     const fim = Date.now() + 60000;
     let cliques = 0;
     while (Date.now() < fim) {
       await espera(1500);
       if (await ok.count().catch(() => 0)) {
         try { await ok.first().click({ timeout: 5000 }); cliques++; this.log('  · cliquei Ok no aviso do Studio'); continue; } catch {}
+      }
+      if (await fechar.count().catch(() => 0)) {
+        try { await fechar.first().click({ timeout: 5000 }); this.log('  · cliquei Fechar no aviso "Processando vídeo"'); await espera(1500); return cliques; } catch {}
       }
       const aberto = await this.js(`!!document.querySelector('ytcp-uploads-dialog tp-yt-paper-dialog:not([aria-hidden="true"]) #done-button') && !!document.querySelector('#done-button')?.offsetParent`).catch(() => false);
       if (!aberto) return cliques;
@@ -383,7 +388,7 @@ class Studio {
       const txt = await this.js(`(()=>{const a=[...document.querySelectorAll('ytcp-video-row')].find(r=>r.querySelector('a[href*="${videoId}"]'));if(!a)return '';const v=a.querySelector('.tablecell-visibility, #visibility, [class*="visibility"]');return (v?v.innerText:a.innerText).replace(/\s+/g,' ').trim().slice(0,200)})()`).catch(() => '');
       if (txt) {
         if (/rascunho/i.test(txt)) return 'Rascunho';
-        const m = txt.match(/programad[oa][^·]*|privad[oa]|p[úu]blico|n[ãa]o listado/i);
+        const m = txt.match(/programad[oa](?: \d{1,2} de [a-zç]+\.? de \d{4})?|privad[oa]|p[úu]blico|n[ãa]o listado/i);
         return m ? m[0].trim() : txt.slice(0, 60);
       }
       await espera(2000);
