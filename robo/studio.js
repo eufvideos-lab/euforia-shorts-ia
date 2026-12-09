@@ -161,6 +161,18 @@ class Studio {
    *  2º, para canal da própria conta (conta de marca), troca pelo seletor do youtube.com com next=. Sempre confere o ID
    *  na URL do Studio: se o Studio cair em outro canal, NÃO aceita (caso Sônia × Aías, 08/12). */
   async ativarCanal(canal, dica, soDireto) {
+    // fix11: o seletor de canais às vezes ainda está carregando (só "All channels" + spinner); lentidão não pode virar "sem acesso".
+    try { return await this.ativarCanal1(canal, dica, soDireto); }
+    catch (e) {
+      if (soDireto || !/não abre o Studio deste canal/.test(String(e && e.message))) throw e;
+      this.log('  · não achei o canal na 1ª tentativa; espero a lista de canais carregar e tento de novo');
+      await espera(10000);
+      this._contas = null;
+      return await this.ativarCanal1(canal, dica, soDireto);
+    }
+  }
+
+  async ativarCanal1(canal, dica, soDireto) {
     const alvo = `${BASE}/channel/${canal}`;
     if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
     const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
@@ -196,6 +208,8 @@ class Studio {
     const lista = [], vistos = new Set();
     for (let au = 0; au < 8; au++) {
       try { await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}`); } catch (e) { if (au === 0) throw e; break; }
+      // fix11: espera a lista sair do spinner (até ~15 s) antes de ler
+      for (let i = 0; i < 15; i++) { if (await this.js(`document.querySelectorAll('ytd-account-item-renderer').length`).catch(() => 0)) break; await espera(1000); }
       const dados = await this.js(`(() => {
         const nomes = [...document.querySelectorAll('ytd-account-item-renderer')].map((e) => ((e.querySelector('#channel-title') || e).innerText || '').split('\\n')[0].trim()).filter(Boolean);
         const m = (document.body.innerText || '').match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/);
