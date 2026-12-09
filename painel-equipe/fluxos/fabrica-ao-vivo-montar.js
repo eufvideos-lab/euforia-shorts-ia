@@ -1,11 +1,10 @@
 // Fábrica | Estado ao vivo (V1) · nó "Montar estado"
 // Transforma o que já existe no banco em eventos e retrato da fábrica. Só leitura.
-const r = $input.first().json.r || {};
+const r = $('Ler o banco').first().json.r || {};
 const AGORA = new Date(r.agora || Date.now()).getTime();
 const H26 = AGORA - 26 * 3600e3;
 const PROIBIDO = /parcel|contrat|pagament|r\$|valor|jur[ií]dic|advogad|rescis|renova|financ|boleto|\bpix\b|cobran[cç]a d|d[ií]vida|procon|processo|reclame aqui|saldo|fatura/i;
-const NOMES = { '3ea98c0cdde081299709cf901fac7275': 'Rômulo', '3ea98c0cdde0812d9cb4c41ce70df4ae': 'Ismael', '3ea98c0cdde08163bd16f0213b098cb5': 'Lorena',
-  '3ea98c0cdde0817e87aee637a96d4fd1': 'Daniel', '3ea98c0cdde0812bba06cba7e4261426': 'Escritório' };
+const NOMES = { '3ea98c0cdde081299709cf901fac7275': 'Rômulo', '3ea98c0cdde0812d9cb4c41ce70df4ae': 'Ismael', '3ea98c0cdde0817e87aee637a96d4fd1': 'Daniel', '3ea98c0cdde0812bba06cba7e4261426': 'Escritório' };
 const ev = [];
 const cap = s => String(s || '').toLowerCase().replace(/(^|[\s(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase());
 const cliDe = t => cap(String(t || '').split('|')[0].trim().replace(/^ISA · /i, ''));
@@ -44,9 +43,9 @@ for (const x of (r.ev || [])) {
     continue;
   }
   if (x.para === 'Fazendo') { push(ts, st0, c, 'Começou: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'prod']], d: 30 }); continue; }
-  if (x.para === 'Em revisão') { push(ts, st0, c, (x.de === 'Aguardando cliente' ? 'Voltou do cliente para revisão: ' : 'Pronto para a revisão da Lorena: ') + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'rev']] }); continue; }
-  if (x.para === 'Aguardando cliente') { push(ts, 'lorena', c, 'Revisado e liberado para o cliente aprovar: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'cli']] }); continue; }
-  if (x.para === 'Ajustes' || (x.de === 'Em revisão' && x.para === 'A fazer')) { push(ts, 'lorena', c, 'Pediu ajuste: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'prod']] }); continue; }
+  if (x.para === 'Em revisão') { push(ts, st0, c, (x.de === 'Aguardando cliente' ? 'Voltou do cliente para revisão: ' : 'Pronto para revisão: ') + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'rev']] }); continue; }
+  if (x.para === 'Aguardando cliente') { push(ts, 'equipe', c, 'Revisado e liberado para o cliente aprovar: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'cli']] }); continue; }
+  if (x.para === 'Ajustes' || (x.de === 'Em revisão' && x.para === 'A fazer')) { push(ts, 'equipe', c, 'Pediu ajuste: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'prod']] }); continue; }
   if (x.para === 'Aprovado' && x.de === 'Aguardando cliente') { push(ts, 'cliente', c, 'Cliente aprovou: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'post']] }); continue; }
   if (x.para === 'Aprovado' && (x.de === 'Feito' || x.de === 'Postado')) { push(ts, 'trava', c, 'Card Feito sem prova voltou para Aprovado', { tipo: 'trava' }); continue; }
   if (x.para === 'Agendado') { push(ts, 'postagem', c, 'Agendado no canal: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'post']] }); continue; }
@@ -122,9 +121,83 @@ for (const k of cards) {
 }
 for (const k in esteira) esteira[k].sort((a, b) => (a.prazo || '9').localeCompare(b.prazo || '9'));
 
+// 8) Capacidade de cada máquina (09/12, pedido do Henrique): o que está sendo produzido agora, fila e quanto cabe hoje.
+// Rodadas iguais às da Central de Demandas (seg a sex; cada rodada pega porRodada pedidos e leva ~1 h).
+const ROD = { longos: { porRodada: 1, horas: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17] }, shorts: { porRodada: 3, horas: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17] },
+  carrosseis: { porRodada: 2, horas: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17] }, escritorio: { porRodada: 3, horas: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18] } };
+const rec = new Date(AGORA - recifeOff), hRec = rec.getUTCHours(), dSem = rec.getUTCDay();
+const rodadasHoje = k => (dSem === 0 || dSem === 6) ? 0 : ROD[k].horas.filter(h => h >= hRec).length;
+const pt = v => { if (!v) return ''; if (v.title) return v.title.map(x => x.plain_text).join(''); if (v.rich_text) return v.rich_text.map(x => x.plain_text).join(''); if (v.select) return v.select.name || ''; if (v.status) return v.status.name || ''; if (v.date) return v.date.start || ''; return ''; };
+const quadro = nome => { const o = { fila: 0, fazendo: 0, erro: 0, feitos7: 0, ok: true, agora: [], proximos: [] };
+  let pages = []; try { for (const it of $(nome).all()) { if (it.json.error || it.json.object === 'error') o.ok = false; pages = pages.concat(it.json.results || []); } } catch (e) { o.ok = false; }
+  for (const pg of pages) { const pr = pg.properties || {}, s = pt(pr['Status']); const cli = cap(pt(pr['Pedido']).split('|')[0].trim()) || 'Cliente';
+    if (['Editar', 'Criar', 'Ajustar'].includes(s)) { o.fila++; if (o.proximos.length < 6) o.proximos.push(cli + (s === 'Ajustar' ? ' (ajuste)' : '')); }
+    else if (['Em edição', 'Em produção'].includes(s)) { o.fazendo++; o.agora.push(cli); }
+    else if (s === 'Erro') o.erro++;
+    if (pt(pr['Entregue em'])) o.feitos7++; }
+  return o; };
+const estadoCap = (fila, cabe, rodadas) => rodadas === 0 ? 'parada' : fila > cabe ? 'cheia' : fila > cabe / 2 ? 'apertada' : 'livre';
+const capacidade = [];
+for (const [k, nome, faz, q] of [['longos', 'Máquina de Longos', 'vídeo longo', 'Quadro de Longos'], ['shorts', 'Máquina de Shorts', 'pedido de shorts', 'Quadro de Shorts'], ['carrosseis', 'Máquina de Carrosséis', 'carrossel', 'Quadro de Carrosséis']]) {
+  const o = quadro(q), rods = rodadasHoje(k), cabe = rods * ROD[k].porRodada;
+  capacidade.push({ id: k, nome, faz, agora: o.agora.slice(0, 6), fila: o.fila, proximos: o.proximos, erro: o.erro, cabe_hoje: cabe, feitos7: o.feitos7, ritmo: ROD[k].porRodada + ' por rodada, de hora em hora', estado: o.ok ? estadoCap(o.fila, cabe, rods) : 'sem-leitura' });
+}
+// Escritório e pacote semanal: pelos cards do Entregas
+const ESC = '3ea98c0cdde0812bba06cba7e4261426', ABERTO = ['A fazer', 'Fazendo', 'Ajustes'];
+const esc = { fila: 0, agora: [], proximos: [] }, pac = { produzindo: [], prontos: 0, enviados: 0, proximos: [] };
+for (const k of cards) {
+  const t = txt(k.t); if (!t || /^TESTE/i.test(t) || !limpo(t)) continue;
+  const c = cliDe(t), u = t.toUpperCase();
+  const ehEsc = (k.resp || []).some(x => String(x.id || '').replace(/-/g, '') === ESC);
+  if (ehEsc && ABERTO.includes(k.s) && !/RESPONDER GRUPO|^ISA · PEDIDO/i.test(t)) {
+    if (k.ia === 'Fazendo (IA)') esc.agora.push(c + ' · ' + tipoCurto(k.tipo, t).toLowerCase());
+    else if (!k.ia || k.ia === 'Na fila') { esc.fila++; if (esc.proximos.length < 6) esc.proximos.push(c); }
+  }
+  if (u.includes('PACOTE SEMANAL') && !u.includes('ENVIAR')) {
+    if (ABERTO.includes(k.s)) { (k.s === 'Fazendo' || k.ia === 'Fazendo (IA)' ? pac.produzindo : pac.proximos).push(c + (k.prazo ? ' · ' + k.prazo.slice(8, 10) + '/' + k.prazo.slice(5, 7) : '')); }
+    else if (['Em revisão', 'Aguardando cliente', 'Aprovado'].includes(k.s)) pac.prontos++;
+  }
+  if (u.includes('ENVIAR PACOTE') && ['Feito', 'Postado'].includes(k.s) && new Date(k.editado).getTime() > AGORA - 7 * 86400e3) pac.enviados++;
+}
+{ const rods = rodadasHoje('escritorio'), cabe = rods * ROD.escritorio.porRodada;
+  capacidade.push({ id: 'escritorio', nome: 'Máquina do Escritório', faz: 'thumb, arte, página, roteiro, apresentação', agora: esc.agora.slice(0, 6), fila: esc.fila, proximos: esc.proximos, cabe_hoje: cabe, ritmo: '3 por rodada, de hora em hora', estado: estadoCap(esc.fila, cabe, rods) }); }
+capacidade.push({ id: 'pacote', nome: 'Pacote semanal', faz: 'pacote completo da semana (longo, shorts, carrossel, thumbs)', agora: pac.produzindo.slice(0, 6), fila: pac.proximos.length, proximos: pac.proximos.slice(0, 6), prontos: pac.prontos, enviados7: pac.enviados, ritmo: 'até 3 h por pacote', estado: pac.proximos.length > 6 ? 'apertada' : 'livre' });
+
+// Robô do YouTube (pedidos do painel; resultado lido pelo "Robô | Ler resultados")
+const hojeRec = rec.toISOString().slice(0, 10);
+const rob = { fila: 0, agora: [], ok: 0, erro: 0, proximos: [] };
+for (const it of $('Robô · pedidos').all()) { const x = it.json || {}; if (!x.pedido_id) continue;
+  const c = cap(x.cliente || ''), quando = new Date(x.atualizado || x.criado || 0).getTime();
+  if (x.status === 'fila') { rob.fila++; if (rob.proximos.length < 6) rob.proximos.push(c + ' · ' + (x.tipo || 'vídeo')); }
+  else if (x.status === 'fazendo') rob.agora.push(c + ' · ' + (x.tipo || 'vídeo'));
+  if (String(x.atualizado || '').slice(0, 10) === hojeRec || String(x.dia || '') === hojeRec) { if (x.status === 'agendado') rob.ok++; if (x.status === 'erro') rob.erro++; }
+  if (x.status === 'agendado') push(quando, 'robo', c, (x.quando ? 'Agendou no YouTube: ' : 'Postou no YouTube: ') + (x.tipo || 'vídeo'));
+  else if (x.status === 'erro') push(quando, 'robo', c, 'Não conseguiu postar e avisou a diretoria', { tipo: 'trava' });
+  else if (x.status === 'fila') push(new Date(x.criado || 0).getTime(), 'painel', c, 'Ismael mandou ' + (x.tipo || 'vídeo') + ' para o robô postar');
+}
+capacidade.push({ id: 'robo', nome: 'Robô do YouTube', faz: 'posta, agenda e faz a limpeza do canal', agora: rob.agora, fila: rob.fila, proximos: rob.proximos, feitos_hoje: rob.ok, erro: rob.erro, ritmo: '1 por vez, ~2 min cada (mais o upload)', estado: rob.fila > 20 ? 'apertada' : 'livre' });
+
+// Juiz da edição (placar): vereditos de hoje
+const jz = { aprovados: 0, reprovados: 0 };
+for (const it of $('Placar do Juiz').all()) { const x = it.json || {}; if (!x.pedido) continue;
+  const quando = new Date(x.updatedAt || x.createdAt || (x.dia ? x.dia + 'T12:00:00-03:00' : 0)).getTime();
+  if (String(x.dia || '').slice(0, 10) === hojeRec) x.aprovado ? jz.aprovados++ : jz.reprovados++;
+  push(quando, 'juiz', cap(x.cliente || ''), x.aprovado ? 'Assistiu o longo e aprovou' + (x.volta > 1 ? ' na ' + x.volta + 'ª volta' : '') : 'Reprovou o longo e mandou de volta (volta ' + (x.volta || 1) + ')', x.aprovado ? undefined : { tipo: 'trava' });
+}
+capacidade.push({ id: 'juiz', nome: 'Juiz da edição', faz: 'assiste o longo pronto antes da revisão', agora: [], fila: 0, proximos: [], aprovados_hoje: jz.aprovados, reprovados_hoje: jz.reprovados, ritmo: 'roda junto com a Máquina de Longos', estado: 'livre' });
+
+// CS da Érica: toques de hoje
+const cs = { enviado: 0, rascunho: 0, pulado: 0 };
+for (const it of $('CS · mensagens').all()) { const x = it.json || {}; if (!x.cliente || String(x.dia || '').slice(0, 10) !== hojeRec) continue;
+  if (cs[x.status] != null) cs[x.status]++;
+  if (x.status === 'enviado') push(new Date(x.quando || x.updatedAt || 0).getTime(), 'cs', cap(x.cliente), x.tipo === 'dica' ? 'Mandou a dica da semana no grupo' : 'Mandou o resumo da semana no grupo');
+  else if (x.status === 'rascunho') push(new Date(x.updatedAt || x.createdAt || 0).getTime(), 'cs', cap(x.cliente), 'Escreveu o ' + (x.tipo === 'dica' ? 'toque de dica' : 'toque da semana') + ' (ensaio, não enviado)');
+}
+capacidade.push({ id: 'cs', nome: 'CS da Érica', faz: 'toque semanal e dica nos grupos', agora: [], fila: 0, proximos: [], enviados_hoje: cs.enviado, rascunhos_hoje: cs.rascunho, ritmo: 'seg/ter 9h30 semana · qui/sex dica', estado: 'livre' });
+
 ev.sort((a, b) => a.ts - b.ts);
 return [{ json: {
   agora: AGORA, copia_ha_seg: r.sync ? Math.round((AGORA - new Date(r.sync).getTime()) / 1000) : null,
   eventos: ev.slice(-400), esteira, esperando, agoraFaz,
-  auditor: r.aud || { n: 0, atencao: 0 }, msgs_hora: r.msg_h || 0
+  auditor: r.aud || { n: 0, atencao: 0 }, msgs_hora: r.msg_h || 0, capacidade
 } }];
