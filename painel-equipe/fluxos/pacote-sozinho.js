@@ -29,8 +29,8 @@ const decidir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 
 const SECO = $execution.mode !== 'production'; // teste no editor ou execução manual = só lista
 // Encerrados/parados/tratados à parte: nunca abrir pacote.
 const EXCLUIR = ['VALICIR', 'IGN', 'SANDRA', 'ANA MANGIA', 'JEAN', 'MAÍRA', 'MAIRA', 'LUBRA'];
-const LIMITE_RODADA = 3;   // pacotes pedidos por rodada (o Escritório também tem a fila dele)
-const VOLTAS_DIA = 4;      // depois disso no mesmo dia, para e vira trava para a diretoria
+// 09/12 Henrique: roda em todos os horários, com prioridade fora do expediente (para chegarmos e estar pronto).
+const VOLTAS_DIA = 8;      // depois disso no mesmo dia, para e vira trava para a diretoria
 const ENTREGAS = '74b3076a325749e3bac4ba6659215e48', ESCRITORIO = '3ea98c0c-dde0-812b-ba06-cba7e4261426';
 const DIAS = ['7 Dom','1 Seg','2 Ter','3 Qua','4 Qui','5 Sex','6 Sáb'], SIGLA = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
 const LONGO = ['Vídeo padrão', 'Corte horizontal', 'Podcast'];
@@ -44,13 +44,13 @@ const hoje = new Date(Date.UTC(rec.getUTCFullYear(), rec.getUTCMonth(), rec.getU
 const iso = d => d.toISOString().slice(0, 10), ddmm = d => iso(d).slice(8, 10) + '/' + iso(d).slice(5, 7);
 const add = (d, n) => new Date(d.getTime() + n * 86400e3);
 const carimbo = String(rec.getUTCDate()).padStart(2, '0') + '/' + String(rec.getUTCMonth() + 1).padStart(2, '0') + ' ' + String(H).padStart(2, '0') + ':' + String(rec.getUTCMinutes()).padStart(2, '0');
-const ABRIR = SECO || H === 6;                                       // abre os cards às 6h
-const PEDIR = SECO || ([7, 9, 11, 13, 15, 17].includes(H) && WD !== 0); // pede ao maestro nas horas ímpares, seg a sáb
-if (!ABRIR && !PEDIR) return [];
+const EXPEDIENTE = WD >= 1 && WD <= 5 && H >= 8 && H < 18;
+const LIMITE_RODADA = EXPEDIENTE ? 2 : 6; // fora do expediente a máquina fica livre: pede mais por rodada
+const ABRIR = true, PEDIR = true;        // toda hora, todos os dias (abrir não duplica: confere o título)
 const cli = {}; for (const c of todas('Buscar clientes')) cli[c.id] = txt(c.properties['Cliente']);
 const abertos = todas('Buscar pacotes');
 const jaTem = new Set(abertos.map(p => txt(p.properties['Entrega']).trim().toUpperCase()));
-const out = [], resumo = { seco: SECO, hora_recife: H, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
+const out = [], resumo = { seco: SECO, hora_recife: H, expediente: EXPEDIENTE, limite: LIMITE_RODADA, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
 if (ABRIR) for (let n = 1; n <= 8; n++) {
   const dia = add(hoje, n), wd = dia.getUTCDay();
   for (const s of todas('Buscar longos da grade')) {
@@ -131,7 +131,7 @@ const isa = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, config:
   source: 'database', workflowId: ISA, mode: 'each', options: { waitForSubWorkflow: false },
   workflowInputs: { mappingMode: 'defineBelow', value: { acao: 'claude_completo', dados: '={{ $("Pedir ao maestro?").item.json.dados }}' }, matchingColumns: [], schema: SCHEMA_ISA } } } });
 
-const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. De hora em hora (o código decide pela hora de Recife):\n• 6h: abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes).\n• 7, 9, 11, 13, 15 e 17h (seg a sáb): chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em até 4 dias, até 3 por rodada, mais apertado primeiro. Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 4 voltas no dia.\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
+const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 2 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (prioridade para estar pronto quando a equipe chega). Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
 
 export default workflow('pacote-sozinho', 'Pacote | Pacote semanal sozinho (V2)')
   .add(horario).to(grade).to(clientes).to(pacotes).to(decidir)
