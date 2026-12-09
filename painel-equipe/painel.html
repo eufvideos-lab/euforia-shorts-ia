@@ -275,6 +275,11 @@ button.slot:hover,.slot .abre:hover b{border-color:var(--muted)}
 .slot .robo:hover{border-color:var(--accent);color:var(--ink)}
 .slot .robo-st{font-size:11px;color:var(--muted);display:block;margin-top:2px}
 .slot .robo-st.erro{color:var(--accent)}
+.corr-lista{list-style:none;display:flex;flex-direction:column;gap:8px;padding:0}
+.corr-it{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.corr-it.atr{border-color:#C2410C}
+.corr-pecas{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto;border:0;padding:0}
+.corr-arqs{list-style:none;padding:0;display:flex;flex-direction:column;gap:6px}
 .robo-plano{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .robo-plano .it{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
 .robo-plano .it b{display:block}
@@ -1178,6 +1183,19 @@ const VIEWS = {
       </form>
       <aside class="panel" id="resumo" aria-live="polite"></aside></div>`;
     } },
+  correcoes: { nome: '🔁 Correções', pode: () => papel() !== 'editor', badge: () => CR ? CR.filter(x => !x.pronto && x.previsao && diff(x.previsao) < 0).length : 0,
+    html(){
+      if (CR === null) { carregarCorrecoes(); return `<div class="head"><div><p class="eyebrow">Correções</p><h1>Correções</h1></div></div><p class="sub">Carregando…</p>`; }
+      const ab = CR.filter(x => !x.pronto), ok = CR.filter(x => x.pronto);
+      const item = x => { const atr = !x.pronto && x.previsao && diff(x.previsao) < 0;
+        return `<li class="corr-it${atr ? ' atr' : ''}"><div><b>${esc(x.cliente)}</b> · ${esc(x.peca)} <span class="chip">${esc(x.tipo || '')}</span></div>
+          <div class="sub">${esc(x.resumo || '')}</div>
+          <div class="note">${x.origem === 'painel' ? 'Levada por ' + esc(x.por || 'equipe') : 'Pedido do próprio cliente'} · ${esc(String(x.criado || '').slice(8, 10) + '/' + String(x.criado || '').slice(5, 7) + ' ' + String(x.criado || '').slice(11))} · ${x.pronto ? '✓ pronta' : (atr ? '⚠️ passou da previsão (' + esc(fmt(x.previsao)) + ')' : 'previsão ' + esc(fmt(x.previsao)))}</div></li>`; };
+      return `<div class="head"><div><p class="eyebrow">Ajustes pedidos pelos clientes</p><h1>Correções</h1></div><p class="sub">Viu um pedido de ajuste no grupo? Leve para correção aqui: vai para a máquina (vídeo que ela fez) ou para quem fez a peça, com previsão pela fila. Tudo fica guardado para o robô de CS aprender.</p></div>
+        <div class="actions"><button class="btn primary" type="button" data-corr="1">🔁 Levar para correção</button><button class="btn" type="button" data-corrrec="1">Atualizar</button></div>
+        <section><h3 style="font-size:16px;margin:18px 0 8px">Em andamento (${ab.length})</h3>${ab.length ? `<ul class="corr-lista">${ab.map(item).join('')}</ul>` : '<p class="sub">Nenhuma correção em andamento.</p>'}</section>
+        <section><h3 style="font-size:16px;margin:18px 0 8px">Prontas nas últimas 3 semanas (${ok.length})</h3>${ok.length ? `<ul class="corr-lista">${ok.slice(0, 20).map(item).join('')}</ul>` : '<p class="sub">Nenhuma ainda.</p>'}</section>`;
+    } },
   pedidos: { nome: 'Meus pedidos', pode: () => ['revisor', 'conferente', 'calls', 'producao', 'diretor', 'teste'].includes(papel()), badge: () => (D.pedidos || []).filter(p => p.por === D.nome && situacao(p).g === 'falta').length,
     html(){
       const l = D.pedidos || [];
@@ -1461,6 +1479,106 @@ function pedirAjusteDe(c){
   if (po) { po.placeholder = 'O que ajustar em ' + (c.nome || 'este vídeo') + '. Ex.: cortar o trecho em 1:16, trocar a música do começo…'; }
   toast('Escreva o ajuste e envie. Cliente e link já estão preenchidos.');
 }
+// Levar para correção (09/12/2026, pedido do Henrique): a equipe registra o ajuste que o cliente pediu no grupo.
+// Usa os mesmos fluxos do link de ajustes do cliente (euforia-ajustes-*), autenticados pelo PIN do painel.
+let CR = null;
+async function carregarCorrecoes(){
+  if (carregarCorrecoes.indo) return; carregarCorrecoes.indo = true;
+  try { const r = await api('euforia-ajustes-dados', { acao: 'lista' }); if (r && r.ok) { CR = r.todos || []; if (view === 'correcoes' && !ocupado && !$('#layer').innerHTML) render(); } else if (r && r.motivo === 'acesso') { CR = []; } }
+  catch (e) { CR = CR || []; }
+  carregarCorrecoes.indo = false;
+}
+const CMOTIVO = { link: 'Esse cliente não está ativo no sistema de ajustes.', peca: 'Essa peça não é desse cliente. Escolha outra ou use "Outra coisa".', vazio: 'Cole a mensagem do cliente ou escreva o que fazer.', audio: 'Não deu para entender o áudio. Escreva o pedido.', acesso: 'Seu acesso mudou. Entre de novo com o PIN.' };
+function abrirCorrecao(clienteId, cardId){
+  const nomes = D.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  const est = { pecas: [], audio: null, arqs: [], rec: null };
+  $('#layer').innerHTML = `<div class="scrim" data-x></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="cr-t"><div class="drawer-in">
+    <button class="close" data-x>Fechar</button>
+    <div><p class="eyebrow">🔁 Levar para correção</p><h2 id="cr-t" style="font-size:26px">Ajuste pedido pelo cliente</h2><p class="sub">Vídeo que a máquina fez volta para a máquina. O resto vai para quem fez a peça, no card em Ajustes.</p></div>
+    <form id="fcorr" style="display:flex;flex-direction:column;gap:12px">
+      <label for="cr-c"><b>Cliente</b><select id="cr-c" required><option value="">Escolha…</option>${nomes.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select></label>
+      <div id="cr-pecas"></div>
+      <label id="cr-tipo-l" hidden for="cr-tipo"><b>Tipo da peça</b><select id="cr-tipo">${['Vídeo longo', 'Shorts', 'Carrossel', 'Thumbnail', 'Arte', 'Banner', 'Página', 'Roteiro', 'Outro'].map(t => `<option>${t}</option>`).join('')}</select></label>
+      <label for="cr-msg"><b>Mensagem do cliente</b> <small class="sub" style="font-weight:400">(cole do grupo, do jeito que ele escreveu)</small><textarea id="cr-msg" maxlength="2000" placeholder="Ex.: a legenda ficou em cima do meu rosto no começo"></textarea></label>
+      <label for="cr-txt"><b>O que fazer</b> <small class="sub" style="font-weight:400">(sua instrução, se quiser deixar mais claro)</small><textarea id="cr-txt" maxlength="2000" placeholder="Ex.: subir a legenda para o terço de cima nos primeiros 10 s"></textarea></label>
+      <label id="cr-min-l" hidden for="cr-min"><b>Minuto do vídeo</b> <small class="sub" style="font-weight:400">(opcional)</small><input id="cr-min" type="text" inputmode="numeric" maxlength="8" placeholder="0:00"></label>
+      <div class="actions"><button type="button" class="btn" id="cr-grava">🎙️ Gravar áudio</button><button type="button" class="btn" id="cr-anexa">📎 Print ou arquivo</button><input type="file" id="cr-file" multiple hidden></div>
+      <div id="cr-audio"></div><ul id="cr-arqs" class="corr-arqs"></ul>
+      <div class="actions"><button class="btn primary" type="submit" id="cr-env">Mandar para correção</button></div>
+      <p class="note" id="cr-st"></p>
+    </form><div id="cr-ok"></div></div></aside>`;
+  const sel = $('#cr-c');
+  const tipoAtual = () => { const v = (document.querySelector('input[name="crp"]:checked') || {}).value || ''; if (v === 'outro') return $('#cr-tipo').value; return (est.pecas.find(p => p.id === v) || {}).tipo || ''; };
+  const ajusta = () => { const v = (document.querySelector('input[name="crp"]:checked') || {}).value || ''; $('#cr-tipo-l').hidden = v !== 'outro'; $('#cr-min-l').hidden = !['Vídeo longo', 'Shorts', 'Podcast'].includes(tipoAtual()); };
+  const carregarPecas = async (marcar) => {
+    const box = $('#cr-pecas'); est.pecas = []; if (!sel.value) { box.innerHTML = ''; return; }
+    box.innerHTML = '<p class="note">Carregando as peças…</p>';
+    try { const r = await api('euforia-ajustes-dados', { cliente: sel.value });
+      if (!r || !r.ok) { box.innerHTML = `<p class="note">${esc(CMOTIVO[(r && r.motivo) || 'link'] || ERRO)}</p>`; return; }
+      est.pecas = r.pecas || [];
+      box.innerHTML = `<fieldset class="corr-pecas"><legend><b>Qual peça?</b></legend>${est.pecas.map(p => `<label class="opt"><input type="radio" name="crp" value="${esc(p.id)}"${p.id === marcar ? ' checked' : ''}><span><b>${esc(p.titulo)}</b><small>${esc(p.tipo)} · ${esc(p.status)}${p.voltas ? ' · já ajustada ' + p.voltas + 'x' : ''}${p.link ? ` · <a href="${esc(p.link)}" target="_blank" rel="noopener">ver</a>` : ''}</small></span></label>`).join('')}
+        <label class="opt"><input type="radio" name="crp" value="outro"${est.pecas.length ? '' : ' checked'}><span><b>Outra coisa</b><small>Não está na lista: vira um card novo em Ajustes</small></span></label></fieldset>`;
+      ajusta();
+    } catch (e) { box.innerHTML = `<p class="note">${esc(ERRO)}</p>`; }
+  };
+  sel.onchange = () => carregarPecas('');
+  if (clienteId && [...sel.options].some(o => o.value === clienteId)) { sel.value = clienteId; carregarPecas(String(cardId || '').replace(/-/g, '')); }
+  const listaArqs = () => { $('#cr-arqs').innerHTML = est.arqs.map((f, i) => `<li>📎 ${esc(f.name)} <button type="button" class="btn" data-crtira="${i}">Tirar</button></li>`).join(''); };
+  $('#cr-file').onchange = e => { for (const f of e.target.files) if (est.arqs.length < 10 && f.size > 0) est.arqs.push(f); e.target.value = ''; listaArqs(); };
+  const subir = async (f, papel) => {
+    const r = await api('euforia-ajustes-arquivo', { cliente: sel.value, nome: f.name, tipo: f.type || 'application/octet-stream', tamanho: f.size, papel });
+    if (!r || !r.ok || !r.url) throw new Error('abrir');
+    const p = await fetch(r.url, { method: 'PUT', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+    if (!p.ok) throw new Error('enviar'); const j = await p.json(); if (!j.id) throw new Error('id'); return j.id;
+  };
+  $('#layer').onchange = e => { if (e.target.name === 'crp' || e.target.id === 'cr-tipo') ajusta(); };
+  $('#layer').onclick = async e => {
+    if (e.target.closest('[data-x]')) { if (!ocupado) { if (est.rec && est.rec.state === 'recording') est.rec.stop(); fechar(); } return; }
+    const t = e.target.closest('[data-crtira]'); if (t) { est.arqs.splice(+t.dataset.crtira, 1); listaArqs(); return; }
+    if (e.target.closest('#cr-anexa')) { $('#cr-file').click(); return; }
+    if (e.target.closest('#cr-tiraaudio')) { est.audio = null; $('#cr-audio').innerHTML = ''; return; }
+    if (e.target.closest('#cr-novo')) { abrirCorrecao(); return; }
+    if (e.target.closest('#cr-grava')) {
+      const b = $('#cr-grava');
+      if (est.rec && est.rec.state === 'recording') { est.rec.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { toast('Este navegador não grava áudio.'); return; }
+      try { const stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const partes = [];
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m));
+        est.rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        est.rec.ondataavailable = ev => { if (ev.data && ev.data.size) partes.push(ev.data); };
+        est.rec.onstop = () => { stream.getTracks().forEach(x => x.stop()); b.textContent = '🎙️ Gravar de novo'; const tp = (est.rec.mimeType || 'audio/webm').split(';')[0]; const blob = new Blob(partes, { type: tp }); if (blob.size < 1000) return;
+          est.audio = new File([blob], 'audio.' + (/mp4/.test(tp) ? 'm4a' : /ogg/.test(tp) ? 'ogg' : 'webm'), { type: tp });
+          $('#cr-audio').innerHTML = `<div class="actions"><audio controls src="${URL.createObjectURL(blob)}"></audio><button type="button" class="btn" id="cr-tiraaudio">Apagar</button></div>`; };
+        est.rec.start(); b.textContent = '⏹ Parar gravação';
+      } catch (x) { toast('Libere o microfone no navegador.'); }
+    }
+  };
+  $('#layer').onsubmit = async e => {
+    if (e.target.id !== 'fcorr') return; e.preventDefault(); if (ocupado) return;
+    const peca = (document.querySelector('input[name="crp"]:checked') || {}).value || '';
+    const msg = $('#cr-msg').value.trim(), txt = $('#cr-txt').value.trim();
+    if (!sel.value) { toast('Escolha o cliente.'); return; }
+    if (!peca) { toast('Escolha a peça (ou "Outra coisa").'); return; }
+    if (msg.length < 3 && txt.length < 3 && !est.audio && !est.arqs.length) { toast(CMOTIVO.vazio); return; }
+    const st = $('#cr-st'), bt = $('#cr-env'); ocupado = true; bt.disabled = true;
+    try {
+      const corpo = { cliente: sel.value, card: peca, tipo: $('#cr-tipo').value, minuto: $('#cr-min').value.trim(), msg, texto: txt, anexos: [] };
+      if (est.audio) { st.textContent = 'Enviando o áudio…'; corpo.audio = await subir(est.audio, 'audio'); }
+      for (let i = 0; i < est.arqs.length; i++) { st.textContent = `Enviando arquivo ${i + 1} de ${est.arqs.length}…`; corpo.anexos.push(await subir(est.arqs[i], /^image\//.test(est.arqs[i].type) ? 'print' : 'anexo')); }
+      st.textContent = est.audio ? 'Registrando e transcrevendo o áudio…' : 'Registrando…';
+      const r = await api('euforia-ajustes-pedido', corpo);
+      if (!r || !r.ok) { st.textContent = CMOTIVO[(r && r.motivo) || ''] || ERRO; ocupado = false; bt.disabled = false; return; }
+      $('#fcorr').hidden = true;
+      $('#cr-ok').innerHTML = `<div class="robo-plano"><p><b>✓ Levado para correção</b></p><p>${esc(r.peca || '')} · ${r.destino === 'card novo' ? 'card novo em Ajustes' : 'card da peça foi para Ajustes'}</p><p>Previsão: <b>${esc(r.previsaoTexto || '')}</b></p><p class="note">Se o vídeo foi feito pela máquina, ela pega sozinha em até 5 minutos. Para responder o cliente, use a aba Conversas.</p><div class="actions"><button class="btn" type="button" id="cr-novo">Levar outra</button><button class="btn" type="button" data-x>Fechar</button></div></div>`;
+      CR = null; carregarCorrecoes();
+    } catch (x) { st.textContent = 'Não deu para enviar agora. Tente de novo.'; bt.disabled = false; }
+    ocupado = false;
+  };
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#main [data-corr]')) { abrirCorrecao(); return; }
+  if (e.target.closest('#main [data-corrrec]')) { CR = null; render(); }
+});
 function marcarBusca(){ document.querySelectorAll('#busca-res [data-bres]').forEach(b => b.classList.toggle('sel', +b.dataset.bres === BSEL)); const b = document.querySelector('#busca-res .sel'); if (b) b.scrollIntoView({ block: 'nearest' }); }
 document.addEventListener('input', e => { if (e.target.id === 'busca') buscar(); });
 document.addEventListener('keydown', e => {
@@ -1589,6 +1707,7 @@ function abrir(id){
       <label for="fmot">Explique (obrigatório)<textarea id="fmot" maxlength="1000" placeholder="Ex.: esse vídeo é do Daniel / postei na sexta / o cliente desistiu desse corte"></textarea></label>
       <label for="flk">Link da postagem (se tiver)<input type="url" id="flk" placeholder="https://"></label>
       <div class="actions"><button class="btn" data-act="fim">Confirmar</button></div><p class="note">Fica registrado no card com seu nome e a hora, e o aviso vai para o #dia-a-dia.</p></div></details>` : ''}
+    ${papel() !== 'editor' && c.cliente ? `<div class="actions"><button class="btn" type="button" data-corrcard="1">🔁 Levar para correção</button></div>` : ''}
     <div><h3 style="font-size:16px;margin-bottom:8px">Observações e histórico</h3>${c.obs ? `<p class="obs">${esc(c.obs)}</p>` : '<p class="sub">Sem observações.</p>'}</div>
   </div></aside>`;
   let arquivo = null;
@@ -1612,6 +1731,7 @@ function abrir(id){
   }
   $('#layer').onclick = async e => {
     if (e.target.closest('[data-x]')) { if (!ocupado) fechar(); return; }
+    if (e.target.closest('[data-corrcard]')) { if (!ocupado) abrirCorrecao(c.cliente, c.id); return; }
     const tc = e.target.closest('[data-tiracanexo]'); if (tc && !ocupado) { CANEXOS.splice(Number(tc.dataset.tiracanexo), 1); clista(); return; }
     const a = e.target.closest('[data-act]'); if (!a || ocupado) return;
     const act = a.dataset.act;
@@ -3690,6 +3810,12 @@ setInterval(() => { if (D && view === 'conversas' && CVA && !document.hidden && 
 function demoApi(path, b){
   const wait = v => new Promise(r => setTimeout(() => r(v), 350));
   if (path === 'euforia-painel-fila') return wait(DEMO_D);
+  if (path === 'euforia-ajustes-dados') return wait(b.acao === 'lista' ? { ok: true, todos: [
+      { cliente: 'Ana Exemplo', peca: 'COMO COMEÇAR NO YOUTUBE', tipo: 'Vídeo longo', por: 'Rômulo', origem: 'painel', resumo: 'trocar a imagem do minuto 3', previsao: DEMO_D.hoje, criado: DEMO_D.hoje + ' 09:10', pronto: false },
+      { cliente: 'Bruno Modelo', peca: '3 ERROS DO INICIANTE', tipo: 'Shorts', por: 'Ismael', origem: 'painel', resumo: 'legenda cobrindo o rosto', previsao: DEMO_D.hoje, criado: DEMO_D.hoje + ' 08:02', pronto: true } ] }
+    : { ok: true, nome: 'Ana', pecas: [{ id: 'd'.repeat(32), titulo: 'COMO COMEÇAR NO YOUTUBE', tipo: 'Vídeo longo', status: 'Aguardando cliente', link: 'https://drive.google.com', voltas: 1 }, { id: 'e'.repeat(32), titulo: '3 ERROS DO INICIANTE', tipo: 'Shorts', status: 'Postado', link: '', voltas: 0 }], pedidos: [] });
+  if (path === 'euforia-ajustes-arquivo') return wait({ ok: false, motivo: 'demo' });
+  if (path === 'euforia-ajustes-pedido') return wait({ ok: true, peca: 'COMO COMEÇAR NO YOUTUBE', previsaoTexto: 'sexta, 11/12', destino: 'card da peça' });
   if (path === 'euforia-painel-revisora') return wait(JSON.parse(JSON.stringify(DEMO_RV)));
   if (path === 'euforia-painel-gerente') return wait(b.acao === 'decidir' ? { ok: true } : b.acao === 'metricas' ? JSON.parse(JSON.stringify(DEMO_GM)) : JSON.parse(JSON.stringify(DEMO_GA)));
   if (path === 'euforia-painel-whatsapp') {
