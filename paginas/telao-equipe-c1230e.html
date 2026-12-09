@@ -173,7 +173,7 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
     var t = TR[TRI % TR.length]; box.hidden = false; $('main').classList.add('comtrava');
     $('trava-t').textContent = (t.quem ? t.quem + ', ' : '') + String(t.ordem || '').replace(/[.!]+$/, '') + '!';
     var min = t.desde ? Math.round((Date.now() - new Date(t.desde)) / 60000) : null;
-    $('trava-d').textContent = [t.item, t.motivo, min !== null ? 'travado há ' + (min >= 60 ? Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0') : min + ' min') : '', TR.length > 1 ? (TRI % TR.length + 1) + ' de ' + TR.length : ''].filter(Boolean).join(' · ');
+    $('trava-d').textContent = [t.item + (t.n > 1 ? ' (' + t.n + ' pedidos)' : ''), t.motivo, min !== null ? 'travado há ' + (min >= 60 ? Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0') : min + ' min') : '', TR.length > 1 ? (TRI % TR.length + 1) + ' de ' + TR.length : ''].filter(Boolean).join(' · ');
   }
   setInterval(function(){ if (TR.length > 1) { TRI = (TRI + 1) % TR.length; mostrarTrava(); } }, 7000);
   function mostrarAviso(){
@@ -203,7 +203,13 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
       return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div>' + (l.length > 1 ? '<div class="tot"><b>+' + (l.length - 1) + '</b>no painel</div>' : '') + '</div>' +
         '<div class="uma">' + (x ? '<span class="tag' + (x.urg ? '' : ' ok') + '">' + (x.urg ? 'Faça agora' : 'Próxima') + '</span><p class="t">' + esc(x.t) + '</p>' : '<span class="tag ok">Tudo em dia</span><p class="t">Nenhuma tarefa pendente. 👊</p>') + '</div></div>';
     }).join('');
-    TR = (p.travas || []).slice().sort(function(a, b){ return String(a.desde || '').localeCompare(String(b.desde || '')); }); mostrarTrava();
+    var grp = {}; TR = [];
+    (p.travas || []).slice().sort(function(a, b){ return String(a.desde || '').localeCompare(String(b.desde || '')); }).forEach(function(t){
+      var k = (t.quem || '') + '|' + String(t.ordem || '').toLowerCase();
+      if (grp[k]) { grp[k].n++; return; }
+      grp[k] = Object.assign({ n: 1 }, t); TR.push(grp[k]);
+    });
+    mostrarTrava();
     AV = p.avisos || []; if (AVI >= AV.length) AVI = 0; mostrarAviso();
     var NOMEC = { longos: ['🎬', 'Longos'], shorts: ['✂️', 'Shorts'], carrosseis: ['🖼️', 'Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
     var hm = function(iso){ return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' }); };
