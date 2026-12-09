@@ -15,6 +15,7 @@ const PACOTES = { __rl: true, mode: 'id', value: 'OR12YYdijdU644yQ', cachedResul
 const LIBERADOS = { __rl: true, mode: 'id', value: '5tA5FNpVqd4kF7o7', cachedResultName: 'Robô · canais liberados' };
 const PEDIDOS = { __rl: true, mode: 'id', value: 'FaGQ7cZ15lqewgft', cachedResultName: 'Robô · pedidos de publicação' };
 const FILA = '1Cbwv8OcIxunqsF6lJfAFLyyTks9e_QRt'; // EUFORIA MEDIA/00 - SHORTS IA (MÁQUINA)/ROBO/fila
+const THUMBS = '1AYok6q6UF-A2_mhTWtTMIU_OJGd8Q7au'; // .../ROBO/thumbs (cópia da thumb escolhida pelo link)
 const SHARED = '0AGhEQwuC5NyjUk9PVA';             // drive compartilhado EUFORIA MEDIA
 const NADA = '0000000000000000000000000000000';
 
@@ -26,9 +27,10 @@ const u = String(b.u || '').toLowerCase();
 const id = v => { const s = String(v || '').replace(/-/g, '').toLowerCase(); return /^[0-9a-f]{32}$/.test(s) ? s : ''; };
 const link = String(b.link || '').trim();
 const drive = (link.match(/(?:\\/d\\/|\\/folders\\/|[?&]id=)([\\w-]{20,})/) || [])[1] || '';
+const thumbDrive = (String(b.thumb || '').match(/(?:\\/d\\/|[?&]id=)([\\w-]{20,})/) || [])[1] || '';
 return [{ json: { u: /^[0-9a-f]{24}$/.test(u) ? u : 'x', pin: String(b.pin || '').replace(/[^0-9]/g, '').slice(0, 6),
   acao: ['previa', 'enviar'].includes(b.acao) ? b.acao : 'listar',
-  slot: id((b.slot || {}).id), data: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.data || '')) ? String(b.data) : '', link: link.slice(0, 400), drive } }];
+  slot: id((b.slot || {}).id), data: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.data || '')) ? String(b.data) : '', link: link.slice(0, 400), drive, thumbDrive, thumbLink: !!String(b.thumb || '').trim() } }];
 ` } } });
 
 const acesso = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config: { name: 'Achar pessoa', alwaysOutputData: true, parameters: {
@@ -95,6 +97,8 @@ const p4 = pai(4, '($("Pasta 3").first().json.parents || ["x"])[0]');
 const p5 = pai(5, '($("Pasta 4").first().json.parents || ["x"])[0]');
 const p6 = pai(6, '($("Pasta 5").first().json.parents || ["x"])[0]');
 const p7 = pai(7, '($("Pasta 6").first().json.parents || ["x"])[0]');
+// Henrique 09/12: o Ismael pode colar o link exato da thumb (vale ela, em qualquer pasta do Drive).
+const thumbEsc = driveGet('Thumb escolhida', '$("Ler pedido").first().json.thumbDrive || "x"', F);
 const nomeDrive = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Nome do drive', credentials: DRIVE, onError: 'continueRegularOutput', alwaysOutputData: true, parameters: {
   method: 'GET', url: '=https://www.googleapis.com/drive/v3/drives/{{ $("Arquivo do link").first().json.driveId || "x" }}', authentication: 'predefinedCredentialType', nodeCredentialType: 'googleDriveOAuth2Api',
   sendQuery: true, queryParameters: { parameters: [{ name: 'fields', value: 'id,name' }] }, options: {} } } });
@@ -171,8 +175,13 @@ if (ult.id && (ult.parents || [])[0] && ult.parents[0] !== '${SHARED}') return f
 const caminho = nome => '@drive:' + [driveNome, ...pastas, nome].join('/');
 
 // 6) Thumb (só no longo): imagem com "thumb" ou "capa" no nome, ou a única imagem da pasta.
-let thumb = null;
-if (!ehShort) {
+let thumb = null, thumbCopiar = '';
+const te = $('Thumb escolhida').first().json || {};
+if (!ehShort && p.thumbLink) {
+  if (!p.thumbDrive || !te.id || te.trashed || !/^image\\/(png|jpe?g)$/.test(te.mimeType || '')) falta.push('o link da thumb não abre uma imagem PNG ou JPG do Drive');
+  else if (Number(te.size || 0) > 2 * 1024 * 1024) falta.push('a thumb passa de 2 MB (limite do YouTube)');
+  else { thumb = te; thumbCopiar = te.id; }
+} else if (!ehShort) {
   const imgs = filhos.filter(f => /^image\\/(png|jpe?g)$/.test(f.mimeType));
   thumb = imgs.find(f => /thumb/i.test(f.name)) || imgs.find(f => /capa/i.test(f.name)) || (imgs.length === 1 ? imgs[0] : null);
   if (!thumb) falta.push('thumb (PNG ou JPG com "thumb" no nome, na mesma pasta do vídeo)');
@@ -210,9 +219,10 @@ const itens = videos.slice(0, livres.length).map((v, i) => {
   if (!x) falta.push('título e descrição da máquina para ' + v.name + (ehShort ? ' (SHORT ' + (i + 1) + ')' : ''));
   if (q < agora.plus({ minutes: 40 })) falta.push(v.name + ': o horário ' + q.toFormat('dd/MM HH:mm') + ' já passou ou está muito perto (mínimo 40 min)');
   const tipo = ehShort ? 'short' + s.n : 'longo';
-  return { pedido_id: 'grade-' + s.id.slice(0, 8) + '-' + s.data + '-' + (ehShort ? 's' + s.n : 'l') + '-' + agora.toFormat('HHmmss'),
+  const pid = 'grade-' + s.id.slice(0, 8) + '-' + s.data + '-' + (ehShort ? 's' + s.n : 'l') + '-' + agora.toFormat('HHmmss');
+  return { pedido_id: pid,
     chave: s.id + '|' + s.data, slot: s.id, dia: s.data, quando: q.toISO({ suppressMilliseconds: true }), quandoTxt: q.setLocale('pt-BR').toFormat("ccc dd/MM 'às' HH:mm"),
-    tipo, arquivo: v.name, tamanho: Number(v.size || 0), video: caminho(v.name), thumb: thumb ? caminho(thumb.name) : '', thumbNome: thumb ? thumb.name : '',
+    tipo, arquivo: v.name, tamanho: Number(v.size || 0), video: caminho(v.name), thumb: !thumb ? '' : thumbCopiar ? '@drive:' + driveNome + '/00 - SHORTS IA (MÁQUINA)/ROBO/thumbs/' + pid + (/png$/.test(thumb.mimeType) ? '.png' : '.jpg') : caminho(thumb.name), thumbNome: thumb ? thumb.name : '', thumbCopiar, thumbArq: pid + (thumb && /png$/.test(thumb.mimeType) ? '.png' : '.jpg'),
     titulo: x ? x.titulo : '', descricao: x ? x.descricao : '', tags: x && x.tags ? String(x.tags).split(',').map(t => t.trim()).filter(Boolean).slice(0, 30) : [] };
 });
 for (const it of itens) if ((it.titulo || '').length > 100) falta.push(it.arquivo + ': título passa de 100 caracteres');
@@ -244,13 +254,18 @@ const registrar = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config:
     tipo: '={{ $("Um pedido por vídeo").item.json.tipo }}', arquivo: '={{ $("Um pedido por vídeo").item.json.arquivo }}', titulo: '={{ $("Um pedido por vídeo").item.json.titulo }}',
     quando: '={{ $("Um pedido por vídeo").item.json.quando }}', status: 'fila', link: '', erro: '', por: '={{ $("Um pedido por vídeo").item.json.por }}',
     criado: '={{ $("Um pedido por vídeo").item.json.criado }}', atualizado: '={{ $("Um pedido por vídeo").item.json.criado }}' } }, options: {} } } });
+// Thumb escolhida pelo link: copia para ROBO/thumbs/<pedido>.png; o robô espera o arquivo chegar no PC pelo Drive.
+const copiarThumb = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Copiar thumb', credentials: DRIVE, onError: 'continueRegularOutput', alwaysOutputData: true, parameters: {
+  method: 'POST', url: '=https://www.googleapis.com/drive/v3/files/{{ $("Um pedido por vídeo").item.json.thumbCopiar || "x" }}/copy', authentication: 'predefinedCredentialType', nodeCredentialType: 'googleDriveOAuth2Api',
+  sendQuery: true, queryParameters: { parameters: [{ name: 'supportsAllDrives', value: 'true' }, { name: 'fields', value: 'id,name' }] },
+  sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ name: $("Um pedido por vídeo").item.json.thumbArq, parents: ["' + THUMBS + '"] }) }}', options: {} } } });
 const responderEnvio = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Responder envio', parameters: { respondWith: 'json',
   responseBody: '={{ JSON.stringify({ ok: true, enviados: $("Um pedido por vídeo").all().map(i => ({ arquivo: i.json.arquivo, quando: i.json.quandoTxt, chave: i.json.chave })) }) }}', options: {} } } });
 
 export default workflow('robo-pedir-publicacao', 'Robô | Pedir publicação (V1)')
   .add(pedir).to(ler).to(acesso).to(ehListar
     .onTrue(pedidosRecentes.to(liberadosLista).to(resumir).to(responderLista))
-    .onFalse(slotAtual.to(clienteNode).to(gradeCli).to(arquivo).to(filhos).to(p1).to(p2).to(p3).to(p4).to(p5).to(p6).to(p7).to(nomeDrive)
+    .onFalse(slotAtual.to(clienteNode).to(gradeCli).to(arquivo).to(filhos).to(p1).to(p2).to(p3).to(p4).to(p5).to(p6).to(p7).to(thumbEsc).to(nomeDrive)
       .to(pacotes).to(pedidosCli).to(liberadosCli).to(montar).to(vaiEnviar
-        .onTrue(separar.to(gravarFila).to(registrar).to(responderEnvio))
+        .onTrue(separar.to(gravarFila).to(registrar).to(copiarThumb).to(responderEnvio))
         .onFalse(responderPrevia))));

@@ -2542,12 +2542,14 @@ function roboSlot(b){
     <div><p class="eyebrow">🤖 Robô publica · ${esc(fmt(b.dataset.md))}${h.horario ? ' · ' + esc(h.horario) : ''}</p><h2 id="rb-t" style="font-size:26px">${esc(nomeC)}</h2><p class="sub">YouTube · ${esc(h.formato || '')}${h.qtd > 1 ? ' ×' + h.qtd : ''}</p></div>
     <form id="frobo"><label for="rb-url"><b>${short ? 'Link da pasta com os shorts aprovados' : 'Link do vídeo aprovado no Drive'}</b></label>
       <input id="rb-url" type="url" inputmode="url" required placeholder="https://drive.google.com/..." style="width:100%">
-      <p class="note">${short ? 'Cada short vai para um horário de Shorts do cliente, a partir deste, na ordem dos nomes (SHORT 1, SHORT 2…).' : 'A thumb e o título/descrição da máquina precisam estar na mesma pasta do vídeo.'} Nada vai ao ar antes de você confirmar.</p>
+      ${short ? '' : `<label for="rb-thumb" style="margin-top:12px;display:block"><b>Link da thumb no Drive</b> <span class="note">(opcional)</span></label>
+      <input id="rb-thumb" type="url" inputmode="url" placeholder="https://drive.google.com/file/d/... (PNG ou JPG até 2 MB)" style="width:100%">`}
+      <p class="note">${short ? 'Cada short vai para um horário de Shorts do cliente, a partir deste, na ordem dos nomes (SHORT 1, SHORT 2…).' : 'Sem o link da thumb, o robô usa a imagem com "thumb" no nome da mesma pasta do vídeo. O título e a descrição da máquina ficam na mesma pasta do vídeo.'} Nada vai ao ar antes de você confirmar.</p>
       <div class="actions"><button class="btn" type="submit" id="rb-ver">Ver o que vai subir</button></div></form>
     <div id="rb-plano"></div></div></aside>`;
   setTimeout(() => { const i = $('#rb-url'); if (i) i.focus(); }, 50);
   let plano = null;
-  const pedir = acao => api('euforia-painel-robo', { acao, link: $('#rb-url').value.trim(), data: b.dataset.md, slot: { id: b.dataset.ms } });
+  const pedir = acao => api('euforia-painel-robo', { acao, link: $('#rb-url').value.trim(), thumb: ($('#rb-thumb') || {}).value ? $('#rb-thumb').value.trim() : '', data: b.dataset.md, slot: { id: b.dataset.ms } });
   const mostrar = r => {
     const box = $('#rb-plano'); if (!box) return;
     if (!r || !r.ok) {
@@ -2569,10 +2571,12 @@ function roboSlot(b){
       else { mostrar(r); }
     } catch (e) { toast(ERRO); ok.disabled = false; ok.textContent = 'Confirmar e mandar pro robô'; }
   };
+  $('#layer').oninput = ev => { if (['rb-url', 'rb-thumb'].includes(ev.target.id) && plano) { plano = null; $('#rb-plano').innerHTML = ''; } };
   $('#layer').onsubmit = async ev => {
     if (ev.target.id !== 'frobo') return; ev.preventDefault();
-    const link = $('#rb-url').value.trim();
+    const link = $('#rb-url').value.trim(), th = $('#rb-thumb') ? $('#rb-thumb').value.trim() : '';
     if (!/^https:\/\/(drive|docs)\.google\.com\//i.test(link)) { toast('Cole o link do Google Drive (drive.google.com/…)'); return; }
+    if (th && !/^https:\/\/(drive|docs)\.google\.com\/.*(\/d\/|[?&]id=)/i.test(th)) { toast('O link da thumb precisa ser de um arquivo do Drive (drive.google.com/file/d/…)'); return; }
     const v = $('#rb-ver'); v.disabled = true; v.textContent = 'Conferindo…'; $('#rb-plano').innerHTML = '<p class="note">Conferindo vídeo, thumb, título e horários…</p>';
     try { mostrar(await pedir('previa')); } catch (e) { mostrar(null); }
     v.disabled = false; v.textContent = 'Ver o que vai subir';
@@ -3776,7 +3780,7 @@ function demoApi(path, b){
     { tipo: 'short', nome: 'SHORT 1', titulo: 'Sua empresa parcela, paga e volta a dever?', outros: [], descricao: 'O número é o sintoma: a causa está nas decisões. #shorts #tributos', tags: 'dívida tributária', criado: '2026-11-16' }] });
   if (path === 'euforia-painel-robo') {
     if (b.acao === 'listar') return wait({ ok: true, robo: {}, liberados: (DEMO_G.clientes || []).slice(1).map(c => c.id) });
-    const it = { arquivo: 'VIDEO 01 APROVADO.mp4', quando: 'qui 10/12 às 18:00', titulo: 'POR QUE SUA EMPRESA PARCELA E VOLTA A DEVER', thumb: 'THUMB 01.png', dia: b.data, slot: b.slot.id };
+    const it = { arquivo: 'VIDEO 01 APROVADO.mp4', quando: 'qui 10/12 às 18:00', titulo: 'POR QUE SUA EMPRESA PARCELA E VOLTA A DEVER', thumb: b.thumb ? 'THUMB ESCOLHIDA.png' : 'THUMB 01.png', dia: b.data, slot: b.slot.id };
     if (b.acao === 'previa') return wait({ ok: true, cliente: 'Cliente Demo', formato: 'Vídeo padrão', itens: [it] });
     return wait({ ok: true, enviados: [{ arquivo: it.arquivo, quando: it.quando, chave: b.slot.id + '|' + b.data }] });
   }
