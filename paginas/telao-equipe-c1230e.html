@@ -105,6 +105,25 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
 .uma .t{font-family:Archivo,sans-serif;font-stretch:105%;font-weight:700;font-size:1.4vw;line-height:1.2}
 .uma .tag{align-self:flex-start;background:var(--laranja);color:var(--preto);font-weight:800;font-size:.72vw;letter-spacing:.1em;text-transform:uppercase;padding:.2vw .6vw;border-radius:99px}
 .uma .tag.ok{background:#1d1a17;color:var(--cinza)}
+main.nova{display:grid;grid-template-columns:1fr;grid-template-rows:1fr auto;gap:1.2vw;min-height:0}
+.baixo{display:grid;grid-template-columns:3fr 1fr;gap:1.1vw;height:15.5vw}
+.andam{flex:1;display:flex;flex-direction:column;gap:.55vw;min-height:0}
+.bar{flex:1;max-height:6.2vw;grid-template-columns:17vw 1fr 10vw!important;padding:.7vw 1.2vw!important}
+.bar .m b{font-size:1.35vw!important}
+.bar .m span{font-size:.9vw!important}
+.bar .it{font-size:1.3vw!important}
+.bar .it em{font-size:1vw!important}
+.trilho{height:1.1vw!important}
+.bar .px{font-size:.85vw;color:var(--cinza);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .px b{color:#c9c3bb;font-weight:600}
+.bar .fim b{font-size:1.8vw!important}
+.bar .fim span{font-size:.85vw!important}
+.avisos{flex:1}
+.avisos .aviso{flex:1;flex-direction:column;gap:.5vw;padding:1vw 1.1vw;animation:entra .6s}
+.avisos .aviso .ic{font-size:2vw}
+.avisos .aviso p{font-size:1.15vw;-webkit-line-clamp:5}
+.avisos .aviso small{font-size:.8vw}
+@keyframes entra{from{opacity:0;transform:translateY(.6vw)}to{opacity:1;transform:none}}
 .erro{position:fixed;inset:auto 1.6vw 1.3vw auto;background:#2a1206;border:1px solid var(--brasa);color:#ffb184;padding:.5vw .9vw;border-radius:.6vw;font-size:.85vw}
 </style>
 </head>
@@ -117,13 +136,12 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
     </div>
     <div class="hora"><b id="relogio">--:--</b><span id="data"></span> · <span class="vivo" id="vivo"><i></i><span id="vivo-t">conectando</span></span></div>
   </header>
-  <main>
-    <div class="esq">
-      <section class="bloco"><h2>Andamento das máquinas · <em>o que está sendo feito e quando fica pronto</em></h2><div class="andam" id="andam"></div></section>
-      <section class="bloco"><h2>Agora, por tipo</h2><div class="tipos" id="tipos"></div></section>
-      <section class="bloco"><h2>Sua próxima tarefa · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></section>
-    </div>
-    <aside class="dir"><h2>Avisos</h2><div class="avisos" id="avisos"></div></aside>
+  <main class="nova">
+    <section class="bloco"><h2>Andamento das máquinas · <em>o que está sendo feito e quando fica pronto</em></h2><div class="andam" id="andam"></div></section>
+    <section class="baixo">
+      <div class="bloco"><h2>Sua próxima tarefa · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></div>
+      <div class="bloco"><h2>Aviso <em id="av-n"></em></h2><div id="avisos" class="avisos"></div></div>
+    </section>
   </main>
 </div>
 <div class="erro" id="erro" hidden></div>
@@ -136,7 +154,14 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
   var CURTO = { 'Correções pedidas pelo cliente': 'Correções' };
   var PAPEL = { 'Rômulo': 'Relação com os clientes', 'Ismael': 'Entregas e postagem', 'Daniel': 'Produção e revisão' };
   var AVISO = { resposta: ['💬', 'Cliente esperando'], promessa: ['🤝', 'Promessa'], correcao: ['🔁', 'Correção'] };
-  var ultimo = 0;
+  var ultimo = 0, AV = [], AVI = 0;
+  function mostrarAviso(){
+    if (!AV.length) { $('avisos').innerHTML = '<div class="aviso"><span class="ic">✅</span><p>Nenhum aviso agora.</p></div>'; $('av-n').textContent = ''; return; }
+    var a = AV[AVI], k = AVISO[a.tipo] || ['⚠️', 'Aviso'];
+    $('av-n').textContent = (AVI + 1) + ' de ' + AV.length;
+    $('avisos').innerHTML = '<div class="aviso' + (a.urg ? ' urg' : '') + '"><span class="ic">' + k[0] + '</span><p><small>' + k[1] + (a.urg ? ' · urgente' : '') + '</small>' + esc(a.t) + '</p></div>';
+  }
+  setInterval(function(){ if (AV.length > 1) { AVI = (AVI + 1) % AV.length; mostrarAviso(); } }, 9000);
 
   function relogio(){
     var d = new Date();
@@ -151,41 +176,34 @@ footer .lbl{font-size:.75vw;color:var(--cinza);font-weight:700;letter-spacing:.1
 
   function desenhar(d){
     var p = d.projetor || { tipos: [], avisos: [], ordens: {} };
-    $('tipos').innerHTML = (p.tipos || []).map(function(t){
-      var ag = t.agora || [], px = t.proximos || [];
-      var max = 1, lista = ag.slice(0, max);
-      return '<div class="tipo' + (ag.length ? ' ativo' : '') + '"><div class="cab"><h3>' + (ICONE[t.tipo] || '•') + ' ' + esc(CURTO[t.tipo] || t.tipo) + '</h3><span class="n">' + ag.length + '<small>agora</small></span></div>' +
-        (lista.length ? '<ul>' + lista.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + (ag.length > max ? '<li>+' + (ag.length - max) + '</li>' : '') + '</ul>' : '<p class="vazio">Nada rodando agora</p>') +
-        (px.length ? '<p class="prox"><b>Próximos:</b> ' + px.length + '</p>' : '') + '</div>';
-    }).join('');
     var ord = p.ordens || {};
     $('ordens').innerHTML = ['Rômulo', 'Ismael', 'Daniel'].map(function(n){
       var l = ord[n] || [], x = l[0];
       return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div>' + (l.length > 1 ? '<div class="tot"><b>+' + (l.length - 1) + '</b>no painel</div>' : '') + '</div>' +
         '<div class="uma">' + (x ? '<span class="tag' + (x.urg ? '' : ' ok') + '">' + (x.urg ? 'Faça agora' : 'Próxima') + '</span><p class="t">' + esc(x.t) + '</p>' : '<span class="tag ok">Tudo em dia</span><p class="t">Nenhuma tarefa pendente. 👊</p>') + '</div></div>';
     }).join('');
-    var av = p.avisos || [];
-    $('avisos').innerHTML = av.length ? av.slice(0, 8).map(function(a){
-      var k = AVISO[a.tipo] || ['⚠️', 'Aviso'];
-      return '<div class="aviso' + (a.urg ? ' urg' : '') + '"><span class="ic">' + k[0] + '</span><p><small>' + k[1] + (a.urg ? ' · urgente' : '') + '</small>' + esc(a.t) + '</p></div>';
-    }).join('') + (av.length > 8 ? '<p class="semaviso">+' + (av.length - 8) + ' avisos</p>' : '') : '<p class="semaviso">Nenhum aviso agora. ✅</p>';
-    var NOMEC = { longos: ['🎬', 'Máquina de Longos'], shorts: ['✂️', 'Máquina de Shorts'], carrosseis: ['🖼️', 'Máquina de Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
+    AV = p.avisos || []; if (AVI >= AV.length) AVI = 0; mostrarAviso();
+    var NOMEC = { longos: ['🎬', 'Longos'], shorts: ['✂️', 'Shorts'], carrosseis: ['🖼️', 'Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
     var hm = function(iso){ return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' }); };
     var and = (p.andamento || []), linhas = [];
     (d.capacidade || []).filter(function(c){ return NOMEC[c.id]; }).forEach(function(c){
-      var meus = and.filter(function(a){ return a.maquina === c.id; });
+      var meus = and.filter(function(a){ return a.maquina === c.id; }).sort(function(x, y){ return (x.atrasado ? 1 : 0) - (y.atrasado ? 1 : 0) || (x.inicio ? 0 : 1) - (y.inicio ? 0 : 1); });
       if (!meus.length) meus = (c.agora || []).map(function(x){ return { maquina: c.id, item: x }; });
       var fila = c.fila ? c.fila + ' na fila' : 'fila vazia';
       if (!meus.length) { linhas.push({ c: c, a: null, fila: fila }); return; }
       linhas.push({ c: c, a: meus[0], fila: fila, extra: meus.length - 1 });
     });
+    var FM = p.fila_maquinas || [];
+    var px = function(c){ var f = FM.filter(function(x){ return x.maquina === c.id; });
+      if (f.length) return '<div class="px"><b>Na fila:</b> ' + f.slice(0, 4).map(function(x){ return esc(x.item) + (x.comeca_previsto ? ' <b>' + hm(x.comeca_previsto) + '</b>' : ''); }).join(' · ') + (c.fila > 4 ? ' · +' + (c.fila - 4) : '') + '</div>';
+      var l = c.proximos || []; return l.length ? '<div class="px"><b>Na fila:</b> ' + esc(l.slice(0, 4).join(' · ')) + (c.fila > 4 ? ' · +' + (c.fila - 4) : '') + '</div>' : ''; };
     linhas.sort(function(x, y){ return (y.a ? 1 : 0) - (x.a ? 1 : 0); });
     $('andam').innerHTML = linhas.slice(0, 6).map(function(l){
       var n = NOMEC[l.c.id], a = l.a;
-      if (!a) return '<div class="bar parada"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + '</span></div><div class="meio"><div class="it">Parada agora' + ((l.c.proximos || [])[0] ? '<em>próximo: ' + esc(l.c.proximos[0]) + '</em>' : '') + '</div><div class="trilho livre"><i></i></div></div><div class="fim"><b>livre</b></div></div>';
+      if (!a) return '<div class="bar parada"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + '</span></div><div class="meio"><div class="it">Parada agora' + ('') + '</div><div class="trilho livre"><i></i></div>' + px(l.c) + '</div><div class="fim"><b>livre</b></div></div>';
       var pct = typeof a.pct === 'number' ? Math.max(2, Math.min(100, a.pct)) : (a.inicio && a.fim_previsto ? Math.max(2, Math.min(99, Math.round((Date.now() - new Date(a.inicio)) / (new Date(a.fim_previsto) - new Date(a.inicio)) * 100))) : null);
-      var fim = a.fim_previsto ? '<b>' + hm(a.fim_previsto) + '</b><span>previsão' + (pct !== null ? ' · ' + pct + '%' : '') + '</span>' : '<b style="font-size:1vw;color:var(--cinza)">rodando</b><span>sem previsão</span>';
-      return '<div class="bar"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + (l.extra ? ' · +' + l.extra + ' rodando' : '') + '</span></div><div class="meio"><div class="it">' + esc(a.item) + (a.etapa ? '<em>' + esc(a.etapa) + '</em>' : '') + '</div><div class="trilho' + (pct === null ? ' ind' : '') + '"><i style="width:' + (pct || 0) + '%"></i></div></div><div class="fim">' + fim + '</div></div>';
+      var fim = a.atrasado ? '<b style="font-size:1.25vw;color:#ffb184">passou do previsto</b><span>' + (pct !== null ? pct + '% · ' : '') + 'conferir</span>' : a.fim_previsto ? '<b>' + hm(a.fim_previsto) + '</b><span>fica pronto' + (pct !== null ? ' · ' + pct + '%' : '') + '</span>' : '<b style="font-size:1vw;color:var(--cinza)">rodando</b><span>sem previsão</span>';
+      return '<div class="bar"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + (l.extra ? ' · +' + l.extra + ' rodando' : '') + '</span></div><div class="meio"><div class="it">' + esc(a.item) + (a.etapa ? '<em>' + esc(a.etapa) + '</em>' : '') + '</div><div class="trilho' + (pct === null ? ' ind' : '') + '"><i style="width:' + (pct || 0) + '%"></i></div>' + px(l.c) + '</div><div class="fim">' + fim + '</div></div>';
     }).join('');
   }
 
