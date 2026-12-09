@@ -135,6 +135,28 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
 .livres b{color:#c9c3bb}
 .andam{overflow:hidden}
 .trava b{font-size:1.8vw!important}
+.tela{transform-origin:0 0}
+.ctl{display:flex;gap:.35vw;margin-right:1.2vw}
+.ctl button{background:var(--card);border:1px solid var(--linha);color:var(--off);border-radius:.5vw;padding:.3vw .7vw;font:600 .9vw Inter,sans-serif;cursor:pointer}
+.ctl button:hover{border-color:var(--laranja)}
+.ctl #z-p{min-width:3.6vw}
+.clic{cursor:pointer;transition:border-color .2s}
+.clic:hover{border-color:var(--laranja)!important}
+.livres a{color:#c9c3bb;cursor:pointer;text-decoration:underline dotted}
+.livres a:hover{color:var(--laranja)}
+.dica{font-size:.75vw;color:#5d5852;margin-left:auto;font-weight:500;text-transform:none;letter-spacing:0;font-family:Inter}
+.det{position:fixed;inset:0;background:rgba(5,5,5,.78);display:grid;place-items:center;z-index:9;animation:entra .25s}
+.det[hidden]{display:none}
+.det .cx{background:#121110;border:1px solid #3a2414;border-radius:1vw;width:min(70vw,1200px);max-height:84vh;overflow:auto;padding:1.4vw 1.6vw;font-size:1.05vw;line-height:1.4;box-shadow:0 2vw 5vw #000}
+.det h3{font-family:Archivo,sans-serif;font-stretch:115%;font-weight:900;font-size:1.8vw;margin-bottom:.3vw;display:flex;justify-content:space-between;gap:1vw;align-items:center}
+.det h3 button{background:none;border:1px solid var(--linha);color:var(--off);border-radius:.5vw;font-size:1vw;padding:.3vw .8vw;cursor:pointer}
+.det .sub{color:var(--cinza);font-size:.9vw;margin-bottom:1vw}
+.det h4{font-size:.8vw;letter-spacing:.1em;text-transform:uppercase;color:var(--laranja);margin:1vw 0 .4vw}
+.det ul{list-style:none;display:flex;flex-direction:column;gap:.4vw}
+.det li{background:var(--card);border:1px solid var(--linha);border-radius:.6vw;padding:.55vw .8vw;display:flex;gap:1vw;justify-content:space-between;align-items:baseline}
+.det li.urg{border-left:.3vw solid var(--laranja)}
+.det li span{color:var(--cinza);font-size:.9vw;white-space:nowrap}
+.det .vz{color:var(--cinza)}
 .erro{position:fixed;inset:auto 1.6vw 1.3vw auto;background:#2a1206;border:1px solid var(--brasa);color:#ffb184;padding:.5vw .9vw;border-radius:.6vw;font-size:.85vw}
 </style>
 </head>
@@ -145,17 +167,18 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
       <svg viewBox="-14 -28 178 178" aria-hidden="true"><path fill="#FF6518" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>
       <div><h1>OPERAÇÃO AO VIVO</h1><p>Grupo Euforia · telão da equipe</p></div>
     </div>
-    <div class="hora"><b id="relogio">--:--</b><span id="data"></span> · <span class="vivo" id="vivo"><i></i><span id="vivo-t">conectando</span></span></div>
+    <div style="display:flex;align-items:center"><div class="ctl"><button id="z-m" title="Diminuir (tecla −)">A−</button><button id="z-p" title="Voltar a 100% (tecla 0)">100%</button><button id="z-a" title="Aumentar (tecla +)">A+</button><button id="tc" title="Tela cheia (tecla F)">⛶</button></div><div class="hora"><b id="relogio">--:--</b><span id="data"></span> · <span class="vivo" id="vivo"><i></i><span id="vivo-t">conectando</span></span></div></div>
   </header>
   <main class="nova" id="main">
-    <div class="trava" id="trava" hidden><span class="ic">🚨</span><b id="trava-t"></b><span id="trava-d"></span></div>
-    <section class="bloco"><h2>Andamento das máquinas · <em>o que está sendo feito e quando fica pronto</em></h2><div class="andam" id="andam"></div></section>
+    <div class="trava clic" id="trava" hidden title="Clique para ver todas as travas"><span class="ic">🚨</span><b id="trava-t"></b><span id="trava-d"></span></div>
+    <section class="bloco"><h2>Andamento das máquinas · <em>o que está sendo feito e quando fica pronto</em><span class="dica">clique em qualquer item para ver os detalhes</span></h2><div class="andam" id="andam"></div></section>
     <section class="baixo">
       <div class="bloco"><h2>Sua próxima tarefa · <em>Luiz, COO</em></h2><div class="ordens" id="ordens"></div></div>
       <div class="bloco"><h2>Aviso <em id="av-n"></em></h2><div id="avisos" class="avisos"></div></div>
     </section>
   </main>
 </div>
+<div class="det" id="det" hidden><div class="cx" id="det-cx"></div></div>
 <div class="erro" id="erro" hidden></div>
 <script>
 (function(){
@@ -165,8 +188,72 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
   var ICONE = { 'Edição': '🎬', 'Pacote semanal': '📦', 'Apresentações': '🎤', 'Postagens': '📺', 'Limpeza de canal': '🧹', 'Correções pedidas pelo cliente': '🔁' };
   var CURTO = { 'Correções pedidas pelo cliente': 'Correções' };
   var PAPEL = { 'Rômulo': 'Relação com os clientes', 'Ismael': 'Entregas e postagem', 'Daniel': 'Produção e revisão' };
+  var NOMEC = { longos: ['🎬', 'Longos'], shorts: ['✂️', 'Shorts'], carrosseis: ['🖼️', 'Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
   var AVISO = { resposta: ['💬', 'Cliente esperando'], promessa: ['🤝', 'Promessa'], correcao: ['🔁', 'Correção'] };
-  var ultimo = 0, AV = [], AVI = 0, TR = [], TRI = 0;
+  var ultimo = 0, AV = [], AVI = 0, TR = [], TRI = 0, D = null, ORD = {}, MAQ = {};
+  var ZOOM = Math.max(.5, Math.min(1.5, parseFloat(localStorage.getItem('telaoEquipeZoom')) || 1));
+  function aplicarZoom(){
+    var t = document.querySelector('.tela');
+    t.style.transform = ZOOM === 1 ? '' : 'scale(' + ZOOM + ')';
+    t.style.width = (100 / ZOOM) + 'vw'; t.style.height = (100 / ZOOM) + 'vh';
+    $('z-p').textContent = Math.round(ZOOM * 100) + '%';
+    localStorage.setItem('telaoEquipeZoom', ZOOM); if (D) desenhar(D);
+  }
+  function zoom(dz){ ZOOM = dz === 0 ? 1 : Math.max(.5, Math.min(1.5, Math.round((ZOOM + dz) * 10) / 10)); aplicarZoom(); }
+  function telaCheia(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function(){}); }
+  var fechaT = null;
+  function abrir(titulo, sub, corpo){
+    $('det-cx').innerHTML = '<h3>' + titulo + '<button id="det-x">Fechar ✕</button></h3>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + corpo;
+    $('det').hidden = false; $('det-x').onclick = fechar;
+    clearTimeout(fechaT); fechaT = setTimeout(fechar, 90000);
+  }
+  function fechar(){ $('det').hidden = true; clearTimeout(fechaT); }
+  var hm = function(iso){ return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' }); };
+  var dh = function(iso){ var d = new Date(iso); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Recife' }) + ' ' + hm(iso); };
+  var ha = function(iso){ var m = Math.round((Date.now() - new Date(iso)) / 60000); return m >= 1440 ? Math.floor(m / 1440) + 'd' : m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : m + ' min'; };
+  var lista = function(itens, vazio){ return itens.length ? '<ul>' + itens.join('') + '</ul>' : '<p class="vz">' + vazio + '</p>'; };
+  function detMaquina(id){
+    var c = MAQ[id]; if (!c) return; var p = D.projetor || {};
+    var n = NOMEC[id] || ['', c.nome || id];
+    var rod = (p.andamento || []).filter(function(a){ return a.maquina === id; });
+    if (!rod.length) rod = (c.agora || []).map(function(x){ return { item: x }; });
+    var fila = (p.fila_maquinas || []).filter(function(x){ return x.maquina === id; });
+    if (!fila.length) fila = (c.proximos || []).map(function(x){ return { item: x }; });
+    abrir(n[0] + ' ' + esc(n[1]), [rod.length + ' fazendo agora', (c.fila || 0) + ' na fila', c.cabe_hoje != null ? 'cabe hoje: ' + c.cabe_hoje : '', c.estado ? 'situação: ' + c.estado : ''].filter(Boolean).map(esc).join(' · '),
+      '<h4>Fazendo agora</h4>' + lista(rod.map(function(a){
+        var pct = typeof a.pct === 'number' ? a.pct : null;
+        return '<li' + (a.atrasado ? ' class="urg"' : '') + '><div>' + esc(a.item) + (a.etapa ? ' <span>· ' + esc(a.etapa) + '</span>' : '') + '</div><span>' + [a.inicio ? 'começou ' + dh(a.inicio) : '', a.atrasado ? 'passou do previsto' : a.fim_previsto ? 'pronto às ' + hm(a.fim_previsto) : 'sem previsão', pct !== null ? pct + '%' : ''].filter(Boolean).join(' · ') + '</span></li>';
+      }), 'Nada rodando agora.') +
+      '<h4>Na fila</h4>' + lista(fila.map(function(x, i){ return '<li><div>' + (i + 1) + '. ' + esc(x.item) + '</div><span>' + (x.comeca_previsto ? 'começa ' + dh(x.comeca_previsto) : '') + '</span></li>'; }), 'Fila vazia.'));
+  }
+  function detPessoa(nome){
+    var l = ORD[nome] || [];
+    abrir(esc(nome) + ' · tarefas do Luiz', esc(PAPEL[nome] || '') + ' · ' + l.length + ' pendente' + (l.length === 1 ? '' : 's') + ' · a de cima é a mais urgente',
+      lista(l.map(function(x, i){ return '<li' + (x.urg ? ' class="urg"' : '') + '><div>' + (i + 1) + '. ' + esc(x.t) + '</div><span>' + (x.urg ? 'urgente' : '') + '</span></li>'; }), 'Tudo em dia. 👊'));
+  }
+  function detAvisos(){
+    abrir('Todos os avisos', AV.length + ' agora · os urgentes primeiro', lista(AV.slice().sort(function(a, b){ return (b.urg ? 1 : 0) - (a.urg ? 1 : 0); }).map(function(a){ var k = AVISO[a.tipo] || ['⚠️', 'Aviso']; return '<li' + (a.urg ? ' class="urg"' : '') + '><div>' + k[0] + ' ' + esc(a.t) + '</div><span>' + k[1] + '</span></li>'; }), 'Nenhum aviso agora.'));
+  }
+  function detTravas(){
+    abrir('🚨 Máquinas travadas', 'Cada trava só some quando a pessoa resolve. Da mais antiga para a mais nova.', lista(TR.map(function(t){ return '<li class="urg"><div><b>' + esc(t.quem || 'Equipe') + ':</b> ' + esc(t.ordem) + '<br><span>' + esc([t.item, (NOMEC[t.maquina] || [, t.maquina])[1], t.motivo].filter(Boolean).join(' · ')) + (t.n > 1 ? ' · ' + t.n + ' pedidos' : '') + '</span></div><span>' + (t.desde ? 'travado há ' + ha(t.desde) : '') + '</span></li>'; }), 'Nada travado.'));
+  }
+  document.addEventListener('click', function(e){
+    var el = e.target.closest('[data-maq],[data-pessoa],[data-avisos],#trava');
+    if (e.target.id === 'det') return fechar();
+    if (!el || !D) return;
+    if (el.dataset.maq) detMaquina(el.dataset.maq);
+    else if (el.dataset.pessoa) detPessoa(el.dataset.pessoa);
+    else if (el.dataset.avisos !== undefined) detAvisos();
+    else if (el.id === 'trava') detTravas();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') fechar();
+    else if (e.key === '+' || e.key === '=') zoom(.1);
+    else if (e.key === '-') zoom(-.1);
+    else if (e.key === '0') zoom(0);
+    else if (e.key === 'f' || e.key === 'F') telaCheia();
+  });
+  $('z-m').onclick = function(){ zoom(-.1); }; $('z-a').onclick = function(){ zoom(.1); }; $('z-p').onclick = function(){ zoom(0); }; $('tc').onclick = telaCheia;
   function mostrarTrava(){
     var box = $('trava');
     if (!TR.length) { box.hidden = true; $('main').classList.remove('comtrava'); return; }
@@ -180,7 +267,7 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
     if (!AV.length) { $('avisos').innerHTML = '<div class="aviso"><span class="ic">✅</span><p>Nenhum aviso agora.</p></div>'; $('av-n').textContent = ''; return; }
     var a = AV[AVI], k = AVISO[a.tipo] || ['⚠️', 'Aviso'];
     $('av-n').textContent = (AVI + 1) + ' de ' + AV.length;
-    $('avisos').innerHTML = '<div class="aviso' + (a.urg ? ' urg' : '') + '"><span class="ic">' + k[0] + '</span><p><small>' + k[1] + (a.urg ? ' · urgente' : '') + '</small>' + esc(a.t) + '</p></div>';
+    $('avisos').innerHTML = '<div data-avisos title="Clique para ver todos os avisos" class="aviso clic' + (a.urg ? ' urg' : '') + '"><span class="ic">' + k[0] + '</span><p><small>' + k[1] + (a.urg ? ' · urgente' : '') + '</small>' + esc(a.t) + '</p></div>';
   }
   setInterval(function(){ if (AV.length > 1) { AVI = (AVI + 1) % AV.length; mostrarAviso(); } }, 9000);
 
@@ -197,10 +284,10 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
 
   function desenhar(d){
     var p = d.projetor || { tipos: [], avisos: [], ordens: {} };
-    var ord = p.ordens || {};
+    var ord = p.ordens || {}; D = d; ORD = ord; MAQ = {}; (d.capacidade || []).forEach(function(c){ MAQ[c.id] = c; });
     $('ordens').innerHTML = ['Rômulo', 'Ismael', 'Daniel'].map(function(n){
       var l = ord[n] || [], x = l[0];
-      return '<div class="pessoa"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div>' + (l.length > 1 ? '<div class="tot"><b>+' + (l.length - 1) + '</b>no painel</div>' : '') + '</div>' +
+      return '<div class="pessoa clic" data-pessoa="' + n + '" title="Clique para ver todas as tarefas"><div class="cab"><div class="av">' + n.charAt(0) + '</div><div><h3>' + n + '</h3><div class="papel">' + PAPEL[n] + '</div></div>' + (l.length > 1 ? '<div class="tot"><b>+' + (l.length - 1) + '</b>no painel</div>' : '') + '</div>' +
         '<div class="uma">' + (x ? '<span class="tag' + (x.urg ? '' : ' ok') + '">' + (x.urg ? 'Faça agora' : 'Próxima') + '</span><p class="t">' + esc(x.t) + '</p>' : '<span class="tag ok">Tudo em dia</span><p class="t">Nenhuma tarefa pendente. 👊</p>') + '</div></div>';
     }).join('');
     var grp = {}; TR = [];
@@ -211,8 +298,6 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
     });
     mostrarTrava();
     AV = p.avisos || []; if (AVI >= AV.length) AVI = 0; mostrarAviso();
-    var NOMEC = { longos: ['🎬', 'Longos'], shorts: ['✂️', 'Shorts'], carrosseis: ['🖼️', 'Carrosséis'], escritorio: ['🏢', 'Escritório'], pacote: ['📦', 'Pacote semanal'], robo: ['🤖', 'Robô do YouTube'] };
-    var hm = function(iso){ return new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Recife' }); };
     var and = (p.andamento || []), linhas = [];
     (d.capacidade || []).filter(function(c){ return NOMEC[c.id]; }).forEach(function(c){
       var meus = and.filter(function(a){ return a.maquina === c.id; }).sort(function(x, y){ return (x.atrasado ? 1 : 0) - (y.atrasado ? 1 : 0) || (x.inicio ? 0 : 1) - (y.inicio ? 0 : 1); });
@@ -227,13 +312,13 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
       var l = c.proximos || []; return l.length ? '<div class="px"><b>Na fila:</b> ' + esc(l.slice(0, 4).join(' · ')) + (c.fila > 4 ? ' · +' + (c.fila - 4) : '') + '</div>' : ''; };
     linhas.sort(function(x, y){ return (y.a ? 1 : 0) - (x.a ? 1 : 0); });
     var livres = linhas.filter(function(l){ return !l.a; }); linhas = linhas.filter(function(l){ return l.a; });
-    $('andam').innerHTML = linhas.slice(0, 5).map(function(l){
+    $('andam').innerHTML = linhas.slice(0, Math.round(5 / ZOOM)).map(function(l){
       var n = NOMEC[l.c.id], a = l.a;
       if (!a) return '<div class="bar parada"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + '</span></div><div class="meio"><div class="it">Parada agora' + ('') + '</div><div class="trilho livre"><i></i></div>' + px(l.c) + '</div><div class="fim"><b>livre</b></div></div>';
       var pct = typeof a.pct === 'number' ? Math.max(2, Math.min(100, a.pct)) : (a.inicio && a.fim_previsto ? Math.max(2, Math.min(99, Math.round((Date.now() - new Date(a.inicio)) / (new Date(a.fim_previsto) - new Date(a.inicio)) * 100))) : null);
       var fim = a.atrasado ? '<b style="font-size:1.25vw;color:#ffb184">passou do previsto</b><span>' + (pct !== null ? pct + '% · ' : '') + 'conferir</span>' : a.fim_previsto ? '<b>' + hm(a.fim_previsto) + '</b><span>fica pronto' + (pct !== null ? ' · ' + pct + '%' : '') + '</span>' : '<b style="font-size:1vw;color:var(--cinza)">rodando</b><span>sem previsão</span>';
-      return '<div class="bar"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + (l.extra ? ' · +' + l.extra + ' rodando' : '') + '</span></div><div class="meio"><div class="it">' + esc(a.item) + (a.etapa ? '<em>' + esc(a.etapa) + '</em>' : '') + '</div><div class="trilho' + (pct === null ? ' ind' : '') + '"><i style="width:' + (pct || 0) + '%"></i></div>' + px(l.c) + '</div><div class="fim">' + fim + '</div></div>';
-    }).join('') + (livres.length ? '<div class="livres"><b>Paradas agora (livres):</b> ' + livres.map(function(l){ var n = NOMEC[l.c.id]; return n[0] + ' ' + n[1]; }).join(' · ') + '</div>' : '');
+      return '<div class="bar clic" data-maq="' + l.c.id + '"><div class="m"><b>' + n[0] + ' ' + n[1] + '</b><span>' + esc(l.fila) + (l.extra ? ' · +' + l.extra + ' rodando' : '') + '</span></div><div class="meio"><div class="it">' + esc(a.item) + (a.etapa ? '<em>' + esc(a.etapa) + '</em>' : '') + '</div><div class="trilho' + (pct === null ? ' ind' : '') + '"><i style="width:' + (pct || 0) + '%"></i></div>' + px(l.c) + '</div><div class="fim">' + fim + '</div></div>';
+    }).join('') + (livres.length ? '<div class="livres"><b>Paradas agora (livres):</b> ' + livres.map(function(l){ var n = NOMEC[l.c.id]; return '<a data-maq="' + l.c.id + '">' + n[0] + ' ' + n[1] + '</a>'; }).join(' · ') + '</div>' : '');
   }
 
   function buscar(){
@@ -241,7 +326,7 @@ main.nova.comtrava{grid-template-rows:auto 1fr auto}
       .then(function(d){ if (Array.isArray(d)) d = d[0]; desenhar(d); ultimo = Date.now(); $('erro').hidden = true; relogio(); })
       .catch(function(){ if (!ultimo) { $('erro').textContent = 'Sem conexão com os dados. Tentando de novo…'; $('erro').hidden = false; } relogio(); });
   }
-  relogio(); setInterval(relogio, 15000);
+  aplicarZoom(); relogio(); setInterval(relogio, 15000);
   buscar(); setInterval(buscar, 60000);
   // Recarrega a página uma vez por dia (madrugada) para pegar versões novas sem ninguém mexer no projetor.
   setInterval(function(){ var h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', timeZone: 'America/Recife' }); if (h === '04' && performance.now() > 3600e3) location.reload(); }, 600000);
