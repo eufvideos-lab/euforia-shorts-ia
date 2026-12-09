@@ -195,9 +195,70 @@ for (const it of $('CS · mensagens').all()) { const x = it.json || {}; if (!x.c
 }
 capacidade.push({ id: 'cs', nome: 'CS da Érica', faz: 'toque semanal e dica nos grupos', agora: [], fila: 0, proximos: [], enviados_hoje: cs.enviado, rascunhos_hoje: cs.rascunho, ritmo: 'seg/ter 9h30 semana · qui/sex dica', estado: 'livre' });
 
+// 9) Projetor (09/12, pedido do Henrique): agora por tipo, avisos e ordens do Luiz para cada pessoa.
+const amanha = new Date(AGORA - recifeOff + 86400e3).toISOString().slice(0, 10);
+const ontemD = new Date(AGORA - recifeOff - 86400e3).toISOString().slice(0, 10);
+const dm = d => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
+const capDe = id => capacidade.find(x => x.id === id) || { agora: [], proximos: [] };
+const tipos = { edicao: { tipo: 'Edição', agora: [], proximos: [] }, pacote: { tipo: 'Pacote semanal', agora: [], proximos: [] }, apresentacao: { tipo: 'Apresentações', agora: [], proximos: [] },
+  postagem: { tipo: 'Postagens', agora: [], proximos: [] }, limpeza: { tipo: 'Limpeza de canal', agora: [], proximos: [] } };
+for (const x of capDe('longos').agora) tipos.edicao.agora.push(x + ' · longo (máquina)');
+for (const x of capDe('shorts').agora) tipos.edicao.agora.push(x + ' · shorts (máquina)');
+for (const x of capDe('longos').proximos) tipos.edicao.proximos.push(x + ' · longo');
+for (const x of capDe('shorts').proximos) tipos.edicao.proximos.push(x + ' · shorts');
+tipos.pacote.agora = capDe('pacote').agora.slice(); tipos.pacote.proximos = capDe('pacote').proximos.slice();
+for (const x of capDe('robo').agora) tipos.postagem.agora.push(x + ' (robô)');
+for (const x of capDe('robo').proximos) tipos.postagem.proximos.push(x + ' (robô)');
+const ordens = { 'Rômulo': [], 'Ismael': [], 'Daniel': [] };
+const ordem = (quem, txt, urg) => { if (ordens[quem] && ordens[quem].length < 12 && limpo(txt)) ordens[quem].push({ t: txt, urg: !!urg }); };
+const avisos = [];
+for (const k of cards) {
+  const t = txt(k.t); if (!t || /^TESTE/i.test(t) || !limpo(t)) continue;
+  const c = cliDe(t), u = t.toUpperCase(), tp = tipoCurto(k.tipo, t), pz = k.prazo ? k.prazo.slice(0, 10) : '';
+  const resp = (k.resp || []).map(x => NOMES[String(x.id || '').replace(/-/g, '')] || '').filter(Boolean);
+  const aberto = ABERTO.includes(k.s);
+  if (u.includes('APRESENTAÇÃO') || u.includes('APRESENTACAO')) {
+    if (aberto) (k.s === 'Fazendo' || k.ia === 'Fazendo (IA)' ? tipos.apresentacao.agora : tipos.apresentacao.proximos).push(c + (pz ? ' · ' + dm(pz) : ''));
+    if (pz === hoje || pz === amanha) ordem('Rômulo', 'Confira a apresentação e a call de ' + (pz === hoje ? 'hoje' : 'amanhã') + ' de ' + c, pz === hoje);
+  }
+  if (u.includes('LIMPEZA') && aberto) (k.s === 'Fazendo' ? tipos.limpeza.agora : tipos.limpeza.proximos).push(c + (pz ? ' · ' + dm(pz) : ''));
+  if (!/PACOTE SEMANAL|APRESENTA|RESPONDER GRUPO|^ISA · PEDIDO/i.test(t) && (tp === 'Vídeo' || tp === 'Shorts') && aberto && !resp.includes('Escritório') && k.s !== 'A fazer') tipos.edicao.agora.push(c + ' · ' + tp.toLowerCase() + (resp.length ? ' (' + resp.join(' + ') + ')' : ''));
+  if ((k.s === 'Aprovado' || k.s === 'Agendado') && pz && pz <= amanha) {
+    (k.s === 'Agendado' ? tipos.postagem.agora : tipos.postagem.proximos).push(c + ' · ' + tp.toLowerCase() + ' · ' + dm(pz));
+    if (k.s === 'Aprovado' && pz <= hoje) ordem('Ismael', 'Programe ' + tp.toLowerCase() + ' de ' + c + ' (era para ' + dm(pz) + ')', true);
+    else if (k.s === 'Aprovado') ordem('Ismael', 'Programe para amanhã: ' + tp.toLowerCase() + ' de ' + c);
+  }
+  if (k.s === 'Em revisão') { const quem = /PACOTE|PÁGINA|PAGINA/.test(u) ? 'Ismael' : 'Daniel'; ordem(quem, 'Revise ' + tp.toLowerCase() + ' de ' + c + (pz ? ' (prazo ' + dm(pz) + ')' : ''), pz && pz <= hoje); }
+  if (k.s === 'Ajustes' && resp.includes('Daniel')) ordem('Daniel', 'Faça o ajuste: ' + tp.toLowerCase() + ' de ' + c, pz && pz <= hoje);
+  if (k.s === 'A fazer' && resp.includes('Daniel') && pz && pz <= amanha) ordem('Daniel', 'Edite ' + tp.toLowerCase() + ' de ' + c + ' (prazo ' + dm(pz) + ')', pz <= hoje);
+}
+// robô: conferir no canal o que ele programou hoje e ontem
+const robConf = [];
+for (const it of $('Robô · pedidos').all()) { const x = it.json || {}; if (x.status === 'agendado' && [hoje, ontemD].includes(String(x.atualizado || '').slice(0, 10))) robConf.push(cap(x.cliente || '')); }
+if (robConf.length) ordem('Ismael', 'Confira no canal se o robô programou: ' + [...new Set(robConf)].join(', '));
+// avisos: cliente aguardando resposta e promessa vencendo
+for (const e of esperando.filter(x => !/^avisos/i.test(x.nome)).sort((a, b) => a.desde - b.desde)) {
+  const min = Math.round((AGORA - e.desde) / 60e3), h = min >= 60 ? Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0') : min + ' min';
+  avisos.push({ tipo: 'resposta', urg: min >= 120, t: e.nome + ' aguardando resposta há ' + h });
+  ordem('Rômulo', 'Responda ' + e.nome + ' pelo painel (esperando há ' + h + ')', min >= 60);
+}
+const FECHADA = /cumpr|cancel|feit|resolv|entreg|conclu/i;
+for (const x of (r.prom || [])) {
+  if (!x.quando || FECHADA.test(x.st || '') || !limpo(x.marco) || !limpo(x.cliente)) continue;
+  const quem = NOMES[String(x.resp || '').replace(/-/g, '')] || '', cli = cap(x.cliente || '') || 'Cliente';
+  const q = x.quando.slice(0, 10), quando = q < hoje ? 'venceu ' + dm(q) : q === hoje ? 'vence hoje' : 'vence amanhã';
+  const marco = String(x.marco || '').slice(0, 90);
+  avisos.push({ tipo: 'promessa', urg: q <= hoje, t: 'Promessa de ' + cli + ' ' + quando + ': ' + marco + (x.dep === 'true' ? ' (depende do cliente)' : '') + (quem ? ' · ' + quem : '') });
+  if (ordens[quem]) ordem(quem, 'Cumpra a promessa de ' + cli + ' (' + quando + '): ' + marco, q <= hoje);
+}
+avisos.sort((a, b) => (b.urg ? 1 : 0) - (a.urg ? 1 : 0));
+for (const q in ordens) ordens[q].sort((a, b) => (b.urg ? 1 : 0) - (a.urg ? 1 : 0));
+for (const k in tipos) { tipos[k].agora = [...new Set(tipos[k].agora)].slice(0, 8); tipos[k].proximos = [...new Set(tipos[k].proximos)].slice(0, 6); }
+const projetor = { tipos: Object.values(tipos), avisos: avisos.slice(0, 14), ordens };
+
 ev.sort((a, b) => a.ts - b.ts);
 return [{ json: {
   agora: AGORA, copia_ha_seg: r.sync ? Math.round((AGORA - new Date(r.sync).getTime()) / 1000) : null,
   eventos: ev.slice(-400), esteira, esperando, agoraFaz,
-  auditor: r.aud || { n: 0, atencao: 0 }, msgs_hora: r.msg_h || 0, capacidade
+  auditor: r.aud || { n: 0, atencao: 0 }, msgs_hora: r.msg_h || 0, capacidade, projetor
 } }];
