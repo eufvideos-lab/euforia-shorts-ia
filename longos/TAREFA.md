@@ -58,6 +58,13 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
 1. Status "Em edição"; no "Log da máquina": "iniciado <data hora>".
 2. Pegue o ID do arquivo no link "Vídeo bruto" (depois de /d/ ou id=). Se for pasta, liste e use o vídeo mais recente.
    Sem vídeo: trate como erro.
+2a. **Memória do Juiz (10/12/2026): leia antes de editar.** No Notion, banco "Memória do Juiz (máquina de edição)"
+   (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a), com `query_data_sources` em modo `rows` (não gasta cota):
+   filtro `Ativa` marcada E (`Cliente` contém o nome do cliente OU `Cliente` = "TODOS"). Grave
+   `pedidos/<id-curto>/memoria.json` como lista de `{"regra", "tipo", "criterio", "cliente", "exemplo"}` (lista vazia
+   se não vier nada ou o Notion falhar). **Essas regras valem para você também, não só para o Juiz:** monte o plano
+   já obedecendo (gosto do cliente, o que reprova sempre) para o vídeo passar de primeira. No resumo do log, uma linha
+   "Memória: N regras lidas (X do cliente)".
 3. Antes de transcrever (texto certo e "corta", 07/11/2026):
    - **Roteiro:** se o pedido tem roteiro (título "Vídeo N (Roteiro M)", campo ou observação), abra o roteiro no banco
      🎬 Pautas e Roteiros e salve só o texto falado em `pedidos/<id-curto>/roteiro.txt` (marcações como
@@ -118,7 +125,7 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    IMPORTANTE: nunca encerre a sua vez esperando um comando em segundo plano. Rode em primeiro plano com timeout
    longo, ou fique conferindo com `sleep 120` em loop até terminar.
 9. **O JUIZ (09/12/2026, obrigatório; é a única porta de saída do vídeo).** Confira a duração e rode
-   `python3 longos/juiz.py examinar pedidos/<id-curto>/final.mp4 pedidos/<id-curto>/juiz --cliente pedidos/<id-curto>/cliente.json`
+   `python3 longos/juiz.py examinar pedidos/<id-curto>/final.mp4 pedidos/<id-curto>/juiz --cliente pedidos/<id-curto>/cliente.json --memoria pedidos/<id-curto>/memoria.json`
    (no modelo Podcast acrescente `--modelo podcast`; ~3 min). Ele reassiste o vídeo PRONTO: transcreve o áudio final,
    mede o som, separa um quadro de cada inserção e do cliente ao longo do vídeo e levanta as suspeitas.
    **O parecer é de quem NÃO editou.** Abra um agente novo (ferramenta Agent/Task) só com este texto: "Você é o Juiz da
@@ -155,6 +162,20 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
      "🔎 Revisão obrigatória (Daniel): reprovado pelo Juiz", e o aviso do passo 12 diz "precisa de ajuste à mão: ver o
      log". Mande também uma linha no #ia-status com o link do pedido e os critérios que reprovaram.
    - **código 3:** o parecer ficou incompleto (folha não olhada ou suspeita sem resposta). Complete e feche de novo.
+   **Todo ajuste vira regra (10/12/2026).** Antes de fechar o pedido, grave no banco "Memória do Juiz" (create_pages
+   com data_source_id 43298c0c-dde0-8103-a3e5-000b47c3f59a; `Ativa` = "__YES__", `date:Criada em:start` = hoje) uma
+   linha para cada coisa que serve para os PRÓXIMOS vídeos. Três origens:
+   - **"Ajuste da revisão" / "Pedido do cliente":** pedido com Status "Ajustar". Cada item que a revisão ou o cliente
+     pediu e que o Juiz tinha deixado passar vira regra ("Reprovar sempre" se é defeito, "Gosto do cliente" se é
+     preferência). É assim que o Juiz passa a pegar o que o revisor pega.
+   - **"Alarme falso do Juiz":** tudo o que entrou em `fixos.json` ou que o Juiz reprovou e você conferiu no bruto que
+     não era erro ("Não reprovar (alarme falso)" ou "Fora da máquina").
+   Como escrever: a regra é geral e curta, serve para outro vídeo ("B-roll só de objetos e mãos, sem gente de banco
+   estrangeiro"), nunca o conserto deste vídeo ("tirar o B-roll de 1:26"); o caso concreto vai em `Exemplo` (pedido,
+   minuto). `Cliente` = nome como na ficha, ou "TODOS" só quando vale para qualquer cliente. `Critério` = nome do
+   critério do Juiz. Não repita regra que já está no `memoria.json`; no máximo 3 regras novas por pedido; na dúvida
+   se é geral, não grave. Nunca grave regra "Não reprovar" para defeito objetivo (palavra cortada, texto errado da
+   máquina, cabeça cortada) só para o vídeo passar. No log: "🧠 Regras novas: ..." (ou "nenhuma").
    **Placar (toda volta, aprovada ou não):** grave uma linha na tabela n8n "Máquina de edição · placar do Juiz"
    (conector do n8n, add_data_table_rows): `dia` (AAAA-MM-DD, Recife), `pedido` (link), `cliente`, `volta` (1 a 3),
    `aprovado` (true/false), `notas` ("fala 8 · imagem 6 · marca 9 · som 9"), `reprovas` (critério@minuto separados

@@ -128,6 +128,30 @@ def teste_voltas():
               open(os.path.join(d, 'fixos.json'), 'w'))
     assert juiz.fechar(d) == 0
 
+
+def teste_memoria():
+    """Regra aprendida de alarme falso: o Juiz tem que ler e não reprova de novo sem dizer por que o caso é outro."""
+    notas = {'fala': 9, 'imagem': 9, 'marca': 9, 'som': 9}
+    mem = [{'regra': 'contador animado termina em 29,90', 'tipo': 'Não reprovar (alarme falso)', 'criterio': 'texto_errado'},
+           {'regra': 'sem gente de banco estrangeiro', 'tipo': 'Gosto do cliente', 'criterio': 'broll_ruim'}]
+
+    def pasta(parecer):
+        d = _pasta([], parecer)
+        ev = json.load(open(os.path.join(d, 'evidencias.json'))); ev['memoria'] = mem
+        json.dump(ev, open(os.path.join(d, 'evidencias.json'), 'w'))
+        return d
+    base = {'folhas_vistas': ['folha-01.png'], 'suspeitas': {}, 'notas': notas}
+    preco = {'minuto': '5:43', 'criterio': 'texto_errado', 'gravidade': 'reprova', 'o_que': 'R$ 27,59'}
+    assert juiz.fechar(pasta(base)) == 3                                           # não leu a memória
+    assert juiz.fechar(pasta({**base, 'memoria_lida': True})) == 0
+    assert juiz.fechar(pasta({**base, 'memoria_lida': True, 'achados': [preco]})) == 3   # repetiu o alarme falso
+    assert juiz.fechar(pasta({**base, 'memoria_lida': True, 'achados': [{**preco, 'gravidade': 'aviso'}]})) == 0
+    assert juiz.fechar(pasta({**base, 'memoria_lida': True, 'achados': [
+        {**preco, 'apesar_da_regra': 'aqui é o cartão de tópico em 2:10, parado, com erro de grafia'}]})) == 2
+    # regra de gosto não libera nada: reprova normal
+    assert juiz.fechar(pasta({**base, 'memoria_lida': True, 'achados': [
+        {'minuto': '1:00', 'criterio': 'broll_ruim', 'gravidade': 'reprova', 'o_que': 'banco estrangeiro'}]})) == 2
+
 if __name__ == '__main__':
     for nome, f in sorted(globals().items()):
         if nome.startswith('teste_'):

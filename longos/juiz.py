@@ -5,7 +5,7 @@ Assiste o vídeo PRONTO, como o revisor faria, e só libera o que passa. Não us
 mp4 final (serve para vídeo da máquina, do Escritório ou editado à mão). Tem duas partes:
 
 1. EXAMINAR (código): mede o que dá para medir e separa o que precisa de olho.
-     python3 longos/juiz.py examinar VIDEO.mp4 PASTA_JUIZ [--cliente cliente.json] [--modelo podcast] [--sem-transcrever]
+     python3 longos/juiz.py examinar VIDEO.mp4 PASTA_JUIZ [--cliente cliente.json] [--modelo podcast] [--memoria memoria.json] [--sem-transcrever]
    Gera em PASTA_JUIZ:
      evidencias.json  medidas, suspeitas (S1, S2...) e a lista das folhas
      fala.txt         tudo o que é dito no vídeo pronto, com o minuto
@@ -330,7 +330,7 @@ def fala_em(palavras, t, antes=1.2, depois=2.6):
 
 # ---------- examinar ----------
 
-def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False):
+def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False, memoria=None):
     import numpy as np, cv2
     os.makedirs(saida, exist_ok=True)
     S, medidas = [], {}
@@ -507,6 +507,8 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False)
 
     ev = {'video': os.path.abspath(video), 'modelo': modelo, 'medidas': medidas, 'suspeitas': S, 'folhas': folhas,
           'cliente': json.load(open(cliente)) if cliente and os.path.exists(cliente) else None,
+          # o que o Juiz já aprendeu: regras gerais e deste cliente (longos/TAREFA.md, passo 2a)
+          'memoria': json.load(open(memoria)) if memoria and os.path.exists(memoria) else [],
           'criterios': {k: v[1] for k, v in CRITERIOS.items()}}
     json.dump(ev, open(os.path.join(saida, 'evidencias.json'), 'w'), ensure_ascii=False, indent=1)
     print(f"Juiz examinou {fmt(dur)} de vídeo: {medidas['planos']} planos, {medidas['insercoes']} inserções, "
@@ -561,6 +563,23 @@ def fechar(saida, anterior=None):
             faltas.append(f"critério desconhecido no achado: {a.get('criterio')}")
         if a.get('gravidade') not in ('reprova', 'aviso'):
             faltas.append(f"achado sem gravidade (reprova|aviso): {a.get('o_que', '')[:40]}")
+    # O que já foi aprendido como alarme falso ou fora da máquina não reprova de novo sem o Juiz dizer por que este
+    # caso é diferente do da regra.
+    livres = {}
+    for r in ev.get('memoria') or []:
+        if (r.get('tipo') or '').startswith(('Não reprovar', 'Fora da máquina')) and r.get('criterio'):
+            livres.setdefault(r['criterio'].strip(), r.get('regra', ''))
+    if livres and not P.get('memoria_lida'):
+        faltas.append('falta "memoria_lida": true (leia evidencias.memoria antes de julgar)')
+    for a in P.get('achados') or []:
+        if a.get('gravidade') == 'reprova' and a.get('criterio') in livres and not (a.get('apesar_da_regra') or '').strip():
+            faltas.append(f"achado {a.get('minuto', '')} {a['criterio']}: a memória diz \"{livres[a['criterio']][:90]}\". "
+                          'Rebaixe para aviso ou explique em "apesar_da_regra" por que este caso é outro.')
+    for s in ev['suspeitas']:
+        r = resp.get(s['id']) or {}
+        if r.get('confirma') and s['criterio'] in livres and s['auto'] != 'reprova' and not (r.get('apesar_da_regra') or '').strip():
+            faltas.append(f"suspeita {s['id']} ({s['criterio']}): a memória diz \"{livres[s['criterio']][:90]}\". "
+                          'Não confirme, ou explique em "apesar_da_regra".')
     notas = P.get('notas') or {}
     for n in NOTAS:
         if not isinstance(notas.get(n), (int, float)):
@@ -641,10 +660,11 @@ def main():
         if nome in a:
             k = a.index(nome); v = a[k + 1]; del a[k:k + 2]; return v
     cliente, modelo = opcao('--cliente'), (opcao('--modelo') or 'padrao').lower()
+    memoria = opcao('--memoria')
     sem = '--sem-transcrever' in a
     a = [x for x in a if not x.startswith('--')]
     if len(a) >= 3 and a[0] == 'examinar':
-        examinar(a[1], a[2], cliente, modelo, sem)
+        examinar(a[1], a[2], cliente, modelo, sem, memoria)
     elif len(a) >= 2 and a[0] == 'fechar':
         sys.exit(_main_fechar(a))
     else:
