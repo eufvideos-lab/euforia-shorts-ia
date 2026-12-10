@@ -29,7 +29,7 @@ const url = /^https:\\/\\/[a-z0-9.-]*fal\\.media\\/[A-Za-z0-9_\\/.-]+$/.test(Str
 const limpa = (v, n) => String(v || '').replace(/[\\\\/:*?"<>|\\r\\n]+/g, ' ').trim().slice(0, n);
 return [{ json: { acao: b.acao === 'salvar' ? 'salvar' : 'ajustar', u: /^[0-9a-f]{24}$/.test(String(b.u || '').toLowerCase()) ? String(b.u).toLowerCase() : 'x', pin: String(b.pin || '').replace(/[^0-9]/g, '').slice(0, 6),
   cli: /^[0-9a-f]{32}$/.test(String(b.cliente || '').replace(/-/g, '').toLowerCase()) ? String(b.cliente).replace(/-/g, '').toLowerCase() : '',
-  imagem, previa, url, pedido: String(b.pedido || '').trim().slice(0, 1500), peca: limpa(b.peca, 80) || 'peca', volta: Math.max(1, Math.min(20, Math.floor(Number(b.volta) || 1))) } }];` } } });
+  imagem, previa, url, pedido: String(b.pedido || '').trim().slice(0, 1500), peca: limpa(b.peca, 80) || 'peca', caprichada: b.modelo === 'caprichada', volta: Math.max(1, Math.min(20, Math.floor(Number(b.volta) || 1))) } }];` } } });
 
 const pessoa = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config: { name: 'Achar pessoa do painel', alwaysOutputData: true, parameters: {
   resource: 'row', operation: 'get', dataTableId: ACESSO, matchType: 'allConditions',
@@ -49,9 +49,10 @@ const ehSalvar = SIM('É salvar?', '{{ $json.acao === "salvar" }}');
 
 // ---------- AJUSTAR ----------
 const SISTEMA = `Você recebe uma peça de marketing de um cliente do Grupo Euforia (thumbnail de YouTube, banner de canal, card de carrossel, capa de short, post ou arte) e o pedido de ajuste que o cliente fez AO VIVO numa reunião, anotado pela equipe em português.
-Sua tarefa: transformar o pedido numa instrução de edição de imagem, em inglês, para o modelo Nano Banana Pro, que vai editar a imagem enviada.
+Sua tarefa: transformar o pedido numa instrução de edição de imagem, em inglês, para um modelo de edição de imagem (Nano Banana), que vai editar a imagem enviada.
 Regras da instrução:
 - Mude SOMENTE o que foi pedido. Diga explicitamente para manter todo o resto idêntico: enquadramento, layout, fontes, cores, logotipos, fundo, e principalmente o rosto e a identidade da pessoa (não alterar traços do rosto).
+- Descreva a cor atual de cada texto e elemento que fica igual (ex.: título em vinho escuro, etiqueta de cima em vermelho) e diga para mantê-la; não deixe o modelo trocar cores, zoom ou enquadramento.
 - Todo texto que deve aparecer na imagem vai entre aspas duplas, em português, exatamente como deve ser escrito, com acentos corretos. Títulos de thumbnail e de vídeo sempre em CAIXA ALTA.
 - Nunca invente texto novo que o cliente não pediu, nunca acrescente logotipo, marca d'água, LinkedIn ou palavrão.
 - Se o pedido for vago ("deixa mais bonito"), faça a interpretação mais conservadora e profissional.
@@ -73,27 +74,29 @@ const t = ((r.content || [])[0] || {}).text || '';
 let j = null; try { j = JSON.parse(t.replace(/^[^{]*/, '').replace(/[^}]*$/, '')); } catch (e) {}
 // Sem o Claude, manda o pedido direto (o modelo entende português), com a trava de manter o resto.
 if (!j) j = { possivel: true, instrucao: 'Edit this marketing image. Change ONLY this, keep everything else (layout, fonts, colors, logos, the person\\'s face and identity) exactly the same. Request in Portuguese: ' + p.pedido, resumo: p.pedido.slice(0, 120) };
-const corpo = { prompt: String(j.instrucao || '').slice(0, 4000), image_urls: [p.imagem], num_images: 2, output_format: 'png', aspect_ratio: 'auto', resolution: '2K' };
-return [{ json: { possivel: j.possivel !== false, motivo: String(j.motivo || ''), resumo: String(j.resumo || ''), instrucao: corpo.prompt, corpo: JSON.stringify(corpo) } }];` } } });
+// 10/12 (Henrique achou caro): padrão Nano Banana 2, 1 versão em 1K (~US$ 0,08); "versão caprichada" usa o Pro em 2K (US$ 0,15).
+const corpo = { prompt: String(j.instrucao || '').slice(0, 4000), image_urls: [p.imagem], num_images: 1, output_format: 'png', aspect_ratio: 'auto', resolution: p.caprichada ? '2K' : '1K' };
+const modelo = p.caprichada ? 'fal-ai/nano-banana-pro/edit' : 'fal-ai/nano-banana-2/edit';
+return [{ json: { possivel: j.possivel !== false, motivo: String(j.motivo || ''), resumo: String(j.resumo || ''), instrucao: corpo.prompt, modelo, corpo: JSON.stringify(corpo) } }];` } } });
 
 const possivel = SIM('Dá para fazer na hora?', '{{ $json.possivel }}');
 const naoDa = RESP('Não dá na hora', '{{ JSON.stringify({ ok: false, motivo: "impossivel", explicacao: $json.motivo || "Esse pedido não é de imagem. Use Levar para correção." }) }}');
 
-const editar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Editar a peça (Nano Banana Pro)', credentials: FAL, onError: 'continueRegularOutput', parameters: {
-  method: 'POST', url: 'https://fal.run/fal-ai/nano-banana-pro/edit', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+const editar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Editar a peça (Nano Banana)', credentials: FAL, onError: 'continueRegularOutput', parameters: {
+  method: 'POST', url: expr('https://fal.run/{{ $json.modelo }}'), authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
   sendBody: true, specifyBody: 'json', jsonBody: expr('{{ $json.corpo }}'), options: { timeout: 180000 } } } });
 
 const resultado = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Resultado', parameters: { jsCode:
 `const m = $('Montar edição').first().json; const r = $input.first().json || {};
 const imagens = (r.images || []).map(i => i.url).filter(u => /^https:\\/\\//.test(u || ''));
-return [{ json: { resposta: imagens.length ? { ok: true, imagens, resumo: m.resumo } : { ok: false, motivo: 'ia', detalhe: String((r.error && (r.error.message || r.error)) || r.detail || '').slice(0, 300) },
+return [{ json: { resposta: imagens.length ? { ok: true, imagens, resumo: m.resumo, modelo: /pro/.test(m.modelo) ? 'caprichada' : 'barata' } : { ok: false, motivo: 'ia', detalhe: String((r.error && (r.error.message || r.error)) || r.detail || '').slice(0, 300) },
   log: { acao: 'ajustar', imagens: imagens.length, erro: imagens.length ? '' : JSON.stringify(r).slice(0, 500) } } }];` } } });
 
 const registrarAjuste = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Registrar ajuste', credentials: PG, onError: 'continueRegularOutput', parameters: { operation: 'executeQuery',
   query: `=CREATE TABLE IF NOT EXISTS ajuste_ao_vivo (id serial PRIMARY KEY, em timestamptz DEFAULT now(), acao text, por text, cliente_id text, peca text, volta int, pedido text, instrucao text, resumo text, imagens jsonb, drive_id text, erro text);
 INSERT INTO ajuste_ao_vivo (acao, por, cliente_id, peca, volta, pedido, instrucao, resumo, imagens, erro)
 SELECT 'ajustar', x->>'por', x->>'cli', x->>'peca', (x->>'volta')::int, x->>'pedido', x->>'instrucao', x->>'resumo', x->'imagens', nullif(x->>'erro', '')
-FROM (SELECT '{{ JSON.stringify({ por: $('Conferir acesso').first().json.por, cli: $('Ler pedido').first().json.cli, peca: $('Ler pedido').first().json.peca, volta: $('Ler pedido').first().json.volta, pedido: $('Ler pedido').first().json.pedido, instrucao: $('Montar edição').first().json.instrucao, resumo: $('Montar edição').first().json.resumo, imagens: $json.resposta.imagens || [], erro: $json.log.erro }).replace(/'/g, "''") }}'::jsonb AS x) t;` } } });
+FROM (SELECT '{{ JSON.stringify({ por: $('Conferir acesso').first().json.por, cli: $('Ler pedido').first().json.cli, peca: $('Ler pedido').first().json.peca, volta: $('Ler pedido').first().json.volta, pedido: $('Ler pedido').first().json.pedido, instrucao: '[' + $('Montar edição').first().json.modelo + '] ' + $('Montar edição').first().json.instrucao, resumo: $('Montar edição').first().json.resumo, imagens: $json.resposta.imagens || [], erro: $json.log.erro }).replace(/'/g, "''") }}'::jsonb AS x) t;` } } });
 
 const devolverAjuste = RESP('Devolver versões', `{{ JSON.stringify($('Resultado').first().json.resposta) }}`);
 

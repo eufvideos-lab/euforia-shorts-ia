@@ -2208,22 +2208,22 @@ function abrirAjusteVivo(clienteId, titulo){
     const box = $('#av-res');
     if (!est.versoes.length) return;
     box.innerHTML = `<p class="eyebrow">Volta ${est.volta}${est.resumo ? ' · ' + esc(est.resumo) : ''}</p>
-      <div class="av-vers">${est.versoes.map((u, i) => `<figure><img src="${esc(u)}" alt="Versão ${i + 1}" data-avgrande="${i}"><figcaption><b>Versão ${i + 1}</b>
+      <div class="av-vers">${est.versoes.map((u, i) => `<figure><img src="${esc(u)}" alt="Versão ${i + 1}" data-avgrande="${i}"><figcaption><b>Versão ${i + 1}${est.modelos && est.modelos[i] ? ' · ' + est.modelos[i] : ''}</b>
         <span class="actions"><button class="btn" data-avgrande="${i}">Tela cheia</button><button class="btn" data-avmais="${i}">Ajustar mais em cima desta</button><button class="btn primary" data-avok="${i}">✅ Cliente aprovou</button></span></figcaption></figure>`).join('')}</div>
-      <div class="actions"><button class="btn" data-avnovo>Gerar outras versões</button><button class="btn" data-avcorr>Não resolveu: levar para correção</button></div>
+      <div class="actions"><button class="btn" data-avnovo>Gerar outra versão</button><button class="btn" data-avcap>✨ Versão caprichada</button><button class="btn" data-avcorr>Não resolveu: levar para correção</button></div>
       <div id="av-salvo"></div>`;
   };
   const grande = i => { const u = est.versoes[i]; const g = document.createElement('div'); g.className = 'av-grande'; g.innerHTML = `<img src="${esc(u)}" alt="Versão ${i + 1}"><div class="actions"><button class="btn" data-avantes>Ver antes</button><button class="btn primary" data-avfecha>Voltar</button></div>`; $('.av').appendChild(g); };
-  const pedir = async () => {
+  const pedir = async (caprichada) => {
     if (ocupado) return;
     if (!sel.value) { toast(MOTIVO_AV.cliente); sel.focus(); return; }
     if (!est.img) { toast(MOTIVO_AV.imagem); return; }
     const pedido = $('#av-p').value.trim(); if (pedido.length < 3) { toast(MOTIVO_AV.pedido); $('#av-p').focus(); return; }
     ocupado = true; const b = $('#av-ir'); b.disabled = true; b.textContent = 'Ajustando…';
-    const t0 = Date.now(); const rel = setInterval(() => st('A IA está ajustando… ' + Math.round((Date.now() - t0) / 1000) + ' s (costuma levar menos de 1 minuto)'), 1000);
-    try { const r = await api('euforia-ajuste-ao-vivo', { acao: 'ajustar', cliente: sel.value, imagem: est.img, previa: est.previa, pedido, peca: titulo || 'peça', volta: est.volta });
+    const t0 = Date.now(); const rel = setInterval(() => st('A IA está ajustando… ' + Math.round((Date.now() - t0) / 1000) + ' s (' + (caprichada ? 'versão caprichada, até 1 minuto' : 'costuma levar uns 15 s') + ')'), 1000);
+    try { const r = await api('euforia-ajuste-ao-vivo', { acao: 'ajustar', cliente: sel.value, imagem: est.img, previa: est.previa, pedido, peca: titulo || 'peça', volta: est.volta, modelo: caprichada ? 'caprichada' : 'barata' });
       if (!r || !r.ok) { if (r && r.motivo === 'impossivel') { st(r.explicacao || 'Esse pedido não é de imagem.'); toast('Esse pedido não dá para ajustar na hora. Use Levar para correção.'); } else { st(MOTIVO_AV[(r && r.motivo) || 'ia'] || ERRO); } return; }
-      est.versoes = r.imagens; est.resumo = r.resumo || ''; versoes(); st('Pronto em ' + Math.round((Date.now() - t0) / 1000) + ' s. Mostre ao cliente.');
+      est.versoes = r.imagens.concat(est.versoes).slice(0, 3); est.modelos = (r.imagens.map(() => caprichada ? 'Caprichada' : 'Rápida')).concat(est.modelos || []).slice(0, 3); est.resumo = r.resumo || ''; versoes(); st('Pronto em ' + Math.round((Date.now() - t0) / 1000) + ' s. Mostre ao cliente.');
     } catch (e) { st(ERRO); }
     finally { clearInterval(rel); ocupado = false; b.disabled = false; b.textContent = '✨ Ajustar agora'; }
   };
@@ -2244,11 +2244,12 @@ function abrirAjusteVivo(clienteId, titulo){
     if (e.target.closest('[data-avfecha]')) { e.target.closest('.av-grande').remove(); return; }
     const an = e.target.closest('[data-avantes]'); if (an) { const im = an.closest('.av-grande').querySelector('img'); if (!an.dataset.u) { an.dataset.u = im.src; im.src = est.antes; an.textContent = 'Ver depois'; } else { im.src = an.dataset.u; delete an.dataset.u; an.textContent = 'Ver antes'; } return; }
     const g = e.target.closest('[data-avgrande]'); if (g) { grande(+g.dataset.avgrande); return; }
-    const m = e.target.closest('[data-avmais]'); if (m) { try { const r = await fetch(est.versoes[+m.dataset.avmais]); const bl = await r.blob(); est.img = await carregar(new File([bl], 'v.png', { type: bl.type || 'image/png' })); est.volta++; mostraPeca(); $('#av-p').value = ''; $('#av-p').focus(); st('Agora diga o próximo ajuste em cima desta versão.'); } catch (x) { toast(ERRO); } return; }
+    const m = e.target.closest('[data-avmais]'); if (m) { try { const r = await fetch(est.versoes[+m.dataset.avmais]); const bl = await r.blob(); est.img = await carregar(new File([bl], 'v.png', { type: bl.type || 'image/png' })); est.volta++; est.versoes = []; est.modelos = []; mostraPeca(); $('#av-p').value = ''; $('#av-p').focus(); st('Agora diga o próximo ajuste em cima desta versão.'); } catch (x) { toast(ERRO); } return; }
     const ok = e.target.closest('[data-avok]'); if (ok) { aprovar(+ok.dataset.avok, ok); return; }
     if (e.target.closest('[data-avnovo]')) { pedir(); return; }
+    if (e.target.closest('[data-avcap]')) { pedir(true); return; }
     if (e.target.closest('[data-avcorr]')) { const p = $('#av-p').value.trim(); document.removeEventListener('paste', colar); abrirCorrecao(sel.value, '', p); return; }
-    if (e.target.closest('#av-ir')) { pedir(); return; }
+    if (e.target.closest('#av-ir')) { est.versoes = []; est.modelos = []; pedir(); return; }
     if (e.target.closest('#av-fala')) {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const b = $('#av-fala');
       if (!SR) { toast('Este navegador não entende fala. Use o Chrome ou escreva.'); return; }
