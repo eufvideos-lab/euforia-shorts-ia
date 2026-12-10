@@ -43,6 +43,15 @@ plano deste vídeo, pare e passe o parecer para um agente novo, entregando só a
    um B-roll segurando a fala no meio de uma frase? Confirma (`pausa_longa`).
 6. **Som:** `voz_sobre_fundo_db` abaixo de 14 = música ou ruído competindo com a voz (`trilha_alta`); se o `fala.txt`
    tem muitos trechos sem sentido ou palavras truncadas num vídeo de fala normal, o áudio está ruim (`audio_ruim`).
+0. **Antes de tudo, leia `evidencias.memoria`**: é o que o Juiz já aprendeu, com as regras de TODOS os clientes e as
+   deste cliente. Cada regra tem `tipo`:
+   - "Reprovar sempre": se acontecer neste vídeo, é `reprova`, sem discussão.
+   - "Gosto do cliente": contrariar é `preferencia_cliente` (reprova).
+   - "Não reprovar (alarme falso)" e "Fora da máquina": já foi conferido que NÃO é erro, ou que a máquina não tem como
+     mudar. Não reprove por isso. Se você acha que o caso deste vídeo é diferente do da regra, pode reprovar, mas
+     tem que escrever o porquê em `"apesar_da_regra"` no achado (ou na resposta da suspeita).
+   Grave `"memoria_lida": true` no parecer. Você continua sem conhecer o plano e sem ter editado: a memória é
+   jurisprudência, não o gabarito deste vídeo.
 7. **Memória do cliente:** tudo em `evidencias.cliente.proibicoes` e `gostos` é regra. O que contraria reprova como
    `preferencia_cliente` (ex.: "sem fotos dele", "caneta esferográfica, não tinteiro").
 8. **Responda cada suspeita** (S1, S2...): `confirma` true ou false, sempre com `motivo` do que você VIU no quadro ou
