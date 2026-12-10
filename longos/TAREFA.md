@@ -133,6 +133,23 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
      de novo; "imagem" = troque ou tire aquele B-roll/foto, ou acerte o enquadramento (`"reenquadrar"`,
      `centro_zoom`), e monte de novo; "som" = `volume_trilha_db`/`reduzir_ruido` e monte de novo. Renderize e rode o
      Juiz outra vez numa pasta nova (`juiz2`, `juiz3`), com parecer de um agente novo. **Até 3 voltas.**
+     Juiz outra vez numa pasta nova (`juiz2`, `juiz3`), com parecer de um agente novo. **Até 3 voltas.**
+     **Regras de 10/12/2026 (o Juiz estava segurando vídeo demais):**
+     - Nas voltas 2 e 3 feche com `--anterior`: `python3 longos/juiz.py fechar pedidos/<id>/juiz2 --anterior pedidos/<id>/juiz`.
+       Achado de gosto (B-roll, olhar, centro, pausa, cores) que só aparece numa volta nova vira aviso para o revisor;
+       defeito objetivo (palavra cortada, tomada errada, fala repetida, texto errado, cabeça cortada, som) reprova
+       sempre. Nota baixa sozinha só reprova na 1ª volta.
+     - **B-roll reprovado: TIRE** e deixe o rosto (ou um cartão com a frase, se o cliente olha para fora ali). Só troque
+       por outro se achar uma imagem que mostre ao pé da letra o que a fala diz. Não gaste volta procurando.
+     - **O que a máquina não tem como mudar** (encerramento ou vinheta fixos do cliente, lower/logo/@ já gravado no
+       bruto, slide da palestra, cliente na beirada do quadro no bruto além do zoom 1,6x, fala que é assim no bruto):
+       não gaste volta. Grave `pedidos/<id>/juizN/fixos.json` antes de fechar, por exemplo
+       `[{"de": "7:30", "ate": "7:52", "o_que": "encerramento fixo da Acrópole Play"}, {"criterio": "elemento_desproporcional", "o_que": "lower queimado no bruto"}]`.
+       Esses achados viram aviso e NÃO reprovam, mas cada um vai no log do pedido numa linha "🛠 Fora da máquina: ..."
+       e, se for defeito de arquivo fixo (encerramento, vinheta), também no #ia-status. Só entra em `fixos.json` o que
+       você conferiu no bruto ou no arquivo fixo; nunca um erro da sua montagem.
+     - Suspeita de número ou texto em cartão ANIMADO (contador de preço): confira o último quadro parado do cartão
+       antes de aceitar a reprova; quadro no meio da animação é alarme falso (entra em `fixos.json`).
    - **Reprovado na 3ª volta:** o vídeo NÃO ganha o selo. Entregue mesmo assim para uma pessoa terminar (passos 9a em
      diante), mas a 1ª linha do log é "⛔ Juiz: REPROVADO depois de 3 voltas" seguida do `veredito.md` inteiro, vale
      "🔎 Revisão obrigatória (Daniel): reprovado pelo Juiz", e o aviso do passo 12 diz "precisa de ajuste à mão: ver o

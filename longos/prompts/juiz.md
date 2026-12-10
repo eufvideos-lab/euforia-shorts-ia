@@ -69,6 +69,11 @@ plano deste vídeo, pare e passe o parecer para um agente novo, entregando só a
 - `como_corrigir` diz o que fazer naquele minuto, em uma linha, para a máquina ajustar só aquilo.
 - `notas` de 0 a 10. Nota abaixo de 7 em qualquer uma reprova o vídeo, mesmo sem achado de reprova.
 - Não invente: achado só do que está num quadro ou na fala. Não comente o que não dá para ver nas folhas.
+- Se você mesmo tem dúvida (pode ser erro da transcrição em cima de música, pode ser um quadro no meio de uma
+  animação, pode ser assim no bruto), a gravidade é `aviso`, nunca `reprova`. Número em cartão animado (contador de
+  preço) só é `texto_errado` se o quadro mostra o cartão parado.
+- `reprova` é para o que um espectador comum notaria e acharia erro. Relação fraca mas defensável de um B-roll, banco
+  de imagem com cara estrangeira e clichê são `aviso`.
 
 Depois: `python3 longos/juiz.py fechar <pasta do Juiz>`. Código 0 = aprovado; 2 = reprovado (o `veredito.md` lista o
 que volta para cada estação); 3 = parecer incompleto (complete e rode de novo).

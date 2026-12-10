@@ -10,6 +10,9 @@ mp4 final (serve para vídeo da máquina, do Escritório ou editado à mão). Te
      evidencias.json  medidas, suspeitas (S1, S2...) e a lista das folhas
      fala.txt         tudo o que é dito no vídeo pronto, com o minuto
      folha-NN.png     quadros do vídeo com o minuto e a fala daquele momento (inserções, enquadramento, suspeitas)
+   Na 2ª e 3ª voltas: `fechar PASTA --anterior PASTA_DA_VOLTA_ANTERIOR` (achado de gosto que não existia antes vira
+   aviso; defeito objetivo reprova sempre). `PASTA/fixos.json` lista o que a máquina não tem como mudar
+   ([{"de": "7:30", "ate": "7:52", "o_que": "encerramento fixo"}, {"criterio": "...", "o_que": "queimado no bruto"}]).
 2. PARECER (uma IA que NÃO editou o vídeo): segue longos/prompts/juiz.md, olha TODAS as folhas, lê a fala e grava
    PASTA_JUIZ/parecer.json.
 3. FECHAR (código): junta as medidas com o parecer e dá o veredito.
@@ -516,7 +519,28 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False)
 
 # ---------- fechar ----------
 
-def fechar(saida):
+# Defeito objetivo: reprova em qualquer volta, mesmo aparecendo só depois de um conserto (a emenda nova pode comer uma
+# palavra). O resto é juízo de gosto: só reprova na 1ª volta ou se já tinha sido apontado; achado de gosto que nasce na
+# 2ª ou 3ª volta vira aviso para o revisor, senão cada juiz novo acha outra coisa e o vídeo nunca sai.
+DUROS = {'palavra_cortada', 'tomada_errada', 'fala_repetida', 'texto_errado', 'imagem_deitada', 'cabeca_cortada',
+         'trilha_alta', 'audio_ruim'}
+
+
+def _fixo(a, fixos):
+    """Devolve o motivo se o achado cai em algo que a máquina não tem como mudar (fixos.json da pasta do Juiz)."""
+    for f in fixos:
+        if f.get('criterio') and f['criterio'] != a['criterio']:
+            continue
+        de, ate = seg(f.get('de')), seg(f.get('ate'))
+        if de is None and ate is None:
+            if f.get('criterio'):
+                return f.get('o_que', 'fixo')
+            continue
+        if a['t'] is not None and (de or 0) - 1 <= a['t'] <= (ate if ate is not None else 1e9) + 1:
+            return f.get('o_que', 'fixo')
+
+
+def fechar(saida, anterior=None):
     ev = json.load(open(os.path.join(saida, 'evidencias.json')))
     arq = os.path.join(saida, 'parecer.json')
     if not os.path.exists(arq):
@@ -559,8 +583,27 @@ def fechar(saida):
     achados.sort(key=lambda a: (a['t'] is None, a['t'] or 0))
     for a in achados:
         a['estacao'] = CRITERIOS[a['criterio']][0]
+    arqf = os.path.join(saida, 'fixos.json')
+    fixos = json.load(open(arqf)) if os.path.exists(arqf) else []
+    antes = None
+    if anterior:
+        antes = [x for x in json.load(open(os.path.join(anterior, 'veredito.json')))['achados']
+                 if x['gravidade'] == 'reprova' or x.get('era_reprova')]
+    for a in achados:
+        if a['gravidade'] != 'reprova':
+            continue
+        motivo = _fixo(a, fixos)
+        if motivo:
+            a.update(gravidade='aviso', era_reprova=True, fora='fixo',
+                     o_que=a['o_que'] + f' [a máquina não muda: {motivo}; resolver fora do vídeo]')
+        elif antes is not None and a['criterio'] not in DUROS and not any(
+                x['criterio'] == a['criterio'] and (x['t'] is None or a['t'] is None or abs(x['t'] - a['t']) <= 10)
+                for x in antes):
+            a.update(gravidade='aviso', era_reprova=True, fora='novo',
+                     o_que=a['o_que'] + ' [apontado só nesta volta: fica para o revisor]')
     reprova = [a for a in achados if a['gravidade'] == 'reprova']
-    baixa = [n for n in NOTAS if notas[n] < 7]
+    # nota baixa sozinha só reprova na 1ª volta; depois quem reprova é achado
+    baixa = [n for n in NOTAS if notas[n] < 7] if antes is None else []
     aprovado = not reprova and not baixa
     V = {'aprovado': aprovado, 'notas': {n: notas[n] for n in NOTAS}, 'achados': achados,
          'reprovas': len(reprova), 'avisos': len(achados) - len(reprova), 'medidas': ev['medidas'],
@@ -584,6 +627,13 @@ def fechar(saida):
     return 0 if aprovado else 2
 
 
+def _main_fechar(a):
+    ant = None
+    if '--anterior' in a:
+        k = a.index('--anterior'); ant = a[k + 1]; del a[k:k + 2]
+    return fechar(a[1], ant)
+
+
 def main():
     a = sys.argv[1:]
 
@@ -596,7 +646,7 @@ def main():
     if len(a) >= 3 and a[0] == 'examinar':
         examinar(a[1], a[2], cliente, modelo, sem)
     elif len(a) >= 2 and a[0] == 'fechar':
-        sys.exit(fechar(a[1]))
+        sys.exit(_main_fechar(a))
     else:
         print(__doc__); sys.exit(1)
 
