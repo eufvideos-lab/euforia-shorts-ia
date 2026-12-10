@@ -24,6 +24,11 @@ const pacotes = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config:
   method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
   sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { and: [ { property: "Entrega", title: { contains: "PACOTE SEMANAL" } }, { property: "Postar em", date: { on_or_after: $now.setZone("America/Recife").toISODate() } } ] } }) }}', options: PAG } } });
 
+// 10/12: cada volta virava um card ISA novo; o Escritório viu 40+ repetidos na fila e parou pedindo OK. Agora: 1 pedido aberto por pacote.
+const pedidos = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Buscar pedidos ao maestro', credentials: NOTION, executeOnce: true, parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { and: [ { property: "Entrega", title: { contains: "ISA · PEDIDO" } }, { property: "Entrega", title: { contains: "PACOTE SEMANAL" } }, { property: "Status", select: { does_not_equal: "Cancelado" } }, { or: [ { property: "🏢 Escritório IA", select: { equals: "Na fila" } }, { property: "🏢 Escritório IA", select: { equals: "Fazendo (IA)" } } ] } ] } }) }}', options: PAG } } });
+
 const decidir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Decidir', parameters: { jsCode: `
 // Manual = só lista (nada é criado nem pedido).
 const SECO = $execution.mode !== 'production'; // teste no editor ou execução manual = só lista
@@ -70,6 +75,21 @@ if (ABRIR) for (let n = 1; n <= 8; n++) {
     if (!SECO) out.push({ json: { tipo: 'criar', body: JSON.stringify({ parent: { database_id: ENTREGAS }, properties: props }) } });
   }
 }
+// Pedidos ao maestro ainda abertos (Na fila / Fazendo (IA)). Título novo: "ISA · PEDIDO ? | MAESTRO · <CARD DO PACOTE> · VOLTA n".
+// Antigos (título "MONTAR O PACOTE SEMANAL (RODADA AUTOMÁTICA...") e repetidos do mesmo pacote: fechados aqui (Cancelado), fica só o mais antigo.
+const abertoPara = new Set(), vistos = new Set();
+const peds = todas('Buscar pedidos ao maestro').sort((a, b) => a.created_time.localeCompare(b.created_time));
+for (const q of peds) {
+  const t = txt(q.properties['Entrega']).toUpperCase(), ia = sel(q.properties['🏢 Escritório IA']);
+  const idade = (Date.now() - Date.parse(q.created_time)) / 3600e3;
+  const mm = t.match(/MAESTRO · (.+?) · VOLTA/);
+  const chave = mm ? mm[1].trim() : null;
+  if (ia === 'Fazendo (IA)' && idade <= 8) { if (chave) { vistos.add(chave); abertoPara.add(chave); } continue; } // alguém está trabalhando nele: não mexe
+  const velho = !chave || (ia === 'Na fila' && idade > 24) || ia === 'Fazendo (IA)';
+  if (!velho && !vistos.has(chave)) { vistos.add(chave); abertoPara.add(chave); continue; }
+  resumo.fechar = (resumo.fechar || 0) + 1;
+  if (!SECO) out.push({ json: { tipo: 'fechar', cardId: q.id, ajustar: JSON.stringify({ properties: { 'Status': { select: { name: 'Cancelado' } }, '🏢 Escritório IA': { select: { name: 'Foi para outra máquina' } }, 'Obs': { rich_text: [{ text: { content: '[Pacote auto ' + carimbo + '] pedido repetido ou antigo fechado pela máquina de pacote (fica 1 pedido aberto por pacote).' } }] } } }) } });
+}
 if (PEDIR) {
   const fila = [];
   for (const p of abertos) {
@@ -82,6 +102,7 @@ if (PEDIR) {
     const obs = txt(P['Obs']);
     const m = [...obs.matchAll(/\\[Maestro [^\\]]*\\] OK (\\d+)\\/(\\d+)/g)].pop();
     if (m && +m[1] >= +m[2]) { resumo.completos.push(titulo); continue; }
+    if (abertoPara.has(titulo.toUpperCase())) { resumo.esperando.push(titulo + ' (pedido já na fila do maestro)'); continue; }
     const voltas = [...obs.matchAll(/\\[Pacote auto (\\d\\d)\\/(\\d\\d) (\\d\\d):(\\d\\d)\\]/g)];
     const ult = voltas.pop();
     if (ult) { const t = Date.UTC(rec.getUTCFullYear(), +ult[2] - 1, +ult[1], +ult[3], +ult[4]); if (rec.getTime() - t < 110 * 60e3) continue; }
@@ -97,9 +118,10 @@ if (PEDIR) {
     const novo = (f.obs ? f.obs + '\\n' : '') + linha;
     const corpo = novo.length > 1990 ? novo.slice(-1990) : novo;
     const texto = [
-      'MONTAR O PACOTE SEMANAL (rodada automática, volta ' + f.volta + '). Card: ' + f.titulo + '. O longo vai ao ar ' + f.postar + '; a pasta tem que estar completa até ' + f.prazo + ' (48h antes).',
+      'MAESTRO · ' + f.titulo + ' · VOLTA ' + f.volta + '. Montar o pacote semanal (rodada automática). O longo vai ao ar ' + f.postar + '; a pasta tem que estar completa até ' + f.prazo + ' (48h antes).',
       'Card do pacote no Entregas: ' + (f.p.url || ''),
       '',
+      'Pedidos repetidos do mesmo pacote: a máquina de pacote já fecha sozinha; NÃO pare para pedir OK por causa deles, trate este card.',
       'O que fazer: siga pacote/TAREFA.md do repositório eufvideos-lab/euforia-shorts-ia (se não estiver na main, use a branch claude/project-thread-s9c5ll) SÓ para este card. Se a pasta já existe, NÃO recomece: leia a última linha [Maestro ...] do Obs, confira o que já está pronto, peça às máquinas só o que falta e cobre o que está parado. Termine SEMPRE com a linha [Maestro dd/MM HH:mm] OK n/N falta: ... no Obs.',
       'Longo: só conta como pronto com o veredito APROVADO do Juiz da edição (passo 9 do TAREFA.md dos longos; tabela n8n "Máquina de edição · placar do Juiz"). Longo feito fora da máquina de longos: rode longos/juiz.py examinar no arquivo final; reprovado volta à máquina de longos com os pontos do Juiz.',
       '',
@@ -121,6 +143,11 @@ const ehCriar = ifElse({ version: 2.2, config: { name: 'Criar card?', parameters
   conditions: [{ leftValue: '={{ $json.tipo }}', rightValue: 'criar', operator: { type: 'string', operation: 'equals' } }], combinator: 'and' } } } });
 const ehPedir = ifElse({ version: 2.2, config: { name: 'Pedir ao maestro?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
   conditions: [{ leftValue: '={{ $json.tipo }}', rightValue: 'pedir', operator: { type: 'string', operation: 'equals' } }], combinator: 'and' } } } });
+const ehFechar = ifElse({ version: 2.2, config: { name: 'Fechar repetido?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
+  conditions: [{ leftValue: '={{ $json.tipo }}', rightValue: 'fechar', operator: { type: 'string', operation: 'equals' } }], combinator: 'and' } } } });
+const fechar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Fechar pedido repetido', credentials: NOTION, onError: 'continueRegularOutput', parameters: {
+  method: 'PATCH', url: '={{ "https://api.notion.com/v1/pages/" + $json.cardId }}', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ $json.ajustar }}', options: { batching: { batch: { batchSize: 1, batchInterval: 400 } } } } } });
 const criar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Criar card do pacote', credentials: NOTION, onError: 'continueRegularOutput', parameters: {
   method: 'POST', url: 'https://api.notion.com/v1/pages', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
   sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ $json.body }}', options: { batching: { batch: { batchSize: 1, batchInterval: 400 } } } } } });
@@ -131,10 +158,10 @@ const isa = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, config:
   source: 'database', workflowId: ISA, mode: 'each', options: { waitForSubWorkflow: false },
   workflowInputs: { mappingMode: 'defineBelow', value: { acao: 'claude_completo', dados: '={{ $("Pedir ao maestro?").item.json.dados }}' }, matchingColumns: [], schema: SCHEMA_ISA } } } });
 
-const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 2 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (prioridade para estar pronto quando a equipe chega). Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
+const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 2 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (prioridade para estar pronto quando a equipe chega). Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
 
 export default workflow('pacote-sozinho', 'Pacote | Pacote semanal sozinho (V2)')
-  .add(horario).to(grade).to(clientes).to(pacotes).to(decidir)
-  .to(ehCriar.onTrue(criar).onFalse(ehPedir.onTrue(anotar.to(isa))))
+  .add(horario).to(grade).to(clientes).to(pacotes).to(pedidos).to(decidir)
+  .to(ehCriar.onTrue(criar).onFalse(ehPedir.onTrue(anotar.to(isa)).onFalse(ehFechar.onTrue(fechar))))
   .add(manual).to(grade)
   .add(nota);
