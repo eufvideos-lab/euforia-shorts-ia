@@ -102,6 +102,32 @@ def teste_regua():
             juiz.seg(it['minuto'])
 
 
+
+def teste_voltas():
+    """Voltas 2 e 3: gosto novo vira aviso, defeito objetivo reprova, o que já estava apontado continua, fixo sai."""
+    notas = {'fala': 9, 'imagem': 6, 'marca': 9, 'som': 9}
+    base = {'folhas_vistas': ['folha-01.png'], 'suspeitas': {}, 'notas': notas}
+
+    def ach(m, c):
+        return {'minuto': m, 'criterio': c, 'gravidade': 'reprova', 'o_que': 'x'}
+    v1 = _pasta([], {**base, 'achados': [ach('1:19', 'broll_sem_relacao')]})
+    assert juiz.fechar(v1) == 2
+    # mesmo B-roll ainda lá: continua reprovado
+    assert juiz.fechar(_pasta([], {**base, 'achados': [ach('1:21', 'broll_sem_relacao')]}), v1) == 2
+    # B-roll novo em outro ponto e nota 6: aviso, aprovado
+    d = _pasta([], {**base, 'achados': [ach('4:00', 'broll_sem_relacao'), ach('0:10', 'olhar_fora')]})
+    assert juiz.fechar(d, v1) == 0
+    assert json.load(open(os.path.join(d, 'veredito.json')))['avisos'] == 2
+    # palavra cortada nova (a emenda do conserto comeu): reprova
+    assert juiz.fechar(_pasta([], {**base, 'achados': [ach('2:00', 'palavra_cortada')]}), v1) == 2
+    # fixo do cliente: não reprova nem na 1ª volta
+    d = _pasta([], {**base, 'notas': {**notas, 'imagem': 8}, 'achados': [ach('7:33', 'texto_errado'),
+                                                                        ach('0:00', 'elemento_desproporcional')]})
+    json.dump([{'de': '7:30', 'ate': '7:52', 'o_que': 'encerramento fixo'},
+               {'criterio': 'elemento_desproporcional', 'o_que': 'lower queimado no bruto'}],
+              open(os.path.join(d, 'fixos.json'), 'w'))
+    assert juiz.fechar(d) == 0
+
 if __name__ == '__main__':
     for nome, f in sorted(globals().items()):
         if nome.startswith('teste_'):
