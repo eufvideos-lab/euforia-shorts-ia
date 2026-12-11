@@ -22,7 +22,7 @@ html,body{height:100%;background:var(--bg);color:var(--off);font-family:Inter,sy
 /* topo */
 header{position:absolute;left:40px;right:40px;top:26px;height:60px;display:flex;align-items:center;gap:22px}
 header img{height:40px}
-header .tit{font-size:30px;font-weight:900;letter-spacing:.5px}
+header .tit{white-space:nowrap;font-size:30px;font-weight:900;letter-spacing:.5px}
 header .tit small{display:block;font:600 13px Inter;letter-spacing:2.5px;color:var(--mut);text-transform:uppercase;margin-top:2px}
 .modo{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;font:800 14px Archivo;letter-spacing:1.5px;border:1px solid #333}
 .modo i{width:10px;height:10px;border-radius:50%;background:var(--mut)}
@@ -166,6 +166,71 @@ svg#esteiras{position:absolute;inset:0;width:1920px;height:1080px;pointer-events
 .ev b{display:block;font:700 15px Inter;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev span{font:500 13px Inter;color:#cfc9c1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .rodape{position:absolute;right:46px;bottom:8px;font:500 11px Inter;color:#4a4540}
+/* ===== v2: interação e efeitos ===== */
+.clicavel{cursor:pointer}
+.maq:hover,.robo:hover,.mesa:hover,.kpi:hover,.tremonha:hover{border-color:#4a3a2e}
+.maq:hover .eng,.robo:hover .cara{box-shadow:0 0 0 2px #ff651844}
+.lente{cursor:pointer}
+.lente:hover{border-color:#5a3a26}
+.peca{cursor:pointer;pointer-events:auto}
+.peca:hover{z-index:9;box-shadow:0 0 0 2px var(--c),0 10px 30px #000}
+.peca.apagada{opacity:.12;filter:grayscale(1)}
+.peca.foco{transform-origin:center;box-shadow:0 0 0 2px var(--c),0 0 40px var(--c)}
+.ev{cursor:pointer}.ev:hover{background:#1b1714}
+.ev.apagada{opacity:.25}
+.mesa .pilha i.apagada{opacity:.2}
+.lin.apagada{opacity:.25}
+.ctrl input{background:#141210;border:1px solid #2a2622;color:var(--off);font:500 13px Inter;padding:8px 12px;border-radius:8px;width:190px;outline:none}
+.ctrl input:focus{border-color:var(--lar)}
+.ctrl button.som.on{background:#1f3a2a;border-color:var(--ok);color:var(--ok)}
+.ctrl button.pausa.on{background:var(--off);color:#050505}
+.seguindo{position:absolute;left:50%;top:88px;padding:4px 6px 4px 14px!important;font-size:13px!important;transform:translateX(-50%);z-index:12;background:var(--lar);color:#050505;font:800 14px Archivo;letter-spacing:1px;padding:6px 8px 6px 16px;border-radius:99px;display:none;align-items:center;gap:10px;box-shadow:0 0 30px #ff651866}
+.seguindo.on{display:flex}
+.seguindo button{background:#050505;color:var(--off);border:0;border-radius:99px;width:24px;height:24px;cursor:pointer;font:700 13px Inter}
+/* linha do tempo */
+.tempo{position:absolute;left:40px;right:40px;top:928px;height:16px;cursor:pointer}
+.tempo .trilha{position:absolute;left:0;right:0;top:7px;height:2px;background:#221e1a;border-radius:2px}
+.tempo .feito{position:absolute;left:0;top:7px;height:2px;background:var(--lar);border-radius:2px}
+.tempo .tk{position:absolute;top:3px;width:2px;height:10px;border-radius:1px;opacity:.55}
+.tempo .cab{position:absolute;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--lar);box-shadow:0 0 14px var(--lar);border:3px solid #050505}
+.tempo .dica{position:absolute;top:-24px;transform:translateX(-50%);font:700 12px Inter;background:#1a1613;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}
+.tempo:hover .dica{display:block}
+/* gaveta */
+.gaveta{position:absolute;top:108px;right:40px;width:600px;bottom:150px;z-index:20;background:#0d0b0aee;backdrop-filter:blur(14px);border:1px solid #3a2a1f;border-radius:20px;box-shadow:-30px 0 80px #000c;transform:translateX(680px);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.gaveta.on{transform:none}
+.gaveta .gtop{padding:22px 26px 16px;border-bottom:1px solid #231f1b;position:relative}
+.gaveta .gtop small{font:700 12px Inter;letter-spacing:2px;color:var(--lar);text-transform:uppercase}
+.gaveta .gtop h3{font:900 30px Archivo;margin-top:4px;line-height:1.1}
+.gaveta .gtop p{font:500 14px Inter;color:#cfc9c1;margin-top:6px}
+.gaveta .fecha{position:absolute;right:18px;top:18px;width:38px;height:38px;border-radius:10px;border:1px solid #2a2622;background:#141210;color:var(--off);font:700 16px Inter;cursor:pointer}
+.gaveta .gcorpo{padding:18px 26px 26px;overflow:auto;flex:1}
+.gaveta .gcorpo::-webkit-scrollbar{width:8px}.gaveta .gcorpo::-webkit-scrollbar-thumb{background:#2a2622;border-radius:8px}
+.gnums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.gnums div{background:#151210;border-radius:12px;padding:12px 14px}
+.gnums b{font:900 30px Archivo;display:block;line-height:1}
+.gnums span{font:600 12px Inter;color:var(--mut)}
+.gsec{font:800 12px Archivo;letter-spacing:2px;color:var(--mut);margin:18px 0 10px;text-transform:uppercase}
+.gitem{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:#141110;margin-bottom:6px;border-left:3px solid var(--c,#333)}
+.gitem.cl{cursor:pointer}.gitem.cl:hover{background:#1c1814}
+.gitem time{font:700 13px Inter;color:var(--mut)}
+.gitem b{font:700 14px Inter;display:block}
+.gitem span{font:500 12.5px Inter;color:#bdb6ad}
+.gitem em{font:800 11px Archivo;font-style:normal;letter-spacing:1px;color:var(--c)}
+.gbar{height:8px;border-radius:9px;background:#1d1a17;overflow:hidden;margin-top:6px}.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brasa),var(--lar))}
+.gbtn{margin-top:4px;background:var(--lar);color:#050505;border:0;border-radius:10px;padding:10px 16px;font:800 14px Archivo;letter-spacing:1px;cursor:pointer}
+.gvazio{color:var(--mut);font:500 14px Inter;padding:10px 0}
+/* faíscas e tremor */
+.fa{position:absolute;width:6px;height:6px;border-radius:50%;z-index:8;pointer-events:none;box-shadow:0 0 10px currentColor}
+.treme{animation:treme .45s}
+@keyframes treme{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.lente .ultimo{position:absolute;left:0;right:0;bottom:46px;text-align:center;font:600 12px Inter;color:var(--mut);transition:opacity .3s}
+.lente.ativa .ultimo{opacity:0}
+.lente .ultimo b{display:block;color:#cfc9c1;font-size:13px;margin-top:2px}
+.seguindo.on~.dica-k{display:none}
+.dica-k{position:absolute;right:40px;top:90px;font:500 12px Inter;color:#5a544d}
+@media (prefers-reduced-motion:reduce){.trilho,.maq.ativa .eng svg,.lente:before{animation:none}}
+.gitem.futuro{opacity:.45}
+.pausado .trilho,.pausado .maq.ativa .eng svg,.pausado .lente:before{animation-play-state:paused}
 </style>
 </head>
 <body>
@@ -174,19 +239,20 @@ svg#esteiras{position:absolute;inset:0;width:1920px;height:1080px;pointer-events
 <header>
   <img alt="Grupo Euforia" __LOGO__>
   <div class="tit A">A LINHA<small>criação · revisão · postagem</small></div>
-  <div class="modo replay" id="modo"><i></i><span id="modoTx">REPLAY</span></div>
+  <div class="modo replay clicavel" id="modo" title="Clique para ir para o agora"><i></i><span id="modoTx">REPLAY</span></div>
   <div class="ctrl" id="ctrl">
-    <button data-v="3">rápido</button><button data-v="8" class="on">normal</button><button data-v="20">devagar</button><button data-v="vivo">ir para o agora</button>
+    <button class="pausa" data-a="pausa">pausar</button><button data-v="3">rápido</button><button data-v="8" class="on">normal</button><button data-v="20">devagar</button><button data-a="vivo">ir para o agora</button><button class="som" data-a="som">som</button>
+    <input id="busca" list="clientes" placeholder="Seguir um cliente…" autocomplete="off"><datalist id="clientes"></datalist>
   </div>
   <div class="relogio"><b id="hora">--:--</b><span id="dia">—</span></div>
 </header>
 
 <div class="kpis">
-  <div class="kpi" id="kEnt"><b>0</b><span>pedidos entraram na linha</span><div class="barra"></div></div>
-  <div class="kpi" id="kPro"><b>0</b><span>peças prontas pelas máquinas</span><div class="barra"></div></div>
-  <div class="kpi" id="kApr"><b>0</b><span>longos aprovados pelo Juiz</span><div class="barra"></div></div>
-  <div class="kpi" id="kVol"><b>0</b><span>voltas do Juiz (erro pego antes do cliente)</span><div class="barra"></div></div>
-  <div class="kpi" id="kPos"><b>0</b><span>postados no YouTube</span><div class="barra"></div></div>
+  <div class="kpi clicavel" id="kEnt"><b>0</b><span>pedidos entraram na linha</span><div class="barra"></div></div>
+  <div class="kpi clicavel" id="kPro"><b>0</b><span>peças prontas pelas máquinas</span><div class="barra"></div></div>
+  <div class="kpi clicavel" id="kApr"><b>0</b><span>longos aprovados pelo Juiz</span><div class="barra"></div></div>
+  <div class="kpi clicavel" id="kVol"><b>0</b><span>voltas do Juiz (erro pego antes do cliente)</span><div class="barra"></div></div>
+  <div class="kpi clicavel" id="kPos"><b>0</b><span>postados no YouTube</span><div class="barra"></div></div>
 </div>
 
 <div class="zona" id="zEnt"><h2><em>0</em> PEDIDOS</h2></div>
@@ -196,7 +262,7 @@ svg#esteiras{position:absolute;inset:0;width:1920px;height:1080px;pointer-events
 
 <svg id="esteiras" viewBox="0 0 1920 1080"></svg>
 
-<div class="tremonha">
+<div class="tremonha clicavel" id="tremonha">
   <div class="boca"></div>
   <b class="A" id="tremN">0</b>
   <span>pedidos de clientes<br>na janela</span>
@@ -207,51 +273,58 @@ svg#esteiras{position:absolute;inset:0;width:1920px;height:1080px;pointer-events
 
 <div class="lente" id="lente"><div class="mira"></div><div class="anel"></div><div class="feixe"></div>
   <div class="quadro" id="quadro"><div class="play"></div><b id="quadroN">—</b><span>LONGO</span></div>
-  <div class="carimbo" id="carimbo">APROVADO</div>
+  <div class="carimbo" id="carimbo">APROVADO</div><div class="ultimo" id="lenteUlt">esperando o próximo longo</div>
 </div>
 <div class="juizTxt">
   <h3 class="A">JUIZ DA EDIÇÃO</h3>
   <p>a IA assiste cada longo inteiro e devolve o que tem erro</p>
   <div class="juizNum"><div class="a"><b id="jA">0</b><span>aprovou</span></div><div class="v"><b id="jV">0</b><span>mandou voltar</span></div></div>
 </div>
-<div class="mesa"><h3 class="A">MESA DE REVISÃO <span id="mesaN"></span></h3><div class="pilha" id="pilha"></div></div>
+<div class="mesa clicavel" id="mesa"><h3 class="A">MESA DE REVISÃO <span id="mesaN"></span></h3><div class="pilha" id="pilha"></div></div>
 
-<div class="robo" id="robo">
+<div class="robo clicavel" id="robo">
   <div class="cara"><svg viewBox="0 0 64 64"><rect x="10" y="16" width="44" height="34" rx="9" fill="#221d19" stroke="#3a332d" stroke-width="2"/><circle class="olho" cx="24" cy="32" r="5"/><circle class="olho" cx="40" cy="32" r="5"/><rect x="24" y="41" width="16" height="3" rx="1.5" fill="#3a332d"/><line x1="32" y1="6" x2="32" y2="16" stroke="#3a332d" stroke-width="2"/><circle class="olho" cx="32" cy="6" r="3"/></svg></div>
   <div><h3 class="A">ROBÔ DO YOUTUBE</h3><p id="roboTx">Esperando peça aprovada</p><div class="pe" id="roboPe">posta, agenda e limpa o canal</div></div>
 </div>
-<div class="tela">
+<div class="tela clicavel" id="tela">
   <div class="barraT"><div class="yt"></div>Conteúdo do canal <span id="telaN">0 no ar</span></div>
   <div class="linhas" id="linhas"><div class="vazio" id="telaVazio">Cada vídeo que vai ao ar aparece aqui.</div></div>
 </div>
 
+<div class="seguindo" id="seguindo"><span id="seguindoTx"></span><button id="seguindoX" title="Parar de seguir">✕</button></div>
+<div class="tempo" id="tempo"><div class="trilha"></div><div class="feito" id="tempoFeito"></div><div id="tempoTk"></div><div class="cab" id="tempoCab"></div><div class="dica" id="tempoDica"></div></div>
+<div class="gaveta" id="gaveta"><div class="gtop"><small id="gK"></small><h3 class="A" id="gT"></h3><p id="gP"></p><button class="fecha" id="gX" title="Fechar (Esc)">✕</button></div><div class="gcorpo" id="gC"></div></div>
 <div class="fita"><div class="rot">ACABOU DE<br>ACONTECER</div><div class="itens" id="fita"></div></div>
-<div class="rodape" id="rodape"></div>
+<div class="rodape" id="rodape"></div><div class="dica-k">clique em qualquer máquina, peça ou número · espaço pausa · F tela cheia</div>
 </div></div>
 
 <script>
+{
 /* ===== dados ===== */
 const FONTE=__FONTE__;
 const FOTO=__SNAP__;            // retrato real do fluxo (cai aqui se a fonte não responder)
 const TZ='America/Recife';
+const $=id=>document.getElementById(id);
 
 /* ===== palco que cabe em qualquer tela ===== */
-const stage=document.getElementById('stage');
-function encaixa(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='scale('+s+')'}
+const stage=$('stage');let ESC=1;
+function encaixa(){ESC=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform='scale('+ESC+')'}
 addEventListener('resize',encaixa);encaixa();
 
-/* ===== tipos de peça ===== */
-const TIPO={
-  longo:{c:'#FF6518',r:'LONGO'},
-  shorts:{c:'#F2EFEA',r:'SHORTS'},
-  carrossel:{c:'#FFB27A',r:'CARROSSEL'},
-  arte:{c:'#7FC8F8',r:'ARTE'},
-  pagina:{c:'#B9A4FF',r:'PÁGINA'},
-  pacote:{c:'#C2410C',r:'PACOTE'}
-};
+/* ===== tipos ===== */
+const TIPO={longo:{c:'#FF6518',r:'LONGO'},shorts:{c:'#F2EFEA',r:'SHORTS'},carrossel:{c:'#FFB27A',r:'CARROSSEL'},arte:{c:'#7FC8F8',r:'ARTE'},pagina:{c:'#B9A4FF',r:'PÁGINA'},pacote:{c:'#C2410C',r:'PACOTE'}};
 function tipoDe(s){s=(s||'').toLowerCase();
   if(/v[íi]deo|longo/.test(s))return'longo';if(/short/.test(s))return'shorts';if(/carross/.test(s))return'carrossel';
   if(/p[áa]gina/.test(s))return'pagina';if(/pacote/.test(s))return'pacote';return'arte'}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function curto(n){n=String(n||'Cliente').split(' · ')[0].replace(/\s*\(.*?\)\s*/g,' ').trim();const p=n.split(/\s+/);return p.length>2?p[0]+' '+p[p.length-1]:n}
+const chave=n=>curto(n).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+
+/* ===== hora ===== */
+const fH=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const fD=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,weekday:'long',day:'2-digit',month:'2-digit'});
+const fDc=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,weekday:'short',day:'2-digit',month:'2-digit'});
+const hhmm=ts=>fH.format(new Date(ts));
 
 /* ===== máquinas ===== */
 const GEAR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.7 1.7 1l.4 2.5h4l.4-2.5c.6-.3 1.2-.6 1.7-1l2.4 1 2-3.4zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>';
@@ -260,197 +333,280 @@ const MAQ=[
   {id:'shorts',nome:'Máquina de Shorts',tipo:'shorts',faz:'corta, legenda e faz a capa'},
   {id:'carrosseis',nome:'Máquina de Carrosséis',tipo:'carrossel',faz:'texto e slides do Instagram'},
   {id:'escritorio',nome:'Escritório',tipo:'arte',faz:'thumbs, artes, páginas e roteiros'},
-  {id:'pacote',nome:'Pacote semanal',tipo:'pacote',faz:'monta a semana inteira do cliente'}
-];
+  {id:'pacote',nome:'Pacote semanal',tipo:'pacote',faz:'monta a semana inteira do cliente'}];
 const Y0=262,H=118,GAP=16;
 MAQ.forEach((m,i)=>{m.y=Y0+i*(H+GAP);m.cy=m.y+H/2;
-  const d=document.createElement('div');d.className='maq';d.id='m_'+m.id;d.style.top=m.y+'px';
+  const d=document.createElement('div');d.className='maq clicavel';d.id='m_'+m.id;d.style.top=m.y+'px';
   d.innerHTML='<div class="eng">'+GEAR+'</div><div style="min-width:0"><h3 class="A">'+m.nome+' <span class="est">parada</span></h3>'
    +'<div class="faz">'+m.faz+'</div><div class="pb"><i></i></div><div class="pe"><span class="pa"></span><span class="pb2"></span></div></div><div class="flash"></div>';
-  document.getElementById('maqs').appendChild(d);m.el=d});
+  d.onclick=()=>abreMaquina(m.id);$('maqs').appendChild(d);m.el=d});
 const M=Object.fromEntries(MAQ.map(m=>[m.id,m]));
 
-/* ===== esteiras (caminhos) ===== */
-const P={
-  boca:[140,330],trem:[140,560],
-  col:812, lenteIn:[945,412], lenteC:[1095,412], lenteOut:[1095,562],
-  mesa:[1095,800], mesaR:[1300,800], robo:[1640,340], tela:[1640,460]
-};
-function pEntrada(m){return[[140,560],[240,560],[240,m.cy],[282,m.cy]]}
-function pSaida(m,longo){const a=[[762,m.cy],[P.col,m.cy]];
-  if(longo)return a.concat([[P.col,412],P.lenteIn,P.lenteC]);
-  return a.concat([[P.col,800],[890,800],P.mesa])}
+/* ===== esteiras ===== */
+const P={col:812,lenteIn:[945,412],lenteC:[1095,412],mesa:[1095,800],tela:[1640,460]};
+const pEntrada=m=>[[140,560],[240,560],[240,m.cy],[282,m.cy]];
+function pSaida(m,longo){const a=[[762,m.cy],[P.col,m.cy]];return longo?a.concat([[P.col,412],P.lenteIn,P.lenteC]):a.concat([[P.col,800],[890,800],P.mesa])}
 const pAprovado=[P.lenteC,[1095,742],P.mesa];
-function pVolta(){const m=M.longos;return[P.lenteC,[1095,250],[836,250],[836,m.y+20],[762,m.y+20]]}
+const pVolta=()=>{const m=M.longos;return[P.lenteC,[1095,250],[836,250],[836,m.y+20],[762,m.y+20]]};
 const pPostagem=[P.mesa,[1300,800],[1360,800],[1360,340],[1422,340],[1640,340],P.tela];
-
-const svg=document.getElementById('esteiras');
+const svg=$('esteiras');
 function caminho(pts,cls){const d='M'+pts.map(p=>p.join(' ')).join(' L');
   svg.insertAdjacentHTML('beforeend','<path class="cinta" d="'+d+'"/><path class="trilho '+(cls||'')+'" d="'+d+'"/>')}
 MAQ.slice(0,4).forEach(m=>{caminho(pEntrada(m));caminho(pSaida(m,m.id==='longos'))});
-caminho(pEntrada(M.pacote));
-caminho([P.lenteOut,[1095,742]]);
-caminho(pVolta(),'volta');
-caminho([[1300,800],[1360,800],[1360,340],[1422,340]]);
+caminho(pEntrada(M.pacote));caminho([[1095,562],[1095,742]]);caminho(pVolta(),'volta');caminho([[1300,800],[1360,800],[1360,340],[1422,340]]);
 
-/* ===== voo das peças ===== */
+/* ===== som (opcional) ===== */
+let SOM=false,AC=null;
+function bip(f,d,tipo,vol){if(!SOM||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.type=tipo||'sine';o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.06,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.15));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15))}catch(e){}}
+const SONS={maq:()=>bip(180,.12,'square',.025),pronto:()=>{bip(660,.1);setTimeout(()=>bip(880,.12),80)},
+  ok:()=>{bip(523,.14);setTimeout(()=>bip(659,.14),110);setTimeout(()=>bip(784,.22),220)},
+  volta:()=>{bip(140,.3,'sawtooth',.05)},noar:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>bip(f,.18),i*90))}};
+
+/* ===== faíscas ===== */
+function faisca(x,y,cor,n){if(document.hidden)return;for(let i=0;i<(n||14);i++){const d=document.createElement('div');d.className='fa';d.style.background=cor;d.style.color=cor;
+  d.style.left=x+'px';d.style.top=y+'px';stage.appendChild(d);const a=Math.random()*Math.PI*2,r=30+Math.random()*70;
+  d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*r+'px,'+(Math.sin(a)*r+20)+'px) scale(.2)',opacity:0}],{duration:600+Math.random()*500,easing:'cubic-bezier(.1,.7,.3,1)'}).finished.then(()=>d.remove())}}
+
+/* ===== peças voando ===== */
+let VEL=1;const dur=ms=>ms*VEL;let PAUSA=false;const VOANDO=new Set();
 function fly(el,pts,ms){let L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
-  const T=L[L.length-1]||1;
-  const kf=pts.map((p,i)=>({transform:'translate('+(p[0]-88)+'px,'+(p[1]-18)+'px)',offset:L[i]/T}));
-  return el.animate(kf,{duration:ms,easing:'linear',fill:'forwards'}).finished}
+  const T=L[L.length-1]||1;const an=el.animate(pts.map((p,i)=>({transform:'translate('+(p[0]-88)+'px,'+(p[1]-18)+'px)',offset:L[i]/T})),{duration:ms,easing:'linear',fill:'forwards'});
+  VOANDO.add(an);if(PAUSA)an.pause();return an.finished.then(()=>VOANDO.delete(an),()=>{VOANDO.delete(an);throw 0})}
 function peca(tipo,nome,volta){const t=TIPO[tipo]||TIPO.arte;const e=document.createElement('div');
-  e.className='peca'+(volta?' volta':'');e.style.setProperty('--c',t.c);
+  e.className='peca'+(volta?' volta':'');e.style.setProperty('--c',t.c);e.dataset.k=chave(nome);
   e.innerHTML='<span class="tp">'+(volta?'VOLTA':t.r)+'</span><span class="nm">'+esc(nome)+'</span>';
-  e.style.transform='translate(-300px,-300px)';stage.appendChild(e);return e}
-function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function curto(n){n=String(n||'Cliente').split(' · ')[0].replace(/\s*\(.*?\)\s*/g,' ').trim();const p=n.split(/\s+/);return p.length>2?p[0]+' '+p[p.length-1]:n}
-let VEL=1; // multiplicador de duração das animações
-const dur=ms=>ms*VEL;
+  e.style.transform='translate(-300px,-300px)';e.onclick=ev=>{ev.stopPropagation();abreCliente(nome)};aplicaFoco(e);stage.appendChild(e);return e}
 
-/* ===== placar ===== */
-const K={ent:0,pro:0,apr:0,vol:0,pos:0};
-function bate(id,n){const e=document.getElementById(id);e.querySelector('b').textContent=n;e.classList.add('bate');setTimeout(()=>e.classList.remove('bate'),600)}
-function soma(k){K[k]++;bate({ent:'kEnt',pro:'kPro',apr:'kApr',vol:'kVol',pos:'kPos'}[k],K[k]);
-  document.getElementById('tremN').textContent=K.ent;document.getElementById('jA').textContent=K.apr;document.getElementById('jV').textContent=K.vol}
+/* ===== placar (número rolando) ===== */
+const K={ent:0,pro:0,apr:0,vol:0,pos:0};const KID={ent:'kEnt',pro:'kPro',apr:'kApr',vol:'kVol',pos:'kPos'};
+function rola(el,n){const de=+el.textContent||0;if(de===n){el.textContent=n;return}const t0=performance.now();
+  const f=t=>{const p=Math.min(1,(t-t0)/450);el.textContent=Math.round(de+(n-de)*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function pinta(){Object.keys(K).forEach(k=>rola($(KID[k]).querySelector('b'),K[k]));rola($('tremN'),K.ent);rola($('jA'),K.apr);rola($('jV'),K.vol);$('telaN').textContent=K.pos+' no ar'}
+function soma(k,quieto){K[k]++;if(quieto)return;pinta();const e=$(KID[k]);e.classList.add('bate');setTimeout(()=>e.classList.remove('bate'),600)}
 
-/* ===== máquina batendo ===== */
-function batida(m,txt){const e=m.el;e.classList.add('batendo','ativa');const f=e.querySelector('.flash');f.textContent=txt;f.classList.add('on');
+/* ===== batida da máquina ===== */
+function batida(m,txt){const e=m.el;e.classList.add('batendo','ativa');const f=e.querySelector('.flash');f.textContent=txt;f.classList.add('on');SONS.maq();
   clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove('batendo');f.classList.remove('on');if(!m.vivo)e.classList.remove('ativa')},dur(1800))}
 
-/* ===== mesa e tela ===== */
-function naMesa(tipo,nome){const p=document.getElementById('pilha');const t=TIPO[tipo]||TIPO.arte;
-  p.insertAdjacentHTML('afterbegin','<i style="--c:'+t.c+'">'+esc(curto(nome))+'</i>');while(p.children.length>14)p.lastChild.remove()}
-let noAr=0;
-function naTela(tipo,nome,ts){document.getElementById('telaVazio')?.remove();const box=document.getElementById('linhas');const t=TIPO[tipo]||TIPO.longo;
+/* ===== mesa, tela, fita ===== */
+function naMesa(tipo,nome){const p=$('pilha');const t=TIPO[tipo]||TIPO.arte;
+  p.insertAdjacentHTML('afterbegin','<i data-k="'+esc(chave(nome))+'" style="--c:'+t.c+'">'+esc(curto(nome))+'</i>');aplicaFoco(p.firstChild);while(p.children.length>14)p.lastChild.remove()}
+function naTela(tipo,nome,ts,quieto){$('telaVazio')?.remove();const box=$('linhas');const t=TIPO[tipo]||TIPO.longo;
   box.querySelectorAll('.nova').forEach(x=>x.classList.remove('nova'));
-  box.insertAdjacentHTML('afterbegin','<div class="lin nova" style="--c:'+t.c+'"><div class="th">'+t.r+'</div><div style="min-width:0"><b>'+esc(nome)+'</b><small>'+hhmm(ts)+' · '+t.r.toLowerCase()+'</small></div><span class="chip">NO AR</span></div>');
-  while(box.children.length>6)box.lastChild.remove();noAr++;document.getElementById('telaN').textContent=noAr+' no ar'}
+  box.insertAdjacentHTML('afterbegin','<div class="lin'+(quieto?'':' nova')+'" data-k="'+esc(chave(nome))+'" style="--c:'+t.c+'"><div class="th">'+t.r+'</div><div style="min-width:0"><b>'+esc(nome)+'</b><small>'+hhmm(ts)+' · '+t.r.toLowerCase()+'</small></div><span class="chip">NO AR</span></div>');
+  aplicaFoco(box.firstChild);while(box.children.length>6)box.lastChild.remove()}
+function fita(ts,quem,c,titulo,linha,nome){const f=$('fita');
+  f.insertAdjacentHTML('afterbegin','<div class="ev" data-n="'+esc(nome||'')+'" data-k="'+esc(chave(nome||''))+'" style="--c:'+c+'"><small>'+hhmm(ts)+'<em>'+esc(quem)+'</em></small><b>'+esc(titulo)+'</b><span>'+esc(linha)+'</span></div>');
+  aplicaFoco(f.firstChild);while(f.children.length>8)f.lastChild.remove()}
+$('fita').addEventListener('click',e=>{const v=e.target.closest('.ev');if(v&&v.dataset.n)abreCliente(v.dataset.n)});
 
-/* ===== fita ===== */
-function fita(ts,quem,c,titulo,linha){const f=document.getElementById('fita');
-  f.insertAdjacentHTML('afterbegin','<div class="ev" style="--c:'+c+'"><small>'+hhmm(ts)+'<em>'+esc(quem)+'</em></small><b>'+esc(titulo)+'</b><span>'+esc(linha)+'</span></div>');
-  while(f.children.length>8)f.lastChild.remove()}
-
-/* ===== hora ===== */
-const fH=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
-const fD=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,weekday:'long',day:'2-digit',month:'2-digit'});
-const hhmm=ts=>fH.format(new Date(ts));
-
-/* ===== o que cada acontecimento vira na linha ===== */
+/* ===== acontecimentos ===== */
 function classifica(e){const t=e.t||'',st=e.st,c=e.c||'';
   if(/^Pedido\b|^Alarme|^\d+ cliente/i.test(c))return null;
   if(st==='painel'){const m=t.match(/^Pedido de (.+?) entrou na fila d[ao] (.+)$/);if(!m)return null;
     const alvo=/Shorts/.test(m[2])?'shorts':/Carross/.test(m[2])?'carrosseis':'escritorio';
     return{k:'entra',m:alvo,tipo:alvo==='shorts'?'shorts':alvo==='carrosseis'?'carrossel':tipoDe(m[1]),c}}
-  if(/Pronto para revisão do Daniel:/.test(t))return null; // repetido
+  if(/Pronto para revisão do Daniel:/.test(t))return null;
   if(/^Pronto para revisão: (.+)/.test(t)){const tp=tipoDe(t.split(':')[1]);
     const m=st==='shorts'?'shorts':st==='carrosseis'?'carrosseis':st==='canva'?'escritorio':tp==='longo'?'longos':tp==='shorts'?'shorts':tp==='carrossel'?'carrosseis':'escritorio';
     return{k:'pronto',m,tipo:tp,c}}
   if(st==='escritorio'&&/^Entregue: /.test(t))return{k:'pronto',m:'escritorio',tipo:tipoDe(t.slice(10)),c};
   if((st==='escritorio'||st==='canva')&&/^Começou: /.test(t))return{k:'comeca',m:'escritorio',tipo:tipoDe(t.slice(9)),c};
   if(/maestro/i.test(t))return{k:'comeca',m:'pacote',tipo:'pacote',c};
-  if(st==='juiz'){if(/aprovou/i.test(t)){const v=(t.match(/(\d)ª volta/)||[])[1];return{k:'aprova',c,volta:v}}
-    if(/Reprovou/i.test(t)){const v=(t.match(/volta (\d)/)||[])[1];return{k:'reprova',c,volta:v}}return null}
-  if(st==='postagem'&&/^Postado/.test(t))return{k:'posta',tipo:tipoDe(t),c};
+  if(st==='juiz'){if(/aprovou/i.test(t)){const v=(t.match(/(\d)ª volta/)||[])[1];return{k:'aprova',m:'juiz',tipo:'longo',c,volta:v}}
+    if(/Reprovou/i.test(t)){const v=(t.match(/volta (\d)/)||[])[1];return{k:'reprova',m:'juiz',tipo:'longo',c,volta:v}}return null}
+  if(st==='postagem'&&/^Postado/.test(t))return{k:'posta',m:'robo',tipo:tipoDe(t),c};
   return null}
+const naFila=m=>m.id==='escritorio'?'na fila do Escritório':'na fila da '+m.nome;
+const ROT={entra:'pedido entrou',comeca:'começou',pronto:'ficou pronto',aprova:'Juiz aprovou',reprova:'Juiz mandou voltar',posta:'foi ao ar'};
+function descr(x){const n=TIPO[x.tipo]?.r.toLowerCase()||'peça';
+  if(x.k==='entra')return'Pedido de '+n+' entrou '+naFila(M[x.m]);
+  if(x.k==='comeca')return x.m==='pacote'?'Maestro montando o pacote da semana':'Escritório começou '+n;
+  if(x.k==='pronto')return M[x.m].nome+' terminou '+n+', foi para a revisão';
+  if(x.k==='aprova')return'Juiz assistiu o longo e aprovou'+(x.volta?' na '+x.volta+'ª volta':'');
+  if(x.k==='reprova')return'Juiz achou erro e devolveu o longo (volta '+(x.volta||1)+')';
+  if(x.k==='posta')return'Postado no YouTube: '+n;return''}
 
-function executa(x,ts){const nome=curto(x.c);
-  if(x.k==='entra'){const m=M[x.m];soma('ent');document.getElementById('tremU').textContent=nome;
-    const e=peca(x.tipo,nome);fly(e,[[140,250],[140,330]].concat(pEntrada(m)),dur(2600)).then(()=>{e.remove();batida(m,'entrou: '+nome)});
-    fita(ts,'pedido',TIPO[x.tipo]?.c||'#888','Pedido de '+nome,'entrou na fila da '+m.nome);return}
-  if(x.k==='comeca'){const m=M[x.m];batida(m,'começou: '+nome);
-    fita(ts,m.id==='pacote'?'maestro':'escritório','#C2410C',nome,m.id==='pacote'?'maestro montando o pacote da semana':'máquina começou a peça');return}
-  if(x.k==='pronto'){const m=M[x.m];batida(m,'pronto: '+nome);soma('pro');
-    const longo=x.tipo==='longo';const e=peca(x.tipo,nome);
-    fly(e,pSaida(m,longo),dur(2600)).then(()=>{e.remove();if(longo)lente(nome,true,null,ts);else naMesa(x.tipo,nome)});
-    fita(ts,m.nome,TIPO[x.tipo].c,nome+' · '+TIPO[x.tipo].r.toLowerCase(),'pronto, indo para a revisão');return}
-  if(x.k==='aprova'||x.k==='reprova'){const ok=x.k==='aprova';fita(ts,'Juiz',ok?'#3DDC84':'#FF6518',nome+(ok?' aprovado':' voltou'),ok?('assistiu inteiro e aprovou'+(x.volta?' na '+x.volta+'ª volta':'')):'achou erro e devolveu para a máquina')}
-  if(x.k==='aprova'){const e=peca('longo',nome);
-    fly(e,[[P.col,412],P.lenteIn,P.lenteC],dur(1200)).then(()=>{e.remove();lente(nome,true,x.volta,ts)});return}
-  if(x.k==='reprova'){const e=peca('longo',nome);
-    fly(e,[[P.col,412],P.lenteIn,P.lenteC],dur(1200)).then(()=>{e.remove();lente(nome,false,x.volta,ts)});return}
-  if(x.k==='posta'){soma('pos');const e=peca(x.tipo,nome);const r=document.getElementById('robo');
-    r.classList.add('ativo');document.getElementById('roboTx').textContent='Postando '+nome;
-    fly(e,pPostagem,dur(3000)).then(()=>{e.remove();r.classList.add('batendo');naTela(x.tipo,nome,ts);
-      setTimeout(()=>{r.classList.remove('batendo','ativo');document.getElementById('roboTx').textContent='Esperando peça aprovada'},dur(1500))});
-    fita(ts,'postagem','#3DDC84',nome+' no ar','postado no YouTube');return}
-}
+const HIST=[];   // o que já passou na linha (até o relógio)
+function executa(x,ts,quieto){const nome=curto(x.c);HIST.push({ts,x,nome});
+  if(x.k==='entra'){const m=M[x.m];soma('ent',quieto);$('tremU').textContent=nome;
+    fita(ts,'pedido',TIPO[x.tipo]?.c||'#888','Pedido de '+nome,'entrou '+naFila(m),nome);if(quieto)return;
+    const e=peca(x.tipo,nome);fly(e,[[140,250],[140,330]].concat(pEntrada(m)),dur(2600)).then(()=>{e.remove();batida(m,'entrou: '+nome)},()=>e.remove());return}
+  if(x.k==='comeca'){const m=M[x.m];fita(ts,m.id==='pacote'?'maestro':'escritório','#C2410C',nome,m.id==='pacote'?'maestro montando o pacote da semana':'máquina começou a peça',nome);
+    if(!quieto)batida(m,'começou: '+nome);return}
+  if(x.k==='pronto'){const m=M[x.m];soma('pro',quieto);const longo=x.tipo==='longo';
+    fita(ts,m.nome,TIPO[x.tipo].c,nome+' · '+TIPO[x.tipo].r.toLowerCase(),'pronto, indo para a revisão',nome);
+    if(quieto){if(!longo)naMesa(x.tipo,nome);return}
+    batida(m,'pronto: '+nome);SONS.pronto();faisca(762,m.cy,TIPO[x.tipo].c,12);const e=peca(x.tipo,nome);
+    fly(e,pSaida(m,longo),dur(2600)).then(()=>{e.remove();if(!longo)naMesa(x.tipo,nome)},()=>e.remove());return}
+  if(x.k==='aprova'||x.k==='reprova'){const ok=x.k==='aprova';
+    fita(ts,'Juiz',ok?'#3DDC84':'#FF6518',nome+(ok?' aprovado':' voltou'),ok?('assistiu inteiro e aprovou'+(x.volta?' na '+x.volta+'ª volta':'')):'achou erro e devolveu para a máquina',nome);
+    if(quieto){soma(ok?'apr':'vol',true);ultimoVeredito(nome,ok,ts);if(ok)naMesa('longo',nome);return}
+    const e=peca('longo',nome);fly(e,[[P.col,412],P.lenteIn,P.lenteC],dur(1200)).then(()=>{e.remove();lente(nome,ok,x.volta,ts)},()=>e.remove());return}
+  if(x.k==='posta'){soma('pos',quieto);fita(ts,'postagem','#3DDC84',nome+' no ar','postado no YouTube',nome);
+    if(quieto){naTela(x.tipo,nome,ts,true);return}
+    const e=peca(x.tipo,nome);const r=$('robo');r.classList.add('ativo');$('roboTx').textContent='Postando '+nome;
+    fly(e,pPostagem,dur(3000)).then(()=>{e.remove();r.classList.add('batendo');naTela(x.tipo,nome,ts);SONS.noar();faisca(1640,470,'#3DDC84',22);
+      setTimeout(()=>{r.classList.remove('batendo','ativo');$('roboTx').textContent='Esperando peça aprovada'},dur(1500))},()=>e.remove())}}
 
-/* Juiz: lente, carimbo e destino */
-let lenteFila=Promise.resolve(),lenteN=0;
-function lente(nome,ok,volta,ts){lenteN++;
-  lenteFila=lenteFila.then(()=>new Promise(res=>{const f=lenteN>2?.45:1;
-    const L=document.getElementById('lente'),q=document.getElementById('quadro'),c=document.getElementById('carimbo');
-    document.getElementById('quadroN').textContent=nome;q.classList.add('on');L.classList.add('ativa');
+/* Juiz */
+let lenteFila=Promise.resolve(),lenteN=0,GERACAO=0;
+function ultimoVeredito(nome,ok,ts){$('lenteUlt').innerHTML='último veredito · '+hhmm(ts)+'<b>'+esc(nome)+(ok?' · aprovado':' · voltou')+'</b>'}
+function lente(nome,ok,volta,ts){lenteN++;const g=GERACAO;
+  lenteFila=lenteFila.then(()=>new Promise(res=>{if(g!==GERACAO){lenteN--;return res()}const f=lenteN>2?.45:1;
+    const L=$('lente'),q=$('quadro'),c=$('carimbo');$('quadroN').textContent=nome;q.classList.add('on');L.classList.add('ativa');
     setTimeout(()=>{c.className='carimbo '+(ok?'ok':'volta');c.textContent=ok?'APROVADO':'VOLTA '+(volta||'');void c.offsetWidth;c.classList.add('on');
-      if(ok)soma('apr');else soma('vol');
-      setTimeout(()=>{q.classList.remove('on');L.classList.remove('ativa');
-        const e=peca('longo',nome,!ok);
-        if(ok)fly(e,pAprovado,dur(1300)).then(()=>{e.remove();naMesa('longo',nome)});
-        else fly(e,pVolta(),dur(2400)).then(()=>{e.remove();batida(M.longos,'refazendo: '+nome)});
+      soma(ok?'apr':'vol');ultimoVeredito(nome,ok,ts);
+      if(ok){SONS.ok();faisca(1095,412,'#3DDC84',26)}else{SONS.volta();faisca(1095,412,'#FF6518',18);L.classList.remove('treme');void L.offsetWidth;L.classList.add('treme')}
+      setTimeout(()=>{q.classList.remove('on');L.classList.remove('ativa');const e=peca('longo',nome,!ok);
+        if(ok)fly(e,pAprovado,dur(1300)).then(()=>{e.remove();naMesa('longo',nome)},()=>e.remove());
+        else fly(e,pVolta(),dur(2400)).then(()=>{e.remove();batida(M.longos,'refazendo: '+nome)},()=>e.remove());
         lenteN--;res()},dur(900*f))},dur(1100*f))}))}
 
-/* ===== estado das máquinas (o que está acontecendo agora) ===== */
-function aplicaEstado(s){if(!s)return;
+/* ===== estado agora ===== */
+let ESTADO=null;
+function aplicaEstado(s){if(!s)return;ESTADO=s;
   const cap=Object.fromEntries((s.capacidade||[]).map(c=>[c.id,c]));
   const and={};(s.andamento||s.projetor?.andamento||[]).forEach(a=>{(and[a.maquina]=and[a.maquina]||[]).push(a)});
-  MAQ.forEach(m=>{const c=cap[m.id]||{},a=and[m.id]||[];const ag=(c.agora||[]).filter(x=>!/^Pedido \?/.test(x));
+  MAQ.forEach(m=>{const c=cap[m.id]||{},a=and[m.id]||[];const ag=(c.agora||[]).filter(x=>!/^Pedido \?/.test(x));m.cap=c;m.and=a;m.ag=ag;
     m.vivo=ag.length>0;m.el.classList.toggle('ativa',m.vivo);
-    const est=m.el.querySelector('.est');est.textContent=m.vivo?(c.estado==='cheia'?'cheia':'trabalhando'):'esperando';
-    const faz=m.el.querySelector('.faz');
-    faz.innerHTML=m.vivo?'agora: <b>'+esc(ag.slice(0,2).map(curto).join(', '))+'</b>'+(ag.length>2?' +'+(ag.length-2):''):esc(m.faz);
+    m.el.querySelector('.est').textContent=m.vivo?(c.estado==='cheia'?'cheia':'trabalhando'):'esperando';
+    m.el.querySelector('.faz').innerHTML=m.vivo?'agora: <b>'+esc(ag.slice(0,2).map(curto).join(', '))+'</b>'+(ag.length>2?' +'+(ag.length-2):''):esc(m.faz);
     const a0=a.find(x=>ag.some(g=>x.item===g))||a[0];
     m.el.querySelector('.pb i').style.width=(m.vivo?(a0&&!a0.atrasado?a0.pct:(a0?92:30)):0)+'%';
     m.el.querySelector('.pa').textContent=m.vivo?(a0&&!a0.atrasado&&a0.fim_previsto?'fica pronto ~'+hhmm(Date.parse(a0.fim_previsto)):'finalizando'):'livre';
     const fila=c.fila||0,f7=c.feitos7;
     m.el.querySelector('.pb2').textContent=(fila?fila+' na fila':'fila vazia')+(f7!=null?' · '+f7+' em 7 dias':'')+(c.prontos!=null?' · '+c.prontos+' prontos':'')});
-  const rv=s.esteira?.rev;document.getElementById('mesaN').textContent=rv!=null?rv+' cards em revisão':'';
-  const r=cap.robo;if(r)document.getElementById('roboPe').textContent=(r.fila?r.fila+' na fila · ':'')+(r.feitos_hoje||0)+' feitos hoje pelo robô';
-}
+  const rv=s.esteira?.rev;$('mesaN').textContent=rv!=null?rv+' cards em revisão':'';
+  const r=cap.robo;if(r)$('roboPe').textContent=(r.fila?r.fila+' na fila · ':'')+(r.feitos_hoje||0)+' feitos hoje pelo robô'}
 
-/* ===== relógio da linha: replay das últimas horas, depois ao vivo ===== */
-let EV=[],idx=0,simT=0,fimT=0,ultimoTs=0,modo='replay',SEG_POR_HORA=8,dadosVivos=false;
+/* ===== seguir um cliente ===== */
+let FOCO=null;
+function aplicaFoco(el){if(!el||!el.dataset)return;const k=el.dataset.k;el.classList.toggle('apagada',!!FOCO&&k!==FOCO);if(el.classList.contains('peca'))el.classList.toggle('foco',!!FOCO&&k===FOCO)}
+function segue(nome){FOCO=nome?chave(nome):null;$('seguindo').classList.toggle('on',!!FOCO);$('seguindoTx').textContent=nome?'SEGUINDO '+curto(nome).toUpperCase():'';
+  stage.querySelectorAll('[data-k]').forEach(aplicaFoco);if(!nome)$('busca').value='';desenhaTempo()}
+$('seguindoX').onclick=()=>segue(null);
+$('busca').addEventListener('change',e=>{const v=e.target.value.trim();if(!v)return segue(null);const n=CLIENTES.find(c=>chave(c)===chave(v))||v;segue(n);abreCliente(n)});
+
+/* ===== gaveta de detalhes ===== */
+const G=$('gaveta');let gAberta=null;
+function gaveta(k,t,p,html,id){$('gK').textContent=k;$('gT').textContent=t;$('gP').textContent=p||'';$('gC').innerHTML=html;G.classList.add('on');gAberta=id||null}
+function fecha(){G.classList.remove('on');gAberta=null}
+$('gX').onclick=fecha;
+$('gC').addEventListener('click',e=>{const i=e.target.closest('[data-cli]');if(i)abreCliente(i.dataset.cli);const b=e.target.closest('[data-seg]');if(b){segue(b.dataset.seg);fecha()}});
+function item(h){const t=TIPO[h.x.tipo]||TIPO.arte;const cor=h.x.k==='aprova'||h.x.k==='posta'?'#3DDC84':h.x.k==='reprova'?'#FF6518':t.c;
+  return'<div class="gitem cl" data-cli="'+esc(h.nome)+'" style="--c:'+cor+'"><time>'+hhmm(h.ts)+'</time><div><b>'+esc(h.nome)+'</b><span>'+esc(descr(h.x))+'</span></div><em>'+t.r+'</em></div>'}
+const lista=(arr,vazio)=>arr.length?arr.slice().reverse().slice(0,60).map(item).join(''):'<div class="gvazio">'+vazio+'</div>';
+const nums=a=>'<div class="gnums">'+a.map(([n,r])=>'<div><b>'+n+'</b><span>'+esc(r)+'</span></div>').join('')+'</div>';
+function abreMaquina(id){const m=M[id];const c=m.cap||{};const h=HIST.filter(x=>x.x.m===id);
+  const prontos=h.filter(x=>x.x.k==='pronto').length;
+  let html=nums([[m.ag?.length||0,'fazendo agora'],[c.fila||0,'na fila'],[c.feitos7??prontos,c.feitos7!=null?'feitas em 7 dias':'prontas na janela']]);
+  html+='<div class="gsec">Fazendo agora</div>'+((m.ag||[]).length?(m.ag.map(g=>{const a=(m.and||[]).find(x=>x.item===g);const pct=a?(a.atrasado?92:a.pct):40;
+     return'<div class="gitem cl" data-cli="'+esc(curto(g))+'" style="--c:var(--lar)"><time>'+(a&&!a.atrasado&&a.fim_previsto?hhmm(Date.parse(a.fim_previsto)):'—')+'</time><div><b>'+esc(g)+'</b><div class="gbar"><i style="width:'+pct+'%"></i></div></div><em>'+pct+'%</em></div>'}).join('')):'<div class="gvazio">Livre, esperando pedido.</div>');
+  const prox=(c.proximos||[]).filter(x=>!/^Pedido \?/.test(x));
+  if(prox.length){const fm=(ESTADO?.fila_maquinas||ESTADO?.projetor?.fila_maquinas||[]).filter(f=>f.maquina===id);
+    html+='<div class="gsec">Próximos da fila</div>'+prox.map(p=>{const f=fm.find(z=>z.item.startsWith(p));return'<div class="gitem cl" data-cli="'+esc(curto(p))+'" style="--c:#5a4a3e"><time>'+(f?hhmm(Date.parse(f.comeca_previsto)):'')+'</time><div><b>'+esc(p)+'</b><span>'+(f?'começa ~'+hhmm(Date.parse(f.comeca_previsto)):'na fila')+'</span></div><em></em></div>'}).join('')}
+  if(c.cabe_hoje!=null||c.ritmo)html+='<div class="gsec">Ritmo</div><div class="gvazio">'+esc(c.ritmo||'')+(c.cabe_hoje!=null?' · cabem '+c.cabe_hoje+' hoje':'')+'</div>';
+  html+='<div class="gsec">O que passou por ela (até '+hhmm(simT)+')</div>'+lista(h,'Nada passou por aqui ainda nesta janela.');
+  gaveta('máquina',m.nome,m.faz,html,'m:'+id)}
+function abreJuiz(){const h=HIST.filter(x=>x.x.m==='juiz');const a=h.filter(x=>x.x.k==='aprova').length,v=h.length-a;
+  const porCli={};h.forEach(x=>{(porCli[x.nome]=porCli[x.nome]||{a:0,v:0})[x.x.k==='aprova'?'a':'v']++});
+  let html=nums([[a,'aprovados'],[v,'voltas'],[h.length?Math.round(a/h.length*100)+'%':'—','dos vereditos foram aprovação']]);
+  html+='<div class="gsec">Por cliente</div>'+(Object.keys(porCli).length?Object.entries(porCli).sort((x,y)=>(y[1].a+y[1].v)-(x[1].a+x[1].v)).map(([n,o])=>'<div class="gitem cl" data-cli="'+esc(n)+'" style="--c:'+(o.a?'#3DDC84':'#FF6518')+'"><time></time><div><b>'+esc(n)+'</b><span>'+o.v+' volta(s) · '+o.a+' aprovado(s)</span></div><em></em></div>').join(''):'<div class="gvazio">Nenhum longo julgado ainda.</div>');
+  html+='<div class="gsec">Vereditos</div>'+lista(h,'—');
+  gaveta('revisão','Juiz da edição','A IA assiste cada longo inteiro antes da revisão e devolve o que tem erro, para o cliente nunca ver.',html,'juiz')}
+function abreRobo(){const h=HIST.filter(x=>x.x.k==='posta');const c=ESTADO?(ESTADO.capacidade||[]).find(z=>z.id==='robo')||{}:{};
+  gaveta('postagem','Robô do YouTube',c.ritmo?'Posta, agenda e limpa o canal · '+c.ritmo:'Posta, agenda e limpa o canal',nums([[h.length,'no ar na janela'],[c.fila||0,'na fila do robô'],[c.feitos_hoje||0,'feitos hoje pelo robô']])+'<div class="gsec">Foi ao ar</div>'+lista(h,'Nada postado ainda nesta janela.'),'robo')}
+function abreMesa(){const h=HIST.filter(x=>x.x.k==='pronto'||x.x.k==='aprova');
+  gaveta('revisão','Mesa de revisão','Peças prontas pelas máquinas esperando o olho da equipe antes do cliente.',nums([[h.length,'chegaram na janela'],[ESTADO?.esteira?.rev??'—','cards em revisão'],[ESTADO?.esteira?.cli??'—','com o cliente']])+'<div class="gsec">Chegaram na mesa</div>'+lista(h,'—'),'mesa')}
+function abreKpi(k){const map={ent:['entra','Pedidos que entraram','Cada pedido feito pelo painel entra na fila da máquina certa.'],pro:['pronto','Peças prontas','Tudo que as máquinas terminaram e mandaram para a revisão.'],apr:['aprova','Aprovados pelo Juiz','Longos que o Juiz assistiu e liberou.'],vol:['reprova','Voltas do Juiz','Erro pego pela IA antes do cliente ver.'],pos:['posta','Postados no YouTube','O que foi ao ar.']}[k];
+  const h=HIST.filter(x=>x.x.k===map[0]);const pc={};h.forEach(x=>pc[x.nome]=(pc[x.nome]||0)+1);
+  const top=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  gaveta('placar',map[1],map[2],nums([[h.length,'na janela'],[Object.keys(pc).length,'clientes'],[top[0]?top[0][1]:0,'do que mais teve']])+(top.length?'<div class="gsec">Quem mais teve</div>'+top.map(([n,q])=>'<div class="gitem cl" data-cli="'+esc(n)+'" style="--c:var(--lar)"><time></time><div><b>'+esc(n)+'</b><span>'+q+'</span></div><em></em></div>').join(''):'')+'<div class="gsec">Um por um</div>'+lista(h,'Nada ainda.'),'k:'+k)}
+function abreCliente(nome){const k=chave(nome);const todos=EV.filter(e=>chave(e.x.c)===k);const h=HIST.filter(x=>chave(x.nome)===k);
+  const cnt=t=>todos.filter(e=>e.x.k===t).length;const agora=MAQ.filter(m=>(m.ag||[]).some(g=>chave(g)===k)).map(m=>m.nome);
+  const esp=(ESTADO?.esperando||[]).find(e=>chave(e.nome)===k);
+  let html=nums([[cnt('pronto'),'peças prontas'],[cnt('aprova')+'/'+cnt('reprova'),'Juiz: aprovou/voltas'],[cnt('posta'),'no ar']]);
+  if(agora.length)html+='<div class="gsec">Agora</div><div class="gvazio">Em produção na '+esc(agora.join(' e '))+'.</div>';
+  if(esp)html+='<div class="gsec">Atenção</div><div class="gvazio" style="color:var(--lar)">Esperando resposta no grupo desde '+hhmm(esp.desde)+' ('+fDc.format(new Date(esp.desde))+').</div>';
+  html+='<button class="gbtn" data-seg="'+esc(curto(nome))+'">SEGUIR NA LINHA</button>';
+  html+='<div class="gsec">Linha do tempo (janela inteira)</div>'+(todos.length?todos.slice().reverse().map(e=>item({ts:e.ts,x:e.x,nome:curto(e.x.c)}).replace('gitem cl','gitem'+(e.ts>simT?' futuro':''))).join(''):'<div class="gvazio">Sem movimento na janela.</div>');
+  gaveta('cliente',curto(nome),todos.length+' movimentos nas últimas '+horasJanela()+' h'+(h.length<todos.length&&modo!=='vivo'?' · '+(todos.length-h.length)+' ainda vão passar no replay':''),html,'c:'+k)}
+$('lente').onclick=abreJuiz;$('robo').onclick=abreRobo;$('tela').onclick=abreRobo;$('mesa').onclick=abreMesa;$('tremonha').onclick=()=>abreKpi('ent');
+Object.entries(KID).forEach(([k,id])=>$(id).onclick=()=>abreKpi(k));
+function atualizaGaveta(){if(!gAberta)return;const[a,b]=gAberta.split(':');const sc=$('gC').scrollTop;
+  if(a==='m')abreMaquina(b);else if(a==='juiz')abreJuiz();else if(a==='robo')abreRobo();else if(a==='mesa')abreMesa();else if(a==='k')abreKpi(b);else return;$('gC').scrollTop=sc}
+setInterval(atualizaGaveta,3000);
+
+/* ===== relógio da linha ===== */
+let EV=[],idx=0,simT=0,iniT=0,fimT=0,ultimoTs=0,modo='replay',SEG_POR_HORA=8,dadosVivos=false,CLIENTES=[];
+const horasJanela=()=>Math.max(1,Math.round((fimT-iniT)/36e5));
 function prepara(lista){const vistos=new Set();const out=[];
-  lista.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>{const k=e.st+'|'+e.c+'|'+e.t+'|'+e.ts;if(vistos.has(k))return;vistos.add(k);
-    const x=classifica(e);if(x)out.push({ts:e.ts,x})});return out}
-function carrega(s,vivo){dadosVivos=vivo;aplicaEstado(s);EV=prepara(s.eventos||[]);
-  fimT=s.agora||Date.now();simT=EV.length?EV[0].ts-60000:fimT;idx=0;ultimoTs=EV.length?EV[EV.length-1].ts:0;
-  Object.keys(K).forEach(k=>K[k]=0);['kEnt','kPro','kApr','kVol','kPos'].forEach(id=>document.querySelector('#'+id+' b').textContent=0);
-  document.getElementById('tremN').textContent=0;document.getElementById('jA').textContent=0;document.getElementById('jV').textContent=0;
-  setModo('replay');rodape()}
-function setModo(m){modo=m;const e=document.getElementById('modo');e.className='modo '+(m==='vivo'?'vivo':'replay');
-  document.getElementById('modoTx').textContent=m==='vivo'?'AO VIVO':'REPLAY · últimas '+Math.max(1,Math.round((fimT-(EV[0]?.ts||fimT))/36e5))+' h acelerado'}
-function rodape(){document.getElementById('rodape').textContent=(dadosVivos?'Dados reais do banco da operação, atualizados a cada minuto.':'Retrato real da operação de '+fD.format(new Date(fimT))+' (a fonte ao vivo não respondeu).')+' Só leitura.'}
+  lista.slice().sort((a,b)=>a.ts-b.ts).forEach(e=>{const k=e.st+'|'+e.c+'|'+e.t+'|'+e.ts;if(vistos.has(k))return;vistos.add(k);const x=classifica(e);if(x)out.push({ts:e.ts,x})});return out}
+function zera(){GERACAO++;lenteN=0;lenteFila=Promise.resolve();VOANDO.forEach(a=>a.cancel());VOANDO.clear();disparo.length=0;stage.querySelectorAll('.peca,.fa').forEach(e=>e.remove());
+  HIST.length=0;Object.keys(K).forEach(k=>K[k]=0);$('pilha').innerHTML='';$('fita').innerHTML='';$('linhas').innerHTML='<div class="vazio" id="telaVazio">Cada vídeo que vai ao ar aparece aqui.</div>';
+  $('lente').classList.remove('ativa');$('quadro').classList.remove('on');$('lenteUlt').textContent='esperando o próximo longo';idx=0}
+function vaiPara(t){zera();while(idx<EV.length&&EV[idx].ts<=t){executa(EV[idx].x,EV[idx].ts,true);idx++}simT=t;pinta();
+  if(t>=fimT&&dadosVivos)setModo('vivo');else setModo('replay');desenhaTempo();atualizaGaveta()}
+function carrega(s,vivo){dadosVivos=vivo;aplicaEstado(s);EV=prepara(s.eventos||[]);fimT=s.agora||Date.now();iniT=EV.length?EV[0].ts-60000:fimT-36e5;ultimoTs=EV.length?EV[EV.length-1].ts:0;
+  CLIENTES=[...new Set(EV.map(e=>curto(e.x.c)))].sort((a,b)=>a.localeCompare(b,'pt'));$('clientes').innerHTML=CLIENTES.map(c=>'<option value="'+esc(c)+'">').join('');
+  zera();simT=iniT;pinta();setModo('replay');rodape();marcas()}
+function setModo(m){modo=m;$('modo').className='modo clicavel '+(m==='vivo'?'vivo':'replay');
+  $('modoTx').textContent=m==='vivo'?'AO VIVO':'REPLAY · '+horasJanela()+' h acelerado'}
+function rodape(){$('rodape').textContent=(dadosVivos?'Dados reais do banco da operação, atualizados a cada minuto.':'Retrato real da operação de '+fD.format(new Date(fimT))+' (a fonte ao vivo não respondeu).')+' Só leitura.'}
 
-// fila de disparo: espaça peças que chegam juntas
+/* linha do tempo arrastável */
+const tempo=$('tempo');const W=1840;
+const xDe=t=>Math.max(0,Math.min(1,(t-iniT)/((fimT-iniT)||1)))*W;
+function marcas(){$('tempoTk').innerHTML=EV.filter(e=>e.x.k!=='entra'&&e.x.k!=='comeca').map(e=>{const c=e.x.k==='aprova'||e.x.k==='posta'?'#3DDC84':e.x.k==='reprova'?'#FF6518':(TIPO[e.x.tipo]||TIPO.arte).c;
+  return'<i class="tk" data-k="'+esc(chave(e.x.c))+'" style="left:'+xDe(e.ts).toFixed(1)+'px;background:'+c+'"></i>'}).join('');desenhaTempo()}
+function desenhaTempo(){const x=xDe(simT);$('tempoCab').style.left=x+'px';$('tempoFeito').style.width=x+'px';
+  $('tempoTk').querySelectorAll('.tk').forEach(t=>t.style.opacity=FOCO?(t.dataset.k===FOCO?1:.08):'')}
+function tDoMouse(ev){const r=tempo.getBoundingClientRect();return iniT+Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*(fimT-iniT)}
+let arrasta=false;
+tempo.addEventListener('pointerdown',ev=>{arrasta=true;tempo.setPointerCapture(ev.pointerId);vaiPara(tDoMouse(ev))});
+tempo.addEventListener('pointermove',ev=>{const t=tDoMouse(ev);const d=$('tempoDica');d.style.left=xDe(t)+'px';d.textContent=fDc.format(new Date(t))+' · '+hhmm(t);if(arrasta)vaiPara(t)});
+tempo.addEventListener('pointerup',()=>arrasta=false);
+
+/* disparo espaçado */
 const disparo=[];let ultimoDisparo=0;
-function agenda(ev){disparo.push(ev)}
-function bombeia(now){if(disparo.length&&now-ultimoDisparo>Math.max(160,420*VEL)){const ev=disparo.shift();ultimoDisparo=now;executa(ev.x,ev.ts)}}
-
+function bombeia(now){if(PAUSA)return;if(disparo.length&&now-ultimoDisparo>Math.max(160,420*VEL)){const ev=disparo.shift();ultimoDisparo=now;executa(ev.x,ev.ts)}}
 let antes=performance.now();
-function tique(now){const dt=now-antes;antes=now;
-  if(modo==='replay'){simT+=dt/1000*(3600/SEG_POR_HORA)*1000;
-    while(idx<EV.length&&EV[idx].ts<=simT){agenda(EV[idx]);idx++}
-    if(idx>=EV.length&&simT>=fimT){simT=fimT;if(dadosVivos)setModo('vivo');else{setTimeout(()=>carrega(FOTO,false),dur(6000));modo='pausa'}}}
-  else if(modo==='vivo')simT=Date.now();
-  bombeia(now);
-  document.getElementById('hora').textContent=hhmm(simT);document.getElementById('dia').textContent=fD.format(new Date(simT));
+function tique(now){const dt=Math.min(250,now-antes);antes=now;
+  if(!PAUSA){if(modo==='replay'){simT+=dt*(3600/SEG_POR_HORA);
+      while(idx<EV.length&&EV[idx].ts<=simT){disparo.push(EV[idx]);idx++}
+      if(idx>=EV.length&&simT>=fimT){simT=fimT;if(dadosVivos)setModo('vivo');else{modo='pausa';setTimeout(()=>{if(modo==='pausa')vaiPara(iniT)},dur(8000))}}}
+    else if(modo==='vivo')simT=Date.now();}
+  bombeia(now);$('hora').textContent=hhmm(simT);$('dia').textContent=fD.format(new Date(simT));desenhaTempo();
   requestAnimationFrame(tique)}
 
 /* ===== busca ao vivo ===== */
 async function busca(){if(!FONTE)return null;try{const r=await fetch(FONTE,{cache:'no-store'});if(!r.ok)throw 0;return await r.json()}catch(e){return null}}
-async function liga(){const s=await busca();if(s&&s.eventos){carrega(s,true)}else carrega(FOTO,false);
+async function liga(){const s=await busca();if(s&&s.eventos)carrega(s,true);else carrega(FOTO,false);
   requestAnimationFrame(t=>{antes=t;tique(t)});
   setInterval(async()=>{if(!dadosVivos)return;const s=await busca();if(!s)return;aplicaEstado(s);
-    if(modo==='vivo'){const novos=prepara(s.eventos||[]).filter(e=>e.ts>ultimoTs);novos.forEach(agenda);if(novos.length)ultimoTs=novos[novos.length-1].ts;fimT=s.agora||Date.now()}},60000);
+    const novos=prepara(s.eventos||[]).filter(e=>e.ts>ultimoTs);if(novos.length){ultimoTs=novos[novos.length-1].ts;EV.push(...novos);marcas()}
+    fimT=s.agora||Date.now();if(modo==='vivo'){novos.forEach(e=>disparo.push(e));idx=EV.length}},60000);
   setTimeout(()=>location.reload(),6*3600e3)}
 
-/* controles */
-document.getElementById('ctrl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;
-  if(v==='vivo'){while(idx<EV.length){agenda(EV[idx]);idx++}disparo.splice(0,Math.max(0,disparo.length-6));simT=fimT;if(dadosVivos)setModo('vivo');return}
-  document.querySelectorAll('#ctrl button').forEach(x=>x.classList.toggle('on',x===b));SEG_POR_HORA=+v;VEL=v==3?.7:v==20?1.5:1});
-const qs=new URLSearchParams(location.search);if(qs.get('vel')){SEG_POR_HORA=+qs.get('vel')}
+/* ===== controles ===== */
+function pausa(v){PAUSA=v??!PAUSA;VOANDO.forEach(a=>PAUSA?a.pause():a.play());const b=document.querySelector('#ctrl .pausa');b.classList.toggle('on',PAUSA);b.textContent=PAUSA?'continuar':'pausar';
+  stage.classList.toggle('pausado',PAUSA)}
+function agora(){vaiPara(fimT)}
+$('modo').onclick=agora;
+$('ctrl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.a==='pausa')return pausa();if(b.dataset.a==='vivo')return agora();
+  if(b.dataset.a==='som'){SOM=!SOM;b.classList.toggle('on',SOM);b.textContent=SOM?'som ligado':'som';if(SOM&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}if(SOM)SONS.ok();return}
+  if(b.dataset.v){document.querySelectorAll('#ctrl button[data-v]').forEach(x=>x.classList.toggle('on',x===b));SEG_POR_HORA=+b.dataset.v;VEL=SEG_POR_HORA<=3?.7:SEG_POR_HORA>=20?1.5:1}});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Escape'){e.target.blur();fecha()}return}
+  if(e.key===' '){e.preventDefault();pausa()}else if(e.key==='Escape'){if(gAberta||G.classList.contains('on'))fecha();else segue(null)}
+  else if(e.key==='f'||e.key==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(x){}}
+  else if(e.key==='ArrowRight')vaiPara(Math.min(fimT,simT+36e5));else if(e.key==='ArrowLeft')vaiPara(Math.max(iniT,simT-36e5))});
+stage.addEventListener('click',e=>{if(G.classList.contains('on')&&!e.target.closest('.gaveta,.maq,.peca,.lente,.robo,.tela,.mesa,.kpi,.tremonha,.ev,.ctrl,.tempo,.seguindo'))fecha()});
+const qs=new URLSearchParams(location.search);if(qs.get('vel'))SEG_POR_HORA=+qs.get('vel');
 liga();
+}
 </script>
 </body>
 </html>
