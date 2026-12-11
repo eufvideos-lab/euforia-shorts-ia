@@ -106,7 +106,7 @@ for (const c of todas('Buscar cards que andaram')) {
   const nm = t.split('|')[0].trim(); if (nm) mexeuNome[nm] = Math.max(mexeuNome[nm] || 0, quando);
 }
 // "[Maestro dd/MM HH:mm]" é hora de Recife: vira UTC somando 3 h. Vale a mais recente.
-const ultMaestro = obs => { let mx = 0; for (const x of obs.matchAll(/\[Maestro (\d\d)\/(\d\d) (\d\d):(\d\d)\]/g)) { const t = Date.UTC(rec.getUTCFullYear(), +x[2] - 1, +x[1], +x[3] + 3, +x[4]); if (t > mx) mx = t; } return mx; };
+const ultMaestro = obs => { let mx = 0; for (const x of obs.matchAll(/\\[Maestro (\\d\\d)\\/(\\d\\d) (\\d\\d):(\\d\\d)\\]/g)) { const t = Date.UTC(rec.getUTCFullYear(), +x[2] - 1, +x[1], +x[3] + 3, +x[4]); if (t > mx) mx = t; } return mx; };
 const SEM_MUDANCA_MAX_H = 20; // sem nada mudar, ainda confere 1 vez a cada 20 h (pega arquivo solto no Drive)
 if (PEDIR) {
   const fila = [];
