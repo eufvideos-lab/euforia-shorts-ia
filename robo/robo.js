@@ -33,7 +33,7 @@ class Robo {
     const t = fila.proxima(this.raiz);
     if (!t) return;
     this.ocupado = true;
-    this.log(`▶ ${t.tipo} · ${t.cliente || t.canal} · ${t.id}`);
+    this.log(`▶ ${t.tipo} · ${t.cliente || t.canal || (t.tipo === 'convites' ? 'Gmail do robô' : '')} · ${t.id}`);
     let res;
     t.video = fila.resolver(t.video); t.thumb = fila.resolver(t.thumb);
     if (fila.aindaSincronizando(t)) { this.log(`  … ${t.id}: vídeo ainda sincronizando no Drive, tento de novo em 3 min`); fila.adiar(this.raiz, t); this.ocupado = false; return; }

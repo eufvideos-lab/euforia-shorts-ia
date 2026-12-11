@@ -329,13 +329,13 @@ class Studio {
       try {
         if (i) { await this.ir(busca); await this.page.locator('tr.zA').first().waitFor({ timeout: 30000 }); }
         await this.page.locator('tr.zA').nth(i).click();
-        await this.page.locator('div.a3s').last().waitFor({ timeout: 30000 });
+        await this.page.locator('div.a3s').last().waitFor({ state: 'attached', timeout: 30000 }); // conversa recolhida deixa o corpo escondido
         await espera(1200);
         const e = await this.js(`(() => {
           const assunto = (document.querySelector('h2.hP') || {}).innerText || '';
-          const corpo = [...document.querySelectorAll('div.a3s')].pop();
-          const links = corpo ? [...corpo.querySelectorAll('a[href]')].map((a) => ({ href: a.href, texto: (a.innerText || '').trim() })) : [];
-          return { assunto, texto: corpo ? corpo.innerText.slice(0, 1500) : '', links };
+          const todos = [...document.querySelectorAll('div.a3s')]; const corpo = todos.filter((d) => d.offsetParent).pop() || todos.pop();
+          const links = corpo ? [...corpo.querySelectorAll('a[href]')].map((a) => ({ href: a.href, texto: (a.innerText || a.textContent || '').trim() })) : [];
+          return { assunto, texto: corpo ? (corpo.innerText || corpo.textContent || '').slice(0, 1500) : '', links };
         })()`);
         const bom = (l) => /youtube\.com|google\.com/i.test(l.href) && (/aceitar|accept/i.test(l.texto) || /invit|convite|accept|aceitar/i.test(decodeURIComponent(l.href)));
         const cands = e.links.filter(bom).sort((a, b) => (/aceitar|accept/i.test(b.texto) ? 1 : 0) - (/aceitar|accept/i.test(a.texto) ? 1 : 0));
@@ -361,7 +361,7 @@ class Studio {
         const pr = await this.print(`${t.id}-convite-${aceitos.length + 1}`); if (pr) prints.push(pr);
         feitos[c.chave] = new Date().toISOString();
         aceitos.push({ assunto: c.assunto });
-      } catch (err) { if (/SEM_LOGIN/.test(err.message)) throw err; erros.push({ assunto: c.assunto, erro: err.message }); prints.push(await this.print(`${t.id}-convite-erro-${erros.length}`)); }
+      } catch (err) { if (/SEM_LOGIN/.test(err.message)) throw err; erros.push({ assunto: c.assunto, erro: err.message }); prints.push(await this.print(`${t.id}-convite-erro-${erros.length}`)); feitos[c.chave] = 'erro ' + new Date().toISOString() + ': ' + err.message; }
     }
     if (!t.simular) try { fs.writeFileSync(arqFeitos, JSON.stringify(feitos, null, 2)); } catch {}
     return { ok: true, simulacao: !!t.simular, achados: achados.map((x) => ({ assunto: x.assunto, ja_aceito: x.ja })), aceitos, erros, prints };
