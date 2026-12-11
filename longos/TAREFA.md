@@ -102,6 +102,12 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    começa/termina uma palavra antes ou depois; tire a 1ª tomada) e rode `cortar.py` de novo; depois a conferência de
    novo. Até 3 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
    do plano e corte de novo; se não der, pare o pedido e avise no #ia-status.
+   **"voz sem palavra" (11/12/2026):** a transcrição apaga palavra repetida e começo de frase abandonado ("com segurança,
+   segurança, o curso" vira "com segurança o curso"), então a conferência agora também mede o SOM
+   (`pipeline/voz_solta.py`): pedaço de voz de 0,3 s ou mais, com silêncio dos dois lados, sem nenhuma palavra da
+   transcrição. O item diz o tempo no bruto: tire esse pedaço do plano (o trecho termina na palavra de antes e o
+   seguinte começa na palavra de depois) e corte de novo. Riso ou interjeição que faz parte da fala pode ficar: anote
+   no log "voz sem palavra em <minuto>: <o que é>, mantido".
    **A conferência é TRAVA, não aviso (09/12/2026; 15 de 53 vídeos tinham ido ao revisor com ela acusando):** não entra
    imagem (passo 6b em diante) enquanto houver item aberto. Se depois de 3 voltas ainda acusar, tire a dúvida de cada
    item que sobrou: corte 6 s de áudio em volta do minuto acusado

@@ -39,8 +39,12 @@ plano deste vídeo, pare e passe o parecer para um agente novo, entregando só a
    (`tomada_errada`), palavra ou frase dita duas vezes sem ser ênfase (`fala_repetida`), frase que termina no ar ou
    começa sem começo (`palavra_cortada`), trecho que não conversa com o resto, como comando de gravação ou fala solta
    antes da vinheta (`fala_desconexa`). Ênfase de propósito ("muito, muito importante") não é erro.
+4a. **Voz que a transcrição não escreveu** (suspeita `fala_repetida` com esse texto): a transcrição apaga palavra
+   repetida e tomada abandonada, mas o som fica. Olhe os quadros desse instante: se ali entra texto animado, transição,
+   cartão ou B-roll, é efeito sonoro, não confirma. Se a imagem é a pessoa falando sem nenhuma troca, ou há corte seco
+   e pausa colados nesse ponto, confirma (`fala_repetida` ou `tomada_errada`), com "tirar o pedaço de <minuto>".
 5. **Pausas:** o quadro do meio mostra cartão, vinheta ou tela final? Normal, não confirma. Mostra a pessoa parada, ou
-   um B-roll segurando a fala no meio de uma frase? Confirma (`pausa_longa`).
+   um B-roll segurando a fala no meio de uma frase? Confirma (`pausa_longa`). Pausa confirmada de menos de 2,5 s entra como aviso, não faz o vídeo voltar.
 6. **Som:** `voz_sobre_fundo_db` abaixo de 14 = música ou ruído competindo com a voz (`trilha_alta`); se o `fala.txt`
    tem muitos trechos sem sentido ou palavras truncadas num vídeo de fala normal, o áudio está ruim (`audio_ruim`).
 0. **Antes de tudo, leia `evidencias.memoria`**: é o que o Juiz já aprendeu, com as regras de TODOS os clientes e as
