@@ -485,6 +485,37 @@ td .sub{font-size:13px}
 .item.svcinza{opacity:.7}
 @media (max-width:1100px){.stats.svstats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:860px){.stats.svstats{grid-template-columns:1fr 1fr}.svcels{grid-template-columns:1fr 1fr}}
+/* ⚡ Mesa turbo da revisão (11/12/2026) */
+#turbo{position:fixed;inset:0;z-index:40;background:var(--bg)}
+.tb{display:flex;flex-direction:column;height:100%}
+.tb-top{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
+.tb-top b{font-family:var(--f-display);font-size:18px}
+.tb-bar{flex:1;height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.tb-bar span{display:block;height:100%;background:var(--accent);transition:width .3s}
+.tb-corpo{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
+.tb-ver{background:#0b0b0b;display:flex;align-items:center;justify-content:center;min-height:0}
+.tb-ver iframe{width:100%;height:100%;border:0}
+.tb-semprev{display:flex;flex-direction:column;gap:12px;align-items:center;color:#ddd;text-align:center;padding:24px}
+.tb-lado{overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--line);background:var(--surface)}
+.tb-lado h2{font-family:var(--f-display);font-size:22px;margin:0;line-height:1.15}
+.tb-meta{color:var(--muted);font-size:13px;margin:0}
+.tb-ia{border-radius:12px;padding:12px 14px;background:var(--warn-soft);color:var(--ink);display:flex;flex-direction:column;gap:8px}
+.tb-ia>b{color:var(--warn)}
+.tb-ia ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.tb-ia li label{display:flex;flex-direction:row;gap:8px;align-items:flex-start;font-weight:500;font-size:14px;line-height:1.35;cursor:pointer}
+.tb-ia li input{width:auto;margin-top:3px;flex:none}
+.tb-ia small{color:var(--muted);font-size:12px}
+.tb-okk{background:var(--ok-soft)}.tb-okk>b{color:var(--ok)}
+.tb-sem{background:var(--surface-2)}.tb-sem>b{color:var(--ink)}
+.tb-min{font-family:var(--f-mono);background:var(--surface);border-radius:5px;padding:0 4px}
+.tb-txt{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
+.tb-txt textarea{font:inherit;font-weight:400;font-size:14px;border:1px solid var(--line);border-radius:9px;padding:8px;background:var(--surface);color:var(--ink);resize:vertical}
+.tb-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tb-bts .btn{padding:11px 10px;font-size:14px;white-space:normal}
+kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.75;margin-right:4px}
+.tb-fim{margin:auto;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.tb-fim h1{font-family:var(--f-display);font-size:44px;margin:0}
+@media (max-width:900px){.tb-corpo{grid-template-columns:1fr;grid-template-rows:45vh auto}.tb-lado{border-left:0}}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -28 178 178'%3E%3Crect x='-14' y='-28' width='178' height='178' rx='36' fill='%23050505'/%3E%3Cpath fill='%23FF6518' d='M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z'/%3E%3C/svg%3E"><style id="play-skin">h1,h2,h3{font-stretch:125%;letter-spacing:-.01em}.btn-main{text-shadow:none;box-shadow:none}</style></head>
 <body>
@@ -984,12 +1015,12 @@ const VIEWS = {
       // 04/12/2026 (diretoria): a revisão é do Daniel e do Ismael; cada card tem dono pela regra revisorDe.
       if (['Daniel', 'Ismael'].includes(eu)) {
         const meus = l.filter(c => revisorDe(c) === eu), outro = l.filter(c => revisorDe(c) !== eu);
-        return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p></div>
+        return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p><div class="actions"><button class="btn primary" data-turbo type="button">⚡ Mesa turbo (${tbFila().length})</button></div></div>
       ${grupo('Para você revisar', meus, 'Nada seu para revisar agora.')}
       ${grupo('Com o ' + (eu === 'Daniel' ? 'Ismael' : 'Daniel') + ' (ajude se sobrar tempo)', outro, '')}`;
       }
       const dan = l.filter(c => revisorDe(c) === 'Daniel'), ism = l.filter(c => revisorDe(c) === 'Ismael');
-      return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p></div>
+      return `<div class="head"><div><p class="eyebrow">Controle de qualidade</p><h1>Revisão</h1></div><p class="sub">Revisado libera a peça para o cliente aprovar no portal. Pedir ajuste exige o motivo e volta para quem fez ou para a máquina.</p><div class="actions"><button class="btn primary" data-turbo type="button">⚡ Mesa turbo (${tbFila().length})</button></div></div>
       ${grupo('Com o Daniel', dan, 'Nada com o Daniel.')}
       ${grupo('Com o Ismael', ism, 'Nada com o Ismael.')}`;
     } },
@@ -1796,6 +1827,121 @@ function abrir(id){
     }
   };
 }
+// ⚡ Mesa turbo da revisão (11/12/2026, pedido do Henrique: "super poder" ao revisor).
+// Um card por vez, já com o parecer da Revisão IA. Três decisões em uma tecla: Aprovar (A), Máquina corrige (M, manda os
+// achados da IA como ajuste) e Aprovar ignorando o parecer (I). J/→ pula, K/← volta, Esc sai. Só o card da vez carrega a prévia.
+let TB = null;
+const tbParecer = c => {
+  const ls = String(c.obs || '').split('\n'), i = ls.findIndex(l => /^\[Revisão IA /.test(l));
+  if (i < 0) return null;
+  const l = ls[i], quando = (l.match(/^\[Revisão IA ([^\]]+)\]/) || [])[1] || '';
+  const aprovou = /aprovado pela IA/i.test(l), corpo = l.replace(/^\[Revisão IA [^\]]+\]\s*/, '').replace(/^.*?(Exceção para [^:]+|Revisado e aprovado pela IA):\s*/, '');
+  const itens = aprovou ? [] : corpo.split(/;\s+|\.\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9])/).map(s => s.trim().replace(/\.$/, '')).filter(s => s.length > 2);
+  return { quando, aprovou, corpo, itens, velho: i > 0 };
+};
+const tbPrevia = l => { const m = String(l || '').match(/drive\.google\.com\/file\/d\/([\w-]+)/); return m ? 'https://drive.google.com/file/d/' + m[1] + '/preview' : ''; };
+const tbMinutos = s => esc(s).replace(/\b(\d{1,2}:\d{2}(?:[–-]\d{1,2}:\d{2})?)\b/g, '<b class="tb-min">$1</b>');
+function tbFila(){
+  const eu = primeiro(), l = ordenar(D.cards.filter(c => c.status === 'Em revisão'));
+  const meus = ['Daniel', 'Ismael'].includes(eu) ? l.filter(c => revisorDe(c) === eu) : l;
+  const p = c => { const x = tbParecer(c); return !x ? 2 : x.velho ? 1 : 0; };
+  return meus.slice().sort((a, b) => p(a) - p(b));
+}
+function abrirTurbo(){
+  const ids = tbFila().map(c => c.id);
+  if (!ids.length) { toast('Nada para revisar agora.'); return; }
+  TB = { ids, i: 0, feitos: 0, ini: Date.now(), ocupado: false };
+  if (!$('#turbo')) { const d = document.createElement('div'); d.id = 'turbo'; document.body.appendChild(d); }
+  tbDesenha();
+}
+function fecharTurbo(){ TB = null; const t = $('#turbo'); if (t) t.remove(); carregar(true); }
+function tbDesenha(){
+  if (!TB) return;
+  const tot = TB.ids.length;
+  if (TB.i >= tot) {
+    const min = Math.max(1, Math.round((Date.now() - TB.ini) / 6e4));
+    $('#turbo').innerHTML = `<div class="tb"><div class="tb-fim"><p class="eyebrow">Mesa turbo</p><h1>${tot ? 'Fim da volta' : 'Fila zerada ⚡'}</h1><p>${TB.feitos} ${TB.feitos === 1 ? 'peça decidida' : 'peças decididas'} em ${min} min.${tot ? ' Ficaram ' + tot + ' puladas.' : ''}</p><div class="actions">${tot ? '<button class="btn primary" data-tb="recomecar">Ver as puladas</button>' : ''}<button class="btn${tot ? '' : ' primary'}" data-tb="sair">Voltar ao painel</button></div></div></div>`;
+    return;
+  }
+  const c = D.cards.find(x => x.id === TB.ids[TB.i]);
+  if (!c) { TB.ids.splice(TB.i, 1); return tbDesenha(); }
+  const p = tbParecer(c), pv = tbPrevia(c.link), cl = cli(c);
+  const parecer = !p ? `<div class="tb-ia tb-sem"><b>A IA ainda não olhou esta peça.</b><span>Ela passa de hora em hora. Você pode decidir sozinho ou pular.</span></div>`
+    : p.aprovou ? `<div class="tb-ia tb-okk"><b>✔ A IA aprovou</b><span>${tbMinutos(p.corpo)}</span><small>${esc(p.quando)}</small></div>`
+    : `<div class="tb-ia"><b>⚠ A IA achou ${p.itens.length} ${p.itens.length === 1 ? 'problema' : 'problemas'}</b>${p.velho ? '<small>A peça foi entregue de novo depois deste parecer.</small>' : ''}
+      <ul>${p.itens.map((x, j) => `<li><label><input type="checkbox" data-tbi="${j}" checked> <span>${tbMinutos(x)}</span></label></li>`).join('')}</ul><small>${esc(p.quando)} · desmarque o que não é problema</small></div>`;
+  const txt = p && !p.aprovou ? p.itens.join('; ') : '';
+  $('#turbo').innerHTML = `<div class="tb" role="dialog" aria-modal="true" aria-label="Mesa turbo da revisão">
+    <header class="tb-top"><b>⚡ Mesa turbo</b><span class="tb-bar"><span style="width:${Math.round(TB.i / tot * 100)}%"></span></span><span class="mono">${TB.i + 1} de ${tot} · ${TB.feitos} feitas</span><button class="btn" data-tb="sair" title="Esc">Sair</button></header>
+    <div class="tb-corpo">
+      <div class="tb-ver">${pv ? `<iframe src="${esc(pv)}" allow="autoplay" loading="eager" title="Prévia"></iframe>` : `<div class="tb-semprev"><b>${c.link ? 'Sem prévia aqui' : 'Card sem link do arquivo'}</b>${c.link ? `<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener">Abrir o arquivo ↗</a>` : '<span>Peça a quem fez para colar o link.</span>'}</div>`}</div>
+      <aside class="tb-lado">
+        <p class="eyebrow">${esc(c.clienteNome || '')}${cl.atencao ? ' · 🔴' : ''}${cl.faixa ? ' · faixa ' + esc(cl.faixa) : ''}</p>
+        <h2>${esc(c.nome || c.titulo || '')}</h2>
+        <p class="tb-meta">${esc(c.tipo || '')} · vai ao ar ${fmt(c.postar)} · prazo ${fmt(c.prazo)}${c.link ? ` · <a href="${esc(c.link)}" target="_blank" rel="noopener">abrir ↗</a>` : ''}</p>
+        ${parecer}
+        <label class="tb-txt" for="tbtxt">O que a máquina deve corrigir<textarea id="tbtxt" rows="3" placeholder="Escreva o ajuste (ou use os achados da IA)">${esc(txt)}</textarea></label>
+        <div class="tb-bts">
+          <button class="btn ok" data-tb="aprovar"><kbd>A</kbd> Aprovar</button>
+          <button class="btn warn" data-tb="corrige"><kbd>M</kbd> Máquina corrige</button>
+          ${p && !p.aprovou ? '<button class="btn" data-tb="ignorar"><kbd>I</kbd> Aprovar ignorando a IA</button>' : ''}
+          <button class="btn" data-tb="pular"><kbd>J</kbd> Pular</button>
+        </div>
+        <p class="note">Aprovar libera para o cliente. Máquina corrige manda o texto acima como ajuste e a peça volta pela IA. <kbd>K</kbd> volta uma.</p>
+      </aside>
+    </div></div>`;
+}
+function tbTexto(){
+  const t = $('#tbtxt'); if (!t) return '';
+  return t.value.trim();
+}
+function tbMarcados(){
+  const c = D.cards.find(x => x.id === TB.ids[TB.i]), p = c && tbParecer(c); if (!p) return [];
+  return [...document.querySelectorAll('[data-tbi]')].filter(x => x.checked).map(x => p.itens[Number(x.dataset.tbi)]);
+}
+async function tbAcao(qual){
+  if (!TB || TB.ocupado) return;
+  if (qual === 'sair') return fecharTurbo();
+  if (qual === 'pular') { TB.i++; return tbDesenha(); }
+  if (qual === 'recomecar') { TB.i = 0; return tbDesenha(); }
+  if (qual === 'voltar') { TB.i = Math.max(0, TB.i - 1); return tbDesenha(); }
+  const c = D.cards.find(x => x.id === TB.ids[TB.i]); if (!c) return;
+  let acao = 'aprovar', texto = '', link = '';
+  if (qual === 'corrige') {
+    texto = tbTexto();
+    if (texto.length < 3) { $('#tbtxt').focus(); toast('Escreva o que a máquina deve corrigir.'); return; }
+    acao = 'ajustemaq';
+  }
+  if (qual === 'ignorar') { const p = tbParecer(c); texto = 'aprovou apesar do parecer da IA' + (p && p.itens.length ? ' (' + p.itens.join('; ') + ')' : ''); }
+  TB.ocupado = true; document.querySelectorAll('#turbo .btn').forEach(b => b.disabled = true);
+  try {
+    if (acao === 'ajustemaq' && VIDEO_MAQ.includes(c.tipo) && /^https:\/\//.test(c.link || '')) {
+      const hoje = String(D.hoje || '').slice(0, 10), pz = c.prazo && String(c.prazo).slice(0, 10) >= hoje ? String(c.prazo).slice(0, 10) : hoje;
+      const rq = await api('euforia-painel-pedido-v2', { cliente: c.cliente, tipo: 'ajvid', modo: 'auto', ferramenta: '', prazo: pz, link: c.link, texto: 'Ajuste pedido na revisão de ' + (c.nome || 'vídeo') + ': ' + texto, anexos: [] });
+      if (!rq || !rq.ok) throw new Error((rq && rq.motivo) || 'erro');
+      link = c.link;
+    }
+    const r = await api('euforia-painel-acao', { card: c.id, acao, texto, link, fim: '', anexos: [], para: '', prazo: '' });
+    if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
+    c.status = acao === 'aprovar' ? 'Aguardando cliente' : 'Ajustes';
+    toast(acao === 'aprovar' ? 'Aprovado ✔' : 'Foi para a máquina corrigir.');
+    TB.feitos++; TB.ids.splice(TB.i, 1); TB.ocupado = false; tbDesenha();
+  } catch (err) {
+    TB.ocupado = false; document.querySelectorAll('#turbo .btn').forEach(b => b.disabled = false);
+    toast(MOTIVO[err.message] || ERRO);
+  }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-tb]'); if (b && $('#turbo')) tbAcao(b.dataset.tb); if (e.target.closest('[data-turbo]')) abrirTurbo(); });
+document.addEventListener('keydown', e => {
+  if (!TB || !$('#turbo')) return;
+  if (e.key === 'Escape') { e.preventDefault(); return fecharTurbo(); }
+  if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName) && e.target.type !== 'checkbox') return;
+  const k = { a: 'aprovar', m: 'corrige', i: 'ignorar', j: 'pular', ArrowRight: 'pular', k: 'voltar', ArrowLeft: 'voltar' }[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (k === 'ignorar' && !document.querySelector('[data-tb=ignorar]')) return;
+  e.preventDefault(); tbAcao(k);
+});
+document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-tbi]')) return; const t = $('#tbtxt'); if (t) t.value = tbMarcados().join('; '); });
 // Nova demanda (04/11/2026): qualquer pessoa cria um card no Entregas para si ou para outra pessoa da equipe.
 // O card guarda quem criou (✍️ Criada por) e para quem foi (Responsável), para a diretoria medir as duas pontas.
 const TIPOS_NOVA = ['Página', 'Funil', 'Vídeo longo', 'Shorts', 'Carrossel', 'Thumbnail', 'Arte', 'Banner', 'ID visual', 'Limpeza de canal', 'Podcast', 'Blog', 'Roteiro', 'Copy', 'Apresentação', 'Relatório', 'Estratégia', 'Insta-Blindado', 'Outro'];
@@ -4022,8 +4168,8 @@ const DEMO_D = {"ok":true,"nome":"Ismael (exemplo)","papel":"revisor","hoje":"20
   {"id":"k1","cod":412,"titulo":"","nome":"VÍDEO 09","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Ajustes","prazo":"2026-10-23","postar":"2026-10-28","link":"","linkPost":"","obs":"[Painel 24/10 09:15] Ismael pediu ajuste: trocar o B-roll do minuto 3\n[Painel 23/10 16:40] Ismael mandou para revisão","resp":["Ismael"],"meu":true,"voltas":1},
   {"id":"k2","cod":418,"titulo":"","nome":"SHORTS 10-12","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Shorts","qtd":3,"status":"A fazer","prazo":"2026-10-26","postar":"2026-10-29","link":"","linkPost":"","obs":"","resp":["Ismael"],"meu":true,"voltas":0},
   {"id":"k3","cod":420,"titulo":"","nome":"VÍDEO 05","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Fazendo","prazo":"2026-10-27","postar":"2026-10-29","link":"","linkPost":"","obs":"[Painel 26/10 08:31] Ismael começou","resp":["Ismael"],"meu":true,"voltas":0},
-  {"id":"k4","cod":409,"titulo":"","nome":"VÍDEO 11","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Em revisão","prazo":"2026-10-23","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"[Painel 25/10 18:12] Daniel mandou para revisão","resp":["Daniel"],"meu":false,"voltas":0},
-  {"id":"k5","cod":411,"titulo":"","nome":"SHORTS 13-15","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Shorts","qtd":3,"status":"Em revisão","prazo":"2026-10-24","postar":"2026-10-28","link":"https://drive.google.com/demo","linkPost":"","obs":"","resp":["Victor"],"meu":false,"voltas":0},
+  {"id":"k4","cod":409,"titulo":"","nome":"VÍDEO 11","cliente":"c3","clienteNome":"Marcos Lima (exemplo)","tipo":"Vídeo longo","qtd":1,"status":"Em revisão","prazo":"2026-10-23","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"[Revisão IA 26/10 09:20] ⚠️ Exceção para o Daniel: pausa de 2,6 s em 8:44; frase na tela por cima da cliente em 2:09 e 3:04; thumb fora das cores da ficha, rosto fora do centro\n[Painel 25/10 18:12] Daniel mandou para revisão","resp":["Daniel"],"meu":false,"voltas":0},
+  {"id":"k5","cod":411,"titulo":"","nome":"SHORTS 13-15","cliente":"c2","clienteNome":"Instituto Aurora (exemplo)","tipo":"Shorts","qtd":3,"status":"Em revisão","prazo":"2026-10-24","postar":"2026-10-28","link":"https://drive.google.com/demo","linkPost":"","obs":"[Revisão IA 26/10 10:20] Revisado e aprovado pela IA: 3 shorts com legenda, volume e capa no padrão da ficha","resp":["Victor"],"meu":false,"voltas":0},
   {"id":"k6","cod":405,"titulo":"","nome":"THUMB 03","cliente":"c4","clienteNome":"Paula Reis (exemplo)","tipo":"Thumbnail","qtd":1,"status":"Aprovado","prazo":"2026-10-23","postar":"2026-10-26","link":"https://drive.google.com/demo","linkPost":"","obs":"[Portal 25/10 10:06] Cliente aprovou","resp":["Daniel"],"meu":false,"voltas":0},
   {"id":"k7","cod":407,"titulo":"","nome":"CARROSSEL 08","cliente":"c1","clienteNome":"Dra. Helena (exemplo)","tipo":"Carrossel","qtd":1,"status":"Aguardando cliente","prazo":"2026-10-24","postar":"2026-10-27","link":"https://drive.google.com/demo","linkPost":"","obs":"","resp":["Daniel"],"meu":false,"voltas":0}]};
 

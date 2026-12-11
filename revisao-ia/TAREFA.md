@@ -22,7 +22,7 @@ Ordene por "Postar em" e depois "Prazo" (mais perto primeiro; vazio vai para o f
 - (só em SIMULAÇÃO, quando o Obs não ganha a linha `[Revisão IA`) o card já aparece num resumo "Revisão IA (SIMULAÇÃO)"
   das últimas 30 mensagens do #revisora-ia (`ler_discord`) e o Obs não ganhou linha nova depois daquela hora. Sem isso a
   rodada julga os mesmos cards de novo e a fila não anda (11/12: Maíra e Flávio julgados 4 vezes).
-No máximo **3 cards por rodada** (um vídeo longo conta como 2). Fila vazia: termine em silêncio.
+No máximo **6 cards por rodada** enquanto a fila tiver mais de 10 cards, e **3** quando tiver 10 ou menos (um vídeo longo conta como 2). Fila vazia: termine em silêncio.
 
 ## 2. Preparar
 ```
