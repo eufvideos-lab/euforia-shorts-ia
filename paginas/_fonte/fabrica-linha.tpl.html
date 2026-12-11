@@ -84,7 +84,7 @@ header .tit small{display:block;font:600 13px Inter;letter-spacing:2.5px;color:v
 /* esteiras */
 svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-events:none}
 .cinta{fill:none;stroke:#1a1714;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
-.trilho{fill:none;stroke:#3a2a1f;stroke-width:3;stroke-dasharray:6 14;stroke-linecap:round;animation:anda 1s linear infinite}
+.trilho{fill:none;stroke:#3a2a1f;stroke-width:3;stroke-dasharray:6 14;stroke-linecap:round}
 .trilho.volta{stroke:#5a2410}
 @keyframes anda{to{stroke-dashoffset:-20}}
 
@@ -198,7 +198,7 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 .tempo .dica{position:absolute;top:-24px;transform:translateX(-50%);font:700 12px Inter;background:#1a1613;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}
 .tempo:hover .dica{display:block}
 /* gaveta */
-.gaveta{position:absolute;top:108px;right:40px;width:600px;bottom:150px;z-index:20;background:#0d0b0aee;backdrop-filter:blur(14px);border:1px solid #3a2a1f;border-radius:20px;box-shadow:-30px 0 80px #000c;transform:translateX(680px);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.gaveta{position:absolute;top:108px;right:40px;width:600px;bottom:150px;z-index:20;background:#0d0b0a;border:1px solid #3a2a1f;border-radius:20px;box-shadow:-30px 0 80px #000c;transform:translateX(680px);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
 .gaveta.on{transform:none}
 .gaveta .gtop{padding:22px 26px 16px;border-bottom:1px solid #231f1b;position:relative}
 .gaveta .gtop small{font:700 12px Inter;letter-spacing:2px;color:var(--lar);text-transform:uppercase}
@@ -234,6 +234,17 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 .maq.acel:before{content:'⚡ RODADA EXTRA';position:absolute;right:14px;top:-11px;z-index:3;background:var(--lar);color:#140a04;font:800 11px Archivo;letter-spacing:1.5px;padding:4px 10px;border-radius:999px;animation:acelP 1.4s ease-in-out infinite}
 @keyframes acelP{50%{box-shadow:0 0 18px #ff6518}}
 .gtit{display:block;color:var(--off)!important;font-weight:600}.gtit a{color:var(--lar);text-decoration:none;font-weight:700;margin-left:6px}
+.tabs{display:flex;gap:6px;margin:0 0 10px}.tabs button{flex:1;background:#141110;border:1px solid #2a2420;border-radius:10px;color:#cfc9c1;font:600 13px Inter;padding:8px 6px;cursor:pointer}
+.tabs button b{font:800 14px Archivo;color:var(--off);margin-left:4px}.tabs button.on{border-color:var(--lar);background:#2a1408;color:var(--lar)}
+.tar{background:#141110;border:1px solid #201c19;border-left:3px solid var(--lar);border-radius:10px;padding:10px 12px;margin-bottom:6px;contain:content}
+.tar.parado{border-left-color:#ff3b3b;background:#1a0f0d}
+.tar .tl{display:flex;align-items:center;gap:8px}.tar .tl b{font:700 15px Inter;color:var(--off)}
+.tar .urg{font:800 10px Archivo;letter-spacing:1px;text-transform:uppercase;color:#140a04;background:var(--lar);border-radius:6px;padding:2px 6px;font-style:normal}
+.tar .pz{margin-left:auto;font:700 12px Inter;color:#8a857e;white-space:nowrap}.tar .pz.v{color:#ff5a4a}.tar .pz.h{color:#ffb24a}
+.tar .tt{font:600 13.5px Inter;color:#e9e3db;margin-top:4px;line-height:1.35}
+.tar .tu{font:500 12px Inter;color:#9a938a;margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tar .tf{display:flex;justify-content:space-between;margin-top:6px;font:600 12px Inter;color:#8a857e}.tar.parado .tf span{color:#ff7a6a}
+.tar .tf a{color:var(--lar);text-decoration:none;font-weight:700}.tar .tf a:hover{text-decoration:underline}
 .gvazio{color:var(--mut);font:500 14px Inter;padding:10px 0}
 /* faíscas e tremor */
 .fa{position:absolute;width:6px;height:6px;border-radius:50%;z-index:8;pointer-events:none;box-shadow:0 0 10px currentColor}
@@ -251,28 +262,28 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 /* ===== v4: acabamento ===== */
 #stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:30;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#000000b0 100%)}
 #brasas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:.55}
-.luz{fill:none;stroke:var(--lar);stroke-width:4;stroke-linecap:round;stroke-dasharray:3 220;filter:drop-shadow(0 0 6px #ff6518) drop-shadow(0 0 2px #ffb27a);animation:corre 3.2s linear infinite}
+.luz{fill:none;stroke:var(--lar);stroke-width:4;stroke-linecap:round;stroke-dasharray:3 220;animation:corre 3.2s linear infinite}
 .luz.b{animation-duration:4.4s;animation-delay:-1.7s;stroke:#ffb27a}
 .luz.volta{stroke:#ff3b1f;animation-duration:2.6s}
-.luz.ok{stroke:var(--ok);filter:drop-shadow(0 0 6px #3ddc84)}
+.luz.ok{stroke:var(--ok)}
 @keyframes corre{to{stroke-dashoffset:-223}}
 .kpi{background:linear-gradient(180deg,#151210,#0a0909);box-shadow:inset 0 1px 0 #ffffff0d,0 20px 40px #0006}
 .kpi .spark{position:absolute;right:16px;top:12px;width:180px;height:50px;overflow:visible;opacity:.95}
 .kpi .spark path.l{fill:none;stroke:var(--sc,#ff6518);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .kpi .spark path.a{fill:url(#gSpark);opacity:.35}
-.kpi .spark circle{fill:var(--sc,#ff6518);filter:drop-shadow(0 0 4px var(--sc,#ff6518))}
+.kpi .spark circle{fill:var(--sc,#ff6518)}
 #kApr{--sc:#3DDC84}#kPos{--sc:#3DDC84}
 .maq,.robo,.mesa,.tela{background:linear-gradient(180deg,#14110f,#0b0a09);box-shadow:inset 0 1px 0 #ffffff0b,0 18px 40px #0007}
 .maq .led{position:absolute;left:12px;top:12px;width:8px;height:8px;border-radius:50%;background:#2a2420;z-index:2}
 .maq.ativa .led{background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pisca 1.6s infinite}
 .maq.ativa .eng{background:radial-gradient(circle,#ff651826,#15110e 70%)}
 .maq.ativa .pb i{position:relative;overflow:hidden}
-.maq.ativa .pb i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff70,transparent);transform:translateX(-100%);animation:brilho 1.8s ease-in-out infinite}
+.maq.ativa .pb i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff70,transparent);transform:translateX(-100%);display:none}
 @keyframes brilho{to{transform:translateX(100%)}}
 .lente:after{content:"";position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:2px solid #ff651855;animation:radar 3s ease-out infinite;pointer-events:none}
 @keyframes radar{from{transform:scale(.4);opacity:1}to{transform:scale(4.6);opacity:0}}
 .lente.ativa:after{border-color:#ff6518;animation-duration:1s}
-.peca{backdrop-filter:blur(4px);background:linear-gradient(90deg,#241812,#16110e)}
+.peca{background:linear-gradient(90deg,#241812,#16110e)}
 .zona h2 em{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lar);color:#050505;font-size:12px;margin-right:4px;vertical-align:1px}
 .relogio b .dp{animation:pisca 1s steps(1) infinite}
 .robo.ativo .cara{box-shadow:0 0 0 2px var(--lar),0 0 30px #ff651866}
@@ -307,7 +318,7 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 <div class="zona" id="zRev"><h2><em>2</em> REVISÃO</h2></div>
 <div class="zona" id="zPos"><h2><em>3</em> POSTAGEM</h2></div>
 
-<canvas id="brasas"></canvas><svg id="esteiras" viewBox="0 0 1920 1080"></svg><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6518"/><stop offset="1" stop-color="#ff6518" stop-opacity="0"/></linearGradient></defs></svg>
+<svg id="esteiras" viewBox="0 0 1920 1080"></svg><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6518"/><stop offset="1" stop-color="#ff6518" stop-opacity="0"/></linearGradient></defs></svg>
 
 <div class="tremonha clicavel" id="tremonha">
   <div class="boca"></div>
@@ -405,7 +416,7 @@ const pVolta=()=>{const m=M.longos;return[P.lenteC,[P.lenteC[0],250],[P.col+24,2
 const pPostagem=()=>[P.mesa,[P.mesaR,800],[P.ponte,800],[P.ponte,340],[P.roboIn,340],[P.telaX,340],P.tela];
 const svg=$('esteiras');
 function caminho(pts,cls){const d='M'+pts.map(p=>p.join(' ')).join(' L');
-  svg.insertAdjacentHTML('beforeend','<path class="cinta" d="'+d+'"/><path class="trilho '+(cls||'')+'" d="'+d+'"/><path class="luz '+(cls||'')+'" d="'+d+'"/><path class="luz b '+(cls||'')+'" d="'+d+'"/>');
+  svg.insertAdjacentHTML('beforeend','<path class="cinta" d="'+d+'"/><path class="trilho '+(cls||'')+'" d="'+d+'"/><path class="luz '+(cls||'')+'" d="'+d+'"/>');
 }
 function desenhaEsteiras(){calcP();svg.setAttribute('viewBox','0 0 '+SW+' 1080');svg.innerHTML='';
   MAQ.slice(0,4).forEach(m=>{caminho(pEntrada(m));caminho(pSaida(m,m.id==='longos'))});
@@ -569,6 +580,32 @@ function abreAcel(){
     if(ids.length){const ate=Date.now()+15*6e4;localStorage.setItem('linhaAcel',JSON.stringify({ids,ate}));marcaAcel(ids,ate);bip(660,.15);setTimeout(()=>bip(990,.25),160)}
     if(!r.ok)i.focus()};
   b.onclick=vai;i.onkeydown=e=>{if(e.key==='Enter')vai()}}
+
+/* ===== o que é cada tarefa do Escritório e do pacote (fluxo só leitura "Detalhes do Escritório") ===== */
+const DETF=FONTE?FONTE.replace(/fabrica-ao-vivo.*$/,'fabrica-detalhes'):null;
+let DET=(!DETF&&FOTO&&FOTO.det)||null,TAB=null;
+async function buscaDet(){if(!DETF)return;try{const r=await fetch(DETF,{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&Array.isArray(j.itens))DET=j}}catch(e){}}
+if(DETF){buscaDet();setInterval(buscaDet,60000)}
+const dmY=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
+function detDe(id){if(!DET)return[];return(DET.itens||[]).filter(i=>id==='pacote'?i.pacote:!i.pacote)}
+const aguarda=out=>(out.forEach(p=>{if(/^PACOT[ÃA]O/i.test(p.tit||'')&&p.fase==='passou'){p.fase='aguarda';p.etaTx='aguardando peças das máquinas e o OK da diretoria'}}),out);
+function enriquece(out){if(!DET)return aguarda(out);const usados=new Set();
+  out.forEach(p=>{if(p.tit||(p.maq!=='escritorio'&&p.maq!=='pacote'))return;const est=p.fase==='fila'?'fila':'fazendo';
+    const i=detDe(p.maq).find(d=>!usados.has(d.card)&&(d.estado===est||p.maq==='pacote')&&chave(d.cli)===chave(p.cli));
+    if(i){usados.add(i.card);p.tit=i.titulo;p.card=i.card}});return aguarda(out)}
+function tarefas(id){const L=detDe(id);if(!L.length)return'';
+  const hoje=new Date(Date.now()-3*36e5).toISOString().slice(0,10);const g=e=>L.filter(i=>i.estado===e);
+  if(!TAB||!g(TAB).length)TAB=['fazendo','fila','outro'].find(k=>g(k).length)||'fazendo';
+  const row=i=>{const venc=i.prazo&&i.prazo<hoje,hj=i.prazo===hoje,hrs=i.mexido?(Date.now()-Date.parse(i.mexido))/36e5:0,agu=/^PACOT[ÃA]O/i.test(i.titulo),parado=i.estado==='fazendo'&&hrs>3&&!agu;
+    return'<div class="tar'+(parado?' parado':'')+'"><div class="tl"><b>'+esc(i.cli)+'</b>'+(i.prio==='Urgente'?'<i class="urg">urgente</i>':'')
+      +'<span class="pz'+(venc?' v':hj?' h':'')+'">'+(i.prazo?(venc?'venceu ':hj?'hoje · ':'')+dmY(i.prazo):'sem prazo')+'</span></div>'
+      +'<div class="tt">'+esc(i.titulo)+'</div>'+(i.ultima?'<div class="tu">'+esc(i.ultima)+'</div>':'')
+      +'<div class="tf"><span>'+(i.estado==='outro'?(i.ia==='Foi para outra máquina'?'peças nas máquinas':esc(i.ia||i.status)):i.estado==='fazendo'?(agu?'aguardando peças e OK da diretoria':parado?'⚠ parada há '+Math.round(hrs)+' h':'mexida às '+hhmm(Date.parse(i.mexido))):'na fila'+(i.tipo?' · '+esc(i.tipo.toLowerCase()):''))+'</span>'
+      +'<a href="https://www.notion.so/'+esc(i.card)+'" target="_blank" rel="noopener">abrir card ↗</a></div></div>'};
+  let lst=g(TAB);if(id==='pacote')lst=[...lst].sort((a,b)=>{const fa=(a.prazo||'9')>=hoje,fb=(b.prazo||'9')>=hoje;return fa!==fb?(fa?-1:1):fa?String(a.prazo).localeCompare(b.prazo):String(b.prazo).localeCompare(a.prazo)});
+  return'<div class="gsec">O que é cada tarefa · '+L.length+' abertas</div><div class="tabs">'
+    +[['fazendo','Fazendo'],['fila','Na fila'],['outro','Em outra etapa']].map(([k,n])=>'<button data-tab="'+k+'" class="'+(TAB===k?'on':'')+'">'+n+' <b>'+g(k).length+'</b></button>').join('')+'</div>'
+    +(lst.length?lst.slice(0,60).map(row).join('')+(lst.length>60?'<div class="gvazio">+'+(lst.length-60)+' no Notion</div>':''):'<div class="gvazio">Nada aqui.</div>')}
 /* ===== previsão de entrega: quando sai da máquina x prazo do card ===== */
 const DUR={longos:60,shorts:60,carrosseis:60,escritorio:60,pacote:180}; // minutos por peça, pelo ritmo de cada máquina
 const fDia=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,day:'2-digit',month:'2-digit'});
@@ -606,7 +643,7 @@ function previsoes(){if(!ESTADO)return[];const mp=prazosPorCliente();const out=[
     const tit=(a.maquina==='escritorio'||a.maquina==='pacote')?(a.titulo||a.etapa||''):'';out.push({maq:a.maquina,cli,item:a.item,eta,fase,etaTx,pct:a.pct,prazo,tit,card:a.card,...situacao(eta,prazo)})});
   fm.forEach(f=>{if(!M[f.maquina]||/^Pedido\b/.test(f.item))return;const cli=f.item.split(' · ')[0];const ini=Date.parse(f.comeca_previsto);const eta=ini+DUR[f.maquina]*6e4;
     const prazo=prazoDe(f.maquina,cli,mp);out.push({maq:f.maquina,cli,item:f.item,tit:f.titulo||'',card:f.card,eta,fase:'fila',etaTx:'começa ~'+hhmm(ini)+(quando(ini)!=='hoje'?' '+quando(ini):'')+' · sai ~'+hhmm(eta),prazo,...situacao(eta,prazo)})});
-  return out}
+  return enriquece(out)}
 const COR_ST={ok:'#3DDC84',atrasa:'#FF6518',vencido:'#ff3b3b',aberto:'#8a857e',sem:'#5a544d'};
 function chip(p){return'<em style="color:'+COR_ST[p.st]+'">'+esc(p.tx)+'</em>'}
 function linhaPrev(p){return'<div class="gitem cl prev" data-cli="'+esc(curto(p.cli))+'" style="--c:'+COR_ST[p.st]+'"><time>'+(p.eta?hhmm(p.eta):'—')+'</time><div><b>'+esc(p.cli)+'</b>'+(p.tit?'<span class="gtit">'+esc(p.tit)+(p.card?' <a href="https://www.notion.so/'+esc(String(p.card).replace(/-/g,''))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir card ↗</a>':'')+'</span>':'')+'<span>'+esc(M[p.maq].nome)+(p.item.includes(' · ')&&p.maq!=='pacote'?' · '+esc(p.item.split(' · ')[1]):'')+' · '+esc(p.etaTx)+'</span>'+(p.pct!=null&&p.fase==='rodando'?'<div class="gbar"><i style="width:'+p.pct+'%"></i></div>':'')+'</div>'+chip(p)+'</div>'}
@@ -621,7 +658,7 @@ function abrePrevisao(){const ps=previsoes();const n=s=>ps.filter(p=>p.st===s).l
   gaveta('previsão de entrega','Quando cada peça sai',ps.length+' peças na linha agora',html,'prev')}
 function prevDaMaquina(id){return previsoes().filter(p=>p.maq===id)}
 function resumoCard(m){const ps=prevDaMaquina(m.id);const p=ps.find(x=>x.fase==='rodando')||ps.find(x=>x.eta)||ps[0];
-  if(!p)return null;return{tx:(p.eta?'sai ~'+hhmm(p.eta):p.fase==='passou'?'passou da previsão':'na fila')+' · '+p.cu,cor:COR_ST[p.st]}}
+  if(!p)return null;return{tx:(p.eta?'sai ~'+hhmm(p.eta):p.fase==='passou'?'passou da previsão':p.fase==='aguarda'?'aguardando peças':'na fila')+' · '+p.cu,cor:COR_ST[p.st]}}
 
 /* ===== seguir um cliente ===== */
 let FOCO=null;
@@ -636,7 +673,7 @@ const G=$('gaveta');let gAberta=null;
 function gaveta(k,t,p,html,id){$('gK').textContent=k;$('gT').textContent=t;$('gP').textContent=p||'';$('gC').innerHTML=html;G.classList.add('on');gAberta=id||null}
 function fecha(){G.classList.remove('on');gAberta=null}
 $('gX').onclick=fecha;
-$('gC').addEventListener('click',e=>{const i=e.target.closest('[data-cli]');if(i)abreCliente(i.dataset.cli);const b=e.target.closest('[data-seg]');if(b){segue(b.dataset.seg);fecha()}});
+$('gC').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){e.stopPropagation();TAB=tb.dataset.tab;if(gAberta&&gAberta.startsWith('m:')){const sc=$('gC').scrollTop;abreMaquina(gAberta.slice(2));$('gC').scrollTop=sc}return}if(e.target.closest('.tar a'))return;const i=e.target.closest('[data-cli]');if(i)abreCliente(i.dataset.cli);const b=e.target.closest('[data-seg]');if(b){segue(b.dataset.seg);fecha()}});
 function item(h){const t=TIPO[h.x.tipo]||TIPO.arte;const cor=h.x.k==='aprova'||h.x.k==='posta'?'#3DDC84':h.x.k==='reprova'?'#FF6518':t.c;
   return'<div class="gitem cl" data-cli="'+esc(h.nome)+'" style="--c:'+cor+'"><time>'+hhmm(h.ts)+'</time><div><b>'+esc(h.nome)+'</b><span>'+esc(descr(h.x))+'</span></div><em>'+t.r+'</em></div>'}
 const lista=(arr,vazio)=>arr.length?arr.slice().reverse().slice(0,60).map(item).join(''):'<div class="gvazio">'+vazio+'</div>';
@@ -644,6 +681,7 @@ const nums=a=>'<div class="gnums">'+a.map(([n,r])=>'<div><b>'+n+'</b><span>'+esc
 function abreMaquina(id){const m=M[id];const c=m.cap||{};const h=HIST.filter(x=>x.x.m===id);
   const prontos=h.filter(x=>x.x.k==='pronto').length;
   let html=nums([[m.ag?.length||0,'fazendo agora'],[c.fila||0,'na fila'],[c.feitos7??prontos,c.feitos7!=null?'feitas em 7 dias':'prontas na janela']]);
+  html+=tarefas(id);
   const pv=prevDaMaquina(id);if(pv.length){const rod=pv.filter(p=>p.fase!=='fila'),fil=pv.filter(p=>p.fase==='fila');
     if(rod.length)html+='<div class="gsec">Fazendo agora · previsão de entrega</div>'+rod.map(linhaPrev).join('');
     if(fil.length)html+='<div class="gsec">Fila · previsão de entrega</div>'+fil.sort((a,b)=>(a.eta||9e15)-(b.eta||9e15)).map(linhaPrev).join('')}
@@ -706,7 +744,7 @@ const tempo=$('tempo');
 const xDe=t=>Math.max(0,Math.min(1,(t-iniT)/((fimT-iniT)||1)))*(SW-80);
 function marcas(){$('tempoTk').innerHTML=EV.filter(e=>e.x.k!=='entra'&&e.x.k!=='comeca').map(e=>{const c=e.x.k==='aprova'||e.x.k==='posta'?'#3DDC84':e.x.k==='reprova'?'#FF6518':(TIPO[e.x.tipo]||TIPO.arte).c;
   return'<i class="tk" data-k="'+esc(chave(e.x.c))+'" style="left:'+xDe(e.ts).toFixed(1)+'px;background:'+c+'"></i>'}).join('');desenhaTempo()}
-function desenhaTempo(){const x=xDe(simT);$('tempoCab').style.left=x+'px';$('tempoFeito').style.width=x+'px';
+let _tx=-1;function desenhaTempo(){const x=Math.round(xDe(simT));if(x===_tx)return;_tx=x;$('tempoCab').style.left=x+'px';$('tempoFeito').style.width=x+'px';
   $('tempoTk').querySelectorAll('.tk').forEach(t=>t.style.opacity=FOCO?(t.dataset.k===FOCO?1:.08):'')}
 function tDoMouse(ev){const r=tempo.getBoundingClientRect();return iniT+Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*(fimT-iniT)}
 let arrasta=false;
@@ -723,7 +761,7 @@ function tique(now){const dt=Math.min(250,now-antes);antes=now;
       while(idx<EV.length&&EV[idx].ts<=simT){disparo.push(EV[idx]);idx++}
       if(idx>=EV.length&&simT>=fimT){simT=fimT;if(dadosVivos)setModo('vivo');else{modo='pausa';setTimeout(()=>{if(modo==='pausa')vaiPara(iniT)},dur(8000))}}}
     else if(modo==='vivo')simT=Date.now();}
-  bombeia(now);{const hm=hhmm(simT);if($('hora').dataset.v!==hm){$('hora').dataset.v=hm;$('hora').innerHTML=hm.replace(':','<span class="dp">:</span>')}}$('dia').textContent=fD.format(new Date(simT));desenhaTempo();
+  bombeia(now);{const hm=hhmm(simT);if($('hora').dataset.v!==hm){$('hora').dataset.v=hm;$('hora').innerHTML=hm.replace(':','<span class="dp">:</span>')}}{const dd=fD.format(new Date(simT));if($('dia').textContent!==dd)$('dia').textContent=dd}desenhaTempo();
   requestAnimationFrame(tique)}
 
 /* ===== busca ao vivo ===== */
@@ -751,13 +789,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Escape
   if(e.key===' '){e.preventDefault();pausa()}else if(e.key==='Escape'){if(gAberta||G.classList.contains('on'))fecha();else segue(null)}
   else if(e.key==='f'||e.key==='F')telaCheia();else if(e.key==='+'||e.key==='=')zoom(ZOOM+.1);else if(e.key==='-')zoom(ZOOM-.1);else if(e.key==='0')zoom(1);
   else if(e.key==='ArrowRight')vaiPara(Math.min(fimT,simT+36e5));else if(e.key==='ArrowLeft')vaiPara(Math.max(iniT,simT-36e5))});
-stage.addEventListener('click',e=>{if(G.classList.contains('on')&&!e.target.closest('.gaveta,.maq,.peca,.lente,.robo,.tela,.mesa,.kpi,.tremonha,.ev,.ctrl,.tempo,.seguindo'))fecha()});
+stage.addEventListener('click',e=>{if(G.classList.contains('on')&&!e.composedPath().some(x=>x===G)&&!e.target.closest('.gaveta,.maq,.peca,.lente,.robo,.tela,.mesa,.kpi,.tremonha,.ev,.ctrl,.tempo,.seguindo'))fecha()});
 const qs=new URLSearchParams(location.search);if(qs.get('vel'))SEG_POR_HORA=+qs.get('vel');
 liga();window.__linhaPronta=true;
-{const cv=$('brasas'),cx=cv.getContext('2d');const B=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.00012+Math.random()*.0004,o:.2+Math.random()*.6,f:Math.random()*6}));
- function quad(t){if(document.hidden||PAUSA){requestAnimationFrame(quad);return}const w=cv.width=SW,h=cv.height=1080;cx.clearRect(0,0,w,h);
-  B.forEach(b=>{b.y-=b.v*16;if(b.y<-.02){b.y=1.02;b.x=Math.random()}const a=b.o*(.6+.4*Math.sin(t/700+b.f));cx.beginPath();cx.fillStyle='rgba(255,101,24,'+a.toFixed(2)+')';cx.shadowColor='#ff6518';cx.shadowBlur=8;cx.arc(b.x*w+Math.sin(t/2000+b.f)*12,b.y*h,b.r,0,7);cx.fill()});requestAnimationFrame(quad)}
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(quad)}
 }
 </script>
 </body>
