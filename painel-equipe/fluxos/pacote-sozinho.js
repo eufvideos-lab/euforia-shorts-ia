@@ -29,6 +29,12 @@ const pedidos = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config:
   method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
   sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { and: [ { property: "Entrega", title: { contains: "ISA · PEDIDO" } }, { property: "Entrega", title: { contains: "PACOTE SEMANAL" } }, { property: "Status", select: { does_not_equal: "Cancelado" } }, { or: [ { property: "🏢 Escritório IA", select: { equals: "Na fila" } }, { property: "🏢 Escritório IA", select: { equals: "Fazendo (IA)" } } ] } ] } }) }}', options: PAG } } });
 
+// 11/12 Henrique ("só chamar quando algo mudou"): ~2 de cada 3 voltas só escreviam "sem mudança" e cada uma abre uma sessão do Claude.
+// Cards do Entregas editados nas últimas 30 h (o que as máquinas e a equipe mexeram); o Decidir compara com a última conferência do maestro.
+const andaram = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Buscar cards que andaram', credentials: NOTION, executeOnce: true, parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
+  sendHeaders: true, headerParameters: HDR, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ page_size: 100, filter: { timestamp: "last_edited_time", last_edited_time: { on_or_after: $now.minus({ hours: 30 }).toISO() } } }) }}', options: PAG } } });
+
 const decidir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Decidir', parameters: { jsCode: `
 // Manual = só lista (nada é criado nem pedido).
 const SECO = $execution.mode !== 'production'; // teste no editor ou execução manual = só lista
@@ -90,6 +96,18 @@ for (const q of peds) {
   resumo.fechar = (resumo.fechar || 0) + 1;
   if (!SECO) out.push({ json: { tipo: 'fechar', cardId: q.id, ajustar: JSON.stringify({ properties: { 'Status': { select: { name: 'Cancelado' } }, '🏢 Escritório IA': { select: { name: 'Foi para outra máquina' } }, 'Obs': { rich_text: [{ text: { content: '[Pacote auto ' + carimbo + '] pedido repetido ou antigo fechado pela máquina de pacote (fica 1 pedido aberto por pacote).' } }] } } }) } });
 }
+// Última mexida por cliente (id e nome), sem contar o próprio card do pacote nem os pedidos ao maestro.
+const mexeuId = {}, mexeuNome = {};
+for (const c of todas('Buscar cards que andaram')) {
+  const t = txt(c.properties['Entrega']).toUpperCase();
+  if (t.includes('PACOTE SEMANAL') || t.startsWith('ISA ·')) continue;
+  const quando = Date.parse(c.last_edited_time);
+  for (const id of rel(c.properties['Cliente'])) mexeuId[id] = Math.max(mexeuId[id] || 0, quando);
+  const nm = t.split('|')[0].trim(); if (nm) mexeuNome[nm] = Math.max(mexeuNome[nm] || 0, quando);
+}
+// "[Maestro dd/MM HH:mm]" é hora de Recife: vira UTC somando 3 h. Vale a mais recente.
+const ultMaestro = obs => { let mx = 0; for (const x of obs.matchAll(/\[Maestro (\d\d)\/(\d\d) (\d\d):(\d\d)\]/g)) { const t = Date.UTC(rec.getUTCFullYear(), +x[2] - 1, +x[1], +x[3] + 3, +x[4]); if (t > mx) mx = t; } return mx; };
+const SEM_MUDANCA_MAX_H = 20; // sem nada mudar, ainda confere 1 vez a cada 20 h (pega arquivo solto no Drive)
 if (PEDIR) {
   const fila = [];
   for (const p of abertos) {
@@ -103,6 +121,12 @@ if (PEDIR) {
     const m = [...obs.matchAll(/\\[Maestro [^\\]]*\\] OK (\\d+)\\/(\\d+)/g)].pop();
     if (m && +m[1] >= +m[2]) { resumo.completos.push(titulo); continue; }
     if (abertoPara.has(titulo.toUpperCase())) { resumo.esperando.push(titulo + ' (pedido já na fila do maestro)'); continue; }
+    const tM = ultMaestro(obs);
+    if (tM) {
+      const mexeu = Math.max(0, ...rel(P['Cliente']).map(id => mexeuId[id] || 0), mexeuNome[nome] || 0);
+      const andou = mexeu > tM + 5 * 60e3;
+      if (!andou && Date.now() - tM < SEM_MUDANCA_MAX_H * 3600e3) { (resumo.parados = resumo.parados || []).push(titulo + ' (nada mudou desde a conferência)'); continue; }
+    }
     const voltas = [...obs.matchAll(/\\[Pacote auto (\\d\\d)\\/(\\d\\d) (\\d\\d):(\\d\\d)\\]/g)];
     const ult = voltas.pop();
     if (ult) { const t = Date.UTC(rec.getUTCFullYear(), +ult[2] - 1, +ult[1], +ult[3], +ult[4]); if (rec.getTime() - t < 110 * 60e3) continue; }
@@ -115,8 +139,10 @@ if (PEDIR) {
     resumo.pedir.push(f.titulo + ' (' + f.prog + ', volta ' + f.volta + ')');
     if (SECO) continue;
     const linha = '[Pacote auto ' + carimbo + '] maestro chamado sozinho (volta ' + f.volta + ', estava ' + f.prog + ').';
-    const novo = (f.obs ? f.obs + '\\n' : '') + linha;
-    const corpo = novo.length > 1990 ? novo.slice(-1990) : novo;
+    let base = f.obs || '';
+    while (base.length + linha.length + 1 > 1990) { const i = base.search(/\\[Pacote auto [^\\]]*\\][^\\n]*\\n?/); if (i < 0) break; base = base.replace(/\\n?\\[Pacote auto [^\\]]*\\][^\\n]*/, ''); }
+    if (base.length + linha.length + 1 > 1990) base = base.slice(0, 1990 - linha.length - 1);
+    const corpo = (base ? base + '\\n' : '') + linha;
     const texto = [
       'MAESTRO · ' + f.titulo + ' · VOLTA ' + f.volta + '. Montar o pacote semanal (rodada automática). O longo vai ao ar ' + f.postar + '; a pasta tem que estar completa até ' + f.prazo + ' (48h antes).',
       'Card do pacote no Entregas: ' + (f.p.url || ''),
@@ -158,10 +184,10 @@ const isa = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, config:
   source: 'database', workflowId: ISA, mode: 'each', options: { waitForSubWorkflow: false },
   workflowInputs: { mappingMode: 'defineBelow', value: { acao: 'claude_completo', dados: '={{ $("Pedir ao maestro?").item.json.dados }}' }, matchingColumns: [], schema: SCHEMA_ISA } } } });
 
-const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 2 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (prioridade para estar pronto quando a equipe chega). Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
+const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 2 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (prioridade para estar pronto quando a equipe chega). Não chama de novo antes de ~2 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• Só chama o maestro se algum card do cliente mudou desde a última conferência (ou a cada 20 h, no máximo).\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• Longo só conta com o Juiz aprovado. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
 
 export default workflow('pacote-sozinho', 'Pacote | Pacote semanal sozinho (V2)')
-  .add(horario).to(grade).to(clientes).to(pacotes).to(pedidos).to(decidir)
+  .add(horario).to(grade).to(clientes).to(pacotes).to(pedidos).to(andaram).to(decidir)
   .to(ehCriar.onTrue(criar).onFalse(ehPedir.onTrue(anotar.to(isa)).onFalse(ehFechar.onTrue(fechar))))
   .add(manual).to(grade)
   .add(nota);
