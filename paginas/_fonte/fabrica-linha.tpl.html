@@ -465,7 +465,7 @@ function lente(nome,ok,volta,ts){lenteN++;const g=GERACAO;
         lenteN--;res()},dur(900*f))},dur(1100*f))}))}
 
 /* ===== estado agora ===== */
-let ESTADO=null;
+let ESTADO=null;const conta=v=>Array.isArray(v)?v.length:v;
 function aplicaEstado(s){if(!s)return;ESTADO=s;
   const cap=Object.fromEntries((s.capacidade||[]).map(c=>[c.id,c]));
   const and={};(s.andamento||s.projetor?.andamento||[]).forEach(a=>{(and[a.maquina]=and[a.maquina]||[]).push(a)});
@@ -478,7 +478,7 @@ function aplicaEstado(s){if(!s)return;ESTADO=s;
     m.el.querySelector('.pa').textContent=m.vivo?(a0&&!a0.atrasado&&a0.fim_previsto?'fica pronto ~'+hhmm(Date.parse(a0.fim_previsto)):'finalizando'):'livre';
     const fila=c.fila||0,f7=c.feitos7;
     m.el.querySelector('.pb2').textContent=(fila?fila+' na fila':'fila vazia')+(f7!=null?' · '+f7+' em 7 dias':'')+(c.prontos!=null?' · '+c.prontos+' prontos':'')});
-  const rv=s.esteira?.rev;$('mesaN').textContent=rv!=null?rv+' cards em revisão':'';
+  const rv=conta(s.esteira?.rev);$('mesaN').textContent=rv!=null?rv+' cards em revisão':'';
   const r=cap.robo;if(r)$('roboPe').textContent=(r.fila?r.fila+' na fila · ':'')+(r.feitos_hoje||0)+' feitos hoje pelo robô'}
 
 /* ===== seguir um cliente ===== */
@@ -519,7 +519,7 @@ function abreJuiz(){const h=HIST.filter(x=>x.x.m==='juiz');const a=h.filter(x=>x
 function abreRobo(){const h=HIST.filter(x=>x.x.k==='posta');const c=ESTADO?(ESTADO.capacidade||[]).find(z=>z.id==='robo')||{}:{};
   gaveta('postagem','Robô do YouTube',c.ritmo?'Posta, agenda e limpa o canal · '+c.ritmo:'Posta, agenda e limpa o canal',nums([[h.length,'no ar na janela'],[c.fila||0,'na fila do robô'],[c.feitos_hoje||0,'feitos hoje pelo robô']])+'<div class="gsec">Foi ao ar</div>'+lista(h,'Nada postado ainda nesta janela.'),'robo')}
 function abreMesa(){const h=HIST.filter(x=>x.x.k==='pronto'||x.x.k==='aprova');
-  gaveta('revisão','Mesa de revisão','Peças prontas pelas máquinas esperando o olho da equipe antes do cliente.',nums([[h.length,'chegaram na janela'],[ESTADO?.esteira?.rev??'—','cards em revisão'],[ESTADO?.esteira?.cli??'—','com o cliente']])+'<div class="gsec">Chegaram na mesa</div>'+lista(h,'—'),'mesa')}
+  gaveta('revisão','Mesa de revisão','Peças prontas pelas máquinas esperando o olho da equipe antes do cliente.',nums([[h.length,'chegaram na janela'],[conta(ESTADO?.esteira?.rev)??'—','cards em revisão'],[conta(ESTADO?.esteira?.cli)??'—','com o cliente']])+'<div class="gsec">Chegaram na mesa</div>'+lista(h,'—'),'mesa')}
 function abreKpi(k){const map={ent:['entra','Pedidos que entraram','Cada pedido feito pelo painel entra na fila da máquina certa.'],pro:['pronto','Peças prontas','Tudo que as máquinas terminaram e mandaram para a revisão.'],apr:['aprova','Aprovados pelo Juiz','Longos que o Juiz assistiu e liberou.'],vol:['reprova','Voltas do Juiz','Erro pego pela IA antes do cliente ver.'],pos:['posta','Postados no YouTube','O que foi ao ar.']}[k];
   const h=HIST.filter(x=>x.x.k===map[0]);const pc={};h.forEach(x=>pc[x.nome]=(pc[x.nome]||0)+1);
   const top=Object.entries(pc).sort((a,b)=>b[1]-a[1]).slice(0,6);
