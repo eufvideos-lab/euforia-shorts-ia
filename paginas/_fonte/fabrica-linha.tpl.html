@@ -84,7 +84,7 @@ header .tit small{display:block;font:600 13px Inter;letter-spacing:2.5px;color:v
 /* esteiras */
 svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-events:none}
 .cinta{fill:none;stroke:#1a1714;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
-.trilho{fill:none;stroke:#3a2a1f;stroke-width:3;stroke-dasharray:6 14;stroke-linecap:round;animation:anda 1s linear infinite}
+.trilho{fill:none;stroke:#3a2a1f;stroke-width:3;stroke-dasharray:6 14;stroke-linecap:round}
 .trilho.volta{stroke:#5a2410}
 @keyframes anda{to{stroke-dashoffset:-20}}
 
@@ -198,7 +198,7 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 .tempo .dica{position:absolute;top:-24px;transform:translateX(-50%);font:700 12px Inter;background:#1a1613;padding:3px 8px;border-radius:6px;display:none;white-space:nowrap}
 .tempo:hover .dica{display:block}
 /* gaveta */
-.gaveta{position:absolute;top:108px;right:40px;width:600px;bottom:150px;z-index:20;background:#0d0b0aee;backdrop-filter:blur(14px);border:1px solid #3a2a1f;border-radius:20px;box-shadow:-30px 0 80px #000c;transform:translateX(680px);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+.gaveta{position:absolute;top:108px;right:40px;width:600px;bottom:150px;z-index:20;background:#0d0b0a;border:1px solid #3a2a1f;border-radius:20px;box-shadow:-30px 0 80px #000c;transform:translateX(680px);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
 .gaveta.on{transform:none}
 .gaveta .gtop{padding:22px 26px 16px;border-bottom:1px solid #231f1b;position:relative}
 .gaveta .gtop small{font:700 12px Inter;letter-spacing:2px;color:var(--lar);text-transform:uppercase}
@@ -262,28 +262,28 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 /* ===== v4: acabamento ===== */
 #stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:30;background:radial-gradient(ellipse at 50% 45%,transparent 55%,#000000b0 100%)}
 #brasas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;opacity:.55}
-.luz{fill:none;stroke:var(--lar);stroke-width:4;stroke-linecap:round;stroke-dasharray:3 220;filter:drop-shadow(0 0 6px #ff6518) drop-shadow(0 0 2px #ffb27a);animation:corre 3.2s linear infinite}
+.luz{fill:none;stroke:var(--lar);stroke-width:4;stroke-linecap:round;stroke-dasharray:3 220;animation:corre 3.2s linear infinite}
 .luz.b{animation-duration:4.4s;animation-delay:-1.7s;stroke:#ffb27a}
 .luz.volta{stroke:#ff3b1f;animation-duration:2.6s}
-.luz.ok{stroke:var(--ok);filter:drop-shadow(0 0 6px #3ddc84)}
+.luz.ok{stroke:var(--ok)}
 @keyframes corre{to{stroke-dashoffset:-223}}
 .kpi{background:linear-gradient(180deg,#151210,#0a0909);box-shadow:inset 0 1px 0 #ffffff0d,0 20px 40px #0006}
 .kpi .spark{position:absolute;right:16px;top:12px;width:180px;height:50px;overflow:visible;opacity:.95}
 .kpi .spark path.l{fill:none;stroke:var(--sc,#ff6518);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .kpi .spark path.a{fill:url(#gSpark);opacity:.35}
-.kpi .spark circle{fill:var(--sc,#ff6518);filter:drop-shadow(0 0 4px var(--sc,#ff6518))}
+.kpi .spark circle{fill:var(--sc,#ff6518)}
 #kApr{--sc:#3DDC84}#kPos{--sc:#3DDC84}
 .maq,.robo,.mesa,.tela{background:linear-gradient(180deg,#14110f,#0b0a09);box-shadow:inset 0 1px 0 #ffffff0b,0 18px 40px #0007}
 .maq .led{position:absolute;left:12px;top:12px;width:8px;height:8px;border-radius:50%;background:#2a2420;z-index:2}
 .maq.ativa .led{background:var(--ok);box-shadow:0 0 10px var(--ok);animation:pisca 1.6s infinite}
 .maq.ativa .eng{background:radial-gradient(circle,#ff651826,#15110e 70%)}
 .maq.ativa .pb i{position:relative;overflow:hidden}
-.maq.ativa .pb i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff70,transparent);transform:translateX(-100%);animation:brilho 1.8s ease-in-out infinite}
+.maq.ativa .pb i:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff70,transparent);transform:translateX(-100%);display:none}
 @keyframes brilho{to{transform:translateX(100%)}}
 .lente:after{content:"";position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px;border-radius:50%;border:2px solid #ff651855;animation:radar 3s ease-out infinite;pointer-events:none}
 @keyframes radar{from{transform:scale(.4);opacity:1}to{transform:scale(4.6);opacity:0}}
 .lente.ativa:after{border-color:#ff6518;animation-duration:1s}
-.peca{backdrop-filter:blur(4px);background:linear-gradient(90deg,#241812,#16110e)}
+.peca{background:linear-gradient(90deg,#241812,#16110e)}
 .zona h2 em{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--lar);color:#050505;font-size:12px;margin-right:4px;vertical-align:1px}
 .relogio b .dp{animation:pisca 1s steps(1) infinite}
 .robo.ativo .cara{box-shadow:0 0 0 2px var(--lar),0 0 30px #ff651866}
@@ -318,7 +318,7 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 <div class="zona" id="zRev"><h2><em>2</em> REVISÃO</h2></div>
 <div class="zona" id="zPos"><h2><em>3</em> POSTAGEM</h2></div>
 
-<canvas id="brasas"></canvas><svg id="esteiras" viewBox="0 0 1920 1080"></svg><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6518"/><stop offset="1" stop-color="#ff6518" stop-opacity="0"/></linearGradient></defs></svg>
+<svg id="esteiras" viewBox="0 0 1920 1080"></svg><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gSpark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6518"/><stop offset="1" stop-color="#ff6518" stop-opacity="0"/></linearGradient></defs></svg>
 
 <div class="tremonha clicavel" id="tremonha">
   <div class="boca"></div>
@@ -416,7 +416,7 @@ const pVolta=()=>{const m=M.longos;return[P.lenteC,[P.lenteC[0],250],[P.col+24,2
 const pPostagem=()=>[P.mesa,[P.mesaR,800],[P.ponte,800],[P.ponte,340],[P.roboIn,340],[P.telaX,340],P.tela];
 const svg=$('esteiras');
 function caminho(pts,cls){const d='M'+pts.map(p=>p.join(' ')).join(' L');
-  svg.insertAdjacentHTML('beforeend','<path class="cinta" d="'+d+'"/><path class="trilho '+(cls||'')+'" d="'+d+'"/><path class="luz '+(cls||'')+'" d="'+d+'"/><path class="luz b '+(cls||'')+'" d="'+d+'"/>');
+  svg.insertAdjacentHTML('beforeend','<path class="cinta" d="'+d+'"/><path class="trilho '+(cls||'')+'" d="'+d+'"/><path class="luz '+(cls||'')+'" d="'+d+'"/>');
 }
 function desenhaEsteiras(){calcP();svg.setAttribute('viewBox','0 0 '+SW+' 1080');svg.innerHTML='';
   MAQ.slice(0,4).forEach(m=>{caminho(pEntrada(m));caminho(pSaida(m,m.id==='longos'))});
@@ -744,7 +744,7 @@ const tempo=$('tempo');
 const xDe=t=>Math.max(0,Math.min(1,(t-iniT)/((fimT-iniT)||1)))*(SW-80);
 function marcas(){$('tempoTk').innerHTML=EV.filter(e=>e.x.k!=='entra'&&e.x.k!=='comeca').map(e=>{const c=e.x.k==='aprova'||e.x.k==='posta'?'#3DDC84':e.x.k==='reprova'?'#FF6518':(TIPO[e.x.tipo]||TIPO.arte).c;
   return'<i class="tk" data-k="'+esc(chave(e.x.c))+'" style="left:'+xDe(e.ts).toFixed(1)+'px;background:'+c+'"></i>'}).join('');desenhaTempo()}
-function desenhaTempo(){const x=xDe(simT);$('tempoCab').style.left=x+'px';$('tempoFeito').style.width=x+'px';
+let _tx=-1;function desenhaTempo(){const x=Math.round(xDe(simT));if(x===_tx)return;_tx=x;$('tempoCab').style.left=x+'px';$('tempoFeito').style.width=x+'px';
   $('tempoTk').querySelectorAll('.tk').forEach(t=>t.style.opacity=FOCO?(t.dataset.k===FOCO?1:.08):'')}
 function tDoMouse(ev){const r=tempo.getBoundingClientRect();return iniT+Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*(fimT-iniT)}
 let arrasta=false;
@@ -761,7 +761,7 @@ function tique(now){const dt=Math.min(250,now-antes);antes=now;
       while(idx<EV.length&&EV[idx].ts<=simT){disparo.push(EV[idx]);idx++}
       if(idx>=EV.length&&simT>=fimT){simT=fimT;if(dadosVivos)setModo('vivo');else{modo='pausa';setTimeout(()=>{if(modo==='pausa')vaiPara(iniT)},dur(8000))}}}
     else if(modo==='vivo')simT=Date.now();}
-  bombeia(now);{const hm=hhmm(simT);if($('hora').dataset.v!==hm){$('hora').dataset.v=hm;$('hora').innerHTML=hm.replace(':','<span class="dp">:</span>')}}$('dia').textContent=fD.format(new Date(simT));desenhaTempo();
+  bombeia(now);{const hm=hhmm(simT);if($('hora').dataset.v!==hm){$('hora').dataset.v=hm;$('hora').innerHTML=hm.replace(':','<span class="dp">:</span>')}}{const dd=fD.format(new Date(simT));if($('dia').textContent!==dd)$('dia').textContent=dd}desenhaTempo();
   requestAnimationFrame(tique)}
 
 /* ===== busca ao vivo ===== */
@@ -792,10 +792,6 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Escape
 stage.addEventListener('click',e=>{if(G.classList.contains('on')&&!e.composedPath().some(x=>x===G)&&!e.target.closest('.gaveta,.maq,.peca,.lente,.robo,.tela,.mesa,.kpi,.tremonha,.ev,.ctrl,.tempo,.seguindo'))fecha()});
 const qs=new URLSearchParams(location.search);if(qs.get('vel'))SEG_POR_HORA=+qs.get('vel');
 liga();window.__linhaPronta=true;
-{const cv=$('brasas'),cx=cv.getContext('2d');const B=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.00012+Math.random()*.0004,o:.2+Math.random()*.6,f:Math.random()*6}));
- function quad(t){if(document.hidden||PAUSA){requestAnimationFrame(quad);return}const w=cv.width=SW,h=cv.height=1080;cx.clearRect(0,0,w,h);
-  B.forEach(b=>{b.y-=b.v*16;if(b.y<-.02){b.y=1.02;b.x=Math.random()}const a=b.o*(.6+.4*Math.sin(t/700+b.f));cx.beginPath();cx.fillStyle='rgba(255,101,24,'+a.toFixed(2)+')';cx.shadowColor='#ff6518';cx.shadowBlur=8;cx.arc(b.x*w+Math.sin(t/2000+b.f)*12,b.y*h,b.r,0,7);cx.fill()});requestAnimationFrame(quad)}
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(quad)}
 }
 </script>
 </body>
