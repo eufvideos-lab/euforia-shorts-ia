@@ -152,6 +152,16 @@ def teste_memoria():
     assert juiz.fechar(pasta({**base, 'memoria_lida': True, 'achados': [
         {'minuto': '1:00', 'criterio': 'broll_ruim', 'gravidade': 'reprova', 'o_que': 'banco estrangeiro'}]})) == 2
 
+def teste_pausa_curta():
+    """Pausa confirmada de menos de 2,5 s é aviso; de 2,5 s para cima volta."""
+    notas = {'fala': 9, 'imagem': 9, 'marca': 9, 'som': 9}
+    for dur, cod in ((1.6, 0), (3.0, 2)):
+        S = [{'id': 'S1', 't': 649.0, 'minuto': '10:49', 'criterio': 'pausa_longa', 'texto': 'p', 'auto': 'conferir', 'dur': dur}]
+        d = _pasta(S, {'folhas_vistas': ['folha-01.png'], 'notas': notas,
+                       'suspeitas': {'S1': {'confirma': True, 'motivo': 'pessoa parada', 'como_corrigir': 'cortar'}}})
+        assert juiz.fechar(d) == cod, (dur, cod)
+
+
 if __name__ == '__main__':
     for nome, f in sorted(globals().items()):
         if nome.startswith('teste_'):

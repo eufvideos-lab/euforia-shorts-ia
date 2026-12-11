@@ -55,6 +55,7 @@ CRITERIOS = {
 NOTAS = ('fala', 'imagem', 'marca', 'som')
 
 PAUSA_SUSPEITA = 1.6     # s sem voz no meio do vídeo
+PAUSA_REPROVA = 2.5      # pausa confirmada abaixo disso é aviso, não volta (11/12/2026: vídeo nota 8-9 reprovado só por 1,6 s)
 VOZ_SOBRE_FUNDO_MIN = 14  # dB: abaixo disso a música/ruído compete com a voz
 CURTAS = {'a', 'o', 'e', 'de', 'do', 'da', 'que', 'um', 'uma', 'eu', 'se', 'em', 'no', 'na', 'os', 'as', 'pra', 'para',
           'com', 'nao', 'ele', 'ela', 'ta', 'ne', 'ai', 'so', 'mas', 'por', 'muito', 'mais', 'voce', 'isso', 'como'}
@@ -389,6 +390,13 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
     env = envelope(wav, passo)
     ps, voz, fundo = pausas(env, passo, dur)
     sobra = fundo_com_voz(env, passo, palavras)
+    import voz_solta
+    for o in voz_solta.ilhas_orfas(env, palavras, passo):
+        suspeita(o['t'], 'fala_repetida',
+                 f"{o['fim'] - o['t']:.1f} s de som de voz que a transcrição não escreveu, entre \"{o['antes']}\" e "
+                 f"\"{o['depois']}\". Pode ser palavra repetida, gaguejo ou começo de frase abandonado (a transcrição "
+                 f"apaga isso). Pode também ser efeito sonoro: se nesse instante entra texto animado, transição ou "
+                 f"B-roll, é alarme falso. Sem troca de imagem ali, vale como achado.")
     medidas.update(voz_db=round(voz, 1), voz_sobre_fundo_db=sobra, pausas=len(ps))
     if sobra is not None and sobra < VOZ_SOBRE_FUNDO_MIN:
         suspeita(None, 'trilha_alta', f'a voz fica só {sobra} dB acima do fundo (música ou ruído); o mínimo é '
@@ -475,6 +483,7 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
         del s['fim'], s['vezes']
     for a, b in ps:  # pausa: o quadro do meio mostra se é cartão/vinheta (normal) ou a pessoa parada (corta)
         suspeita(a, 'pausa_longa', f'{b - a:.1f} s sem voz (de {fmt(a)} a {fmt(b)})')
+        S[-1]['dur'] = round(b - a, 2)
 
     # folhas
     folhas = []
@@ -592,8 +601,11 @@ def fechar(saida, anterior=None):
     for s in ev['suspeitas']:
         r = resp[s['id']]
         if s['auto'] == 'reprova' or r['confirma']:
-            achados.append({'t': s['t'], 'minuto': s['minuto'], 'criterio': s['criterio'], 'gravidade': 'reprova',
-                            'o_que': s['texto'] + (f" · {r['motivo']}" if r['confirma'] else ''),
+            curta = s['criterio'] == 'pausa_longa' and s.get('dur', 99) < PAUSA_REPROVA and s['auto'] != 'reprova'
+            achados.append({'t': s['t'], 'minuto': s['minuto'], 'criterio': s['criterio'],
+                            'gravidade': 'aviso' if curta else 'reprova',
+                            'o_que': s['texto'] + (f" · {r['motivo']}" if r['confirma'] else '')
+                                     + (' [pausa curta: aviso, não volta]' if curta else ''),
                             'como_corrigir': r.get('como_corrigir', ''), 'origem': s['id']})
     for a in P.get('achados') or []:
         t = seg(a.get('minuto'))
