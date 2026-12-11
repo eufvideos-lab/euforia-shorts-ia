@@ -125,7 +125,7 @@ h1,h2,.num,.gig,blockquote,.itens .n{font-variant-numeric:lining-nums}
 h1,h2,.num,.gig,blockquote{font-family:var(--ft-titulo);font-weight:var(--peso-titulo);line-height:1.08;letter-spacing:var(--esp-titulo);text-wrap:balance}
 h1{font-size:calc(var(--k)*98px)}
 h2{font-size:calc(var(--k)*80px)}
-p{font-size:calc(var(--k)*48px);line-height:1.4;color:var(--tx2);text-wrap:pretty}
+p{font-size:max(44px,calc(var(--k)*48px));line-height:1.4;color:var(--tx2);text-wrap:pretty}
 p+p{margin-top:calc(var(--k)*22px)}
 em{font-style:normal;color:var(--d)}
 b{font-weight:700;color:var(--tx)}
@@ -141,8 +141,8 @@ mark{background:none;color:inherit;font-weight:700;box-shadow:inset 0 -0.32em 0 
 .itens li{display:flex;gap:28px;align-items:flex-start}
 .itens .n{flex:0 0 auto;width:calc(var(--k)*72px);height:calc(var(--k)*72px);border-radius:50%;background:var(--d);color:var(--bg);
   font-family:var(--ft-titulo);font-weight:700;font-size:calc(var(--k)*36px);display:flex;align-items:center;justify-content:center}
-.itens .it b{display:block;font-size:calc(var(--k)*44px);line-height:1.2;margin-bottom:6px}
-.itens .it span{display:block;font-size:calc(var(--k)*40px);line-height:1.38;color:var(--tx2)}
+.itens .it b{display:block;font-size:max(46px,calc(var(--k)*48px));line-height:1.2;margin-bottom:6px}
+.itens .it span{display:block;font-size:max(44px,calc(var(--k)*44px));line-height:1.38;color:var(--tx2)}
 blockquote{font-size:calc(var(--k)*68px);font-style:var(--italico-citacao);border-left:10px solid var(--d);padding-left:44px}
 .autor{margin-top:34px;padding-left:54px;font-size:calc(var(--k)*28px);letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
 .gig{font-size:calc(var(--k)*112px);text-align:left}

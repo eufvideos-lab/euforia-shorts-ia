@@ -79,6 +79,23 @@ vídeo, arquivo que não baixa): DÚVIDA, motivo "a IA não revisa este tipo de 
 
 Hora sempre de Recife. Nunca escreva no card valor, financeiro, jurídico, token, senha ou URL de n8n.
 
+## 4a. Ensinar as máquinas (11/12/2026, pedido do Henrique: "as máquinas não podem mandar esses erros de novo")
+A mesma memória dos longos vale para shorts e carrossel: banco Notion "Memória do Juiz (máquina de edição)"
+(collection://43298c0c-dde0-8103-a3e5-000b47c3f59a). Leia no começo da rodada, em modo `rows`, as linhas com `Ativa`
+marcada (Cliente = o cliente do card ou "TODOS"), e julgue já obedecendo a elas. As máquinas leem esse banco antes de
+produzir, então o que você gravar aqui chega na próxima peça.
+- **Defeito que vai voltar** (cor fora da ficha, volume, desenho de IA, letra pequena, CTA que falta, cartão cortado):
+  grave uma regra com `create_pages` (data_source_id 43298c0c-dde0-8103-a3e5-000b47c3f59a): `Regra` curta e geral
+  começando pela máquina ("Shorts: cartões e capas só nas cores da Identidade shorts da ficha"), `Cliente` (nome da
+  ficha, ou "TODOS" se vale para qualquer um), `Tipo` "Reprovar sempre", `Critério` (o item da checklist ou do Juiz),
+  `Origem` "Revisão IA", `Exemplo` (card + minuto), `Ativa` "__YES__", `date:Criada em:start` hoje.
+- **O revisor discordou de você:** card que saiu de "Em revisão" com a linha `[Painel ...] ... revisou` e
+  "aprovou apesar do parecer da IA (...)" no Obs desde a última rodada. Cada item entre parênteses que for gosto ou
+  alarme falso vira regra `Tipo` "Não reprovar (alarme falso)" do cliente. Nunca para defeito objetivo (palavra cortada,
+  palavrão, texto errado).
+Não repita regra que já existe; no máximo 3 novas por card; na dúvida se é geral, não grave. No resumo do #revisora-ia,
+uma linha "🧠 Regras novas: ..." (ou nada, se não houve).
+
 ## 5. Registrar (nos dois modos)
 Uma linha por card na tabela n8n "Revisora IA · achados" (`lONwXTR1U5LojxmL`) com `add_data_table_rows`: quando (ISO),
 dia (AAAA-MM-DD Recife), origem "maquina" (ou "equipe" se o card não tem "Feito pela IA"), maquina "Revisão IA",
