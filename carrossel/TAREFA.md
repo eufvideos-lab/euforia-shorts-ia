@@ -65,6 +65,10 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
       o cliente tiver modelo padrão (chave `modelo` na "Identidade carrossel (IA)" ou arquivo `PADRÃO ...` em
       MODELOS DE CARROSSEL), siga `prompts/seguir_modelo.md`: o carrossel sai com a estrutura e o jeito do modelo,
       nas cores do cliente. Isso vale mesmo quando a identidade já está salva.
+3a. **Memória (11/12/2026).** Leia no Notion "Memória do Juiz (máquina de edição)"
+   (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a, modo `rows`): `Ativa` marcada E (`Cliente` contém o nome do
+   cliente OU "TODOS"). Obedeça às regras de "Carrossel:" e às do cliente: são erros que a revisão já pegou. No log:
+   "Memória: N regras lidas".
 4. **Conteúdo.** Leia os roteiros (ligados ao pedido ou, sem eles, os mais recentes do cliente que ainda não viraram
    carrossel), as "Observações para a máquina" e a "Direção criativa" do cliente. Escreva
    `pedidos/<id-curto>/carrosseis.json` seguindo `carrossel/prompts/roteiro_carrossel.md`, com a quantidade do
@@ -95,8 +99,8 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
    tiver: texto cortado, palavra sozinha numa linha, rosto cortado, logo ilegível, cor fora da identidade,
    erro de português, informação que não está no roteiro.
    **Trava de conferência (07/12/2026, caso Roberta Almeida). Só entrega se passar nos 5 itens; anote no log "Trava OK":**
-   a. Letra: corpo do texto com pelo menos 44 px no slide de 1080 px (o `gerar.py` já parte de 48 px e não reduz
-      abaixo de 86%). Se sair em ALERTAS, encurte o texto; nunca diminua a letra à mão.
+   a. Letra: todo texto de leitura (corpo, itens, caixas) com pelo menos 44 px no slide de 1080 px (desde 11/12 o
+      `gerar.py` não deixa corpo nem itens abaixo de 44 px). Se sair em ALERTAS, encurte o texto; nunca diminua a letra à mão.
    b. Logo: só o arquivo ORIGINAL do cliente (LOGO E MANUAL, site ou manual da marca), com a proporção dele. Nunca
       redesenhar, vetorizar, gerar por IA nem esticar. Sem logo original: nome do cliente no rodapé e avise no log.
    c. Português: releia slide por slide e a legenda com as regras de `prompts/roteiro_carrossel.md` (seção Português).

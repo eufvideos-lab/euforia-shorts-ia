@@ -65,6 +65,11 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    com o Google Drive e ponha em `"file_ids"`. Confira cada foto em `brolls_banco.png` (desenho, ilustração,
    produto de loja ou paisagem que não pareça Brasil sai do plano).
    Vídeo antigo com legenda/site gravados embaixo: em vez de marcar Erro, use `--cortar-baixo 0.22`.
+5a. **Memória (11/12/2026): leia antes de montar o plano.** Banco Notion "Memória do Juiz (máquina de edição)"
+   (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a), `query_data_sources` em modo `rows`: `Ativa` marcada E
+   (`Cliente` contém o nome do cliente OU "TODOS"). Grave `pedidos/<id-curto>/memoria.json` (lista de
+   `{"regra", "tipo", "criterio", "cliente", "exemplo"}`; vazia se falhar). Obedeça às regras de "Shorts:" e às do
+   cliente ao montar plano, cartões e capas: são erros que a revisão já pegou. No log: "Memória: N regras lidas".
 6. Identidade (só Institucional): leia "Identidade shorts (IA)" do cliente. Se estiver vazio, procure no Drive do
    cliente seguindo `PASTAS.md` (04 - IDENTIDADE VISUAL/LOGO E MANUAL e CAPAS DE SHORTS; reserva: MATERIAIS VISUAIS,
    tela final, carrosséis), tire as cores (fundo claro, texto escuro, destaque) e
@@ -94,6 +99,14 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
      #ia-status, e o pedido volta para a diretoria.
    - Tire 6 quadros (ffmpeg) de cada arquivo em `saida/` e olhe. Legenda errada, legenda dupla, B-roll sem relação ou
      tela preta = refaça aquele short antes de entregar.
+   - **Trava de saída (11/12/2026, erros que a Revisão IA mais pegou).** Para cada short rode
+     `python3 longos/juiz.py examinar "<arquivo em saida/>" pedidos/<id-curto>/juiz_<n> --modelo short --memoria pedidos/<id-curto>/memoria.json --sem-transcrever`
+     e leia `juiz_<n>/evidencias.json`. Refaça aquele short (até 2 vezes) se tiver: item "reprova", `trilha_alta`,
+     `audio_ruim` (o `produzir.py` já nivela em -14 LUFS; se ainda acusar, baixe a música) ou `tela_preta`. Olhe também
+     nos quadros: cartão ou legenda cortada na borda, legenda clara em cima de fundo claro, cartões/capa fora das
+     cores da "Identidade shorts (IA)" (com identidade preenchida, nunca a paleta padrão), B-roll em desenho,
+     ilustração ou imagem de IA (sai do plano), e o CTA do cliente no fim quando a memória pedir. No log: "Trava de
+     saída OK" ou o que foi refeito.
 9a. **Título, descrição e SEO** (16/11/2026; substitui o Gemini que a equipe usava): leia `prompts/publicacao.md` e
    escreva `pedidos/<id-curto>/publicacao.json` com o pacote de cada short (mesma ordem do plano) e o do vídeo longo
    (`longo`, com `topicos`, sem capítulos: o longo é editado à mão a partir deste bruto). Use a transcrição, o roteiro
