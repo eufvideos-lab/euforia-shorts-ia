@@ -150,13 +150,14 @@ const esc = { fila: 0, agora: [], proximos: [], run: [], prox: [] }, pac = { pro
 for (const k of cards) {
   const t = txt(k.t); if (!t || /^TESTE/i.test(t) || !limpo(t)) continue;
   const c = cliDe(t), u = t.toUpperCase();
+  const tit = (() => { const r = t.replace(/^ISA · /i, '').split('|').slice(1).join('|').trim() || t; return limpo(r) ? r.slice(0, 80) : ''; })(), cid = String(k.id || '').replace(/-/g, '');
   const ehEsc = (k.resp || []).some(x => String(x.id || '').replace(/-/g, '') === ESC);
   if (ehEsc && ABERTO.includes(k.s) && !/RESPONDER GRUPO|^ISA · PEDIDO/i.test(t)) {
-    if (k.ia === 'Fazendo (IA)') { esc.agora.push(c + ' · ' + tipoCurto(k.tipo, t).toLowerCase()); if (!u.includes('PACOTE SEMANAL')) esc.run.push({ item: c + ' · ' + tipoCurto(k.tipo, t).toLowerCase(), inicio: k.editado }); }
-    else if (!k.ia || k.ia === 'Na fila') { esc.fila++; if (esc.proximos.length < 6) esc.proximos.push(c); esc.prox.push({ item: c + ' · ' + tipoCurto(k.tipo, t).toLowerCase(), prazo: k.prazo || '9' }); }
+    if (k.ia === 'Fazendo (IA)') { esc.agora.push(c + ' · ' + tipoCurto(k.tipo, t).toLowerCase()); if (!u.includes('PACOTE SEMANAL')) esc.run.push({ item: c + ' · ' + tipoCurto(k.tipo, t).toLowerCase(), inicio: k.editado, etapa: tit, card: cid }); }
+    else if (!k.ia || k.ia === 'Na fila') { esc.fila++; if (esc.proximos.length < 6) esc.proximos.push(c); esc.prox.push({ item: c + ' · ' + tipoCurto(k.tipo, t).toLowerCase(), prazo: k.prazo || '9', titulo: tit, card: cid }); }
   }
-  if (u.includes('PACOTE SEMANAL') && !u.includes('ENVIAR')) {
-    if (ABERTO.includes(k.s) && (k.s === 'Fazendo' || k.ia === 'Fazendo (IA)')) pac.run.push({ item: c + ' · pacote semanal', inicio: k.editado });
+  if (u.includes('PACOTE SEMANAL') && !u.includes('ENVIAR') && !/^ISA · PEDIDO/i.test(t)) {
+    if (ABERTO.includes(k.s) && (k.s === 'Fazendo' || k.ia === 'Fazendo (IA)')) pac.run.push({ item: c + ' · pacote semanal', inicio: k.editado, etapa: tit, card: cid });
     if (ABERTO.includes(k.s)) { (k.s === 'Fazendo' || k.ia === 'Fazendo (IA)' ? pac.produzindo : pac.proximos).push(c + (k.prazo ? ' · ' + k.prazo.slice(8, 10) + '/' + k.prazo.slice(5, 7) : '')); }
     else if (['Em revisão', 'Aguardando cliente', 'Aprovado'].includes(k.s)) pac.prontos++;
   }
@@ -275,7 +276,7 @@ for (const m in RUNS) for (const x of (RUNS[m] || [])) {
   const ini = new Date(x.inicio || 0).getTime(), ok = ini > AGORA - 2 * 86400e3 && ini <= AGORA + 60e3;
   const fim = ok ? ini + DUR[m] * 60e3 : 0;
   andamento.push({ maquina: m, item: x.item, etapa: x.etapa && limpo(x.etapa) ? x.etapa : '', inicio: ok ? iso(ini) : null, fim_previsto: ok ? iso(Math.max(fim, AGORA + 5 * 60e3)) : null,
-    pct: ok ? Math.max(3, Math.min(95, Math.round((AGORA - ini) / (DUR[m] * 60e3) * 100))) : null, atrasado: ok && AGORA > fim });
+    ...(x.card ? { card: x.card } : {}), pct: ok ? Math.max(3, Math.min(95, Math.round((AGORA - ini) / (DUR[m] * 60e3) * 100))) : null, atrasado: ok && AGORA > fim });
 }
 // próxima rodada útil (seg a sex, horas da Central), em Recife
 const proxRodada = (m, n) => { // n-ésima rodada a partir de agora (0 = próxima)
@@ -284,7 +285,7 @@ const proxRodada = (m, n) => { // n-ésima rodada a partir de agora (0 = próxim
   return null; };
 const fila_maquinas = [];
 for (const m of ['longos', 'shorts', 'carrosseis']) (((RUN[m] || {}).prox) || []).slice(0, 8).forEach((x, i) => { if (limpo(x.item)) fila_maquinas.push({ maquina: m, item: x.item, comeca_previsto: proxRodada(m, Math.floor(i / ROD[m].porRodada)) }); });
-esc.prox.sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 8).forEach((x, i) => { if (limpo(x.item)) fila_maquinas.push({ maquina: 'escritorio', item: x.item, comeca_previsto: proxRodada('escritorio', Math.floor(i / ROD.escritorio.porRodada)) }); });
+esc.prox.sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 8).forEach((x, i) => { if (limpo(x.item)) fila_maquinas.push({ maquina: 'escritorio', item: x.item, titulo: x.titulo, card: x.card, comeca_previsto: proxRodada('escritorio', Math.floor(i / ROD.escritorio.porRodada)) }); });
 { const livre = Math.max(AGORA, ...andamento.filter(a => a.maquina === 'robo' && a.fim_previsto).map(a => new Date(a.fim_previsto).getTime()));
   rob.prox.sort((a, b) => String(a.criado).localeCompare(String(b.criado))).slice(0, 8).forEach((x, i) => fila_maquinas.push({ maquina: 'robo', item: x.item, comeca_previsto: iso(livre + i * DUR.robo * 60e3) })); }
 // travas para a faixa piscando do telão (09/12): só o que a EQUIPE resolve (falta de material, postagem que o robô não fez).
