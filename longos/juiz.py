@@ -5,7 +5,7 @@ Assiste o vídeo PRONTO, como o revisor faria, e só libera o que passa. Não us
 mp4 final (serve para vídeo da máquina, do Escritório ou editado à mão). Tem duas partes:
 
 1. EXAMINAR (código): mede o que dá para medir e separa o que precisa de olho.
-     python3 longos/juiz.py examinar VIDEO.mp4 PASTA_JUIZ [--cliente cliente.json] [--modelo podcast] [--memoria memoria.json] [--sem-transcrever]
+     python3 longos/juiz.py examinar VIDEO.mp4 PASTA_JUIZ [--cliente cliente.json] [--modelo podcast|short] [--memoria memoria.json] [--sem-transcrever]
    Gera em PASTA_JUIZ:
      evidencias.json  medidas, suspeitas (S1, S2...) e a lista das folhas
      fala.txt         tudo o que é dito no vídeo pronto, com o minuto
@@ -346,8 +346,9 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
     st = p['streams'][0]
     dur = float(p['format']['duration'])
     medidas.update(largura=st['width'], altura=st['height'], duracao=round(dur, 1))
-    if (st['width'], st['height']) != (1920, 1080):
-        suspeita(None, 'resolucao', f"vídeo em {st['width']}x{st['height']}, o padrão é 1920x1080", 'reprova')
+    padrao = (1080, 1920) if modelo == 'short' else (1920, 1080)  # short = vertical (11/12/2026, revisão IA)
+    if (st['width'], st['height']) != padrao:
+        suspeita(None, 'resolucao', f"vídeo em {st['width']}x{st['height']}, o padrão é {padrao[0]}x{padrao[1]}", 'reprova')
     r = subprocess.run(['ffmpeg', '-v', 'info', '-i', video, '-an', '-vf', 'fps=5,scale=320:-2,blackdetect=d=0.7:pix_th=0.08',
                         '-f', 'null', '-'], capture_output=True, text=True)
     for a, b in re.findall(r'black_start:([\d.]+) black_end:([\d.]+)', r.stderr):
