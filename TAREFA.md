@@ -88,7 +88,7 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
      e compara com o plano). Código 2 = achou palavra cortada na emenda, frase repetida ou frame solto: o
      `conferencia_props_<n>.md` diz o minuto. Corrija o plano (comece/termine uma palavra antes ou depois, tire a 1ª
      tomada repetida) e rode `produzir.py ... --shorts <n>` só daquele short. Até 2 tentativas; se ainda acusar, entregue
-     com "🔎 Revisão obrigatória (Daniel): conferência da fala" no log e o problema escrito.
+     com "🔎 Revisão obrigatória (Ismael): conferência da fala" no log e o problema escrito.
      **Palavrão (30/11/2026) nunca vai para entrega**, nem com revisão: se a conferência acusar "palavrão", tire a frase
      inteira em `remover` (ou troque o trecho) e refaça. Se não der, não entregue aquele short: escreva no log e no
      #ia-status, e o pedido volta para a diretoria.
@@ -105,14 +105,14 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    e rode de novo; avisos não param).
    O projeto do Euforia Studio NÃO é mais gerado (decisão do Henrique, 19/11/2026: a equipe ajusta no CapCut e os
    ajustes voltam para a máquina pelo painel). Não rode projeto_editor.py nem studio_drive.py.
-   **Revisão obrigatória do Daniel** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
+   **Revisão obrigatória do Ismael** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
    cliente com "🔴 Atenção redobrada" marcado na ficha; algum short com `nota_confianca` abaixo de 0,6; cliente com "📄 Contrato início" há menos de 30 dias.
    O motivo é curto: "cliente 🔴", "confiança baixa (55%)", "cliente novo". O resto a equipe revisa por amostragem.
    Se falhar, não trava a entrega: siga e conte no #ia-status.
 10. Atualize o pedido: "Shorts prontos" (um link por linha com o título recomendado do publicacao), "Pasta dos shorts", "Entregue em" (agora),
     Status "Pronto para revisão" e um resumo curto no log (tempo, B-rolls usados, dúvidas). Com revisão obrigatória,
-    a 1ª linha do log é "🔎 Revisão obrigatória (Daniel): <motivo>".
-    **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
+    a 1ª linha do log é "🔎 Revisão obrigatória (Ismael): <motivo>".
+    **Card do Entregas** (quem revisa é o Ismael, depois da Revisão IA): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Ismael (ficha 3ea98c0cdde0812d9cb4c41ce70df4ae), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Ismael: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
 11. Registre cada short na tabela de medição (Caminho "B - Próprio (Claude + Remotion)", Status "Gerado",
     Tempo de máquina, Corte no meio de frase = não, Link do short).
 11b. **Capas automáticas no Canva** (20/11/2026): crie no banco Entregas o card
@@ -121,8 +121,8 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
     uma linha `Short N: <título recomendado>` por short e `Pasta do vídeo: <pasta dos shorts>`. A "Máquina de
     Editáveis no Canva" faz as capas (`escritorio/editaveis/AUTOMATICO.md`) e põe o link em "🎨 Capas no Canva".
 12. Avise no Discord, assinando como Érica, curto:
-    "🎬 Shorts prontos: <Cliente> (<n> shorts, <estilo>). Para revisão do Daniel <@1470387767337816128>: <link da pasta>. Título e descrição de cada vídeo (e do longo) já estão na pasta. — Érica, time de suporte, Grupo Euforia"
-    Com revisão obrigatória, troque "Para revisão do Daniel" por "🔎 Revisão obrigatória do Daniel <@1470387767337816128> (<motivo>)".
+    "🎬 Shorts prontos: <Cliente> (<n> shorts, <estilo>). Para revisão do Ismael <@1410287139169763471>: <link da pasta>. Título e descrição de cada vídeo (e do longo) já estão na pasta. — Érica, time de suporte, Grupo Euforia"
+    Com revisão obrigatória, troque "Para revisão do Ismael" por "🔎 Revisão obrigatória do Ismael <@1410287139169763471> (<motivo>)".
 
 ## Regras
 - Nunca mande nada para cliente. A entrega é interna (Drive + Notion + Discord).

@@ -113,9 +113,9 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
 8. Atualize o pedido: "Carrosséis prontos" (link da pasta), "Entregue em" (agora), Status "Pronto para revisão" e
    um resumo curto no log (quantos carrosséis, de quais roteiros, se a identidade foi criada agora, qual modelo
    foi seguido, dúvidas).
-   **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta de entrega, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
-9. Avise no #carrosel-automático, assinando como Érica (quem revisa é o Daniel, desde 04/12/2026):
-   "🖼️ Carrosséis prontos: <Cliente> (<n> carrosséis). Para revisão do Daniel <@1470387767337816128>: <link>. — Érica, time de suporte, Grupo Euforia"
+   **Card do Entregas** (quem revisa é o Ismael, depois da Revisão IA): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta de entrega, "Revisor" = Ismael (ficha 3ea98c0cdde0812d9cb4c41ce70df4ae), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Ismael: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
+9. Avise no #carrosel-automático, assinando como Érica (quem revisa é o Ismael, depois da Revisão IA, desde 04/12/2026):
+   "🖼️ Carrosséis prontos: <Cliente> (<n> carrosséis). Para revisão do Ismael <@1410287139169763471>: <link>. — Érica, time de suporte, Grupo Euforia"
 
 ## identidade.json (pasta do pedido)
 ```json

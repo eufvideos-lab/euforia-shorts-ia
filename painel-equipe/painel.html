@@ -545,16 +545,8 @@ const NAO_POSTA = ['Roteiro','Página','Funil','Copy','Apresentação','Relatór
 // Quem revisa (04/12/2026, diretoria): Daniel e Ismael. Mesma regra do fluxo de botões (acao.js):
 // quem fez não revisa a própria peça; pacote semanal e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente.
 const REV_DANIEL = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner'];
-const revisorDe = c => {
-  const resp = c.resp || [];
-  if (resp.includes('Daniel') && !resp.includes('Ismael')) return 'Ismael';
-  if (resp.includes('Ismael') && !resp.includes('Daniel')) return 'Daniel';
-  if (/PACOTE/i.test((c.titulo || '') + ' ' + (c.nome || '')) || c.tipo === 'Página') return 'Ismael';
-  if (REV_DANIEL.includes(c.tipo)) return 'Daniel';
-  const id = String(c.cliente || '').replace(/-/g, '').toLowerCase();
-  let h = 0; for (const ch of id) h += ch.charCodeAt(0);
-  return h % 2 ? 'Ismael' : 'Daniel';
-};
+// Saída do Daniel (11/12/2026): toda revisão é do Ismael (a Revisão IA julga antes).
+const revisorDe = c => 'Ismael';
 const naoPosta = c => c.status === 'Feito' || NAO_POSTA.includes(c.tipo);
 const VIDEO_MAQ = ['Vídeo longo', 'Shorts', 'Podcast'];
 const ehNotion = l => /^https:\/\/([\w-]+\.)?notion\.(so|site|com)\//i.test(l || '');

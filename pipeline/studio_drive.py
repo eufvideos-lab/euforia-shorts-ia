@@ -60,7 +60,7 @@ for pj in projetos:
     p = plano(json.load(open(pj)))
     p['base'] = '.'
     if a.revisar:
-        p['revisao'] = {'obrigatoria': True, 'motivo': a.revisar, 'quem': 'Daniel'}
+        p['revisao'] = {'obrigatoria': True, 'motivo': a.revisar, 'quem': 'Ismael'}
     out = os.path.join(tmp, os.path.basename(pj))
     json.dump(p, open(out, 'w'), ensure_ascii=False, indent=1)
     ponte.subir_grande(out, a.folder_id, os.path.basename(pj), 'application/json')  # por último: o Studio só lista com o projeto
