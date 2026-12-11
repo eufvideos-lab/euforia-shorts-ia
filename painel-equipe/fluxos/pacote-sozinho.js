@@ -118,7 +118,10 @@ if (PEDIR) {
     if (!postar || postar.slice(0, 10) <= iso(hoje)) continue; // longo já foi ao ar (ou vai hoje): o pacote não volta para a máquina
     if (!postar || postar.slice(0, 10) > iso(add(hoje, 4))) { resumo.esperando.push(titulo); continue; } // ainda longe: abre 4 dias antes do longo
     const obs = txt(P['Obs']);
-    const m = [...obs.matchAll(/\\[Maestro [^\\]]*\\] OK (\\d+)\\/(\\d+)/g)].pop();
+    // vale a conferência MAIS NOVA pela hora (o maestro às vezes escreve no topo do Obs, às vezes no fim)
+    const m = [...obs.matchAll(/\\[Maestro (\\d\\d)\\/(\\d\\d) (\\d\\d):(\\d\\d)\\] OK (\\d+)\\/(\\d+)/g)]
+      .map(x => ({ t: Date.UTC(rec.getUTCFullYear(), +x[2] - 1, +x[1], +x[3], +x[4]), 1: x[5], 2: x[6] }))
+      .sort((a, b) => a.t - b.t).pop();
     if (m && +m[1] >= +m[2]) { resumo.completos.push(titulo); continue; }
     if (abertoPara.has(titulo.toUpperCase())) { resumo.esperando.push(titulo + ' (pedido já na fila do maestro)'); continue; }
     const tM = ultMaestro(obs);
