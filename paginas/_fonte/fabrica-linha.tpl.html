@@ -220,6 +220,9 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 .gitem em{font:800 11px Archivo;font-style:normal;letter-spacing:1px;color:var(--c)}
 .gbar{height:8px;border-radius:9px;background:#1d1a17;overflow:hidden;margin-top:6px}.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brasa),var(--lar))}
 .gbtn{margin-top:4px;background:var(--lar);color:#050505;border:0;border-radius:10px;padding:10px 16px;font:800 14px Archivo;letter-spacing:1px;cursor:pointer}
+.ctrl button.prevB{background:#2a1408;border-color:var(--lar);color:var(--lar)}
+.gitem.prev em{font:800 11px Inter;letter-spacing:.3px;text-align:right;max-width:150px}
+.maq .pe .pa{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}.maq .pe .pb2{white-space:nowrap}
 .gvazio{color:var(--mut);font:500 14px Inter;padding:10px 0}
 /* faíscas e tremor */
 .fa{position:absolute;width:6px;height:6px;border-radius:50%;z-index:8;pointer-events:none;box-shadow:0 0 10px currentColor}
@@ -243,7 +246,7 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
   <div class="tit A">A LINHA<small>criação · revisão · postagem</small></div>
   <div class="modo replay clicavel" id="modo" title="Clique para ir para o agora"><i></i><span id="modoTx">REPLAY</span></div>
   <div class="ctrl" id="ctrl">
-    <button class="pausa" data-a="pausa">pausar</button><button data-v="3">rápido</button><button data-v="8" class="on">normal</button><button data-v="20">devagar</button><button data-a="vivo" title="Pular para o agora">agora</button><button class="som" data-a="som">som</button>
+    <button class="pausa" data-a="pausa">pausar</button><button data-v="3">rápido</button><button data-v="8" class="on">normal</button><button data-v="20">devagar</button><button data-a="vivo" title="Pular para o agora">agora</button><button class="som" data-a="som">som</button><button class="prevB" data-a="prev" title="Previsão de entrega">previsão</button>
     <button data-a="zmenos" title="Diminuir (−)">−</button><button class="zoom" data-a="zfit" id="zoomTx" title="Encaixar na tela (0)">100%</button><button data-a="zmais" title="Aumentar (+)">+</button><button data-a="cheia" id="cheiaB" title="Tela cheia (F)">tela cheia</button>
     <input id="busca" list="clientes" placeholder="Buscar cliente…" autocomplete="off"><datalist id="clientes"></datalist>
   </div>
@@ -487,11 +490,65 @@ function aplicaEstado(s){if(!s)return;ESTADO=s;
     m.el.querySelector('.faz').innerHTML=m.vivo?'agora: <b>'+esc(ag.slice(0,2).map(curto).join(', '))+'</b>'+(ag.length>2?' +'+(ag.length-2):''):esc(m.faz);
     const a0=a.find(x=>ag.some(g=>x.item===g))||a[0];
     m.el.querySelector('.pb i').style.width=(m.vivo?(a0&&!a0.atrasado?a0.pct:(a0?92:30)):0)+'%';
-    m.el.querySelector('.pa').textContent=m.vivo?(a0&&!a0.atrasado&&a0.fim_previsto?'fica pronto ~'+hhmm(Date.parse(a0.fim_previsto)):'finalizando'):'livre';
+    const rc=resumoCard(m),pa=m.el.querySelector('.pa');if(rc&&m.vivo){pa.textContent=rc.tx;pa.style.color=rc.cor}else{pa.textContent=m.vivo?'finalizando':'livre';pa.style.color=''}
     const fila=c.fila||0,f7=c.feitos7;
     m.el.querySelector('.pb2').textContent=(fila?fila+' na fila':'fila vazia')+(f7!=null?' · '+f7+' em 7 dias':'')+(c.prontos!=null?' · '+c.prontos+' prontos':'')});
   const rv=conta(s.esteira?.rev);$('mesaN').textContent=rv!=null?rv+' cards em revisão':'';
   const r=cap.robo;if(r)$('roboPe').textContent=(r.fila?r.fila+' na fila · ':'')+(r.feitos_hoje||0)+' feitos hoje pelo robô'}
+
+/* ===== previsão de entrega: quando sai da máquina x prazo do card ===== */
+const DUR={longos:60,shorts:60,carrosseis:60,escritorio:60,pacote:180}; // minutos por peça, pelo ritmo de cada máquina
+const fDia=new Intl.DateTimeFormat('pt-BR',{timeZone:TZ,day:'2-digit',month:'2-digit'});
+const diaKey=ts=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(ts));
+function quando(ts){const hoje=diaKey(Date.now()),d=diaKey(ts),am=diaKey(Date.now()+864e5);
+  return d===hoje?'hoje':d===am?'amanhã':fDc.format(new Date(ts)).replace('.','')}
+const fimDoDia=iso=>Date.parse(iso+'T23:59:00-03:00');
+function dataDoTexto(s){const m=String(s).match(/(\d{2})\/(\d{2})\s*$/);if(!m)return null;const y=new Date().getFullYear();return fimDoDia(y+'-'+m[2]+'-'+m[1])}
+const TIPO_CARD={longos:/v[íi]deo/i,shorts:/short/i,carrosseis:/carross/i};
+function prazosPorCliente(){const mp={};const e=ESTADO?.esteira||{};
+  ['fila','prod','rev','cli'].forEach(k=>{if(!Array.isArray(e[k]))return;e[k].forEach(c=>{if(!c.prazo||!c.rot)return;const[cli,tp]=c.rot.split(' · ');
+    (mp[chave(cli)]=mp[chave(cli)]||[]).push({tipo:tp||'',prazo:fimDoDia(c.prazo)})})});
+  Object.values(mp).forEach(l=>l.sort((a,b)=>a.prazo-b.prazo));return mp}
+function prazoDe(maq,cli,mp){let l=mp[chave(cli)]||[];if(!l.length)return null;const re=TIPO_CARD[maq];
+  if(re&&l.some(x=>re.test(x.tipo)))l=l.filter(x=>re.test(x.tipo));
+  const hoje=fimDoDia(diaKey(Date.now()));const prox=l.find(x=>x.prazo>=hoje);   // o próximo prazo que ainda vale
+  return(prox||l[l.length-1]).prazo}
+function situacao(eta,prazo){const agora=Date.now();
+  if(!prazo)return{st:'sem',tx:'sem prazo no card',cu:'sem prazo'};
+  if(prazo<agora)return{st:'vencido',tx:'prazo venceu '+quando(prazo),cu:'prazo vencido'};
+  if(eta&&eta>prazo)return{st:'atrasa',tx:'atrasa · prazo '+quando(prazo),cu:'atrasa'};
+  if(eta)return{st:'ok',tx:'no prazo · '+quando(prazo),cu:'no prazo'};
+  return{st:'aberto',tx:'prazo '+quando(prazo),cu:'prazo '+quando(prazo)}}
+function previsoes(){if(!ESTADO)return[];const mp=prazosPorCliente();const out=[];const agora=Date.now();
+  const and=ESTADO.andamento||ESTADO.projetor?.andamento||[];const fm=ESTADO.fila_maquinas||ESTADO.projetor?.fila_maquinas||[];
+  const cap=Object.fromEntries((ESTADO.capacidade||[]).map(c=>[c.id,c]));
+  const datasPacote={};[...(cap.pacote?.agora||[]),...(cap.pacote?.proximos||[])].forEach(s=>{const d=dataDoTexto(s);if(d)(datasPacote[chave(s)]=datasPacote[chave(s)]||[]).push(d)});
+  const prazoPacote=cli=>{const l=datasPacote[chave(cli)];return l&&l.length?l.shift():null};
+  and.forEach(a=>{if(!M[a.maquina]||/^Pedido\b/.test(a.item))return;const cli=a.item.split(' · ')[0];
+    const prazo=(a.maquina==='pacote'?prazoPacote(cli):null)||prazoDe(a.maquina,cli,mp);
+    let eta=null,fase,etaTx;
+    if(a.inicio&&!a.atrasado&&a.fim_previsto){eta=Date.parse(a.fim_previsto);fase='rodando';etaTx='sai ~'+hhmm(eta)+(quando(eta)!=='hoje'?' '+quando(eta):'')}
+    else if(a.inicio&&a.atrasado){fase='passou';const h=Math.max(1,Math.round((agora-Date.parse(a.inicio))/36e5));etaTx='passou da previsão · rodando há '+h+' h'}
+    else{fase='fila';etaTx='na fila, sem horário'}
+    out.push({maq:a.maquina,cli,item:a.item,eta,fase,etaTx,pct:a.pct,prazo,...situacao(eta,prazo)})});
+  fm.forEach(f=>{if(!M[f.maquina]||/^Pedido\b/.test(f.item))return;const cli=f.item.split(' · ')[0];const ini=Date.parse(f.comeca_previsto);const eta=ini+DUR[f.maquina]*6e4;
+    const prazo=prazoDe(f.maquina,cli,mp);out.push({maq:f.maquina,cli,item:f.item,eta,fase:'fila',etaTx:'começa ~'+hhmm(ini)+(quando(ini)!=='hoje'?' '+quando(ini):'')+' · sai ~'+hhmm(eta),prazo,...situacao(eta,prazo)})});
+  return out}
+const COR_ST={ok:'#3DDC84',atrasa:'#FF6518',vencido:'#ff3b3b',aberto:'#8a857e',sem:'#5a544d'};
+function chip(p){return'<em style="color:'+COR_ST[p.st]+'">'+esc(p.tx)+'</em>'}
+function linhaPrev(p){return'<div class="gitem cl prev" data-cli="'+esc(curto(p.cli))+'" style="--c:'+COR_ST[p.st]+'"><time>'+(p.eta?hhmm(p.eta):'—')+'</time><div><b>'+esc(p.cli)+'</b><span>'+esc(M[p.maq].nome)+(p.item.includes(' · ')&&p.maq!=='pacote'?' · '+esc(p.item.split(' · ')[1]):'')+' · '+esc(p.etaTx)+'</span>'+(p.pct!=null&&p.fase==='rodando'?'<div class="gbar"><i style="width:'+p.pct+'%"></i></div>':'')+'</div>'+chip(p)+'</div>'}
+function abrePrevisao(){const ps=previsoes();const n=s=>ps.filter(p=>p.st===s).length;
+  const ordem={vencido:0,atrasa:1,ok:2,aberto:3,sem:4};
+  const hoje=ps.filter(p=>p.eta).sort((a,b)=>a.eta-b.eta);const pas=ps.filter(p=>p.fase==='passou');const sem=ps.filter(p=>!p.eta&&p.fase!=='passou');
+  let html=nums([[n('ok'),'saem no prazo'],[n('atrasa'),'vão passar do prazo'],[n('vencido'),'com prazo já vencido']]);
+  html+='<div class="gsec">Por hora de saída da máquina</div>'+(hoje.length?hoje.map(linhaPrev).join(''):'<div class="gvazio">Nada com horário agora.</div>');
+  if(pas.length)html+='<div class="gsec">Passaram da previsão da máquina</div>'+pas.sort((a,b)=>ordem[a.st]-ordem[b.st]).map(linhaPrev).join('');
+  if(sem.length)html+='<div class="gsec">Na fila, ainda sem horário</div>'+sem.sort((a,b)=>ordem[a.st]-ordem[b.st]||(a.prazo||9e15)-(b.prazo||9e15)).map(linhaPrev).join('');
+  html+='<div class="gvazio" style="margin-top:14px;font-size:12.5px">A hora de saída vem da máquina (andamento e fila). O prazo é o do card no Entregas, e no pacote semanal é a data do pacote. Depois da máquina, a peça ainda passa pela revisão.</div>';
+  gaveta('previsão de entrega','Quando cada peça sai',ps.length+' peças na linha agora',html,'prev')}
+function prevDaMaquina(id){return previsoes().filter(p=>p.maq===id)}
+function resumoCard(m){const ps=prevDaMaquina(m.id);const p=ps.find(x=>x.fase==='rodando')||ps.find(x=>x.eta)||ps[0];
+  if(!p)return null;return{tx:(p.eta?'sai ~'+hhmm(p.eta):p.fase==='passou'?'passou da previsão':'na fila')+' · '+p.cu,cor:COR_ST[p.st]}}
 
 /* ===== seguir um cliente ===== */
 let FOCO=null;
@@ -514,9 +571,12 @@ const nums=a=>'<div class="gnums">'+a.map(([n,r])=>'<div><b>'+n+'</b><span>'+esc
 function abreMaquina(id){const m=M[id];const c=m.cap||{};const h=HIST.filter(x=>x.x.m===id);
   const prontos=h.filter(x=>x.x.k==='pronto').length;
   let html=nums([[m.ag?.length||0,'fazendo agora'],[c.fila||0,'na fila'],[c.feitos7??prontos,c.feitos7!=null?'feitas em 7 dias':'prontas na janela']]);
-  html+='<div class="gsec">Fazendo agora</div>'+((m.ag||[]).length?(m.ag.map(g=>{const a=(m.and||[]).find(x=>x.item===g);const pct=a?(a.atrasado?92:a.pct):40;
+  const pv=prevDaMaquina(id);if(pv.length){const rod=pv.filter(p=>p.fase!=='fila'),fil=pv.filter(p=>p.fase==='fila');
+    if(rod.length)html+='<div class="gsec">Fazendo agora · previsão de entrega</div>'+rod.map(linhaPrev).join('');
+    if(fil.length)html+='<div class="gsec">Fila · previsão de entrega</div>'+fil.sort((a,b)=>(a.eta||9e15)-(b.eta||9e15)).map(linhaPrev).join('')}
+  else html+='<div class="gsec">Fazendo agora</div>'+((m.ag||[]).length?(m.ag.map(g=>{const a=(m.and||[]).find(x=>x.item===g);const pct=a?(a.atrasado?92:a.pct):40;
      return'<div class="gitem cl" data-cli="'+esc(curto(g))+'" style="--c:var(--lar)"><time>'+(a&&!a.atrasado&&a.fim_previsto?hhmm(Date.parse(a.fim_previsto)):'—')+'</time><div><b>'+esc(g)+'</b><div class="gbar"><i style="width:'+pct+'%"></i></div></div><em>'+pct+'%</em></div>'}).join('')):'<div class="gvazio">Livre, esperando pedido.</div>');
-  const prox=(c.proximos||[]).filter(x=>!/^Pedido \?/.test(x));
+  const prox=pv.length?[]:(c.proximos||[]).filter(x=>!/^Pedido \?/.test(x));
   if(prox.length){const fm=(ESTADO?.fila_maquinas||ESTADO?.projetor?.fila_maquinas||[]).filter(f=>f.maquina===id);
     html+='<div class="gsec">Próximos da fila</div>'+prox.map(p=>{const f=fm.find(z=>z.item.startsWith(p));return'<div class="gitem cl" data-cli="'+esc(curto(p))+'" style="--c:#5a4a3e"><time>'+(f?hhmm(Date.parse(f.comeca_previsto)):'')+'</time><div><b>'+esc(p)+'</b><span>'+(f?'começa ~'+hhmm(Date.parse(f.comeca_previsto)):'na fila')+'</span></div><em></em></div>'}).join('')}
   if(c.cabe_hoje!=null||c.ritmo)html+='<div class="gsec">Ritmo</div><div class="gvazio">'+esc(c.ritmo||'')+(c.cabe_hoje!=null?' · cabem '+c.cabe_hoje+' hoje':'')+'</div>';
@@ -548,7 +608,7 @@ function abreCliente(nome){const k=chave(nome);const todos=EV.filter(e=>chave(e.
 $('lente').onclick=abreJuiz;$('robo').onclick=abreRobo;$('tela').onclick=abreRobo;$('mesa').onclick=abreMesa;$('tremonha').onclick=()=>abreKpi('ent');
 Object.entries(KID).forEach(([k,id])=>$(id).onclick=()=>abreKpi(k));
 function atualizaGaveta(){if(!gAberta)return;const[a,b]=gAberta.split(':');const sc=$('gC').scrollTop;
-  if(a==='m')abreMaquina(b);else if(a==='juiz')abreJuiz();else if(a==='robo')abreRobo();else if(a==='mesa')abreMesa();else if(a==='k')abreKpi(b);else return;$('gC').scrollTop=sc}
+  if(a==='m')abreMaquina(b);else if(a==='juiz')abreJuiz();else if(a==='robo')abreRobo();else if(a==='mesa')abreMesa();else if(a==='k')abreKpi(b);else if(a==='prev')abrePrevisao();else return;$('gC').scrollTop=sc}
 setInterval(atualizaGaveta,3000);
 
 /* ===== relógio da linha ===== */
@@ -611,7 +671,7 @@ document.addEventListener('fullscreenchange',()=>{$('cheiaB').textContent=docume
 $('wrap').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(ZOOM+(e.deltaY<0?.1:-.1))}},{passive:false});
 $('modo').onclick=agora;
 $('ctrl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.a==='pausa')return pausa();if(b.dataset.a==='zmais')return zoom(ZOOM+.1);if(b.dataset.a==='zmenos')return zoom(ZOOM-.1);if(b.dataset.a==='zfit')return zoom(1);if(b.dataset.a==='cheia')return telaCheia();if(b.dataset.a==='vivo')return agora();
+  if(b.dataset.a==='prev')return abrePrevisao();if(b.dataset.a==='pausa')return pausa();if(b.dataset.a==='zmais')return zoom(ZOOM+.1);if(b.dataset.a==='zmenos')return zoom(ZOOM-.1);if(b.dataset.a==='zfit')return zoom(1);if(b.dataset.a==='cheia')return telaCheia();if(b.dataset.a==='vivo')return agora();
   if(b.dataset.a==='som'){SOM=!SOM;b.classList.toggle('on',SOM);b.textContent=SOM?'som ligado':'som';if(SOM&&!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}}if(SOM)SONS.ok();return}
   if(b.dataset.v){document.querySelectorAll('#ctrl button[data-v]').forEach(x=>x.classList.toggle('on',x===b));SEG_POR_HORA=+b.dataset.v;VEL=SEG_POR_HORA<=3?.7:SEG_POR_HORA>=20?1.5:1}});
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.key==='Escape'){e.target.blur();fecha()}return}
