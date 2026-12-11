@@ -588,18 +588,19 @@ async function buscaDet(){if(!DETF)return;try{const r=await fetch(DETF,{cache:'n
 if(DETF){buscaDet();setInterval(buscaDet,60000)}
 const dmY=s=>s?s.slice(8,10)+'/'+s.slice(5,7):'';
 function detDe(id){if(!DET)return[];return(DET.itens||[]).filter(i=>id==='pacote'?i.pacote:!i.pacote)}
-function enriquece(out){if(!DET)return out;const usados=new Set();
+const aguarda=out=>(out.forEach(p=>{if(/^PACOT[ÃA]O/i.test(p.tit||'')&&p.fase==='passou'){p.fase='aguarda';p.etaTx='aguardando peças das máquinas e o OK da diretoria'}}),out);
+function enriquece(out){if(!DET)return aguarda(out);const usados=new Set();
   out.forEach(p=>{if(p.tit||(p.maq!=='escritorio'&&p.maq!=='pacote'))return;const est=p.fase==='fila'?'fila':'fazendo';
     const i=detDe(p.maq).find(d=>!usados.has(d.card)&&(d.estado===est||p.maq==='pacote')&&chave(d.cli)===chave(p.cli));
-    if(i){usados.add(i.card);p.tit=i.titulo;p.card=i.card}});return out}
+    if(i){usados.add(i.card);p.tit=i.titulo;p.card=i.card}});return aguarda(out)}
 function tarefas(id){const L=detDe(id);if(!L.length)return'';
   const hoje=new Date(Date.now()-3*36e5).toISOString().slice(0,10);const g=e=>L.filter(i=>i.estado===e);
   if(!TAB||!g(TAB).length)TAB=['fazendo','fila','outro'].find(k=>g(k).length)||'fazendo';
-  const row=i=>{const venc=i.prazo&&i.prazo<hoje,hj=i.prazo===hoje,hrs=i.mexido?(Date.now()-Date.parse(i.mexido))/36e5:0,parado=i.estado==='fazendo'&&hrs>3;
+  const row=i=>{const venc=i.prazo&&i.prazo<hoje,hj=i.prazo===hoje,hrs=i.mexido?(Date.now()-Date.parse(i.mexido))/36e5:0,agu=/^PACOT[ÃA]O/i.test(i.titulo),parado=i.estado==='fazendo'&&hrs>3&&!agu;
     return'<div class="tar'+(parado?' parado':'')+'"><div class="tl"><b>'+esc(i.cli)+'</b>'+(i.prio==='Urgente'?'<i class="urg">urgente</i>':'')
       +'<span class="pz'+(venc?' v':hj?' h':'')+'">'+(i.prazo?(venc?'venceu ':hj?'hoje · ':'')+dmY(i.prazo):'sem prazo')+'</span></div>'
       +'<div class="tt">'+esc(i.titulo)+'</div>'+(i.ultima?'<div class="tu">'+esc(i.ultima)+'</div>':'')
-      +'<div class="tf"><span>'+(i.estado==='outro'?(i.ia==='Foi para outra máquina'?'peças nas máquinas':esc(i.ia||i.status)):i.estado==='fazendo'?(parado?'⚠ parada há '+Math.round(hrs)+' h':'mexida às '+hhmm(Date.parse(i.mexido))):'na fila'+(i.tipo?' · '+esc(i.tipo.toLowerCase()):''))+'</span>'
+      +'<div class="tf"><span>'+(i.estado==='outro'?(i.ia==='Foi para outra máquina'?'peças nas máquinas':esc(i.ia||i.status)):i.estado==='fazendo'?(agu?'aguardando peças e OK da diretoria':parado?'⚠ parada há '+Math.round(hrs)+' h':'mexida às '+hhmm(Date.parse(i.mexido))):'na fila'+(i.tipo?' · '+esc(i.tipo.toLowerCase()):''))+'</span>'
       +'<a href="https://www.notion.so/'+esc(i.card)+'" target="_blank" rel="noopener">abrir card ↗</a></div></div>'};
   let lst=g(TAB);if(id==='pacote')lst=[...lst].sort((a,b)=>{const fa=(a.prazo||'9')>=hoje,fb=(b.prazo||'9')>=hoje;return fa!==fb?(fa?-1:1):fa?String(a.prazo).localeCompare(b.prazo):String(b.prazo).localeCompare(a.prazo)});
   return'<div class="gsec">O que é cada tarefa · '+L.length+' abertas</div><div class="tabs">'
@@ -657,7 +658,7 @@ function abrePrevisao(){const ps=previsoes();const n=s=>ps.filter(p=>p.st===s).l
   gaveta('previsão de entrega','Quando cada peça sai',ps.length+' peças na linha agora',html,'prev')}
 function prevDaMaquina(id){return previsoes().filter(p=>p.maq===id)}
 function resumoCard(m){const ps=prevDaMaquina(m.id);const p=ps.find(x=>x.fase==='rodando')||ps.find(x=>x.eta)||ps[0];
-  if(!p)return null;return{tx:(p.eta?'sai ~'+hhmm(p.eta):p.fase==='passou'?'passou da previsão':'na fila')+' · '+p.cu,cor:COR_ST[p.st]}}
+  if(!p)return null;return{tx:(p.eta?'sai ~'+hhmm(p.eta):p.fase==='passou'?'passou da previsão':p.fase==='aguarda'?'aguardando peças':'na fila')+' · '+p.cu,cor:COR_ST[p.st]}}
 
 /* ===== seguir um cliente ===== */
 let FOCO=null;
