@@ -233,6 +233,7 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 .maq.acel{box-shadow:0 0 0 2px var(--lar),0 0 40px #ff651866}
 .maq.acel:before{content:'⚡ RODADA EXTRA';position:absolute;right:14px;top:-11px;z-index:3;background:var(--lar);color:#140a04;font:800 11px Archivo;letter-spacing:1.5px;padding:4px 10px;border-radius:999px;animation:acelP 1.4s ease-in-out infinite}
 @keyframes acelP{50%{box-shadow:0 0 18px #ff6518}}
+.gtit{display:block;color:var(--off)!important;font-weight:600}.gtit a{color:var(--lar);text-decoration:none;font-weight:700;margin-left:6px}
 .gvazio{color:var(--mut);font:500 14px Inter;padding:10px 0}
 /* faíscas e tremor */
 .fa{position:absolute;width:6px;height:6px;border-radius:50%;z-index:8;pointer-events:none;box-shadow:0 0 10px currentColor}
@@ -603,13 +604,13 @@ function previsoes(){if(!ESTADO)return[];const mp=prazosPorCliente();const out=[
     if(a.inicio&&!a.atrasado&&a.fim_previsto){eta=Date.parse(a.fim_previsto);fase='rodando';etaTx='sai ~'+hhmm(eta)+(quando(eta)!=='hoje'?' '+quando(eta):'')}
     else if(a.inicio&&a.atrasado){fase='passou';const h=Math.max(1,Math.round((agora-Date.parse(a.inicio))/36e5));etaTx='passou da previsão · rodando há '+h+' h'}
     else{fase='fila';etaTx='na fila, sem horário'}
-    out.push({maq:a.maquina,cli,item:a.item,eta,fase,etaTx,pct:a.pct,prazo,...situacao(eta,prazo)})});
+    const tit=(a.maquina==='escritorio'||a.maquina==='pacote')?(a.titulo||a.etapa||''):'';out.push({maq:a.maquina,cli,item:a.item,eta,fase,etaTx,pct:a.pct,prazo,tit,card:a.card,...situacao(eta,prazo)})});
   fm.forEach(f=>{if(!M[f.maquina]||/^Pedido\b/.test(f.item))return;const cli=f.item.split(' · ')[0];const ini=Date.parse(f.comeca_previsto);const eta=ini+DUR[f.maquina]*6e4;
-    const prazo=prazoDe(f.maquina,cli,mp);out.push({maq:f.maquina,cli,item:f.item,eta,fase:'fila',etaTx:'começa ~'+hhmm(ini)+(quando(ini)!=='hoje'?' '+quando(ini):'')+' · sai ~'+hhmm(eta),prazo,...situacao(eta,prazo)})});
+    const prazo=prazoDe(f.maquina,cli,mp);out.push({maq:f.maquina,cli,item:f.item,tit:f.titulo||'',card:f.card,eta,fase:'fila',etaTx:'começa ~'+hhmm(ini)+(quando(ini)!=='hoje'?' '+quando(ini):'')+' · sai ~'+hhmm(eta),prazo,...situacao(eta,prazo)})});
   return out}
 const COR_ST={ok:'#3DDC84',atrasa:'#FF6518',vencido:'#ff3b3b',aberto:'#8a857e',sem:'#5a544d'};
 function chip(p){return'<em style="color:'+COR_ST[p.st]+'">'+esc(p.tx)+'</em>'}
-function linhaPrev(p){return'<div class="gitem cl prev" data-cli="'+esc(curto(p.cli))+'" style="--c:'+COR_ST[p.st]+'"><time>'+(p.eta?hhmm(p.eta):'—')+'</time><div><b>'+esc(p.cli)+'</b><span>'+esc(M[p.maq].nome)+(p.item.includes(' · ')&&p.maq!=='pacote'?' · '+esc(p.item.split(' · ')[1]):'')+' · '+esc(p.etaTx)+'</span>'+(p.pct!=null&&p.fase==='rodando'?'<div class="gbar"><i style="width:'+p.pct+'%"></i></div>':'')+'</div>'+chip(p)+'</div>'}
+function linhaPrev(p){return'<div class="gitem cl prev" data-cli="'+esc(curto(p.cli))+'" style="--c:'+COR_ST[p.st]+'"><time>'+(p.eta?hhmm(p.eta):'—')+'</time><div><b>'+esc(p.cli)+'</b>'+(p.tit?'<span class="gtit">'+esc(p.tit)+(p.card?' <a href="https://www.notion.so/'+esc(String(p.card).replace(/-/g,''))+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir card ↗</a>':'')+'</span>':'')+'<span>'+esc(M[p.maq].nome)+(p.item.includes(' · ')&&p.maq!=='pacote'?' · '+esc(p.item.split(' · ')[1]):'')+' · '+esc(p.etaTx)+'</span>'+(p.pct!=null&&p.fase==='rodando'?'<div class="gbar"><i style="width:'+p.pct+'%"></i></div>':'')+'</div>'+chip(p)+'</div>'}
 function abrePrevisao(){const ps=previsoes();const n=s=>ps.filter(p=>p.st===s).length;
   const ordem={vencido:0,atrasa:1,ok:2,aberto:3,sem:4};
   const hoje=ps.filter(p=>p.eta).sort((a,b)=>a.eta-b.eta);const pas=ps.filter(p=>p.fase==='passou');const sem=ps.filter(p=>!p.eta&&p.fase!=='passou');
