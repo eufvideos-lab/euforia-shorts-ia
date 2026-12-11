@@ -58,6 +58,7 @@ const C = {
 const VIS_PL = { publico: 'PUBLIC', nao_listado: 'UNLISTED', privado: 'PRIVATE' }; // test-id dos itens ("Particular" = PRIVATE)
 
 const BASE = process.env.ROBO_STUDIO || 'https://studio.youtube.com';
+const GMAIL = process.env.ROBO_GMAIL || 'https://mail.google.com';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Studio {
@@ -78,7 +79,8 @@ class Studio {
   async ir(url) {
     await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await espera(2500);
-    if (/accounts\.google\.com|ServiceLogin|signin/i.test(this.page.url())) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
+    const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
+    if (/accounts\.google\.com|ServiceLogin|signin/i.test(u)) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
   }
 
   async achar(sel, ms = 30000) {
@@ -298,6 +300,71 @@ class Studio {
       try { await this.garantirBase(0); } catch {}
     }
     return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };
+  }
+
+  /** 11/12 (Henrique): aceitar sozinho os convites de acesso aos canais que chegam no Gmail da conta do robô.
+   *  Quando o dono dá Editor no Studio, o YouTube manda um e-mail e o acesso só vale depois de clicar em aceitar.
+   *  t.simular = true: só lista os convites achados, não clica. Convites já tratados ficam em ROBO\convites-feitos.json. */
+  async convites(t) {
+    const au = t.au || 0;
+    const arqFeitos = path.join(this.prints, '..', 'convites-feitos.json');
+    let feitos = {}; try { feitos = JSON.parse(fs.readFileSync(arqFeitos, 'utf8')); } catch {}
+    const q = '(from:youtube.com OR from:accounts.google.com) (convite OR convidou OR convidado OR invited OR invitation OR permissões OR permissions) newer_than:60d';
+    const busca = `${GMAIL}/mail/u/${au}/#search/${encodeURIComponent(q)}`;
+    const achados = [];
+    await this.etapa('abrir o Gmail da conta do robô', async () => {
+      await this.ir(busca);
+      const fim = Date.now() + 40000;
+      while (Date.now() < fim) {
+        const n = await this.page.locator('tr.zA').count();
+        const txt = await this.js('document.body ? document.body.innerText.slice(0, 6000) : ""');
+        if (n || /Nenhuma mensagem corresponde|No messages matched/i.test(txt)) return;
+        await espera(1000);
+      }
+      throw new Error('o Gmail não carregou a busca em 40 s');
+    });
+    const total = Math.min(await this.page.locator('tr.zA').count(), 25);
+    for (let i = 0; i < total; i++) {
+      this.passo = `ler convite ${i + 1}/${total}`;
+      try {
+        if (i) { await this.ir(busca); await this.page.locator('tr.zA').first().waitFor({ timeout: 30000 }); }
+        await this.page.locator('tr.zA').nth(i).click();
+        await this.page.locator('div.a3s').last().waitFor({ timeout: 30000 });
+        await espera(1200);
+        const e = await this.js(`(() => {
+          const assunto = (document.querySelector('h2.hP') || {}).innerText || '';
+          const corpo = [...document.querySelectorAll('div.a3s')].pop();
+          const links = corpo ? [...corpo.querySelectorAll('a[href]')].map((a) => ({ href: a.href, texto: (a.innerText || '').trim() })) : [];
+          return { assunto, texto: corpo ? corpo.innerText.slice(0, 1500) : '', links };
+        })()`);
+        const bom = (l) => /youtube\.com|google\.com/i.test(l.href) && (/aceitar|accept/i.test(l.texto) || /invit|convite|accept|aceitar/i.test(decodeURIComponent(l.href)));
+        const cands = e.links.filter(bom).sort((a, b) => (/aceitar|accept/i.test(b.texto) ? 1 : 0) - (/aceitar|accept/i.test(a.texto) ? 1 : 0));
+        if (!cands.length) continue;
+        const url = cands[0].href;
+        const chave = url.replace(/[?&](utm_[^&]*|feature=[^&]*)/g, '');
+        if (achados.some((x) => x.chave === chave)) continue;
+        achados.push({ assunto: e.assunto, url, chave, ja: !!feitos[chave] });
+      } catch (err) { if (/SEM_LOGIN/.test(err.message)) throw err; this.log(`  ! não li o e-mail ${i + 1}: ${err.message}`); }
+    }
+    const aceitos = [], erros = [], prints = [];
+    for (const c of achados.filter((x) => !x.ja)) {
+      if (t.simular) continue;
+      this.passo = `aceitar: ${c.assunto.slice(0, 60)}`;
+      try {
+        await this.page.goto(c.url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await espera(3500);
+        const botao = this.page.locator('button, ytcp-button, tp-yt-paper-button, a[role="button"], yt-button-renderer').filter({ hasText: /^\s*(Aceitar( convite)?|Accept( invitation)?|Aceito|I accept)\s*$/i });
+        const txt0 = await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""');
+        if (await botao.count()) { await botao.first().click(); await espera(4000); }
+        else if (!/já (foi )?aceit|already accepted|já tem acesso|already have access/i.test(txt0)) throw new Error('não achei o botão de aceitar na página do convite');
+        const txt = await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""');
+        if (/expirou|expired|inválido|invalid/i.test(txt)) throw new Error('convite expirado ou inválido');
+        const pr = await this.print(`${t.id}-convite-${aceitos.length + 1}`); if (pr) prints.push(pr);
+        feitos[c.chave] = new Date().toISOString();
+        aceitos.push({ assunto: c.assunto });
+      } catch (err) { if (/SEM_LOGIN/.test(err.message)) throw err; erros.push({ assunto: c.assunto, erro: err.message }); prints.push(await this.print(`${t.id}-convite-erro-${erros.length}`)); }
+    }
+    if (!t.simular) try { fs.writeFileSync(arqFeitos, JSON.stringify(feitos, null, 2)); } catch {}
+    return { ok: true, simulacao: !!t.simular, achados: achados.map((x) => ({ assunto: x.assunto, ja_aceito: x.ja })), aceitos, erros, prints };
   }
 
   async publicar(t) {

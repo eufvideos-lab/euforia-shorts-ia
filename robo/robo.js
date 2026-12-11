@@ -54,7 +54,13 @@ class Robo {
       finally { try { await page?.close(); } catch {} }
     }
     fila.concluir(this.raiz, t, res);
-    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : res.feito ? `${res.simulacao ? 'simulação · ' : ''}${res.feito.length} itens` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
+    // Varredura de canais: guarda a lista; convite aceito → nova varredura com ela (o n8n destrava o canal no painel pelo resultado).
+    if (t.tipo === 'canais' && Array.isArray(t.lista)) { try { fs.writeFileSync(path.join(this.raiz, 'canais-lista.json'), JSON.stringify(t.lista)); } catch {} }
+    if (t.tipo === 'convites' && res.ok && res.aceitos && res.aceitos.length) {
+      try { const lista = JSON.parse(fs.readFileSync(path.join(this.raiz, 'canais-lista.json'), 'utf8')); this.pedir({ tipo: 'canais', lista, origem: 'convites' }); }
+      catch { this.log('  ! aceitei convite, mas não achei a lista de canais para conferir de novo'); }
+    }
+    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.aceitos ? `${res.simulacao ? 'simulação · ' : ''}${res.achados.length} convites, ${res.aceitos.length} aceitos` : res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : res.feito ? `${res.simulacao ? 'simulação · ' : ''}${res.feito.length} itens` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
     this.log(res.ok ? `✔ ${t.id} ${res.link || res.canal_nome || ''}` : `✖ ${t.id} ${res.erro}`);
     this.ocupado = false;
     if (/SEM_LOGIN/.test(res.erro || '')) { this.ligado = false; this.log('⏸ robô pausado: precisa logar a conta de novo'); }
@@ -62,6 +68,9 @@ class Robo {
 
   iniciar(intervaloMs = 20000) {
     this.timer = setInterval(() => this.rodada().catch((e) => { this.ocupado = false; this.log('erro na rodada: ' + e.message); }), intervaloMs);
+    // 11/12: a cada 2 h confere o Gmail da conta do robô e aceita convites de canal (se não houver um na fila).
+    const convite = () => { try { if (!fs.readdirSync(path.join(this.raiz, 'fila')).some((n) => n.includes('-convites-'))) this.pedir({ tipo: 'convites' }); } catch {} };
+    if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 2 * 3600e3); }
     this.log(`robô no ar · pasta ${this.raiz}`);
   }
 
