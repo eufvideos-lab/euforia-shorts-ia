@@ -18,7 +18,10 @@ Banco Entregas: `collection://932e6b5a-0cef-49f2-a7f5-57052239f8d0`. Consulte em
 Ordene por "Postar em" e depois "Prazo" (mais perto primeiro; vazio vai para o fim). Pule o card se:
 - a 1ª linha do Obs começa com `[Revisão IA` (já julgado; só volta a julgar quando a máquina ou o painel escrever uma
   linha nova acima dela, ou seja, entregou de novo);
-- foi para revisão há menos de 20 minutos ("⏱️ Foi para revisão em"), para não pegar entrega pela metade.
+- foi para revisão há menos de 20 minutos ("⏱️ Foi para revisão em"), para não pegar entrega pela metade;
+- (só em SIMULAÇÃO, quando o Obs não ganha a linha `[Revisão IA`) o card já aparece num resumo "Revisão IA (SIMULAÇÃO)"
+  das últimas 30 mensagens do #revisora-ia (`ler_discord`) e o Obs não ganhou linha nova depois daquela hora. Sem isso a
+  rodada julga os mesmos cards de novo e a fila não anda (11/12: Maíra e Flávio julgados 4 vezes).
 No máximo **3 cards por rodada** (um vídeo longo conta como 2). Fila vazia: termine em silêncio.
 
 ## 2. Preparar
