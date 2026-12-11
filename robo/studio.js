@@ -355,7 +355,7 @@ class Studio {
         const botao = this.page.locator('button, ytcp-button, tp-yt-paper-button, a[role="button"], yt-button-renderer').filter({ hasText: /^\s*(Aceitar( convite)?|Accept( invitation)?|Aceito|I accept)\s*$/i });
         const txt0 = await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""');
         if (await botao.count()) { await botao.first().click(); await espera(4000); }
-        else if (!/já (foi )?aceit|already accepted|já tem acesso|already have access/i.test(txt0)) throw new Error('não achei o botão de aceitar na página do convite');
+        else if (!/já (foi )?aceit|aceito anteriormente|previously accepted|already accepted|já tem acesso|already have access/i.test(txt0)) throw new Error('não achei o botão de aceitar na página do convite');
         const txt = await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""');
         if (/expirou|expired|inválido|invalid/i.test(txt)) throw new Error('convite expirado ou inválido');
         const pr = await this.print(`${t.id}-convite-${aceitos.length + 1}`); if (pr) prints.push(pr);
