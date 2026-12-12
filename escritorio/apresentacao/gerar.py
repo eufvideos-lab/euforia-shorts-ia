@@ -71,6 +71,8 @@ def checar(d):
         if tipo in ('lista', 'agenda') and len(s.get('itens', [])) > 5:
             erros.append(f'slide {i}: no máximo 5 itens.')
     tipos = [s.get('tipo') for s in d['slides']]
+    if 'bambu' not in tipos:
+        erros.append('falta o slide da lição do bambu (tipo "bambu"), padrão de toda call: ponha antes da estratégia ou dos números.')
     if 'feedback' not in tipos:
         erros.append('falta o slide de feedback (tipo "feedback").')
     if tipos[-1:] != ['obrigado']:
@@ -159,6 +161,14 @@ def slide(s, d, n, base):
     if tipo == 'imagens':
         ims = ''.join(f'<img src="{imagem(p, base)}" alt="">' for p in s['imagens'])
         return 'claro', cabeca(s, c) + f'<div class="galeria g{len(s["imagens"])}">{ims}</div>' + rod, nota
+    if tipo == 'bambu':
+        fim = s.get('sub') or 'Com o seu canal é igual. Os primeiros vídeos são a raiz.'
+        corpo = ('<div class="aro a3"></div><p class="kicker clara">A lição do bambu</p>'
+                 '<h2 class="grande">Primeiro ele cria raiz. <span class="ouro">Depois, ninguém segura.</span></h2>'
+                 '<p class="sub">Durante muito tempo, parece que nada acontece: todo o trabalho está embaixo da terra. '
+                 'Quando o bambu aparece, cresce em semanas o que ninguém imaginava.</p>'
+                 f'<p class="sub"><b>{esc(fim)}</b></p>')
+        return 'escuro grad centro', corpo, nota
     if tipo == 'feedback':
         corpo = ('<div class="aro a1"></div><p class="kicker clara">Sua opinião</p>'
                  '<h2 class="grande">O que vocês estão achando do <span class="ouro">Grupo Euforia</span> até agora?</h2>'
