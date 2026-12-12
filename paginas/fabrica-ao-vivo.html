@@ -38,6 +38,30 @@ button.pill{cursor:pointer;font-family:Inter}
 button.pill:hover{border-color:var(--laranja)}
 .pill.off{opacity:.45}
 body.vivo .so-replay{display:none!important}
+.so-vivo{display:none}body.vivo .so-vivo{display:block}
+/* projetor (09/12): agora por tipo, avisos, ordens do Luiz */
+.proj{margin:0 0 16px}.proj h2{font-size:15px;margin:0 0 10px}.proj h2 small{color:var(--suave);font-weight:400;font-size:12px;margin-left:6px}
+.tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.tipo{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px;min-height:120px}
+.tipo.on{border-color:var(--laranja);box-shadow:0 0 0 1px #ff651833 inset}
+.tipo b{display:block;font-size:15px;margin-bottom:6px}.tipo .ag{font-size:13px;line-height:1.45}.tipo .ag i{color:var(--laranja);font-style:normal}.tipo .px{font-size:11.5px;color:var(--suave);margin-top:6px}
+.duas{display:grid;grid-template-columns:1fr 2fr;gap:12px}
+.avisos,.ordens{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px}
+.avisos li,.ordens li{list-style:none;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--linha);line-height:1.35}
+.avisos li.urg,.ordens li.urg{color:#ffb38a}.avisos li.urg::before,.ordens li.urg::before{content:'● ';color:var(--laranja)}
+.ordens .pessoas{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ordens h3{font-size:14px;margin:0 0 4px;color:var(--laranja)}
+.vaz{color:var(--suave);font-size:12.5px;padding:6px 0}
+@media (max-width:1000px){.tipos{grid-template-columns:repeat(2,1fr)}.duas,.ordens .pessoas{grid-template-columns:1fr}}
+/* capacidade das máquinas (09/12) */
+.capac{margin:0 0 16px}.capac h2{font-size:15px;margin:0 0 10px}.capac h2 small{color:var(--suave);font-weight:400;font-size:12px;margin-left:6px}
+.cap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.cap{background:var(--painel);border:1px solid var(--linha);border-radius:12px;padding:12px}
+.cap .t{display:flex;justify-content:space-between;align-items:center;gap:8px}.cap b.n{font-size:14px}
+.cap .chip{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--linha)}
+.cap .chip.livre{color:#6ee7a8;border-color:#6ee7a855}.cap .chip.apertada{color:#fbbf24;border-color:#fbbf2455}.cap .chip.cheia{color:#f87171;border-color:#f8717155}.cap .chip.parada,.cap .chip.sem-leitura{color:var(--suave)}
+.cap .faz{color:var(--suave);font-size:11.5px;margin:3px 0 8px}
+.cap .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.cap .nums div{background:#ffffff08;border-radius:8px;padding:6px;text-align:center}.cap .nums b{display:block;font-size:18px}.cap .nums span{font-size:10.5px;color:var(--suave)}
+.cap .ag{font-size:12px}.cap .ag em{color:var(--laranja);font-style:normal;font-weight:700}.cap .rit{font-size:11px;color:var(--suave);margin-top:6px}
 .status-vivo{font-size:12px;color:var(--suave);margin-left:auto}
 @keyframes pisca{50%{opacity:.25}}
 
@@ -244,6 +268,15 @@ body.vivo .so-replay{display:none!important}
     <div class="num"><b id="nExtra">0</b><span id="lExtra">erros nas automações hoje</span></div>
   </section>
 
+  <section class="proj so-vivo" id="proj">
+    <h2>Agora, por tipo <small>o que cada robô e cada pessoa está fazendo neste momento</small></h2>
+    <div class="tipos" id="tipos"></div>
+    <div class="duas">
+      <div class="avisos"><h2>Avisos</h2><ul id="avisos" style="margin:0;padding:0"></ul></div>
+      <div class="ordens"><h2>Ordens do Luiz <small>o que cada um faz agora, em ordem</small></h2><div class="pessoas" id="ordens"></div></div>
+    </div>
+  </section>
+
   <section class="sala" id="sala">
     <div class="bloco">
       <h2>Sala do Claude <span class="sub" id="salaSub">o que o Claude está fazendo agora</span></h2>
@@ -275,6 +308,7 @@ body.vivo .so-replay{display:none!important}
 
   <div class="principal">
     <div>
+      <section class="capac so-vivo" id="capac"><h2>Capacidade das máquinas <small>o que está sendo produzido agora, a fila e quanto ainda cabe hoje</small></h2><div class="cap-grid" id="capGrid"></div></section>
       <div class="chao" id="chao"></div>
       <section class="esteira">
         <h2>Esteira de peças <small>cada etiqueta é uma peça real de um cliente, andando pela fábrica</small></h2>
@@ -323,8 +357,8 @@ const ENGR='<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3"/>
 /* ---------- estações ---------- */
 const SETORES=[
  ['Olhos · vigiam os grupos e o canal',['gerente','promessas','trava','auditor','ouvido']],
- ['Cérebro · decide e conversa com a diretoria',['flau','isa','escritorio']],
- ['Produção · fazem as peças',['shorts','longos','carrosseis','canva','agenda','grade','painel']],
+ ['Cérebro · decide e conversa com a diretoria',['flau','isa','escritorio','cs']],
+ ['Produção · fazem as peças',['shorts','longos','juiz','carrosseis','canva','agenda','grade','painel','robo']],
  ['Equipe e clientes · onde a peça encontra gente',['edicao','lorena','cliente','postagem','equipe']]
 ];
 const EST={
@@ -342,6 +376,9 @@ const EST={
  canva:{n:'Editáveis no Canva',p:'Thumbs e capas automáticas',ic:'paleta',ocioso:'Esperando pedido'},
  agenda:{n:'Apresentações de call',p:'Call nova na agenda vira apresentação',ic:'agenda',ocioso:'Olhando a agenda'},
  grade:{n:'Grade de postagem',p:'Cria os cards da semana',ic:'grade',ocioso:'Esperando a virada da semana'},
+ juiz:{n:'Juiz da edição',p:'Assiste o longo pronto e reprova o que tem erro',ic:'lupa',ocioso:'Esperando longo pronto'},
+ robo:{n:'Robô do YouTube',p:'Posta, agenda e limpa o canal no Studio (PC)',ic:'celular',ocioso:'Fila vazia, esperando o Ismael'},
+ cs:{n:'CS da Érica',p:'Toque da semana e dica nos grupos',ic:'onda',ocioso:'Próximo toque às 9h30',dorme:true,agenda:['09:30']},
  painel:{n:'Balcão do painel',p:'Pedidos da equipe vão para a máquina certa',ic:'balcao',ocioso:'Esperando pedido da equipe'},
  edicao:{n:'Edição',p:'Daniel e equipe editam e mandam para revisão',ic:'filme',ocioso:'Editando',gente:true},
  lorena:{n:'Revisão',p:'Daniel (vídeo, shorts, arte) e Ismael (pacote, página)',ic:'pessoa',ocioso:'Revisando',gente:true},
@@ -580,6 +617,7 @@ function desenhar(){
     box.querySelector('.pecas').innerHTML=lista.map(([pid,p])=>`<span class="peca${p.nova?' nova':''}" title="${p.rot}"><i>●</i>${p.rot}</span>`).join('')+(cx[k].length>max?`<span class="mais">+${cx[k].length-max}</span>`:'');
     lista.forEach(([,p])=>p.nova=false);
   }
+  desenharCap();desenharProj();
   const P=pl(agora);
   document.getElementById('nPecas').textContent=P.pecas;
   document.getElementById('nGrupos').textContent=P.grupos;
@@ -592,6 +630,37 @@ function desenhar(){
   document.getElementById('feito').style.width=pct+'%';
   document.getElementById('cabeca').style.left=pct+'%';
   document.getElementById('rotulo').textContent=new Date(agora).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Recife'})+' · '+hhmm(agora);
+}
+
+/* projetor: agora por tipo, avisos e ordens (só ao vivo) */
+let projSig='';
+function desenharProj(){
+  const P=(vivo&&SNAP&&SNAP.projetor)||null;const sig=JSON.stringify(P);if(sig===projSig)return;projSig=sig;if(!P)return;
+  const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  document.getElementById('tipos').innerHTML=P.tipos.map(t=>`<div class="tipo${t.agora.length?' on':''}"><b>${esc(t.tipo)}</b>${t.agora.length?t.agora.map(a=>`<div class="ag"><i>▶</i> ${esc(a)}</div>`).join(''):'<div class="vaz">Nada rodando agora</div>'}${t.proximos.length?`<div class="px">Depois: ${esc(t.proximos.join(', '))}</div>`:''}</div>`).join('');
+  document.getElementById('avisos').innerHTML=P.avisos.length?P.avisos.map(a=>`<li class="${a.urg?'urg':''}">${esc(a.t)}</li>`).join(''):'<li class="vaz">Nenhum aviso agora</li>';
+  document.getElementById('ordens').innerHTML=Object.keys(P.ordens).map(q=>`<div><h3>${esc(q)}</h3><ul style="margin:0;padding:0">${P.ordens[q].length?P.ordens[q].map(o=>`<li class="${o.urg?'urg':''}">${esc(o.t)}</li>`).join(''):'<li class="vaz">Nada pendente agora</li>'}</ul></div>`).join('');
+}
+
+/* capacidade das máquinas (só ao vivo) */
+const ESTADO_TXT={livre:'livre',apertada:'apertada',cheia:'cheia',parada:'fora do horário','sem-leitura':'sem leitura'};
+let capSig='';
+function desenharCap(){
+  const c=(vivo&&SNAP&&SNAP.capacidade)||[];const sig=JSON.stringify(c);if(sig===capSig)return;capSig=sig;
+  const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+  const num=(n,l)=>`<div><b>${n==null?'–':n}</b><span>${l}</span></div>`;
+  document.getElementById('capGrid').innerHTML=c.map(m=>{
+    let nums;
+    if(m.id==='robo')nums=num(m.agora.length,'postando')+num(m.fila,'na fila')+num(m.feitos_hoje,'feitos hoje');
+    else if(m.id==='juiz')nums=num(m.aprovados_hoje,'aprovou hoje')+num(m.reprovados_hoje,'reprovou hoje')+num((m.aprovados_hoje||0)+(m.reprovados_hoje||0),'vereditos');
+    else if(m.id==='cs')nums=num(m.enviados_hoje,'enviados hoje')+num(m.rascunhos_hoje,'ensaios hoje')+num(null,'');
+    else if(m.id==='pacote')nums=num(m.agora.length,'produzindo')+num(m.fila,'próximos')+num(m.prontos,'prontos');
+    else nums=num(m.agora.length,'fazendo')+num(m.fila,'na fila')+num(m.cabe_hoje,'cabe hoje');
+    const ag=m.agora&&m.agora.length?`<div class="ag"><em>Agora:</em> ${esc(m.agora.map(x=>x.replace(/ · outro$/i,"")).join(', '))}</div>`:'';
+    const px=m.proximos&&m.proximos.length?`<div class="ag"><em>Próximos:</em> ${esc(m.proximos.join(', '))}</div>`:'';
+    const er=m.erro?`<div class="ag" style="color:#f87171">${m.erro} com erro</div>`:'';
+    return `<div class="cap"><div class="t"><b class="n">${esc(m.nome)}</b><span class="chip ${esc(m.estado)}">${ESTADO_TXT[m.estado]||esc(m.estado)}</span></div><div class="faz">${esc(m.faz)}</div><div class="nums">${nums}</div>${ag}${px}${er}<div class="rit">${esc(m.ritmo||'')}${m.feitos7!=null?' · '+m.feitos7+' entregues em 7 dias':''}</div></div>`;
+  }).join('')||'<div class="faz">Lendo as máquinas…</div>';
 }
 
 /* linha do tempo: marcas de eventos e noite */
