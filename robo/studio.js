@@ -257,8 +257,26 @@ class Studio {
   async arquivo(sel, caminho) {
     const el = this.page.locator(sel).first();
     await el.waitFor({ state: 'attached', timeout: 60000 }).catch(() => { throw new Error(`campo de arquivo não encontrado: ${sel}`); });
-    await el.setInputFiles(caminho);
+    await this.subir(el, caminho);
     await espera(1500);
+  }
+
+  /** fix18 (12/12): com connectOverCDP o Playwright recusa setInputFiles acima de 50 MB ("browser not co-located").
+   *  Pelo CDP (DOM.setFileInputFiles) o Chrome lê o arquivo direto do disco do PC, sem limite de tamanho. */
+  async subir(loc, caminho) {
+    const marca = 'u' + Date.now() + Math.random().toString(36).slice(2, 6);
+    try {
+      await loc.evaluate((e, m) => e.setAttribute('data-robo-up', m), marca);
+      const cdp = await this.page.context().newCDPSession(this.page);
+      try {
+        const { result } = await cdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-robo-up="${marca}"]')` });
+        if (!result || !result.objectId) throw new Error('campo de arquivo sumiu');
+        await cdp.send('DOM.setFileInputFiles', { files: [caminho], objectId: result.objectId });
+      } finally { await cdp.detach().catch(() => {}); }
+    } catch (e) {
+      this.log('  · envio pelo CDP falhou (' + String(e && e.message).slice(0, 80) + '); tento pelo Playwright');
+      await loc.setInputFiles(caminho);
+    }
   }
 
   async print(nome) {
@@ -576,7 +594,7 @@ class Studio {
   async imagem(qual, caminho) {
     const inp = this.page.locator(`${C.img[qual]} input#file-selector, ${C.img[qual]} input[type="file"]`).first();
     await inp.waitFor({ state: 'attached', timeout: 30000 }).catch(() => { throw new Error(`campo de imagem (${qual}) não encontrado`); });
-    await inp.setInputFiles(caminho);
+    await this.subir(inp, caminho);
     await this.clicar(C.recortePronto, 60000);
     await espera(3000);
   }
