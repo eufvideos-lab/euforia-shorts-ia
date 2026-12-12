@@ -236,6 +236,22 @@ svg#esteiras{position:absolute;left:0;top:0;width:100%;height:1080px;pointer-eve
 .gtit{display:block;color:var(--off)!important;font-weight:600}.gtit a{color:var(--lar);text-decoration:none;font-weight:700;margin-left:6px}
 .tabs{display:flex;gap:6px;margin:0 0 10px}.tabs button{flex:1;background:#141110;border:1px solid #2a2420;border-radius:10px;color:#cfc9c1;font:600 13px Inter;padding:8px 6px;cursor:pointer}
 .tabs button b{font:800 14px Archivo;color:var(--off);margin-left:4px}.tabs button.on{border-color:var(--lar);background:#2a1408;color:var(--lar)}
+.pk{background:#121010;border:1px solid #221d1a;border-left:3px solid var(--lar);border-radius:12px;padding:11px 13px 10px;margin-bottom:8px;contain:content}
+.pk.ok{border-left-color:var(--ok)}.pk.zero{border-left-color:#5a544d}
+.pk .ph{display:flex;align-items:baseline;gap:8px}.pk .ph b{font:700 15.5px Inter;color:var(--off)}
+.pk .dia{font:800 11px Archivo;letter-spacing:1px;color:#140a04;background:var(--lar);border-radius:6px;padding:2px 6px}.pk.ok .dia{background:var(--ok)}.pk.zero .dia{background:#8a857e}
+.pk .nn{margin-left:auto;font:800 22px Archivo;color:var(--off);letter-spacing:-.5px}.pk .nn small{font:600 12px Inter;color:#8a857e;margin-left:2px}
+.pk .pb{height:6px;background:#221d1a;border-radius:4px;margin:7px 0 8px;overflow:hidden}.pk .pb i{display:block;height:100%;background:linear-gradient(90deg,var(--brasa),var(--lar));border-radius:4px}.pk.ok .pb i{background:var(--ok)}
+.pk .ch{display:flex;flex-wrap:wrap;gap:5px}
+.pk .c{font:700 11.5px Inter;border-radius:999px;padding:3px 8px 3px 7px;border:1px solid;white-space:nowrap}
+.c.ok{color:#3DDC84;border-color:#1f4a31;background:#0f1f16}.c.revisao{color:#ffc24a;border-color:#4d3b14;background:#1f180a}
+.c.maquina{color:#FF8a4a;border-color:#55290f;background:#22120a}.c.canva{color:#c9a3ff;border-color:#3d2a5c;background:#17111f}
+.c.cliente{color:#7fc4ff;border-color:#1d3a55;background:#0d1822}.c.falta{color:#ff7a6a;border-color:#56211b;background:#200e0c}
+.c.espera{color:#6f6a63;border-color:#2a2522;background:transparent}.c.fora{color:#4d4842;border-color:#221e1b;background:transparent;text-decoration:line-through}
+.pk .pf{font:500 12.5px Inter;color:#b5ada3;margin-top:8px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.pk .pf b{color:#e9e3db;font-weight:700}
+.pk .pr{display:flex;gap:12px;margin-top:7px;font:600 11.5px Inter;color:#7a746c}.pk .pr a{color:var(--lar);text-decoration:none;font-weight:700}.pk .pr a:first-of-type{margin-left:auto}.pk .pr a:hover{text-decoration:underline}
+.pleg{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 10px}.pleg .c{font:700 10.5px Inter;border-radius:999px;padding:2px 7px;border:1px solid}
+.pnc{font:500 12.5px Inter;color:#8a857e;line-height:1.6;background:#0f0d0c;border:1px dashed #2a2522;border-radius:10px;padding:9px 12px}.pnc b{color:#c9c2b8;font-weight:600}
 .tar{background:#141110;border:1px solid #201c19;border-left:3px solid var(--lar);border-radius:10px;padding:10px 12px;margin-bottom:6px;contain:content}
 .tar.parado{border-left-color:#ff3b3b;background:#1a0f0d}
 .tar .tl{display:flex;align-items:center;gap:8px}.tar .tl b{font:700 15px Inter;color:var(--off)}
@@ -593,6 +609,28 @@ function enriquece(out){if(!DET)return aguarda(out);const usados=new Set();
   out.forEach(p=>{if(p.tit||(p.maq!=='escritorio'&&p.maq!=='pacote'))return;const est=p.fase==='fila'?'fila':'fazendo';
     const i=detDe(p.maq).find(d=>!usados.has(d.card)&&(d.estado===est||p.maq==='pacote')&&chave(d.cli)===chave(p.cli));
     if(i){usados.add(i.card);p.tit=i.titulo;p.card=i.card}});return aguarda(out)}
+/* ===== pacote semanal peça por peça (lido da conferência do maestro) ===== */
+const PEST={ok:'✓ pronto',revisao:'em revisão',maquina:'na máquina',canva:'no Canva',cliente:'falta do cliente',falta:'falta',espera:'esperando',fora:'fora do plano'};
+const diaOrd=d=>{const m=String(d||'').match(/(\d{2})\/(\d{2})/);return m?m[2]+m[1]:'9999'};
+function pacotes(){const L=detDe('pacote').filter(i=>i.pac);if(!L.length)return'';
+  const hj=new Date(Date.now()-3*36e5).toISOString().slice(5,10).replace('-','');
+  const vivos=L.filter(i=>i.pac.n!=null||i.pac.nota).sort((a,b)=>diaOrd(a.pac.dia).localeCompare(diaOrd(b.pac.dia)));
+  const zero=L.filter(i=>i.pac.n==null&&!i.pac.nota).sort((a,b)=>diaOrd(a.pac.dia).localeCompare(diaOrd(b.pac.dia)));
+  const card=i=>{const p=i.pac,pct=p.N?Math.round(p.n/p.N*100):0,cls=p.pronto?' ok':p.n===0||p.n==null?' zero':'';
+    const chips=(p.pecas||[]).map(x=>'<span class="c '+x.e+'" title="'+esc(x.nome+': '+PEST[x.e])+'">'+(x.e==='ok'?'✓ ':'')+esc(x.nome)+(x.e!=='ok'&&x.e!=='fora'?' · '+PEST[x.e]:'')+'</span>').join('');
+    const tx=p.pronto?(p.falta&&!/^nada\b/i.test(p.falta)?'<b>Detalhe:</b> '+esc(p.falta):'<b>Tudo na pasta.</b>'+(p.status==='Aguardando cliente'?' Aguardando o cliente.':'')):p.falta?'<b>Falta:</b> '+esc(p.falta):p.nota?esc(p.nota):'';
+    return'<div class="pk'+cls+'"><div class="ph"><b>'+esc(i.cli)+'</b><span class="dia">'+esc(p.dia||'')+'</span>'
+      +(p.N?'<span class="nn">'+p.n+'<small>/'+p.N+'</small></span>':'<span class="nn"><small>sem placar</small></span>')+'</div>'
+      +(p.N?'<div class="pb"><i style="width:'+pct+'%"></i></div>':'')
+      +(chips?'<div class="ch">'+chips+'</div>':'')+(tx?'<div class="pf">'+tx+'</div>':'')
+      +'<div class="pr"><span>'+(p.quando?'maestro conferiu '+esc(p.quando):'maestro ainda não conferiu')+'</span>'
+      +(p.pasta?'<a href="'+esc(p.pasta)+'" target="_blank" rel="noopener">pasta ↗</a>':'')+'<a href="https://www.notion.so/'+esc(i.card)+'" target="_blank" rel="noopener">card ↗</a></div></div>'};
+  const prontos=vivos.filter(i=>i.pac.pronto).length;
+  let h='<div class="gsec">Cada pacote, peça por peça · '+(vivos.length-prontos)+' montando · '+prontos+' prontos</div>'
+    +'<div class="pleg">'+['ok','revisao','maquina','canva','cliente','falta','espera'].map(k=>'<span class="c '+k+'">'+PEST[k]+'</span>').join('')+'</div>'
+    +(vivos.length?vivos.map(card).join(''):'<div class="gvazio">Nenhum pacote em montagem.</div>');
+  if(zero.length)h+='<div class="pnc"><b>Abertos, o maestro começa perto do dia ('+zero.length+'):</b> '+zero.map(i=>esc(i.cli)+' '+esc(i.pac.dia)).join(' · ')+'</div>';
+  return h}
 function tarefas(id){const L=detDe(id);if(!L.length)return'';
   const hoje=new Date(Date.now()-3*36e5).toISOString().slice(0,10);const g=e=>L.filter(i=>i.estado===e);
   if(!TAB||!g(TAB).length)TAB=['fazendo','fila','outro'].find(k=>g(k).length)||'fazendo';
@@ -673,7 +711,7 @@ const G=$('gaveta');let gAberta=null;
 function gaveta(k,t,p,html,id){$('gK').textContent=k;$('gT').textContent=t;$('gP').textContent=p||'';$('gC').innerHTML=html;G.classList.add('on');gAberta=id||null}
 function fecha(){G.classList.remove('on');gAberta=null}
 $('gX').onclick=fecha;
-$('gC').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){e.stopPropagation();TAB=tb.dataset.tab;if(gAberta&&gAberta.startsWith('m:')){const sc=$('gC').scrollTop;abreMaquina(gAberta.slice(2));$('gC').scrollTop=sc}return}if(e.target.closest('.tar a'))return;const i=e.target.closest('[data-cli]');if(i)abreCliente(i.dataset.cli);const b=e.target.closest('[data-seg]');if(b){segue(b.dataset.seg);fecha()}});
+$('gC').addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){e.stopPropagation();TAB=tb.dataset.tab;if(gAberta&&gAberta.startsWith('m:')){const sc=$('gC').scrollTop;abreMaquina(gAberta.slice(2));$('gC').scrollTop=sc}return}if(e.target.closest('.tar a,.pk a'))return;const i=e.target.closest('[data-cli]');if(i)abreCliente(i.dataset.cli);const b=e.target.closest('[data-seg]');if(b){segue(b.dataset.seg);fecha()}});
 function item(h){const t=TIPO[h.x.tipo]||TIPO.arte;const cor=h.x.k==='aprova'||h.x.k==='posta'?'#3DDC84':h.x.k==='reprova'?'#FF6518':t.c;
   return'<div class="gitem cl" data-cli="'+esc(h.nome)+'" style="--c:'+cor+'"><time>'+hhmm(h.ts)+'</time><div><b>'+esc(h.nome)+'</b><span>'+esc(descr(h.x))+'</span></div><em>'+t.r+'</em></div>'}
 const lista=(arr,vazio)=>arr.length?arr.slice().reverse().slice(0,60).map(item).join(''):'<div class="gvazio">'+vazio+'</div>';
@@ -681,6 +719,7 @@ const nums=a=>'<div class="gnums">'+a.map(([n,r])=>'<div><b>'+n+'</b><span>'+esc
 function abreMaquina(id){const m=M[id];const c=m.cap||{};const h=HIST.filter(x=>x.x.m===id);
   const prontos=h.filter(x=>x.x.k==='pronto').length;
   let html=nums([[m.ag?.length||0,'fazendo agora'],[c.fila||0,'na fila'],[c.feitos7??prontos,c.feitos7!=null?'feitas em 7 dias':'prontas na janela']]);
+  if(id==='pacote')html+=pacotes();
   html+=tarefas(id);
   const pv=prevDaMaquina(id);if(pv.length){const rod=pv.filter(p=>p.fase!=='fila'),fil=pv.filter(p=>p.fase==='fila');
     if(rod.length)html+='<div class="gsec">Fazendo agora · previsão de entrega</div>'+rod.map(linhaPrev).join('');
