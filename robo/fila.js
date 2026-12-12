@@ -35,7 +35,23 @@ function resolver(c) {
   if (process.env.ROBO_DRIVES) bases.push(process.env.ROBO_DRIVES);
   if (process.platform === 'win32') for (const l of ['G', ...'DEFHIJKLMNOPQRSTUVWXYZ'.split('')]) for (const d of ['Drives compartilhados', 'Shared drives']) bases.push(`${l}:\\${d}`);
   for (const b of bases) { const x = path.join(b, ...resto); if (fs.existsSync(x)) return x; }
-  return path.join(bases[0] || '', ...resto);
+  // 12/12: o Drive para Windows troca : | ? * " < > por espaço no nome local ("EMPREENDER: A FÉ | BM" → "EMPREENDER  A FÉ   BM").
+  // Anda parte por parte e, se o nome exato não existir, compara com o readdir normalizando esses caracteres.
+  const norm = (n) => String(n).replace(/[<>:"\\/|?*]/g, ' ').normalize('NFC').toLowerCase().trim();
+  for (const b of bases) {
+    if (!fs.existsSync(b)) continue;
+    let atual = b, ok = true;
+    for (const parte of resto) {
+      const exato = path.join(atual, parte);
+      if (fs.existsSync(exato)) { atual = exato; continue; }
+      let achou = '';
+      try { achou = fs.readdirSync(atual).find((n) => norm(n) === norm(parte)) || ''; } catch {}
+      if (!achou) { ok = false; break; }
+      atual = path.join(atual, achou);
+    }
+    if (ok) return atual;
+  }
+  return path.join(bases[0] || '', ...resto.map((r) => r.replace(/[<>:"|?*]/g, ' ')));
 }
 
 /** Pedido do n8n chega antes do Drive terminar de baixar o vídeo no PC: espera até 60 min. */
