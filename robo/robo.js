@@ -4,6 +4,7 @@ const path = require('node:path');
 const fila = require('./fila');
 const chrome = require('./chrome');
 const { Studio } = require('./studio');
+const tiktok = require('./tiktok');
 
 class Robo {
   constructor(onEstado) {
@@ -33,12 +34,17 @@ class Robo {
     const t = fila.proxima(this.raiz);
     if (!t) return;
     this.ocupado = true;
-    this.log(`▶ ${t.tipo} · ${t.cliente || t.canal} · ${t.id}`);
+    this.log(`▶ ${t.tipo} · ${t.cliente || t.canal || t.conta} · ${t.id}`);
     let res;
     t.video = fila.resolver(t.video); t.thumb = fila.resolver(t.thumb);
     if (fila.aindaSincronizando(t)) { this.log(`  … ${t.id}: vídeo ainda sincronizando no Drive, tento de novo em 3 min`); fila.adiar(this.raiz, t); this.ocupado = false; return; }
+    if (tiktok.aindaNaoEHora(t)) { fila.adiar(this.raiz, t, 2); this.ocupado = false; return; } // TikTok fora da janela de agendamento: espera a hora
     const problemas = fila.validar(t);
     if (problemas.length) res = { ok: false, erro: 'pedido inválido: ' + problemas.join('; ') };
+    else if (tiktok.TIPOS.includes(t.tipo)) {
+      // TikTok: Chrome próprio de cada conta (não usa o Chrome do YouTube); abre, faz e fecha.
+      res = await tiktok.executar(t, path.join(this.raiz, 'prints'), (m) => this.log(m));
+    }
     else {
       let page;
       try {
@@ -48,18 +54,29 @@ class Robo {
         const st = new Studio(page, path.join(this.raiz, 'prints'), (m) => this.log(m));
         try { res = await st[t.tipo](t); }
         catch (e) { res = { ok: false, erro: `${e.message}`, passo: st.passo, print: await st.print(`${t.id}-erro`) }; }
+        // Toda tarefa termina com o canal pessoal ativo (canal de marca ativo derruba a próxima tarefa de Editor).
+        if (!process.env.ROBO_STUDIO) { try { await st.garantirBase(0, true); } catch (e) { this.log(`  ! não voltei ao canal pessoal: ${e.message}`); } }
       } catch (e) { res = { ok: false, erro: e.message }; }
       finally { try { await page?.close(); } catch {} }
     }
     fila.concluir(this.raiz, t, res);
-    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
-    this.log(res.ok ? `✔ ${t.id} ${res.link || res.canal_nome || ''}` : `✖ ${t.id} ${res.erro}`);
+    // Varredura de canais: guarda a lista; convite aceito → nova varredura com ela (o n8n destrava o canal no painel pelo resultado).
+    if (t.tipo === 'canais' && Array.isArray(t.lista)) { try { fs.writeFileSync(path.join(this.raiz, 'canais-lista.json'), JSON.stringify(t.lista)); } catch {} }
+    if (t.tipo === 'convites' && res.ok && res.aceitos && res.aceitos.length) {
+      try { const lista = JSON.parse(fs.readFileSync(path.join(this.raiz, 'canais-lista.json'), 'utf8')); this.pedir({ tipo: 'canais', lista, origem: 'convites' }); }
+      catch { this.log('  ! aceitei convite, mas não achei a lista de canais para conferir de novo'); }
+    }
+    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal || t.conta, ok: res.ok, detalhe: res.ok ? (res.conta ? `${res.simulacao ? 'simulação · ' : ''}TikTok ${res.conta}${res.modo ? ' · ' + res.modo : ''}` : res.aviso ? res.aviso : res.aceitos ? `${res.simulacao ? 'simulação · ' : ''}${res.achados.length} convites, ${res.aceitos.length} aceitos` : res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : res.feito ? `${res.simulacao ? 'simulação · ' : ''}${res.feito.length} itens` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: new Date().toISOString() });
+    this.log(res.ok ? `✔ ${t.id} ${res.link || res.canal_nome || res.conta || ''}` : `✖ ${t.id} ${res.erro}`);
     this.ocupado = false;
-    if (/SEM_LOGIN/.test(res.erro || '')) { this.ligado = false; this.log('⏸ robô pausado: precisa logar a conta de novo'); }
+    if (/SEM_LOGIN(?!_TIKTOK)/.test(res.erro || '')) { this.ligado = false; this.log('⏸ robô pausado: precisa logar a conta de novo'); }
   }
 
   iniciar(intervaloMs = 20000) {
     this.timer = setInterval(() => this.rodada().catch((e) => { this.ocupado = false; this.log('erro na rodada: ' + e.message); }), intervaloMs);
+    // 11/12: a cada 2 h confere o Gmail da conta do robô e aceita convites de canal (se não houver um na fila).
+    const convite = () => { try { if (!fs.readdirSync(path.join(this.raiz, 'fila')).some((n) => n.includes('-convites-'))) this.pedir({ tipo: 'convites' }); } catch {} };
+    if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 2 * 3600e3); }
     this.log(`robô no ar · pasta ${this.raiz}`);
   }
 
