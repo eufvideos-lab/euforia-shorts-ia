@@ -26,7 +26,39 @@ const S = {
   fechar: '#close-button, ytcp-button#close-button',
 };
 
+// Telas de Personalização e Configurações (mapeadas em 08/12 no canal Flau, só leitura; ROBO\\mapa-studio.json).
+const C = {
+  nome: 'ytcp-channel-editing-channel-name input',
+  handle: 'ytcp-channel-editing-channel-handle input',
+  descricao: '#description-textbox div#textbox',
+  email: '#business-email input',
+  link: 'ytcp-channel-link-item',
+  addLink: 'ytcp-button:has-text("Adicionar link"), button:has-text("Adicionar link")',
+  publicar: '#publish-button',
+  descartar: '#discard-changes-button',
+  img: { banner: 'ytcp-banner-upload', foto: 'ytcp-profile-image-upload', marca: 'ytcp-video-watermark-upload' },
+  recortePronto: 'ytcp-dialog#editor-dialog #done-button',
+  config: '#settings-item',
+  dialogo: '#settings-dialog',
+  dialogoVisivel: '#settings-dialog tp-yt-paper-dialog#dialog, #settings-dialog-title',
+  pais: '#country-of-residence-select',
+  palavras: '#keywords-container input#text-input, #keywords-container input',
+  padTitulo: '#settings-dialog #title-textarea textarea',
+  padDescricao: '#settings-dialog #description-textarea textarea',
+  padTags: '#settings-dialog #tags-container input',
+  padCategoria: '#settings-dialog #category-select',
+  padIdioma: '#settings-dialog #audio-language',
+  salvarConfig: '#settings-dialog #submit-button, #submit-button',
+  cancelarConfig: '#settings-dialog #cancel-button',
+  criar: 'ytcp-header ytcp-button.ytcpAppHeaderCreateIcon, ytcp-header ytcp-button:has-text("Criar"), ytcp-button#create-icon',
+  plDialogo: 'ytcp-playlist-creation-dialog',
+  plCriar: 'ytcp-playlist-creation-dialog #create-button',
+  plFechar: 'ytcp-playlist-creation-dialog #close-button',
+};
+const VIS_PL = { publico: 'PUBLIC', nao_listado: 'UNLISTED', privado: 'PRIVATE' }; // test-id dos itens ("Particular" = PRIVATE)
+
 const BASE = process.env.ROBO_STUDIO || 'https://studio.youtube.com';
+const GMAIL = process.env.ROBO_GMAIL || 'https://mail.google.com';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Studio {
@@ -47,7 +79,8 @@ class Studio {
   async ir(url) {
     await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await espera(2500);
-    if (/accounts\.google\.com|ServiceLogin|signin/i.test(this.page.url())) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
+    const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
+    if (/accounts\.google\.com|ServiceLogin|signin/i.test(u)) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
   }
 
   async achar(sel, ms = 30000) {
@@ -104,11 +137,12 @@ class Studio {
 
   /** Deixa ATIVO o canal pessoal da conta (sem ele o Studio nega os canais de cliente).
    *  Depois do clique o account_advanced demora a mudar: relê por até 25 s. Na 1ª vez confere o nome na página. */
-  async garantirBase(au = 0) {
+  async garantirBase(au = 0, forcar = false) {
     const nome = this.base[String(au)];
     if (!nome || process.env.ROBO_STUDIO) return;
     const antes = await this.ativoId(au);
-    if (this.baseId[au] && antes === this.baseId[au]) return;
+    // forcar (fim de tarefa): o account_advanced demora a refletir a troca e ainda mostra o canal pessoal; troca sempre.
+    if (!forcar && this.baseId[au] && antes === this.baseId[au]) return;
     await this.trocarPara(nome, au, 'https://www.youtube.com/account_advanced');
     const fim = Date.now() + 25000;
     let id = '';
@@ -129,6 +163,18 @@ class Studio {
    *  2º, para canal da própria conta (conta de marca), troca pelo seletor do youtube.com com next=. Sempre confere o ID
    *  na URL do Studio: se o Studio cair em outro canal, NÃO aceita (caso Sônia × Aías, 08/12). */
   async ativarCanal(canal, dica, soDireto) {
+    // fix11: o seletor de canais às vezes ainda está carregando (só "All channels" + spinner); lentidão não pode virar "sem acesso".
+    try { return await this.ativarCanal1(canal, dica, soDireto); }
+    catch (e) {
+      if (soDireto || !/não abre o Studio deste canal/.test(String(e && e.message))) throw e;
+      this.log('  · não achei o canal na 1ª tentativa; espero a lista de canais carregar e tento de novo');
+      await espera(10000);
+      this._contas = null;
+      return await this.ativarCanal1(canal, dica, soDireto);
+    }
+  }
+
+  async ativarCanal1(canal, dica, soDireto) {
     const alvo = `${BASE}/channel/${canal}`;
     if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
     const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
@@ -155,6 +201,17 @@ class Studio {
       if (!palavras.every((w) => sem(nome).includes(w))) continue;
       if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return 'troca'; }
     }
+    // fix16 (12/12, caso "Valicir Trebien" × "Vali Trebien"): se nenhum nome bateu inteiro, tenta até 3 canais que tenham
+    // QUALQUER palavra de 5+ letras do cliente (ex.: sobrenome). Sempre conferido pelo ID, então troca errada não passa.
+    const soltas = sem(dica).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !['consultoria', 'instituto', 'assessoria'].includes(w));
+    let tentativas = 0;
+    if (soltas.length) for (const c of await this.contas()) for (const nome of c.canais) {
+      if (tentativas >= 3) break;
+      if (palavras.length && palavras.every((w) => sem(nome).includes(w))) continue; // já tentado acima
+      if (!soltas.some((w) => sem(nome).includes(w))) continue;
+      tentativas++;
+      if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return 'troca'; }
+    }
     throw new Error('a conta do robô não abre o Studio deste canal (pedir acesso de Editor no Studio para um dos e-mails do robô)');
   }
 
@@ -164,6 +221,8 @@ class Studio {
     const lista = [], vistos = new Set();
     for (let au = 0; au < 8; au++) {
       try { await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}`); } catch (e) { if (au === 0) throw e; break; }
+      // fix11: espera a lista sair do spinner (até ~15 s) antes de ler
+      for (let i = 0; i < 15; i++) { if (await this.js(`document.querySelectorAll('ytd-account-item-renderer').length`).catch(() => 0)) break; await espera(1000); }
       const dados = await this.js(`(() => {
         const nomes = [...document.querySelectorAll('ytd-account-item-renderer')].map((e) => ((e.querySelector('#channel-title') || e).innerText || '').split('\\n')[0].trim()).filter(Boolean);
         const m = (document.body.innerText || '').match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/);
@@ -198,8 +257,26 @@ class Studio {
   async arquivo(sel, caminho) {
     const el = this.page.locator(sel).first();
     await el.waitFor({ state: 'attached', timeout: 60000 }).catch(() => { throw new Error(`campo de arquivo não encontrado: ${sel}`); });
-    await el.setInputFiles(caminho);
+    await this.subir(el, caminho);
     await espera(1500);
+  }
+
+  /** fix18 (12/12): com connectOverCDP o Playwright recusa setInputFiles acima de 50 MB ("browser not co-located").
+   *  Pelo CDP (DOM.setFileInputFiles) o Chrome lê o arquivo direto do disco do PC, sem limite de tamanho. */
+  async subir(loc, caminho) {
+    const marca = 'u' + Date.now() + Math.random().toString(36).slice(2, 6);
+    try {
+      await loc.evaluate((e, m) => e.setAttribute('data-robo-up', m), marca);
+      const cdp = await this.page.context().newCDPSession(this.page);
+      try {
+        const { result } = await cdp.send('Runtime.evaluate', { expression: `document.querySelector('[data-robo-up="${marca}"]')` });
+        if (!result || !result.objectId) throw new Error('campo de arquivo sumiu');
+        await cdp.send('DOM.setFileInputFiles', { files: [caminho], objectId: result.objectId });
+      } finally { await cdp.detach().catch(() => {}); }
+    } catch (e) {
+      this.log('  · envio pelo CDP falhou (' + String(e && e.message).slice(0, 80) + '); tento pelo Playwright');
+      await loc.setInputFiles(caminho);
+    }
   }
 
   async print(nome) {
@@ -254,12 +331,83 @@ class Studio {
     return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };
   }
 
+  /** 11/12 (Henrique): aceitar sozinho os convites de acesso aos canais que chegam no Gmail da conta do robô.
+   *  Quando o dono dá Editor no Studio, o YouTube manda um e-mail e o acesso só vale depois de clicar em aceitar.
+   *  t.simular = true: só lista os convites achados, não clica. Convites já tratados ficam em ROBO\convites-feitos.json. */
+  async convites(t) {
+    const au = t.au || 0;
+    const arqFeitos = path.join(this.prints, '..', 'convites-feitos.json');
+    let feitos = {}; try { feitos = JSON.parse(fs.readFileSync(arqFeitos, 'utf8')); } catch {}
+    const q = '(from:youtube.com OR from:accounts.google.com) (convite OR convidou OR convidado OR invited OR invitation OR permissões OR permissions) newer_than:60d';
+    const busca = `${GMAIL}/mail/u/${au}/#search/${encodeURIComponent(q)}`;
+    const achados = [];
+    await this.etapa('abrir o Gmail da conta do robô', async () => {
+      await this.ir(busca);
+      const fim = Date.now() + 40000;
+      while (Date.now() < fim) {
+        const n = await this.page.locator('tr.zA').count();
+        const txt = await this.js('document.body ? document.body.innerText.slice(0, 6000) : ""');
+        if (n || /Nenhuma mensagem corresponde|No messages matched/i.test(txt)) return;
+        await espera(1000);
+      }
+      throw new Error('o Gmail não carregou a busca em 40 s');
+    });
+    const total = Math.min(await this.page.locator('tr.zA').count(), 25);
+    for (let i = 0; i < total; i++) {
+      this.passo = `ler convite ${i + 1}/${total}`;
+      try {
+        if (i) { await this.ir(busca); await this.page.locator('tr.zA').first().waitFor({ timeout: 30000 }); }
+        await this.page.locator('tr.zA').nth(i).click();
+        await this.page.locator('div.a3s').last().waitFor({ state: 'attached', timeout: 30000 }); // conversa recolhida deixa o corpo escondido
+        await espera(1200);
+        const e = await this.js(`(() => {
+          const assunto = (document.querySelector('h2.hP') || {}).innerText || '';
+          const todos = [...document.querySelectorAll('div.a3s')]; const corpo = todos.filter((d) => d.offsetParent).pop() || todos.pop();
+          const links = corpo ? [...corpo.querySelectorAll('a[href]')].map((a) => ({ href: a.href, texto: (a.innerText || a.textContent || '').trim() })) : [];
+          return { assunto, texto: corpo ? (corpo.innerText || corpo.textContent || '').slice(0, 1500) : '', links };
+        })()`);
+        const bom = (l) => /youtube\.com|google\.com/i.test(l.href) && (/aceitar|accept/i.test(l.texto) || /invit|convite|accept|aceitar/i.test(decodeURIComponent(l.href)));
+        const cands = e.links.filter(bom).sort((a, b) => (/aceitar|accept/i.test(b.texto) ? 1 : 0) - (/aceitar|accept/i.test(a.texto) ? 1 : 0));
+        if (!cands.length) continue;
+        const url = cands[0].href;
+        const chave = url.replace(/[?&](utm_[^&]*|feature=[^&]*)/g, '');
+        if (achados.some((x) => x.chave === chave)) continue;
+        achados.push({ assunto: e.assunto, url, chave, ja: !!feitos[chave] });
+      } catch (err) { if (/SEM_LOGIN/.test(err.message)) throw err; this.log(`  ! não li o e-mail ${i + 1}: ${err.message}`); }
+    }
+    const aceitos = [], erros = [], prints = [];
+    for (const c of achados.filter((x) => !x.ja)) {
+      if (t.simular) continue;
+      this.passo = `aceitar: ${c.assunto.slice(0, 60)}`;
+      try {
+        await this.page.goto(c.url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await espera(3500);
+        const botao = this.page.locator('button, ytcp-button, tp-yt-paper-button, a[role="button"], yt-button-renderer').filter({ hasText: /^\s*(Aceitar( convite)?|Accept( invitation)?|Aceito|I accept)\s*$/i });
+        const txt0 = await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""');
+        if (await botao.count()) { await botao.first().click(); await espera(4000); }
+        else if (!/já (foi )?aceit|aceito anteriormente|previously accepted|already accepted|já tem acesso|already have access/i.test(txt0)) throw new Error('não achei o botão de aceitar na página do convite');
+        const txt = await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""');
+        if (/expirou|expired|inválido|invalid/i.test(txt)) throw new Error('convite expirado ou inválido');
+        const pr = await this.print(`${t.id}-convite-${aceitos.length + 1}`); if (pr) prints.push(pr);
+        feitos[c.chave] = new Date().toISOString();
+        aceitos.push({ assunto: c.assunto });
+      } catch (err) { if (/SEM_LOGIN/.test(err.message)) throw err; erros.push({ assunto: c.assunto, erro: err.message }); prints.push(await this.print(`${t.id}-convite-erro-${erros.length}`)); feitos[c.chave] = 'erro ' + new Date().toISOString() + ': ' + err.message; }
+    }
+    if (!t.simular) try { fs.writeFileSync(arqFeitos, JSON.stringify(feitos, null, 2)); } catch {}
+    return { ok: true, simulacao: !!t.simular, achados: achados.map((x) => ({ assunto: x.assunto, ja_aceito: x.ja })), aceitos, erros, prints };
+  }
+
   async publicar(t) {
     const vis = t.visibilidade || 'privado';
     await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
     await this.etapa('abrir a tela de envio do canal', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
     if (!process.env.ROBO_STUDIO && !this.page.url().includes(t.canal)) throw new Error('o Studio abriu outro canal na tela de envio; nada foi enviado');
-    await this.etapa('escolher o arquivo', () => this.arquivo(S.arquivo, t.video));
+    // Às vezes a tela de envio não abre (painel escurecido, sem o seletor de arquivo): recarrega e tenta mais uma vez.
+    try { await this.etapa('escolher o arquivo', () => this.arquivo(S.arquivo, t.video)); }
+    catch (e) {
+      this.log(`  ! a tela de envio não abriu (${e.message}); tentando de novo`);
+      await this.etapa('abrir a tela de envio de novo', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
+      await this.etapa('escolher o arquivo (2ª tentativa)', () => this.arquivo(S.arquivo, t.video));
+    }
     await this.etapa('esperar a tela de detalhes', () => this.achar(S.titulo, 120000));
     await espera(2500);
     await this.etapa('título', () => this.escrever(S.titulo, t.titulo));
@@ -270,16 +418,73 @@ class Studio {
       catch (e) { avisoThumb = 'a thumb não entrou (canal sem thumb personalizada liberada?); subir a thumb à mão'; this.log('  ! ' + avisoThumb); }
     }
     await this.etapa('marcar "não é conteúdo para crianças"', () => this.clicar(S.naoInfantil));
+    let avisoTags;
     if (t.tags?.length) {
-      await this.etapa('tags', async () => {
-        await this.clicar(S.maisOpcoes);
-        await this.achar(S.tags);
-        await this.page.locator(S.tags).first().click();
-        await this.page.keyboard.insertText(t.tags.join(',') + ',');
-      });
+      // fix19 (12/12): as tags ficam abaixo de "Mostrar mais" e uma extensão (painel lateral) empurra os campos.
+      // Rola até o botão, só clica se o campo não estiver aberto, rola até o campo. Se falhar, segue sem tags (o vídeo já subiu).
+      try {
+        await this.etapa('tags', async () => {
+          const campo = this.page.locator(S.tags).first();
+          const aberto = async () => campo.isVisible().catch(() => false);
+          for (let i = 0; i < 3 && !(await aberto()); i++) {
+            const bt = this.page.locator(S.maisOpcoes).first();
+            await bt.waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
+            await bt.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+            await espera(500);
+            await bt.click({ timeout: 8000 }).catch(() => bt.evaluate((e) => e.click()).catch(() => {}));
+            await espera(1200);
+            await campo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+            await espera(500);
+          }
+          await campo.waitFor({ state: 'attached', timeout: 10000 });
+          await campo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+          await campo.click({ timeout: 8000 }).catch(() => campo.evaluate((e) => e.focus()));
+          await this.page.keyboard.insertText(t.tags.join(',') + ',');
+          await espera(500);
+        });
+      } catch (e) { avisoTags = 'as tags não entraram (' + String(e.message).slice(0, 60) + '); colar as tags à mão'; this.log('  ! ' + avisoTags); }
+      // volta ao topo do diálogo para o botão Próximo
+      await this.page.locator(S.titulo).first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
     }
     // Detalhes → Elementos do vídeo → Verificações → Visibilidade
-    for (let i = 0; i < 3; i++) await this.etapa(`avançar (${i + 1}/3)`, () => this.clicar(S.proximo));
+    // fix21: se o Próximo estiver cinza, algum campo dos Detalhes está com erro: lê o texto vermelho e para (em vez de seguir às cegas).
+    const errosDetalhes = () => this.js(`(() => {
+      const d = document.querySelector('ytcp-uploads-dialog') || document;
+      const t = [...d.querySelectorAll('.error, .error-text, [class*="error-message"], ytcp-form-input-container[invalid] #error, .ytcp-form-input-container[invalid]')]
+        .filter((e) => e.offsetParent !== null).map((e) => (e.innerText || '').trim()).filter(Boolean);
+      return [...new Set(t)].slice(0, 4).join(' | ');
+    })()`).catch(() => '');
+    // fix21: o Studio às vezes falha ao salvar os Detalhes ("Ops! Algo deu errado. Tentar novamente", caso Betânia 12/12):
+    // clica em Tentar novamente, espera, e se o título salvo não for o do pedido, escreve título e descrição de novo.
+    await this.etapa('conferir se os detalhes salvaram', async () => {
+      for (let k = 0; k < 4; k++) {
+        const falhou = await this.js(`/Algo deu errado|Something went wrong/i.test((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)`).catch(() => false);
+        if (!falhou) break;
+        this.log('  ! o Studio não salvou os detalhes; clico em "Tentar novamente"');
+        const r = this.page.locator('ytcp-uploads-dialog').getByText(/Tentar novamente|Try again|Retry/i).first();
+        await r.click({ timeout: 8000 }).catch(() => r.evaluate((e) => e.click()).catch(() => {}));
+        await espera(5000);
+        const tit = await this.page.locator(S.titulo).first().innerText().catch(() => '');
+        if (tit.trim() !== String(t.titulo).trim()) {
+          this.log('  · título salvo diferente do pedido; escrevo título e descrição de novo');
+          await this.escrever(S.titulo, t.titulo);
+          if (t.descricao) await this.escrever(S.descricao, t.descricao);
+          if (t.thumb) await this.arquivo(S.thumb, t.thumb).catch(() => {});
+          await espera(4000);
+        }
+      }
+    });
+    for (let i = 0; i < 3; i++) {
+      await this.etapa(`avançar (${i + 1}/3)`, async () => {
+        const bt = this.page.locator(S.proximo).first();
+        await this.achar(S.proximo);
+        const off = await bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
+        if (off) { await espera(4000); }
+        const off2 = await bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
+        if (off2) throw new Error('o botão Próximo está bloqueado nos Detalhes: ' + ((await errosDetalhes()) || 'campo com erro (ver print)'));
+        await this.clicar(S.proximo);
+      });
+    }
     let agendado = false;
     if (vis === 'agendar') {
       try {
@@ -296,17 +501,66 @@ class Studio {
     await this.etapa('esperar o envio terminar', () => this.esperarEnvio());
     const print = await this.print(`${t.id}-antes-de-salvar`);
     await this.etapa('salvar', () => this.clicar(S.pronto));
-    await espera(3000);
+    // Depois de Programar/Publicar o Studio pode abrir "Ainda estamos verificando seu conteúdo" com um botão Ok.
+    // Sem o Ok o envio não é confirmado e o vídeo fica RASCUNHO (teste de 09/12 no Flau).
+    await this.etapa('confirmar o envio', () => this.confirmarEnvio());
     await this.print(`${t.id}-salvo`);
     try { await this.clicar(S.fechar, 8000); } catch {}
     const videoId = (link.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/) || [])[1] || '';
+    // Só dá ok depois de ler o status na lista de vídeos do canal: Rascunho = erro.
+    let status = '', avisoStatus;
+    if (videoId && !process.env.ROBO_STUDIO) {
+      status = await this.etapa('conferir o status no Studio', () => this.statusVideo(t.canal, videoId));
+      this.log(`  · status no Studio: ${status || '(não li)'}`);
+      if (/rascunho/i.test(status)) throw new Error(`o vídeo ${videoId} ficou como RASCUNHO no Studio (envio não confirmado)`);
+      if (vis === 'agendar' && agendado && status && !/programad/i.test(status)) throw new Error(`pedi agendamento, mas o Studio mostra "${status}" para ${videoId}`);
+      if (!status) avisoStatus = 'não consegui ler o status no Studio; conferir à mão';
+    }
     return {
       ok: true,
       videoId, link: videoId ? `https://youtu.be/${videoId}` : link,
       visibilidade: vis === 'agendar' ? (agendado ? `agendado ${t.quando}` : 'privado (agendar à mão)') : vis,
-      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || ''].filter(Boolean).join(' · ') || undefined,
+      status_studio: status || undefined,
+      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || '', avisoTags || '', avisoStatus || ''].filter(Boolean).join(' · ') || undefined,
       print,
     };
+  }
+
+  /** Clica em Ok/Entendi de avisos que aparecem depois do Salvar e espera o diálogo de envio fechar (até 60 s). */
+  async confirmarEnvio() {
+    const ok = this.page.locator('ytcp-button:visible, button:visible').filter({ hasText: /^\s*(ok|entendi|got it)\s*$/i });
+    // "Processando vídeo" (o vídeo ainda processa no Salvar): é sucesso; só fecha clicando em Fechar (teste de 09/12).
+    const fechar = this.page.locator('ytcp-button:visible, button:visible').filter({ hasText: /^\s*(fechar|close)\s*$/i });
+    const fim = Date.now() + 60000;
+    let cliques = 0;
+    while (Date.now() < fim) {
+      await espera(1500);
+      if (await ok.count().catch(() => 0)) {
+        try { await ok.first().click({ timeout: 5000 }); cliques++; this.log('  · cliquei Ok no aviso do Studio'); continue; } catch {}
+      }
+      if (await fechar.count().catch(() => 0)) {
+        try { await fechar.first().click({ timeout: 5000 }); this.log('  · cliquei Fechar no aviso "Processando vídeo"'); await espera(1500); return cliques; } catch {}
+      }
+      const aberto = await this.js(`!!document.querySelector('ytcp-uploads-dialog tp-yt-paper-dialog:not([aria-hidden="true"]) #done-button') && !!document.querySelector('#done-button')?.offsetParent`).catch(() => false);
+      if (!aberto) return cliques;
+    }
+    throw new Error('a tela de envio não fechou em 60 s depois do Salvar (conferir no Studio)');
+  }
+
+  /** Texto da coluna de visibilidade do vídeo na lista do canal (Programado, Privado, Público, Rascunho...). */
+  async statusVideo(canal, videoId) {
+    await this.ir(`${BASE}/channel/${canal}/videos/upload`);
+    const fim = Date.now() + 30000;
+    while (Date.now() < fim) {
+      const txt = await this.js(`(()=>{const a=[...document.querySelectorAll('ytcp-video-row')].find(r=>r.querySelector('a[href*="${videoId}"]'));if(!a)return '';const v=a.querySelector('.tablecell-visibility, #visibility, [class*="visibility"]');return (v?v.innerText:a.innerText).replace(/\s+/g,' ').trim().slice(0,200)})()`).catch(() => '');
+      if (txt) {
+        if (/rascunho/i.test(txt)) return 'Rascunho';
+        const m = txt.match(/programad[oa](?: \d{1,2} de [a-zç]+\.? de \d{4})?|privad[oa]|p[úu]blico|n[ãa]o listado/i);
+        return m ? m[0].trim() : txt.slice(0, 60);
+      }
+      await espera(2000);
+    }
+    return '';
   }
 
   /** Data e hora no fuso de Recife, no formato que o Studio em português aceita. */
@@ -353,6 +607,173 @@ class Studio {
     await this.etapa('confirmar', () => this.clicar('#save-button, ytcp-button#save-button'));
     await this.etapa('salvar o vídeo', () => this.clicar('ytcp-button#save, #save'));
     return { ok: true, videoId: t.videoId, visibilidade: 'privado', print: await this.print(`${t.id}-ocultado`) };
+  }
+
+  /* --------------------------------------------- preparar canal (limpeza + SEO do lançamento) */
+
+  async ativo(sel) {
+    return this.js(`(()=>{const b=document.querySelector(${JSON.stringify(sel)});return !!b&&!b.hasAttribute('disabled')&&b.getAttribute('aria-disabled')!=='true'})()`);
+  }
+
+  async trocarInput(sel, texto) {
+    await this.achar(sel);
+    const el = this.page.locator(sel).first();
+    await el.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+    await el.fill('');
+    await el.fill(String(texto));
+    await espera(1500);
+  }
+
+  /** Abre a lista (dropdown do Studio) e escolhe o item pelo texto. */
+  async selecionar(sel, texto) {
+    await this.clicar(sel);
+    const item = this.page.locator(`tp-yt-paper-item:has-text(${JSON.stringify(texto)}), ytcp-ve:has-text(${JSON.stringify(texto)}) tp-yt-paper-item, [role="option"]:has-text(${JSON.stringify(texto)})`).first();
+    await item.waitFor({ state: 'visible', timeout: 10000 }).catch(() => { throw new Error(`não achei a opção "${texto}"`); });
+    await item.click();
+    await espera(800);
+  }
+
+  /** Links do canal: preenche na ordem; cria linha nova pelo botão "Adicionar link" quando faltar. Links a mais ficam (aviso). */
+  async links(lista) {
+    for (let i = 0; i < lista.length; i++) {
+      let itens = this.page.locator(C.link);
+      if ((await itens.count()) <= i) { await this.clicar(C.addLink); await espera(800); itens = this.page.locator(C.link); }
+      if ((await itens.count()) <= i) throw new Error('não consegui abrir uma linha nova de link');
+      const ins = itens.nth(i).locator('input');
+      await ins.nth(0).fill(lista[i].titulo || '');
+      await ins.nth(1).fill(lista[i].url);
+      await espera(400);
+    }
+    const sobra = (await this.page.locator(C.link).count()) - lista.length;
+    return sobra > 0 ? `${sobra} link(s) antigo(s) continuam no canal` : '';
+  }
+
+  async imagem(qual, caminho) {
+    const inp = this.page.locator(`${C.img[qual]} input#file-selector, ${C.img[qual]} input[type="file"]`).first();
+    await inp.waitFor({ state: 'attached', timeout: 30000 }).catch(() => { throw new Error(`campo de imagem (${qual}) não encontrado`); });
+    await this.subir(inp, caminho);
+    await this.clicar(C.recortePronto, 60000);
+    await espera(3000);
+  }
+
+  /**
+   * Tarefa "canal": aplica no Studio o que o escritório escreveu (nada é inventado aqui).
+   * { canal, cliente, simular?, perfil:{nome, handle, descricao, email, links:[{titulo,url}]}, imagens:{banner, foto, marca},
+   *   config:{pais, palavras:[...]}, padroes:{titulo, descricao, tags:[...], categoria, idioma}, playlists:[{titulo, descricao, visibilidade}] }
+   * simular = preenche tudo, tira print e DESCARTA (teste sem mudar o canal). Cada parte que falha vira aviso e o resto segue.
+   */
+  async canal(t) {
+    const feito = [], avisos = [], prints = [];
+    const P = async (n) => { const p = await this.print(`${t.id}-${n}`); if (p) prints.push(p); };
+    const parte = async (nome, fn) => {
+      try { const r = await this.etapa(nome, fn); feito.push(nome); if (typeof r === 'string' && r) avisos.push(`${nome}: ${r}`); }
+      catch (e) { avisos.push(`${nome}: ${e.message}`); this.log(`  ! ${nome}: ${e.message}`); await P('erro-' + nome.replace(/[^\w]+/g, '-')); }
+    };
+    // "Descartar alterações?" (confirm) e beforeunload do Studio: aceitar. Sem isso o Playwright dispensa = não descarta,
+    // e a navegação seguinte trava 90 s. Antes de navegar, cada parte confere que o Salvar/Publicar terminou.
+    const aceitar = (d) => d.accept().catch(() => {});
+    this.page.on('dialog', aceitar);
+    try { return await this.canalPartes(t, feito, avisos, prints, P, parte); }
+    finally { this.page.off('dialog', aceitar); } // a volta ao canal pessoal fica no robo.js, para toda tarefa
+  }
+
+  async canalPartes(t, feito, avisos, prints, P, parte) {
+    await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
+    const pf = t.perfil || {}, im = t.imagens || {}, cf = t.config || {}, pd = t.padroes || {};
+
+    // 1) Personalização: nome, handle, descrição, links, e-mail, banner, foto e marca d'água (uma página, um Publicar).
+    if (Object.keys(pf).length || Object.keys(im).length) {
+      await this.etapa('abrir Personalização', () => this.ir(`${BASE}/channel/${t.canal}/editing/profile`));
+      if (!process.env.ROBO_STUDIO && !this.page.url().includes(t.canal)) throw new Error('o Studio abriu outro canal na Personalização; nada foi mudado');
+      await this.achar(C.nome, 60000); await espera(2000);
+      await P('perfil-antes');
+      if (pf.nome) await parte('nome', () => this.trocarInput(C.nome, pf.nome));
+      if (pf.handle) await parte('handle', async () => { await this.trocarInput(C.handle, String(pf.handle).replace(/^@/, '')); await espera(3000); });
+      if (pf.descricao != null) await parte('descrição', () => this.escrever(C.descricao, pf.descricao));
+      if (pf.email) await parte('e-mail', () => this.trocarInput(C.email, pf.email));
+      if (pf.links?.length) await parte('links', () => this.links(pf.links));
+      for (const k of ['banner', 'foto', 'marca']) if (im[k]) await parte(k === 'marca' ? "marca d'água" : k, () => this.imagem(k, im[k]));
+      await P('perfil-preenchido');
+      if (t.simular) { if (await this.ativo(C.descartar)) await this.clicar(C.descartar); feito.push('perfil descartado (simulação)'); }
+      else await parte('publicar Personalização', async () => {
+        if (!(await this.ativo(C.publicar))) throw new Error('o botão Publicar ficou desativado (nada mudou ou o Studio recusou)');
+        await this.clicar(C.publicar); await espera(4000);
+        for (let i = 0; i < 15 && (await this.ativo(C.publicar)); i++) await espera(2000); // publicado = botão apaga de novo
+        if (await this.ativo(C.publicar)) throw new Error('o Publicar não terminou em 30 s (conferir no Studio)');
+        const erro = await this.js(`(()=>{const e=[...document.querySelectorAll('.error, [role=alert], ytcp-form-input-container[invalid] .error-area')].map(x=>x.innerText.trim()).filter(Boolean);return e.join(' | ')})()`);
+        if (erro) throw new Error(`o Studio avisou: ${erro.slice(0, 300)}`);
+      });
+      await P('perfil-depois');
+    }
+
+    // 2) Configurações > Canal (país, palavras-chave) e Padrões de envio.
+    if (Object.keys(cf).length || Object.keys(pd).length) {
+      // O host ytcp-dialog#settings-dialog tem altura 0 (o Playwright acha invisível): espera o tp-yt-paper-dialog de dentro.
+      const abriu = await (async () => { try { await this.etapa('abrir Configurações', async () => {
+        await this.ir(`${BASE}/channel/${t.canal}`);
+        await this.clicar(C.config, 60000);
+        await this.achar(C.dialogoVisivel, 30000); await espera(1500);
+      }); return true; } catch (e) { avisos.push(`abrir Configurações: ${e.message}`); await P('erro-configuracoes'); return false; } })();
+      if (abriu) {
+      const aba = (nome) => this.page.locator(C.dialogo).getByText(nome, { exact: true }).first().click().then(() => espera(1500));
+      if (Object.keys(cf).length) {
+        await parte('aba Canal', () => aba('Canal'));
+        await P('config-canal-antes');
+        if (cf.pais) await parte('país', () => this.selecionar(C.pais, cf.pais));
+        if (cf.palavras?.length) await parte('palavras-chave', async () => {
+          const ja = (await this.js(`[...document.querySelectorAll('#keywords-container ytcp-chip, #keywords-container .chip')].map(x=>x.innerText.trim().toLowerCase())`)) || [];
+          const novas = cf.palavras.map((x) => String(x).trim()).filter((x) => x && !ja.includes(x.toLowerCase()));
+          if (!novas.length) return 'já estavam todas no canal';
+          const el = this.page.locator(C.palavras).first(); await el.click();
+          for (const w of novas) { await this.page.keyboard.insertText(w); await this.page.keyboard.press('Enter'); await espera(400); }
+          return ja.length ? `${ja.length} palavra(s) antiga(s) mantidas` : '';
+        });
+        await P('config-canal-preenchido');
+      }
+      if (Object.keys(pd).length) {
+        await parte('aba Padrões de envio', () => aba('Padrões de envio'));
+        await P('config-padroes-antes');
+        if (pd.titulo != null) await parte('título padrão', () => this.page.locator(C.padTitulo).first().fill(pd.titulo));
+        if (pd.descricao != null) await parte('descrição padrão', () => this.page.locator(C.padDescricao).first().fill(pd.descricao));
+        if (pd.tags?.length) await parte('tags padrão', async () => { await this.page.locator(C.padTags).first().click(); for (const w of pd.tags) { await this.page.keyboard.insertText(String(w)); await this.page.keyboard.press('Enter'); await espera(400); } });
+        if (pd.categoria) await parte('categoria padrão', () => this.selecionar(C.padCategoria, pd.categoria));
+        if (pd.idioma) await parte('idioma padrão', () => this.selecionar(C.padIdioma, pd.idioma));
+        await P('config-padroes-preenchido');
+      }
+      if (t.simular) { await this.clicar(C.cancelarConfig).catch(() => {}); feito.push('configurações descartadas (simulação)'); }
+      else await parte('salvar Configurações', async () => {
+        if (!(await this.ativo(C.salvarConfig))) throw new Error('o botão Salvar ficou desativado (nada mudou)');
+        await this.clicar(C.salvarConfig);
+        // Só segue quando o diálogo fechar: navegar antes faria o beforeunload (aceito) perder a mudança sem aviso.
+        await this.page.locator(C.dialogoVisivel).first().waitFor({ state: 'hidden', timeout: 30000 }).catch(() => { throw new Error('o diálogo de Configurações não fechou depois do Salvar'); });
+        await espera(1500);
+      });
+      }
+    }
+
+    // 3) Playlists novas (não mexe nas que já existem com o mesmo título).
+    for (const pl of t.playlists || []) {
+      await parte(`playlist "${pl.titulo}"`, async () => {
+        await this.ir(`${BASE}/channel/${t.canal}/content/playlists`); await espera(2500);
+        const existe = await this.js(`[...document.querySelectorAll('#video-title, .playlist-title, a#title, h3')].some(x=>x.innerText.trim().toLowerCase()===${JSON.stringify(String(pl.titulo).trim().toLowerCase())})`);
+        if (existe) return 'já existe com esse título; não criei outra';
+        await this.clicar(C.criar);
+        await this.page.locator('tp-yt-paper-item:has-text("Nova playlist"), [role="menuitem"]:has-text("Nova playlist")').first().click();
+        await this.achar(C.plCriar, 15000); // o host tem altura 0: espera o botão de dentro await espera(1000);
+        const caixas = this.page.locator(`${C.plDialogo} div#textbox`);
+        await caixas.nth(0).click(); await this.page.keyboard.insertText(pl.titulo);
+        if (pl.descricao) { await caixas.nth(1).click(); await this.page.keyboard.insertText(pl.descricao); }
+        if (pl.visibilidade && VIS_PL[pl.visibilidade]) { await this.clicar(`${C.plDialogo} #visibility-selector`); await this.clicar(`tp-yt-paper-item[test-id="${VIS_PL[pl.visibilidade]}"]`, 10000); }
+        await P('playlist-' + String(pl.titulo).replace(/[^\w]+/g, '-').slice(0, 30));
+        if (t.simular) { await this.clicar(C.plFechar).catch(() => {}); return 'simulação: não criei'; }
+        await this.clicar(C.plCriar);
+        await this.page.locator(C.plCriar).first().waitFor({ state: 'hidden', timeout: 20000 }).catch(() => { throw new Error('o diálogo da playlist não fechou depois do Criar'); });
+        await espera(1500);
+      });
+    }
+
+    const ok = !avisos.some((a) => !/já existe|já estavam|antigo|mantidas|simulação/.test(a));
+    return { ok, simulacao: !!t.simular, feito, avisos, prints, erro: ok ? undefined : avisos.join(' · ') };
   }
 }
 

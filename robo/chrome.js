@@ -23,7 +23,9 @@ function chromeExe() {
 }
 
 let proc = null;
-const base = () => ['--user-data-dir=' + PERFIL, '--no-first-run', '--no-default-browser-check', '--disable-features=Translate', '--window-size=1700,1100', ...(process.env.ROBO_HEADLESS ? ['--headless=new', '--no-sandbox'] : [])];
+const base = () => ['--user-data-dir=' + PERFIL, '--no-first-run', '--no-default-browser-check', '--disable-features=Translate', '--window-size=1700,1100',
+  // 12/12: a janela do robô fica minimizada; estes flags evitam que o Chrome "congele" a aba minimizada (upload, cliques e prints seguem normais).
+  '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-features=CalculateNativeWinOcclusion', ...(process.env.ROBO_HEADLESS ? ['--headless=new', '--no-sandbox'] : [])];
 
 /** Abre o Chrome do robô sem controle, para logar a conta Editor. */
 function abrirParaLogin() {
@@ -50,6 +52,17 @@ async function conectar() {
   return { browser, ctx };
 }
 
+/** 12/12 (Henrique): a janela do robô não aparece na frente; minimiza pelo CDP. ROBO_VISIVEL=1 mantém visível (para olhar o que ele faz). */
+async function minimizar(page) {
+  if (process.env.ROBO_VISIVEL || process.env.ROBO_HEADLESS || process.env.ROBO_STUDIO) return;
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    const { windowId } = await cdp.send('Browser.getWindowForTarget');
+    await cdp.send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'minimized' } });
+    await cdp.detach().catch(() => {});
+  } catch {}
+}
+
 function fecharRobo() { if (proc && !proc.killed) { try { proc.kill(); } catch {} } proc = null; }
 
-module.exports = { abrirParaLogin, conectar, fecharRobo, PERFIL, PORTA };
+module.exports = { abrirParaLogin, conectar, minimizar, fecharRobo, PERFIL, PORTA };
