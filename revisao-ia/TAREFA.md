@@ -11,9 +11,22 @@ Nunca fala com cliente, nunca publica, nunca apaga arquivo, nunca refaz a peça.
 Só o Henrique troca o modo.
 
 ## 1. A fila (sem gastar a cota do Notion)
-Banco Entregas: `collection://932e6b5a-0cef-49f2-a7f5-57052239f8d0`. Consulte em **modo rows** (nunca SQL), filtro:
-- `Status` (select) = "Em revisão"
-- `Revisor` (relation) contém a ficha do Daniel `3ea98c0c-dde0-817e-87ae-e637a96d4fd1`
+Leia a fila pela **cópia do Notion** (não gasta cota; 11/12 a consulta direta ao Notion parou na cota e a rodada foi
+pulada). No conector do n8n, `test_workflow` no fluxo `GA1jjw4atTdgz6Zz` com
+`pinData = {"Consulta pedida": [{"json": {"sql": "<SQL abaixo>"}}]}` e depois `get_execution` (includeData, nó
+"Resumir resultado"):
+```
+select id, props#>>'{Entrega,title,0,plain_text}' titulo, props#>>'{Tipo,select,name}' tipo,
+ props#>>'{Postar em,date,start}' postar, props#>>'{Prazo,date,start}' prazo, props#>>'{Link do arquivo,url}' link,
+ props#>>'{⏱️ Foi para revisão em,date,start}' foi, left((select string_agg(x->>'plain_text','') from
+ jsonb_array_elements(props->'Obs'->'rich_text') x), 400) obs
+from notion_cache where db='entregas' and not arquivado and props#>>'{Status,select,name}' = 'Em revisão'
+ and props->'Revisor'->'relation' @> '[{"id":"3ea98c0c-dde0-817e-87ae-e637a96d4fd1"}]'
+order by props#>>'{Postar em,date,start}' nulls last, props#>>'{Prazo,date,start}' nulls last limit 40
+```
+Só se essa consulta falhar, use o Notion (`collection://932e6b5a-0cef-49f2-a7f5-57052239f8d0`, modo rows, Status =
+"Em revisão" e Revisor contém `3ea98c0c-dde0-817e-87ae-e637a96d4fd1`). A cópia atrasa alguns minutos: antes de decidir
+um card, abra a página dele (`fetch`) e confira que ainda está "Em revisão".
 
 Ordene por "Postar em" e depois "Prazo" (mais perto primeiro; vazio vai para o fim). Pule o card se:
 - a 1ª linha do Obs começa com `[Revisão IA` (já julgado; só volta a julgar quando a máquina ou o painel escrever uma
@@ -78,6 +91,10 @@ vídeo, arquivo que não baixa): DÚVIDA, motivo "a IA não revisa este tipo de 
 - SIMULAÇÃO: não mexa no card.
 
 Hora sempre de Recife. Nunca escreva no card valor, financeiro, jurídico, token, senha ou URL de n8n.
+
+**Alarme falso conhecido (11/12/2026):** se o único motivo de reprovar é algo que a memória já marca como
+"Não reprovar (alarme falso)" ou "Fora da máquina" (ex.: contador de preço animado da Nova Acrópole) e o resto passou,
+o veredito é APROVADO. Não deixe para o revisor o que a própria memória já resolveu.
 
 ## 4a. Ensinar as máquinas (11/12/2026, pedido do Henrique: "as máquinas não podem mandar esses erros de novo")
 A mesma memória dos longos vale para shorts e carrossel: banco Notion "Memória do Juiz (máquina de edição)"
