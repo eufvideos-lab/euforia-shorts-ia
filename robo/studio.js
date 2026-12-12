@@ -447,7 +447,44 @@ class Studio {
       await this.page.locator(S.titulo).first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
     }
     // Detalhes → Elementos do vídeo → Verificações → Visibilidade
-    for (let i = 0; i < 3; i++) await this.etapa(`avançar (${i + 1}/3)`, () => this.clicar(S.proximo));
+    // fix21: se o Próximo estiver cinza, algum campo dos Detalhes está com erro: lê o texto vermelho e para (em vez de seguir às cegas).
+    const errosDetalhes = () => this.js(`(() => {
+      const d = document.querySelector('ytcp-uploads-dialog') || document;
+      const t = [...d.querySelectorAll('.error, .error-text, [class*="error-message"], ytcp-form-input-container[invalid] #error, .ytcp-form-input-container[invalid]')]
+        .filter((e) => e.offsetParent !== null).map((e) => (e.innerText || '').trim()).filter(Boolean);
+      return [...new Set(t)].slice(0, 4).join(' | ');
+    })()`).catch(() => '');
+    // fix21: o Studio às vezes falha ao salvar os Detalhes ("Ops! Algo deu errado. Tentar novamente", caso Betânia 12/12):
+    // clica em Tentar novamente, espera, e se o título salvo não for o do pedido, escreve título e descrição de novo.
+    await this.etapa('conferir se os detalhes salvaram', async () => {
+      for (let k = 0; k < 4; k++) {
+        const falhou = await this.js(`/Algo deu errado|Something went wrong/i.test((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)`).catch(() => false);
+        if (!falhou) break;
+        this.log('  ! o Studio não salvou os detalhes; clico em "Tentar novamente"');
+        const r = this.page.locator('ytcp-uploads-dialog').getByText(/Tentar novamente|Try again|Retry/i).first();
+        await r.click({ timeout: 8000 }).catch(() => r.evaluate((e) => e.click()).catch(() => {}));
+        await espera(5000);
+        const tit = await this.page.locator(S.titulo).first().innerText().catch(() => '');
+        if (tit.trim() !== String(t.titulo).trim()) {
+          this.log('  · título salvo diferente do pedido; escrevo título e descrição de novo');
+          await this.escrever(S.titulo, t.titulo);
+          if (t.descricao) await this.escrever(S.descricao, t.descricao);
+          if (t.thumb) await this.arquivo(S.thumb, t.thumb).catch(() => {});
+          await espera(4000);
+        }
+      }
+    });
+    for (let i = 0; i < 3; i++) {
+      await this.etapa(`avançar (${i + 1}/3)`, async () => {
+        const bt = this.page.locator(S.proximo).first();
+        await this.achar(S.proximo);
+        const off = await bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
+        if (off) { await espera(4000); }
+        const off2 = await bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
+        if (off2) throw new Error('o botão Próximo está bloqueado nos Detalhes: ' + ((await errosDetalhes()) || 'campo com erro (ver print)'));
+        await this.clicar(S.proximo);
+      });
+    }
     let agendado = false;
     if (vis === 'agendar') {
       try {
