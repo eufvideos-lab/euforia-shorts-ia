@@ -201,6 +201,17 @@ class Studio {
       if (!palavras.every((w) => sem(nome).includes(w))) continue;
       if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return 'troca'; }
     }
+    // fix16 (12/12, caso "Valicir Trebien" × "Vali Trebien"): se nenhum nome bateu inteiro, tenta até 3 canais que tenham
+    // QUALQUER palavra de 5+ letras do cliente (ex.: sobrenome). Sempre conferido pelo ID, então troca errada não passa.
+    const soltas = sem(dica).split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !['consultoria', 'instituto', 'assessoria'].includes(w));
+    let tentativas = 0;
+    if (soltas.length) for (const c of await this.contas()) for (const nome of c.canais) {
+      if (tentativas >= 3) break;
+      if (palavras.length && palavras.every((w) => sem(nome).includes(w))) continue; // já tentado acima
+      if (!soltas.some((w) => sem(nome).includes(w))) continue;
+      tentativas++;
+      if (await tentar(nome, c.au)) { this.lembrar(canal, nome, c.au); return 'troca'; }
+    }
     throw new Error('a conta do robô não abre o Studio deste canal (pedir acesso de Editor no Studio para um dos e-mails do robô)');
   }
 
