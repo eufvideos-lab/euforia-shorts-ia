@@ -191,6 +191,19 @@ textarea{min-height:90px;resize:vertical}
 .drop.over{border-color:var(--accent);background:var(--accent-soft)}
 .falta{display:flex;flex-direction:column;gap:4px;border-radius:12px;padding:12px 14px;background:var(--bad-soft);color:var(--bad);font-size:14px}.falta span{color:var(--ink)}
 .drop.has{border-style:solid;border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+.av{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
+.av-top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid var(--line)}.av-top>div{flex:1;min-width:220px}.av-top h2{margin:0;font-size:24px}
+.av-cli{display:flex;flex-direction:column;font-size:13px;gap:4px;min-width:240px}
+.av-corpo{display:grid;grid-template-columns:minmax(280px,420px) minmax(0,1fr);gap:24px;padding:24px;flex:1}
+.av-esq{display:flex;flex-direction:column;gap:14px}.av-esq textarea{min-height:110px}
+.av-peca img{max-width:100%;max-height:300px;border-radius:8px;display:block}
+.av-dir{display:flex;flex-direction:column;gap:14px}
+.av-vers{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.av-vers figure{margin:0;display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.av-vers img{width:100%;border-radius:8px;cursor:zoom-in;display:block}.av-vers figcaption{display:flex;flex-direction:column;gap:8px}
+.av-grande{position:fixed;inset:0;z-index:31;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+.av-grande img{max-width:100%;max-height:calc(100vh - 90px);object-fit:contain}
+@media (max-width:860px){.av-corpo{grid-template-columns:1fr}}
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .hist li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}
 .hist .mono{color:var(--muted);padding-top:2px}
@@ -1049,7 +1062,7 @@ const VIEWS = {
       const item = c => `<li class="item ${c.agora ? 'late' : c.novo ? 'today' : ''}"><span class="stripe"></span>
         <div class="main" style="cursor:default"><span class="t">${esc(c.hora)} · ${esc(c.cliente)}</span>
         <span class="meta">${c.agora ? '<span class="chip red">Acontecendo agora</span>' : ''}${c.novo ? '<span class="chip org">Nova</span>' : ''}${c.tipo ? `<span class="chip">${esc(c.tipo)}</span>` : ''}<span class="chip">${esc(c.hora)} às ${esc(c.fimHora)}</span>${c.convidados ? `<span class="chip">${c.convidados} convidado${c.convidados > 1 ? 's' : ''}</span>` : ''}</span></div>
-        <span class="act" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${/^https:/.test(c.apresentacao || '') ? `<a class="btn ${c.agora ? '' : 'primary'}" href="${esc(c.apresentacao)}" target="_blank" rel="noopener">Abrir apresentação</a>` : c.apresentacao === 'producao' ? '<span class="chip">Apresentação em produção</span>' : ''}${/onboarding/i.test(c.tipo || '') ? `<a class="btn" href="${TOUR_PORTAL}" target="_blank" rel="noopener">Tour do Portal</a>` : ''}<button class="btn" data-linkcall="${esc(c.id)}">${/^https:/.test(c.apresentacao || '') ? 'Trocar link' : 'Pôr link'}</button>${c.meet ? `<a class="btn ${c.agora ? 'primary' : ''}" href="${esc(c.meet)}" target="_blank" rel="noopener">Entrar no Meet</a>` : ''}</span></li>`;
+        <span class="act" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${/^https:/.test(c.apresentacao || '') ? `<a class="btn ${c.agora ? '' : 'primary'}" href="${esc(c.apresentacao)}" target="_blank" rel="noopener">Abrir apresentação</a>` : c.apresentacao === 'producao' ? '<span class="chip">Apresentação em produção</span>' : ''}${/onboarding/i.test(c.tipo || '') ? `<a class="btn" href="${TOUR_PORTAL}" target="_blank" rel="noopener">Tour do Portal</a>` : ''}${['calls', 'revisor', 'diretor', 'teste'].includes(papel()) ? `<button class="btn" data-avcall="${esc(c.id)}">✏️ Ajuste ao vivo</button>` : ''}<button class="btn" data-linkcall="${esc(c.id)}">${/^https:/.test(c.apresentacao || '') ? 'Trocar link' : 'Pôr link'}</button>${c.meet ? `<a class="btn ${c.agora ? 'primary' : ''}" href="${esc(c.meet)}" target="_blank" rel="noopener">Entrar no Meet</a>` : ''}</span></li>`;
       const passou = c => c.dia === CC.hoje && c.fimHora <= CC.agora;
       const novas = CC.calls.filter(c => c.novo && !passou(c)).length;
       return topo + `<div class="stats">
@@ -2312,6 +2325,100 @@ async function copiar(t){
   try { await navigator.clipboard.writeText(t); toast('Copiado.'); }
   catch (e) { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (er) {} x.remove(); toast(ok ? 'Copiado.' : 'Não deu para copiar. Selecione e copie à mão.'); }
 }
+// Ajuste ao vivo (10/12/2026, ideia do Henrique): o cliente pede uma mudança pequena numa peça de imagem durante a call
+// (ou no grupo); quem está com o cliente cola a peça, fala ou escreve o pedido e a IA devolve 2 versões em ~1 minuto.
+// "Cliente aprovou" guarda no Drive do cliente (pasta AJUSTES AO VIVO (CALLS)). Vídeo continua no "Levar para correção".
+const MOTIVO_AV = { acesso: 'Seu acesso não usa o ajuste ao vivo. Fale com a diretoria.', cliente: 'Escolha o cliente.', imagem: 'Cole ou escolha a peça primeiro.', pedido: 'Escreva ou fale o que o cliente pediu.', ia: 'A IA não conseguiu agora. Tente de novo em instantes.', drive: 'Não achei a pasta do cliente no Drive. Avise a diretoria.', url: 'Escolha uma das versões primeiro.' };
+function abrirAjusteVivo(clienteId, titulo){
+  const nomes = D.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome));
+  const est = { img: '', antes: '', versoes: [], volta: 1, rec: null, salvo: null, grande: '' };
+  $('#layer').innerHTML = `<div class="av" role="dialog" aria-modal="true" aria-labelledby="av-t">
+    <header class="av-top"><div><p class="eyebrow">✏️ Ajuste ao vivo</p><h2 id="av-t">${esc(titulo || 'Ajustar peça na hora')}</h2></div>
+      <label class="av-cli">Cliente<select id="av-c"><option value="">Escolha…</option>${nomes.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('')}</select></label>
+      <button class="btn" data-x>Fechar</button></header>
+    <div class="av-corpo">
+      <section class="av-esq">
+        <div class="drop av-peca" id="av-drop" tabindex="0"><span>Cole aqui a peça (<b>Ctrl+V</b> do print), arraste a imagem ou</span><button class="btn" type="button" id="av-esc">Escolher arquivo</button><input type="file" id="av-file" accept="image/png,image/jpeg,image/webp" hidden></div>
+        <label for="av-p"><b>O que o cliente pediu</b><textarea id="av-p" maxlength="1500" placeholder="Ex.: troca o título para PLANO DE 4 PERGUNTAS e deixa o fundo azul marinho"></textarea></label>
+        <div class="actions"><button class="btn" type="button" id="av-fala">🎙️ Falar o pedido</button><button class="btn primary" type="button" id="av-ir">✨ Ajustar agora</button></div>
+        <p class="note" id="av-st">Serve para thumb, banner, capa, card de carrossel e arte. Vídeo vai pelo "Levar para correção".</p>
+      </section>
+      <section class="av-dir" id="av-res"><p class="sub">As versões ajustadas aparecem aqui, prontas para mostrar ao cliente.</p></section>
+    </div></div>`;
+  const sel = $('#av-c');
+  if (clienteId && [...sel.options].some(o => o.value === clienteId)) sel.value = clienteId;
+  const st = t => { $('#av-st').textContent = t; };
+  const mostraPeca = () => { const d = $('#av-drop'); d.classList.toggle('has', !!est.img); d.innerHTML = est.img ? `<img src="${est.img}" alt="Peça atual"><span>${est.volta > 1 ? 'Versão escolhida (volta ' + est.volta + ')' : 'Peça atual'} · <button class="lk" type="button" id="av-troca">trocar</button></span><input type="file" id="av-file" accept="image/png,image/jpeg,image/webp" hidden>` : `<span>Cole aqui a peça (<b>Ctrl+V</b> do print), arraste a imagem ou</span><button class="btn" type="button" id="av-esc">Escolher arquivo</button><input type="file" id="av-file" accept="image/png,image/jpeg,image/webp" hidden>`; };
+  // Reduz para no máximo 2048 px e manda como PNG (texto nítido).
+  const carregar = f => new Promise((ok, erro) => { if (!f || !/^image\//.test(f.type)) return erro(new Error('tipo')); const im = new Image(); im.onload = () => { const k = Math.min(1, 2048 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); est.ultW = c.width; est.ultH = c.height; const k2 = Math.min(1, 1024 / Math.max(c.width, c.height)); const c2 = document.createElement('canvas'); c2.width = Math.round(c.width * k2); c2.height = Math.round(c.height * k2); c2.getContext('2d').drawImage(c, 0, 0, c2.width, c2.height); est.previa = c2.toDataURL('image/jpeg', 0.85); ok(c.toDataURL('image/png')); }; im.onerror = () => erro(new Error('img')); im.src = URL.createObjectURL(f); });
+  const usar = async f => { try { est.img = await carregar(f); est.volta = 1; est.antes = est.img; est.w = est.ultW; est.h = est.ultH; mostraPeca(); st('Peça pronta. Agora escreva ou fale o pedido.'); } catch (e) { toast('Use uma imagem PNG, JPG ou WEBP.'); } };
+  const colar = e => { const it = [...((e.clipboardData || {}).items || [])].find(i => /^image\//.test(i.type)); if (it) { e.preventDefault(); usar(it.getAsFile()); } };
+  document.addEventListener('paste', colar);
+  const fecharAV = () => { if (ocupado) return; if (est.rec) try { est.rec.stop(); } catch (e) {} document.removeEventListener('paste', colar); fechar(); };
+  const versoes = () => {
+    const box = $('#av-res');
+    if (!est.versoes.length) return;
+    box.innerHTML = `<p class="eyebrow">Volta ${est.volta}${est.resumo ? ' · ' + esc(est.resumo) : ''}</p>
+      <div class="av-vers">${est.versoes.map((u, i) => `<figure><img src="${esc(u)}" alt="Versão ${i + 1}" data-avgrande="${i}"><figcaption><b>Versão ${i + 1}${est.modelos && est.modelos[i] ? ' · ' + est.modelos[i] : ''}</b>
+        <span class="actions"><button class="btn" data-avgrande="${i}">Tela cheia</button><button class="btn" data-avmais="${i}">Ajustar mais em cima desta</button><button class="btn primary" data-avok="${i}">✅ Cliente aprovou</button></span></figcaption></figure>`).join('')}</div>
+      <div class="actions"><button class="btn" data-avnovo>Gerar outra versão</button><button class="btn" data-avcap>✨ Versão caprichada</button><button class="btn" data-avcorr>Não resolveu: levar para correção</button></div>
+      <div id="av-salvo"></div>`;
+  };
+  const grande = i => { const u = est.versoes[i]; const g = document.createElement('div'); g.className = 'av-grande'; g.innerHTML = `<img src="${esc(u)}" alt="Versão ${i + 1}"><div class="actions"><button class="btn" data-avantes>Ver antes</button><button class="btn primary" data-avfecha>Voltar</button></div>`; $('.av').appendChild(g); };
+  const pedir = async (caprichada) => {
+    if (ocupado) return;
+    if (!sel.value) { toast(MOTIVO_AV.cliente); sel.focus(); return; }
+    if (!est.img) { toast(MOTIVO_AV.imagem); return; }
+    const pedido = $('#av-p').value.trim(); if (pedido.length < 3) { toast(MOTIVO_AV.pedido); $('#av-p').focus(); return; }
+    ocupado = true; const b = $('#av-ir'); b.disabled = true; b.textContent = 'Ajustando…';
+    const t0 = Date.now(); const rel = setInterval(() => st('A IA está ajustando… ' + Math.round((Date.now() - t0) / 1000) + ' s (' + (caprichada ? 'versão caprichada, até 1 minuto' : 'costuma levar uns 15 s') + ')'), 1000);
+    try { const r = await api('euforia-ajuste-ao-vivo', { acao: 'ajustar', cliente: sel.value, imagem: est.img, previa: est.previa, pedido, peca: titulo || 'peça', volta: est.volta, modelo: caprichada ? 'caprichada' : 'barata' });
+      if (!r || !r.ok) { if (r && r.motivo === 'impossivel') { st(r.explicacao || 'Esse pedido não é de imagem.'); toast('Esse pedido não dá para ajustar na hora. Use Levar para correção.'); } else { st(MOTIVO_AV[(r && r.motivo) || 'ia'] || ERRO); } return; }
+      est.versoes = r.imagens.concat(est.versoes).slice(0, 3); est.modelos = (r.imagens.map(() => caprichada ? 'Caprichada' : 'Rápida')).concat(est.modelos || []).slice(0, 3); est.resumo = r.resumo || ''; versoes(); st('Pronto em ' + Math.round((Date.now() - t0) / 1000) + ' s. Mostre ao cliente.');
+    } catch (e) { st(ERRO); }
+    finally { clearInterval(rel); ocupado = false; b.disabled = false; b.textContent = '✨ Ajustar agora'; }
+  };
+  const aprovar = async (i, bt) => {
+    if (ocupado) return; ocupado = true; bt.disabled = true; bt.textContent = 'Guardando no Drive…';
+    // Volta ao tamanho da peça original (ex.: thumb 1280x720) antes de guardar; se o navegador não conseguir, guarda a da IA.
+    let imagem = ''; try { const bl = await (await fetch(est.versoes[i])).blob(); const im = await createImageBitmap(bl); const c = document.createElement('canvas'); c.width = est.w || im.width; c.height = est.h || im.height; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); imagem = c.toDataURL('image/png'); } catch (x) {}
+    try { const r = await api('euforia-ajuste-ao-vivo', Object.assign({ acao: 'salvar', cliente: sel.value, peca: titulo || 'peça' }, imagem ? { imagem } : { url: est.versoes[i] }));
+      if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
+      $('#av-salvo').innerHTML = `<div class="falta" style="background:var(--ok-soft);color:var(--ok)"><b>Guardado no Drive do cliente.</b><span><a href="${esc(r.link)}" target="_blank" rel="noopener">Abrir a peça aprovada</a> · <a href="${esc(r.pasta)}" target="_blank" rel="noopener">Pasta AJUSTES AO VIVO</a></span><span>Mande ao cliente hoje e troque a peça antiga no pacote.</span></div>`;
+      bt.textContent = '✅ Guardado'; toast('Peça aprovada guardada no Drive.');
+    } catch (e) { bt.disabled = false; bt.textContent = '✅ Cliente aprovou'; toast(MOTIVO_AV[e.message] || ERRO); }
+    finally { ocupado = false; }
+  };
+  $('#layer').onclick = async e => {
+    if (e.target.closest('[data-x]')) { fecharAV(); return; }
+    if (e.target.closest('#av-esc') || e.target.closest('#av-troca')) { $('#av-file').click(); return; }
+    if (e.target.closest('[data-avfecha]')) { e.target.closest('.av-grande').remove(); return; }
+    const an = e.target.closest('[data-avantes]'); if (an) { const im = an.closest('.av-grande').querySelector('img'); if (!an.dataset.u) { an.dataset.u = im.src; im.src = est.antes; an.textContent = 'Ver depois'; } else { im.src = an.dataset.u; delete an.dataset.u; an.textContent = 'Ver antes'; } return; }
+    const g = e.target.closest('[data-avgrande]'); if (g) { grande(+g.dataset.avgrande); return; }
+    const m = e.target.closest('[data-avmais]'); if (m) { try { const r = await fetch(est.versoes[+m.dataset.avmais]); const bl = await r.blob(); est.img = await carregar(new File([bl], 'v.png', { type: bl.type || 'image/png' })); est.volta++; est.versoes = []; est.modelos = []; mostraPeca(); $('#av-p').value = ''; $('#av-p').focus(); st('Agora diga o próximo ajuste em cima desta versão.'); } catch (x) { toast(ERRO); } return; }
+    const ok = e.target.closest('[data-avok]'); if (ok) { aprovar(+ok.dataset.avok, ok); return; }
+    if (e.target.closest('[data-avnovo]')) { pedir(); return; }
+    if (e.target.closest('[data-avcap]')) { pedir(true); return; }
+    if (e.target.closest('[data-avcorr]')) { const p = $('#av-p').value.trim(); document.removeEventListener('paste', colar); abrirCorrecao(sel.value, '', p); return; }
+    if (e.target.closest('#av-ir')) { est.versoes = []; est.modelos = []; pedir(); return; }
+    if (e.target.closest('#av-fala')) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const b = $('#av-fala');
+      if (!SR) { toast('Este navegador não entende fala. Use o Chrome ou escreva.'); return; }
+      if (est.rec) { est.rec.stop(); return; }
+      const r = new SR(); r.lang = 'pt-BR'; r.interimResults = true; r.continuous = true; const base = $('#av-p').value.trim();
+      r.onresult = ev => { let t = ''; for (const x of ev.results) t += x[0].transcript; $('#av-p').value = (base ? base + ' ' : '') + t.trim(); };
+      r.onend = () => { est.rec = null; b.textContent = '🎙️ Falar o pedido'; };
+      r.onerror = () => toast('Libere o microfone no navegador.');
+      est.rec = r; r.start(); b.textContent = '⏹ Parar de ouvir';
+    }
+  };
+  $('#layer').onchange = e => { if (e.target.id === 'av-file' && e.target.files[0]) usar(e.target.files[0]); };
+  $('#layer').ondragover = e => { if (e.target.closest('#av-drop')) { e.preventDefault(); $('#av-drop').classList.add('over'); } };
+  $('#layer').ondragleave = e => { const d = e.target.closest('#av-drop'); if (d) d.classList.remove('over'); };
+  $('#layer').ondrop = e => { const d = e.target.closest('#av-drop'); if (!d) return; e.preventDefault(); d.classList.remove('over'); const f = [...(e.dataTransfer.files || [])][0]; if (f) usar(f); };
+  setTimeout(() => $('#av-drop') && $('#av-drop').focus(), 50);
+}
+
 // Link da apresentação posto à mão: grava no card do Entregas da call (achado pelo evento da agenda) ou cria um card novo.
 function abrirLinkCall(k){
   const tem = /^https:/.test(k.apresentacao || '');
@@ -3122,6 +3229,7 @@ document.addEventListener('click', async e => {
   const ap = e.target.closest('#main [data-apagaped]'); if (ap) { apagarPedido(ap); return; }
   if (e.target.closest('#main [data-callsant]')) { CAA = !CAA; if (CAA && !CA) carregarCallsAnteriores(); render(); if (CAA) { const i = $('#caq'); if (i) i.focus(); } return; }
   const la = e.target.closest('#main [data-linkcallant]'); if (la) { const k = CA && CA.calls && CA.calls.find(x => x.id === la.dataset.linkcallant); if (k) abrirLinkCall(k); return; }
+  const avc = e.target.closest('#main [data-avcall]'); if (avc) { const k = CC && CC.calls.find(x => x.id === avc.dataset.avcall); if (k) { const n = String(k.cliente || '').toLowerCase().trim(); const cl = D.clientes.find(x => x.nome.toLowerCase().trim() === n) || D.clientes.find(x => n && (x.nome.toLowerCase().includes(n) || n.includes(x.nome.toLowerCase()))); abrirAjusteVivo(cl ? cl.id : '', (k.tipo ? k.tipo + ' · ' : '') + k.cliente); } return; }
   const lc = e.target.closest('#main [data-linkcall]'); if (lc) { const k = CC && CC.calls.find(x => x.id === lc.dataset.linkcall); if (k) abrirLinkCall(k); return; }
   const ac = e.target.closest('#main [data-acessos]'); if (ac) { const k = CE.clientes.find(x => x.id === ac.dataset.acessos); if (k) abrirAcessos(k); return; }
   const ga = e.target.closest('#main [data-gaba]'); if (ga) { GP = ga.dataset.gaba; render(); return; }
@@ -3819,7 +3927,7 @@ function cvSugHtml(){
   if (g.diretoria) info.push(`<span><b>🚨 Decisão da diretoria:</b> ${esc(g.diretoria)}</span>`);
   const corr = cvCorrHtml(); if (corr) info.push(corr);
   if (g.caso) info.push(`<span>🪄 Caso criado para a Gerente. Ela faz e traz pronto para aprovação.${g.card ? ` <a href="${esc(g.card)}" target="_blank" rel="noopener">Ver card</a>` : ''}</span>`);
-  return `<div class="cv-sug"><button class="btn" data-cvsug ${g.indo ? 'disabled' : ''}>${g.indo === 'sugerir' ? 'Pensando…' : '✨ Sugerir resposta'}</button><button class="btn" data-cvger ${g.indo || g.caso ? 'disabled' : ''}>${g.indo === 'gerente' ? 'Criando…' : '🪄 Passar para a Gerente'}</button>${D.papel !== 'editor' ? '<button class="btn" data-cvcorr>🔁 Levar para correção</button>' : ''}</div>${info.length ? `<div class="cv-sug-info">${info.join('')}</div>` : ''}`;
+  return `<div class="cv-sug"><button class="btn" data-cvsug ${g.indo ? 'disabled' : ''}>${g.indo === 'sugerir' ? 'Pensando…' : '✨ Sugerir resposta'}</button><button class="btn" data-cvger ${g.indo || g.caso ? 'disabled' : ''}>${g.indo === 'gerente' ? 'Criando…' : '🪄 Passar para a Gerente'}</button>${D.papel !== 'editor' ? '<button class="btn" data-cvcorr>🔁 Levar para correção</button>' + (['calls', 'revisor', 'diretor', 'teste'].includes(D.papel) ? '<button class="btn" data-cvav>✏️ Ajuste rápido (imagem)</button>' : '') : ''}</div>${info.length ? `<div class="cv-sug-info">${info.join('')}</div>` : ''}`;
 }
 const CV_MOTIVO = { aprovacao: 'Sua resposta foi para a diretoria aprovar antes de sair. Não precisa mandar de novo.', sodiretoria: 'Respostas aos grupos agora passam pela diretoria.', grupo: 'Esse grupo não é de cliente do suporte.', noite: 'Fora do horário (22h às 7h). O texto fica guardado aqui; mande de manhã.', direcao: 'O cliente falou de assunto da diretoria (dinheiro, contrato ou jurídico). A diretoria responde; não responda por aqui.', texto: 'Escreva a resposta.', whatsapp: 'O WhatsApp não mandou. Tente de novo em 1 minuto.', acesso: 'Seu acesso caiu. Abra o painel de novo.', foto: 'Não consegui abrir essa foto agora.', proibido: 'Não pode ir para o cliente: concordar com reclamação, admitir falha ou atraso, "agência" ou IA. Reescreva sem isso.' };
 // Arquivo e correção (11/12/2026, Henrique: "o Rômulo mandar arquivos em PDF e etc pelo painel e correção de texto, às vezes ele manda algo e quer corrigir").
@@ -3979,6 +4087,7 @@ document.addEventListener('click', async e => {
       CVSUG[chat] = r; CVRASC[chat] = r.texto; }
     catch (er) { CVSUG[chat] = { erro: er.message }; }
     if (view === 'conversas' && CVA === chat) { CVTPOS[chat] = { a: 0, b: 0, top: 0, foco: true }; render(); cvCaixa(true); } return; }
+  if (e.target.closest('#main [data-cvav]')) { const x = CV.conversas.find(c => c.chat === CVA) || {}; abrirAjusteVivo(cvClienteId(x.nome), 'Ajuste pedido no grupo'); const m = cvMsgCliente(); if (m) $('#av-p').value = m; return; }
   if (e.target.closest('#main [data-cvcorr]')) { const x = CV.conversas.find(c => c.chat === CVA) || {}; abrirCorrecao(cvClienteId(x.nome), '', cvMsgCliente(), CVA); return; }
   const av = e.target.closest('#main [data-cvavisar]');
   if (av) { const x = CV.conversas.find(c => c.chat === CVA) || {}, n = semAc(x.nome), r = (CR || []).filter(q => semAc(q.cliente) === n)[+av.dataset.cvavisar]; if (!r) return;
@@ -4096,6 +4205,7 @@ function demoApi(path, b){
     return wait({ ok: true });
   }
   if (path === 'euforia-painel-calls') return wait(b && b.antigas ? DEMO_CA : DEMO_C);
+  if (path === 'euforia-ajuste-ao-vivo') return wait(b.acao === 'salvar' ? { ok: true, link: 'https://drive.google.com/', pasta: 'https://drive.google.com/' } : { ok: true, imagens: [b.imagem, b.imagem], resumo: 'Demonstração: no painel de verdade a IA muda a peça' });
   if (path === 'euforia-painel-call-link') { const c = DEMO_C.calls.find(x => x.id === b.evento); if (c) c.apresentacao = b.link; return wait({ ok: true }); }
   if (path === 'euforia-painel-clientes') return wait(DEMO_CE);
   if (path === 'euforia-painel-saude') return wait({ ok: true, hoje: '2026-12-04', agora: '09:12', auditor: '04/12 07:30', promessas_ok: true,
