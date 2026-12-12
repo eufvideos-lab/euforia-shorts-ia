@@ -2,8 +2,13 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fábrica">
 <title>Fábrica ao vivo · Grupo Euforia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -219,6 +224,68 @@ body.vivo .so-replay{display:none!important}
 @media (max-width:1000px){.sala{grid-template-columns:1fr}}
 @media (max-width:700px){.planta{grid-template-columns:repeat(3,minmax(0,1fr))}.fala{grid-template-columns:auto minmax(0,1fr) auto}.fala .onde{display:none}.fala .txt{font-size:15px}.posto{min-height:100px}}
 @media (max-width:420px){.planta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---------- celular (viagem: tela pequena, internet ruim) ---------- */
+.atalhos,.rede{display:none}
+.rede{background:var(--brasa);color:var(--off);font:600 13px Inter;border-radius:10px;padding:8px 12px;margin:10px 0 0}
+.rede.on{display:block}
+@media (max-width:700px){
+  html{-webkit-text-size-adjust:100%;scroll-padding-top:52px}
+  body{-webkit-tap-highlight-color:transparent}
+  .wrap{padding:10px 12px calc(20px + env(safe-area-inset-bottom))}
+  .topo{flex-wrap:nowrap;gap:10px}
+  .marca{gap:8px;min-width:0}
+  .marca .logo{height:22px}
+  .marca h1{font-size:15px;white-space:nowrap}
+  .marca small{display:none}
+  .modo{gap:4px;flex-shrink:0}.modo .pill{padding:5px 9px;font-size:10px;white-space:nowrap;display:flex;flex-direction:row;align-items:center;gap:5px;border-radius:999px;width:auto;height:auto}
+  .modo .pill:not(.on){display:none}
+  .marca h1{display:none}
+  .relogio{margin-left:auto;text-align:right}
+  .relogio .hora{font-size:20px}.relogio .dia{display:none}
+  .atalhos{display:flex;gap:6px;position:sticky;top:0;z-index:20;background:var(--preto);margin:8px -12px 0;padding:8px 12px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--linha)}
+  .atalhos::-webkit-scrollbar{display:none}
+  .atalhos a{flex:0 0 auto;color:var(--off);text-decoration:none;font:700 12px Archivo;letter-spacing:1px;text-transform:uppercase;border:1px solid var(--linha);border-radius:999px;padding:7px 12px}
+  .atalhos a:active{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+  .placar{display:flex;overflow-x:auto;gap:8px;margin:10px -12px;padding:0 12px;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .placar::-webkit-scrollbar{display:none}
+  .num{flex:0 0 132px;padding:8px 10px;border-radius:10px;scroll-snap-align:start}
+  .num b{font-size:22px}.num span{font-size:11px;line-height:1.25;display:block}
+  .sala{gap:10px;margin-bottom:10px}
+  .bloco{padding:12px}
+  .sala h2{margin-bottom:10px;flex-wrap:wrap;gap:4px 10px}
+  .fala{padding:8px 10px;gap:8px}.fala .txt{font-size:14px}.fala .simb{width:24px;height:22px}
+  .fala .etapa{font-size:10px;padding:5px 12px 5px 8px}
+  .planta{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .posto{min-height:0;padding:8px 4px 7px;align-items:center;text-align:center;justify-content:flex-start;gap:5px}
+  .posto svg.ic{width:22px;height:22px}
+  .posto b{font-size:9px;letter-spacing:0;line-height:1.15;word-break:break-word}
+  .posto small,.posto .calor{display:none}
+  .marcas{right:3px;top:3px}.marcas span{padding:2px 3px}.marcas .simb{width:12px;height:11px}
+  .pc{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+  .pc>*{grid-column:1/-1}.pc>.leit{grid-column:auto;margin-bottom:12px}
+  .leit .top b{font-size:28px}
+  .pesa div{grid-template-columns:84px minmax(0,1fr) 34px}
+  .controles{padding:8px 10px;margin-bottom:10px}
+  body.vivo .linha-tempo,body.vivo .rotulo-tempo{display:none}
+  .status-vivo{font-size:12px}
+  .principal{gap:10px}
+  .feed{max-height:260px;padding:12px}
+  .chao{grid-template-columns:1fr 1fr;gap:6px}
+  .est{min-height:0;padding:9px;border-radius:10px}
+  .est .cab{gap:8px}
+  .robo{width:30px;height:30px}.robo svg{width:18px;height:18px}.est .engr{display:none}
+  .esteira h2 small{display:none}
+  .est h3{font-size:12.5px}
+  .est .papel,.est .barra,.est .fila-mini{display:none}
+  .est .fazendo{margin-top:6px;font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .rodape-est{font-size:10.5px}
+  .setor{font-size:10px;letter-spacing:1.5px;margin:4px 2px -1px}
+  .trilhos{grid-template-columns:1fr 1fr;gap:6px}
+  .caixa,.caixa .pecas{min-height:0!important;height:auto!important}
+  .caixa .pecas{max-height:220px;overflow-y:auto}
+  .nota{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -235,6 +302,8 @@ body.vivo .so-replay{display:none!important}
     </div>
     <div class="relogio"><div class="hora" id="hora">--:--</div><div class="dia" id="dia">--</div></div>
   </header>
+  <nav class="atalhos"><a href="#sala">Claude</a><a href="#sala-pc">PC</a><a href="#feed">Agora</a><a href="#chao">Máquinas</a><a href="#esteira">Esteira</a></nav>
+  <div class="rede" id="rede"></div>
 
   <section class="placar" id="placar">
     <div class="num laranja"><b id="nPecas">0</b><span>peças prontas para revisão hoje</span></div>
@@ -250,7 +319,7 @@ body.vivo .so-replay{display:none!important}
       <div class="agora" id="agoraClaude"></div>
       <div class="planta" id="planta"></div>
     </div>
-    <aside class="bloco pc">
+    <aside class="bloco pc" id="sala-pc">
       <h2 id="pcTit">Seu PC</h2>
       <div class="quem" id="pcQuem">esperando o medidor</div>
       <div class="leit"><div class="top"><span>Processador</span><b id="cpuVal">--</b></div><div class="tubo"><i id="cpuBar"></i></div></div>
@@ -276,7 +345,7 @@ body.vivo .so-replay{display:none!important}
   <div class="principal">
     <div>
       <div class="chao" id="chao"></div>
-      <section class="esteira">
+      <section class="esteira" id="esteira">
         <h2>Esteira de peças <small>cada etiqueta é uma peça real de um cliente, andando pela fábrica</small></h2>
         <div class="trilhos">
           <div class="caixa" id="cx-fila"><div class="tit">Na fila <b>0</b></div><div class="pecas"></div></div>
@@ -287,7 +356,7 @@ body.vivo .so-replay{display:none!important}
         </div>
       </section>
     </div>
-    <aside class="feed">
+    <aside class="feed" id="feed">
       <h2><i></i>O que acabou de acontecer</h2>
       <div class="lista" id="lista"><div class="vazio">A fábrica está ligando…</div></div>
     </aside>
@@ -644,7 +713,29 @@ function limpar(lista){
 async function buscar(primeira){
   try{
     const r=await fetch(FONTE,{cache:'no-store'});if(!r.ok)throw new Error(r.status);
-    const j=await r.json();SNAP=j;
+    const j=await r.json();
+    try{localStorage.setItem('fab_snap',JSON.stringify({t:Date.now(),j}));}catch(_){}
+    usarSnap(j,primeira);OK_EM=Date.now();avisoRede();
+    document.getElementById('statusVivo').textContent='Atualizado '+hhmm(Date.now())+(j.copia_ha_seg!=null&&j.copia_ha_seg>600?' · cópia dos cards atrasada '+tempo(j.copia_ha_seg*1000):'');
+  }catch(err){
+    if(primeira){
+      let c=null;try{c=JSON.parse(localStorage.getItem('fab_snap')||'null');}catch(_){}
+      if(c&&c.j&&Date.now()-c.t<26*3600e3){usarSnap(c.j,true);OK_EM=c.t;}
+      else entrarReplay();
+    }
+    avisoRede();
+    document.getElementById('statusVivo').textContent=OK_EM?'Sem conexão. Dados de '+hhmm(OK_EM)+', tentando de novo.':'Sem conexão com a fábrica. Tentando de novo.';
+  }
+}
+let OK_EM=0;
+function avisoRede(){
+  const el=document.getElementById('rede');
+  const fora=!navigator.onLine||(OK_EM&&Date.now()-OK_EM>150000);
+  el.classList.toggle('on',!!(vivo&&fora));
+  if(fora)el.textContent=(navigator.onLine?'Internet instável.':'Sem internet.')+(OK_EM?' Mostrando o que tinha às '+hhmm(OK_EM)+'.':'')+' Atualiza sozinho quando a conexão voltar.';
+}
+function usarSnap(j,primeira){
+    SNAP=j;
     const evs=limpar(j.eventos||[]);
     if(primeira||!vivo){
       vivo=true;document.body.classList.add('vivo');
@@ -656,11 +747,6 @@ async function buscar(primeira){
       EVENTOS=EVENTOS.filter(e=>e.ts>Date.now()-26*3600e3);INICIO=Date.now()-26*3600e3;montarLinha();
     }
     marcarModo();
-    document.getElementById('statusVivo').textContent='Atualizado '+hhmm(Date.now())+(j.copia_ha_seg!=null&&j.copia_ha_seg>600?' · cópia dos cards atrasada '+tempo(j.copia_ha_seg*1000):'');
-  }catch(err){
-    document.getElementById('statusVivo').textContent='Sem conexão com a fábrica. Tentando de novo em 1 min.';
-    if(primeira)entrarReplay();
-  }
 }
 // eventos novos entram um por um, com faísca
 setInterval(()=>{if(!vivo||!fila.length)return;const e=fila.shift();e.ts=Math.min(e.ts,Date.now());e.vis=Date.now();aplicar(e,true);},1500);
@@ -678,7 +764,11 @@ function marcarModo(){
 }
 document.getElementById('pillVivo').onclick=()=>{if(!vivo)buscar(true);};
 document.getElementById('pillReplay').onclick=()=>{if(vivo)entrarReplay();};
-setInterval(()=>{if(vivo)buscar(false);},60000);
+setInterval(()=>{if(vivo&&!document.hidden)buscar(false);},60000);
+// voltou a internet ou voltou para a aba: atualiza na hora
+addEventListener('online',()=>{avisoRede();if(vivo)buscar(false);});
+addEventListener('offline',avisoRede);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&vivo&&Date.now()-OK_EM>30000)buscar(false);});
 
 /* ---------- Sala do Claude ---------- */
 {
@@ -772,7 +862,10 @@ async function buscarSala(){
   try{const r=await fetch(FONTE_SALA,{cache:'no-store'});if(!r.ok)throw new Error(r.status);desenharSala(await r.json(),false);}
   catch(e){$('salaSub').textContent='sem conexão com a sala. Tentando de novo…';}
 }
-setInterval(buscarSala,4000);
+// internet lenta ou economia de dados (viagem): pergunta menos vezes
+function passoSala(){const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return 20000;if(c&&c.effectiveType==='3g')return 10000;return 4000;}
+(function laco(){setTimeout(async()=>{await buscarSala();laco();},passoSala());})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)buscarSala();});
 setTimeout(buscarSala,600);
 }
 
