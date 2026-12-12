@@ -418,13 +418,33 @@ class Studio {
       catch (e) { avisoThumb = 'a thumb não entrou (canal sem thumb personalizada liberada?); subir a thumb à mão'; this.log('  ! ' + avisoThumb); }
     }
     await this.etapa('marcar "não é conteúdo para crianças"', () => this.clicar(S.naoInfantil));
+    let avisoTags;
     if (t.tags?.length) {
-      await this.etapa('tags', async () => {
-        await this.clicar(S.maisOpcoes);
-        await this.achar(S.tags);
-        await this.page.locator(S.tags).first().click();
-        await this.page.keyboard.insertText(t.tags.join(',') + ',');
-      });
+      // fix19 (12/12): as tags ficam abaixo de "Mostrar mais" e uma extensão (painel lateral) empurra os campos.
+      // Rola até o botão, só clica se o campo não estiver aberto, rola até o campo. Se falhar, segue sem tags (o vídeo já subiu).
+      try {
+        await this.etapa('tags', async () => {
+          const campo = this.page.locator(S.tags).first();
+          const aberto = async () => campo.isVisible().catch(() => false);
+          for (let i = 0; i < 3 && !(await aberto()); i++) {
+            const bt = this.page.locator(S.maisOpcoes).first();
+            await bt.waitFor({ state: 'attached', timeout: 15000 }).catch(() => {});
+            await bt.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+            await espera(500);
+            await bt.click({ timeout: 8000 }).catch(() => bt.evaluate((e) => e.click()).catch(() => {}));
+            await espera(1200);
+            await campo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+            await espera(500);
+          }
+          await campo.waitFor({ state: 'attached', timeout: 10000 });
+          await campo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+          await campo.click({ timeout: 8000 }).catch(() => campo.evaluate((e) => e.focus()));
+          await this.page.keyboard.insertText(t.tags.join(',') + ',');
+          await espera(500);
+        });
+      } catch (e) { avisoTags = 'as tags não entraram (' + String(e.message).slice(0, 60) + '); colar as tags à mão'; this.log('  ! ' + avisoTags); }
+      // volta ao topo do diálogo para o botão Próximo
+      await this.page.locator(S.titulo).first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
     }
     // Detalhes → Elementos do vídeo → Verificações → Visibilidade
     for (let i = 0; i < 3; i++) await this.etapa(`avançar (${i + 1}/3)`, () => this.clicar(S.proximo));
@@ -464,7 +484,7 @@ class Studio {
       videoId, link: videoId ? `https://youtu.be/${videoId}` : link,
       visibilidade: vis === 'agendar' ? (agendado ? `agendado ${t.quando}` : 'privado (agendar à mão)') : vis,
       status_studio: status || undefined,
-      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || '', avisoStatus || ''].filter(Boolean).join(' · ') || undefined,
+      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || '', avisoTags || '', avisoStatus || ''].filter(Boolean).join(' · ') || undefined,
       print,
     };
   }
