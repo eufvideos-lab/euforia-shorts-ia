@@ -75,7 +75,10 @@ class Robo {
       const ult = fs.existsSync(marca) ? Number(fs.readFileSync(marca, 'utf8')) || 0 : 0;
       if (Date.now() - ult < 23 * 3600e3) return;
       if (fs.readdirSync(path.join(this.raiz, 'fila')).some((n) => n.includes('-convites-'))) return;
-      this.pedir({ tipo: 'convites' }); fs.writeFileSync(marca, String(Date.now()));
+      // 12/12: lê o Gmail de TODAS as contas logadas (ROBO\\contas.json: {"0": ..., "1": ...}).
+      let aus = [0]; try { aus = Object.keys(JSON.parse(fs.readFileSync(path.join(this.raiz, 'contas.json'), 'utf8'))).map(Number).filter((n) => n >= 0 && n < 10); if (!aus.length) aus = [0]; } catch {}
+      for (const au of aus) this.pedir({ tipo: 'convites', au });
+      fs.writeFileSync(marca, String(Date.now()));
     } catch {} };
     if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 3600e3); }
     this.log(`robô no ar · pasta ${this.raiz}`);
