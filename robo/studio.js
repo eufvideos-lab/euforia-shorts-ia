@@ -419,6 +419,9 @@ class Studio {
     }
     await this.etapa('marcar "não é conteúdo para crianças"', () => this.clicar(S.naoInfantil));
     let avisoTags;
+    // fix22 (caso Betânia 12/12): as tags padrão do canal já vêm preenchidas e somam no limite de 500 caracteres;
+    // passar disso trava os Detalhes. Corta as nossas em 250 caracteres.
+    if (t.tags?.length) { const tg = []; let n = 0; for (const w of t.tags) { const c = String(w).length + 2; if (n + c > 250) break; tg.push(w); n += c; } if (tg.length < t.tags.length) this.log(`  · tags cortadas para caber no limite (${tg.length}/${t.tags.length})`); t.tags = tg; }
     if (t.tags?.length) {
       // fix19 (12/12): as tags ficam abaixo de "Mostrar mais" e uma extensão (painel lateral) empurra os campos.
       // Rola até o botão, só clica se o campo não estiver aberto, rola até o campo. Se falhar, segue sem tags (o vídeo já subiu).
