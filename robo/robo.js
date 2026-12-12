@@ -68,9 +68,16 @@ class Robo {
 
   iniciar(intervaloMs = 20000) {
     this.timer = setInterval(() => this.rodada().catch((e) => { this.ocupado = false; this.log('erro na rodada: ' + e.message); }), intervaloMs);
-    // 11/12: a cada 2 h confere o Gmail da conta do robô e aceita convites de canal (se não houver um na fila).
-    const convite = () => { try { if (!fs.readdirSync(path.join(this.raiz, 'fila')).some((n) => n.includes('-convites-'))) this.pedir({ tipo: 'convites' }); } catch {} };
-    if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 2 * 3600e3); }
+    // 12/12 (Henrique): confere o Gmail da conta do robô e aceita convites de canal UMA vez por dia (não a cada 2 h).
+    // A hora do último pedido fica em ROBO\convites-ultimo.txt, assim reiniciar o robô não faz pedir de novo.
+    const marca = path.join(this.raiz, 'convites-ultimo.txt');
+    const convite = () => { try {
+      const ult = fs.existsSync(marca) ? Number(fs.readFileSync(marca, 'utf8')) || 0 : 0;
+      if (Date.now() - ult < 23 * 3600e3) return;
+      if (fs.readdirSync(path.join(this.raiz, 'fila')).some((n) => n.includes('-convites-'))) return;
+      this.pedir({ tipo: 'convites' }); fs.writeFileSync(marca, String(Date.now()));
+    } catch {} };
+    if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 3600e3); }
     this.log(`robô no ar · pasta ${this.raiz}`);
   }
 
