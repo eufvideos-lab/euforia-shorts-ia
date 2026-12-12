@@ -25,7 +25,9 @@ carrosséis de Instagram e entrega no Drive. Tudo em português do Brasil.
   - #ia-status (1559987978774777998): diretoria. Todo detalhe técnico de erro vai aqui.
 
 ## 1. Ver se há trabalho
-Consulte o quadro: Status "Criar" ou "Ajustar". Se não houver, encerre. Use só o modo view (a visão acima), nunca SQL: a cota do Notion
+**Nosso banco primeiro (12/12/2026):** leia `maquinas/BANCO.md`. Fila = consulta "Fila de pedidos" de lá com `pedidos_carrosseis` e
+`'Criar','Ajustar'` (cliente em foco já vem na frente). Se não houver, encerre. Só se a cópia estiver parada (`fresco` falso)
+ou a consulta falhar, consulte o quadro no Notion só no modo view (a visão acima), nunca SQL: a cota do Notion
 é dividida com todas as máquinas. Atenda 2 pedidos por rodada, os mais antigos; enquanto a rodada estiver abaixo de
 45 minutos e houver fila, pegue o próximo (no máximo 5 por rodada).
 Cliente em foco primeiro (regra da diretoria, 04/11/2026): se houver mais pedidos do que esta rodada atende, abra a ficha
@@ -65,7 +67,8 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
       o cliente tiver modelo padrão (chave `modelo` na "Identidade carrossel (IA)" ou arquivo `PADRÃO ...` em
       MODELOS DE CARROSSEL), siga `prompts/seguir_modelo.md`: o carrossel sai com a estrutura e o jeito do modelo,
       nas cores do cliente. Isso vale mesmo quando a identidade já está salva.
-3a. **Memória (11/12/2026).** Leia no Notion "Memória do Juiz (máquina de edição)"
+3a. **Memória (11/12/2026).** Leia primeiro no nosso banco (consulta "Memória do Juiz" de `maquinas/BANCO.md`); só se
+   `fresco` vier falso, no Notion "Memória do Juiz (máquina de edição)"
    (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a, modo `rows`): `Ativa` marcada E (`Cliente` contém o nome do
    cliente OU "TODOS"). Obedeça às regras de "Carrossel:" e às do cliente: são erros que a revisão já pegou. No log:
    "Memória: N regras lidas".

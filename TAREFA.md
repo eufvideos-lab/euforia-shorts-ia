@@ -18,11 +18,13 @@ no quadro 🎬 Pedidos de Shorts IA do Notion. Responda e registre tudo em portu
     (mensagem exata, arquivo, tamanho, passo que falhou, sugestão de correção).
 
 ## 1. Ver se há trabalho (rápido, gasta pouco)
-Leia a visão "🤖 Fila da máquina" com notion-query-data-sources em modo view (nunca SQL nem filtro: a cota do
+**Nosso banco primeiro (12/12/2026):** leia `maquinas/BANCO.md`. Fila = consulta "Fila de pedidos" de lá com `pedidos_shorts`
+e `'Editar','Ajustar'` (já vem com cliente em foco na frente). Só se a cópia estiver parada (`fresco` falso) ou a consulta
+falhar, leia a visão "🤖 Fila da máquina" com notion-query-data-sources em modo view (nunca SQL nem filtro: a cota do
 Notion é dividida com todas as máquinas e o painel, e quando acaba tudo para). Se vier vazia, encerre sem fazer mais nada.
 Atenda 3 pedidos por rodada, mais antigo primeiro. Enquanto a rodada estiver abaixo de 45 minutos e ainda
 houver fila, pegue mais 1 (no máximo 6 por rodada). O resto fica para a próxima.
-Cliente em foco primeiro (regra da diretoria, 04/11/2026): se houver mais pedidos do que esta rodada atende, abra a ficha
+Cliente em foco primeiro (regra da diretoria, 04/11/2026; a consulta do banco já ordena): na contingência pelo Notion, se houver mais pedidos do que esta rodada atende, abra a ficha
 do cliente de cada pedido (campo Cliente) e veja "⭐ Foco até". Data igual ou depois de hoje (Recife) = cliente em foco,
 vai na frente. Entre eles, e depois entre os outros, vale a ordem de sempre.
 
@@ -65,7 +67,8 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    com o Google Drive e ponha em `"file_ids"`. Confira cada foto em `brolls_banco.png` (desenho, ilustração,
    produto de loja ou paisagem que não pareça Brasil sai do plano).
    Vídeo antigo com legenda/site gravados embaixo: em vez de marcar Erro, use `--cortar-baixo 0.22`.
-5a. **Memória (11/12/2026): leia antes de montar o plano.** Banco Notion "Memória do Juiz (máquina de edição)"
+5a. **Memória (11/12/2026): leia antes de montar o plano.** Primeiro no nosso banco (consulta "Memória do Juiz" de
+   `maquinas/BANCO.md`); só se `fresco` vier falso, no Notion: banco "Memória do Juiz (máquina de edição)"
    (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a), `query_data_sources` em modo `rows`: `Ativa` marcada E
    (`Cliente` contém o nome do cliente OU "TODOS"). Grave `pedidos/<id-curto>/memoria.json` (lista de
    `{"regra", "tipo", "criterio", "cliente", "exemplo"}`; vazia se falhar). Obedeça às regras de "Shorts:" e às do
