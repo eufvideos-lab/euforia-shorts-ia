@@ -6,7 +6,8 @@ entrega, guarda no Notion/Drive, põe o card em revisão e avisa a equipe. Tudo 
 **Nunca envia nada para cliente.** Quem manda para o cliente é a equipe, depois de revisar.
 
 ## Endereços fixos
-- Fila (Notion, modo view, não gasta cota): `view://40298c0c-dde0-81b9-87ef-000c2ef016f3` ("🏢 Fila do escritório")
+- Fila: **primeiro no nosso banco (12/12/2026)**, consulta "Fila do Escritório" de `maquinas/BANCO.md`. Só se `fresco`
+  vier falso ou a consulta falhar, pelo Notion (modo view): `view://40298c0c-dde0-81b9-87ef-000c2ef016f3` ("🏢 Fila do escritório")
   no banco Entregas `collection://932e6b5a-0cef-49f2-a7f5-57052239f8d0`. A visão já filtra Responsável = Escritório
   e Status A fazer / Fazendo / Ajustes, ordenado por Prazo.
   - Campo da máquina: **"🏢 Escritório IA"** = Na fila · Fazendo (IA) · Feito pela IA · Precisa da Direção ·

@@ -40,7 +40,9 @@ passo 11, "Vídeo pronto" = link da pasta em EDITOR. No passo 12 o aviso é
 (sem @everyone; quem mandou o corte já vê no Studio). Em erro, além do de sempre:
 `python3 pipeline/studio_status.py <id> 99 "Deu um erro. A diretoria já está vendo." --erro`.
 
-Consulte o quadro com notion-query-data-sources em modo view, SEM filtro (view://1f712af7-3e70-44b6-9dbc-d3a5f34134d3),
+**Nosso banco primeiro (12/12/2026):** leia `maquinas/BANCO.md`. Fila = consulta "Fila de pedidos" de lá com `pedidos_longos` e
+`'Editar','Ajustar'` (cliente em foco já vem na frente). Só se a cópia estiver parada (`fresco` falso) ou a consulta falhar:
+consulte o quadro com notion-query-data-sources em modo view, SEM filtro (view://1f712af7-3e70-44b6-9dbc-d3a5f34134d3),
 e escolha você as linhas com Status "Editar" ou "Ajustar". Atenção: Status é um campo de seleção (select), não do tipo
 "status"; um filtro "status_is" volta vazio. Se não houver pedido, encerre. Atenda 1 pedido por rodada, o mais antigo.
 Cliente em foco primeiro (regra da diretoria, 04/11/2026): se houver mais pedidos do que esta rodada atende, abra a ficha
@@ -58,7 +60,8 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
 1. Status "Em edição"; no "Log da máquina": "iniciado <data hora>".
 2. Pegue o ID do arquivo no link "Vídeo bruto" (depois de /d/ ou id=). Se for pasta, liste e use o vídeo mais recente.
    Sem vídeo: trate como erro.
-2a. **Memória do Juiz (10/12/2026): leia antes de editar.** No Notion, banco "Memória do Juiz (máquina de edição)"
+2a. **Memória do Juiz (10/12/2026): leia antes de editar.** Primeiro no nosso banco (consulta "Memória do Juiz" de
+   `maquinas/BANCO.md`). Só se `fresco` vier falso: no Notion, banco "Memória do Juiz (máquina de edição)"
    (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a), com `query_data_sources` em modo `rows` (não gasta cota):
    filtro `Ativa` marcada E (`Cliente` contém o nome do cliente OU `Cliente` = "TODOS"). Grave
    `pedidos/<id-curto>/memoria.json` como lista de `{"regra", "tipo", "criterio", "cliente", "exemplo"}` (lista vazia

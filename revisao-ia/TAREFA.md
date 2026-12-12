@@ -43,7 +43,8 @@ git clone --depth 1 https://github.com/eufvideos-lab/euforia-shorts-ia.git && cd
 ```
 Drive pela ponte (`pipeline/ponte.py`: `ponte.info`, `ponte.baixar`) e pelo conector Google Drive para listar pasta.
 Ficha do cliente (Clientes, `collection://44f009f6-e49b-4b88-b155-3e73ee1ab79b`): canal, identidade, cores, combinados,
-"🔴 Atenção redobrada". Memória do Juiz (Notion, banco "Memória do Juiz (máquina de edição)",
+"🔴 Atenção redobrada". Memória do Juiz: primeiro no nosso banco (consulta "Memória do Juiz" de `maquinas/BANCO.md`,
+uma por cliente da rodada); só se `fresco` vier falso, no Notion (banco "Memória do Juiz (máquina de edição)",
 `collection://43298c0c-dde0-8103-a3e5-000b47c3f59a`): regras ativas de TODOS e do cliente; grave em `memoria.json`
 como manda `longos/TAREFA.md` (passo 2a) e use nos vídeos.
 
@@ -98,14 +99,15 @@ o veredito é APROVADO. Não deixe para o revisor o que a própria memória já 
 
 ## 4a. Ensinar as máquinas (11/12/2026, pedido do Henrique: "as máquinas não podem mandar esses erros de novo")
 A mesma memória dos longos vale para shorts e carrossel: banco Notion "Memória do Juiz (máquina de edição)"
-(collection://43298c0c-dde0-8103-a3e5-000b47c3f59a). Leia no começo da rodada, em modo `rows`, as linhas com `Ativa`
+(collection://43298c0c-dde0-8103-a3e5-000b47c3f59a). Leia no começo da rodada (pelo nosso banco, como no passo 2;
+Notion em modo `rows` só na contingência) as linhas com `Ativa`
 marcada (Cliente = o cliente do card ou "TODOS"), e julgue já obedecendo a elas. As máquinas leem esse banco antes de
 produzir, então o que você gravar aqui chega na próxima peça.
 - **Defeito que vai voltar** (cor fora da ficha, volume, desenho de IA, letra pequena, CTA que falta, cartão cortado):
   grave uma regra com `create_pages` (data_source_id 43298c0c-dde0-8103-a3e5-000b47c3f59a): `Regra` curta e geral
   começando pela máquina ("Shorts: cartões e capas só nas cores da Identidade shorts da ficha"), `Cliente` (nome da
   ficha, ou "TODOS" se vale para qualquer um), `Tipo` "Reprovar sempre", `Critério` (o item da checklist ou do Juiz),
-  `Origem` "Revisão IA", `Exemplo` (card + minuto), `Ativa` "__YES__", `date:Criada em:start` hoje.
+  `Origem` "Ajuste da revisão" (é a opção que existe no banco), `Exemplo` (card + minuto), `Ativa` "__YES__", `date:Criada em:start` hoje.
 - **O revisor discordou de você:** card que saiu de "Em revisão" com a linha `[Painel ...] ... revisou` e
   "aprovou apesar do parecer da IA (...)" no Obs desde a última rodada. Cada item entre parênteses que for gosto ou
   alarme falso vira regra `Tipo` "Não reprovar (alarme falso)" do cliente. Nunca para defeito objetivo (palavra cortada,
