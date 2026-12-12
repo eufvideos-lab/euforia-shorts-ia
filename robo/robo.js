@@ -45,6 +45,7 @@ class Robo {
         const { ctx } = await chrome.conectar();
         page = await ctx.newPage();
         await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => {});
+        await chrome.minimizar(page);
         const st = new Studio(page, path.join(this.raiz, 'prints'), (m) => this.log(m));
         try { res = await st[t.tipo](t); }
         catch (e) { res = { ok: false, erro: `${e.message}`, passo: st.passo, print: await st.print(`${t.id}-erro`) }; }
