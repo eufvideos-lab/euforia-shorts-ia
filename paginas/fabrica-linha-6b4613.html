@@ -962,7 +962,12 @@ stage.addEventListener('click',e=>{if(G.classList.contains('on')&&!e.composedPat
 const qs=new URLSearchParams(location.search);if(qs.get('vel'))SEG_POR_HORA=+qs.get('vel');
 liga();
 /* ===== versão celular: a mesma linha, em pé, como app ===== */
-const CEL=qs.get('cel')==='1'||(qs.get('cel')!=='0'&&matchMedia('(max-width: 820px)').matches);
+/* ===== modo TV (?tv=1, link curto /linha): telão sempre, primeiro toque ou tecla põe em tela cheia, cursor some parado ===== */
+const TV=qs.get('tv')==='1';
+if(TV){const umaVez=()=>{if(!document.fullscreenElement&&!document.webkitFullscreenElement)telaCheia()};addEventListener('pointerdown',umaVez,{once:true});addEventListener('keydown',e=>{if(e.key!=='f'&&e.key!=='F')umaVez()},{once:true});
+  const st=document.createElement('style');st.textContent='html.semcursor,html.semcursor *{cursor:none!important}';document.head.appendChild(st);
+  let tc;const mexe=()=>{document.documentElement.classList.remove('semcursor');clearTimeout(tc);tc=setTimeout(()=>document.documentElement.classList.add('semcursor'),4000)};addEventListener('pointermove',mexe);mexe()}
+const CEL=!TV&&(qs.get('cel')==='1'||(qs.get('cel')!=='0'&&matchMedia('(max-width: 820px)').matches));
 if(CEL){const H5=document.documentElement;H5.classList.add('cel');document.body.appendChild(G);
   $('cLogo').src=document.querySelector('header img').src;
   let mt=document.querySelector('meta[name=viewport]');if(!mt){mt=document.createElement('meta');mt.name='viewport';document.head.appendChild(mt)}mt.content='width=device-width,initial-scale=1,viewport-fit=cover';
