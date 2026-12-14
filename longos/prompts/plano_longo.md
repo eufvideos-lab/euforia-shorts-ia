@@ -7,6 +7,13 @@ Você recebe `palavras.txt` (cada palavra como `índice:palavra[tempo]`, uma fra
 - **Cortes:** tire conversa paralela, comandos de gravação ("vou gravar o gancho", "corta"), repetições, takes ruins
   e respiros longos. Do bruto de 30 a 40 min sai um vídeo de 8 a 10 min (ou o que a fala render, sem encher).
   Abra com o **gancho** (a frase mais forte da história), depois a apresentação. Corte nunca no meio de palavra.
+- **Abertura e final limpos (diretoria, 14/12/2026):** os erros se concentravam antes do título/vinheta e antes da
+  tela final. O gancho é uma frase inteira, dita olhando para a câmera, que não se repete logo em seguida no corpo.
+  Nada entra por cima do gancho (sem B-roll, cartão, texto-chave ou lower); o `titulo` aponta para a primeira palavra
+  DEPOIS do gancho e dura até 4,5 s; o primeiro cartão ou B-roll só 3 s depois do título. O último trecho termina numa
+  frase fechada (conclusão ou despedida), nunca numa frase no ar, e nos últimos 8 s não há B-roll, cartão nem
+  texto-chave. A montagem tira sozinha o que cair nessas zonas (sai como AJUSTE no log), menos a inserção que cobre
+  trecho em que a pessoa lê: nesse caso escolha outro gancho ou outra despedida em que ela olhe para a câmera.
 - **Gancho simples (Flau, 23/10/2026):** o gancho é UM trecho contínuo do bruto (uma ou duas frases seguidas),
   nunca vários pedaços colados. A máquina deixa a pessoa respirar no gancho (`"gancho": 1` = quantos trechos do
   início contam como gancho). Depois do gancho, os cortes seguem normais.

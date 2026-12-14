@@ -99,7 +99,7 @@ for k, (i0, i1) in enumerate(plano['trechos']):
         trechos.append([i0, i1, k < GANCHO])
 PAUSA = float(plano.get('pausa_max', 1.0))
 segs = []
-for i0, i1, gancho in trechos:
+for n_t, (i0, i1, gancho) in enumerate(trechos):
     s, e = W[i0]['start'], W[i1]['end']
     ant = W[i0 - 1]['end'] if i0 > 0 else 0.0
     prox = W[i1 + 1]['start'] if i1 + 1 < len(W) else info['duracao']
@@ -107,6 +107,10 @@ for i0, i1, gancho in trechos:
     if gancho:  # respiro natural: até ~0,35 s antes e ~0,5 s depois, sem invadir a palavra vizinha
         s2 = max(0.0, min(s_r, s - 0.35) if i0 == 0 else max(min(s_r, s - 0.35), (ant + s_r) / 2))
         e2 = min(info['duracao'], max(e_r, min(e + 0.5, (e_r + prox) / 2)))
+    elif n_t == len(trechos) - 1 and len(trechos) > 1:
+        # último trecho (14/12/2026): a despedida não corta seca para a tela final; fica até ~0,6 s de respiro depois da
+        # última palavra, sem invadir a palavra seguinte do bruto
+        s2, e2 = s_r, min(info['duracao'], max(e_r, min(e + 0.6, (e_r + prox) / 2)))
     else:
         s2, e2 = s_r, min(info['duracao'], e_r)
     ws = list(range(i0, i1 + 1))

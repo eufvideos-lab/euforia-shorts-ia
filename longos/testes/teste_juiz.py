@@ -162,6 +162,24 @@ def teste_pausa_curta():
         assert juiz.fechar(d) == cod, (dur, cod)
 
 
+def teste_pontas():
+    """Abertura e final: inserção em cima do gancho, rosto espremido e inserção colada na tela final são suspeitas."""
+    def P(*x):
+        return [{'ini': a, 'fim': b, 'tipo': 'insercao' if t == 'i' else 'cliente'} for a, b, t in x]
+    # João Vitor 14/12: 3 s de rosto, cartão, 1 s de rosto, título
+    a, tf = juiz.pontas(P((0, 3, 'c'), (3, 7, 'i'), (7, 8, 'c'), (8, 11, 'i'), (11, 335, 'c'), (335, 343, 'i')), 343)
+    assert [c for _, c, _ in a] == ['abertura_suja', 'abertura_suja'] and tf == 335, a
+    # Saul 02: B-roll em 5 s e 10 s, título em 11 s
+    a, _ = juiz.pontas(P((0, 5, 'c'), (5, 7, 'i'), (7, 10, 'c'), (10, 15, 'i'), (15, 214, 'c'), (214, 222, 'i')), 222)
+    assert [c for _, c, _ in a] == ['abertura_suja'], a
+    # Polyana: B-roll acaba 5 s antes da tela final
+    a, _ = juiz.pontas(P((0, 6, 'c'), (6, 11, 'i'), (11, 217, 'c'), (217, 221, 'i'), (221, 226, 'c'), (226, 234, 'i')), 234)
+    assert [c for _, c, _ in a] == ['final_sujo'], a
+    # Dr. Gustavo 06 (bom): 15 s de rosto, título, corpo, 25 s de rosto, tela final
+    a, _ = juiz.pontas(P((0, 16, 'c'), (16, 20, 'i'), (20, 22, 'c'), (22, 24, 'i'), (24, 880, 'c'), (880, 908, 'i')), 908)
+    assert a == [], a
+
+
 if __name__ == '__main__':
     for nome, f in sorted(globals().items()):
         if nome.startswith('teste_'):
