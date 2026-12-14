@@ -1,0 +1,304 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>360 da semana · 14/12 · Grupo Euforia</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&family=Inter:wght@400;600;700&display=swap">
+<style>
+html,body{margin:0;height:100%;background:#0E0D0C;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
+:root{--ink:#0E0D0C;--paper:#F2EFEA;--fire:#FF6518;--brasa:#C2410C;--mute-d:#BDB6AC;--mute-l:#5A524A;--card-d:#1C1A18;--card-l:#E6E1D9;--ok:#2F9E6A}
+section{padding:128px;font-family:'Inter',Arial,sans-serif;color:var(--paper);background:var(--ink);display:flex;flex-direction:column;gap:40px}
+section.light{background:var(--paper);color:var(--ink)}
+section.fire{background:var(--fire);color:var(--ink)}
+h1,h2,h3{font-family:'Archivo',Arial,sans-serif;margin:0;line-height:1.02;letter-spacing:-0.01em}
+h1{font-size:120px;font-weight:900}
+h2{font-size:72px;font-weight:800}
+h3{font-size:32px;font-weight:700}
+p{margin:0;font-size:32px;line-height:1.35}
+.eyebrow{font-family:'Archivo',Arial,sans-serif;font-size:24px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fire)}
+section.light .eyebrow{color:var(--brasa)}
+.sub{font-size:32px;color:var(--mute-d)}
+section.light .sub{color:var(--mute-l)}
+.small{font-size:24px;color:var(--mute-d)}
+section.light .small{color:var(--mute-l)}
+.row{display:flex;gap:32px}
+.grow{flex:1}
+.card{background:var(--card-d);border-radius:20px;padding:36px 40px;display:flex;flex-direction:column;gap:14px;flex:1}
+section.light .card{background:var(--card-l)}
+.card p{font-size:26px;color:var(--mute-d)}
+section.light .card p{color:var(--mute-l)}
+.big{font-family:'Archivo',Arial,sans-serif;font-size:120px;font-weight:900;line-height:1;color:var(--fire)}
+section.light .big{color:var(--brasa)}
+.num-lbl{font-size:26px;color:var(--mute-d)}
+section.light .num-lbl{color:var(--mute-l)}
+.pauta{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px}
+.pauta p{font-size:36px;font-family:'Archivo',Arial,sans-serif;font-weight:700}
+.pauta .n{color:var(--fire);margin-right:20px}
+.day{display:flex;flex-direction:column;gap:12px;flex:1;background:var(--card-l);border-radius:20px;padding:28px 28px}
+.day h3{font-size:32px;color:var(--brasa)}
+.chip{font-size:24px;line-height:1.3;padding:10px 14px;border-radius:12px;background:#FBF9F6;color:var(--ink)}
+.chip b{font-weight:700}
+.chip.robo{border-left:8px solid var(--ok)}
+.chip.mao{border-left:8px solid var(--fire)}
+.chip.espera{border-left:8px solid #8A8178;color:var(--mute-l)}
+.legend{display:flex;gap:40px;font-size:24px;color:var(--mute-l)}
+.legend span{padding-left:16px}
+.lg-robo{border-left:8px solid var(--ok)}
+.lg-mao{border-left:8px solid var(--fire)}
+.lg-esp{border-left:8px solid #8A8178}
+.step{display:flex;flex-direction:column;gap:12px;flex:1;border-top:6px solid var(--fire);padding-top:24px}
+.step h3{font-size:36px}
+.step p{font-size:26px;color:var(--mute-d)}
+section.light .step p{color:var(--mute-l)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;font-size:26px;padding:14px 20px;border-bottom:2px solid #D6CFC5;vertical-align:top}
+th{font-family:'Archivo',Arial,sans-serif;font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:var(--brasa)}
+.msg{background:var(--card-d);border-radius:20px;padding:26px 32px;display:flex;flex-direction:column;gap:8px;flex:1}
+.msg h3{font-size:30px;color:var(--fire)}
+.msg p{font-size:24px;color:var(--mute-d)}
+.q{font-family:'Archivo',Arial,sans-serif;font-size:96px;font-weight:900;line-height:1.05}
+.answer{font-family:'Archivo',Arial,sans-serif;font-size:72px;font-weight:800;color:var(--fire)}
+.answer-sub{font-size:32px;color:var(--mute-d)}
+.fragment{opacity:0;transform:translateY(24px);transition:opacity .5s, transform .5s}
+.fragment.visible{opacity:1;transform:none}
+.huge{font-family:'Archivo',Arial,sans-serif;font-size:150px;font-weight:900;line-height:.98;letter-spacing:-0.02em;text-transform:uppercase}
+.check{display:flex;flex-direction:column;gap:18px}
+.check p{font-size:34px}
+.check p b{color:var(--fire)}
+section.light .check p b{color:var(--brasa)}
+.owner{font-family:'Archivo',Arial,sans-serif;font-size:28px;font-weight:800;color:var(--fire);letter-spacing:.06em;text-transform:uppercase}
+.li{font-size:26px;line-height:1.35}
+.rise{animation:rise .6s ease both}
+.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+
+section.slide{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;display:none}
+section.slide.on{display:flex}
+section.slide.on .rise{animation:rise .6s ease both}
+#nav{position:fixed;right:18px;bottom:14px;font:14px Inter,Arial,sans-serif;color:#8A8178;user-select:none}
+#nav button{background:#1C1A18;color:#F2EFEA;border:0;border-radius:8px;padding:8px 14px;margin-left:6px;cursor:pointer;font:14px Inter,Arial}
+</style></head><body>
+<div id="stage">
+<section class="slide" id="cover" style="justify-content:flex-end;gap:32px">
+<p class="eyebrow rise">Reunião interna · segunda, 14/12</p>
+<h1 class="rise d1">360 da semana</h1>
+<p class="sub rise d2" style="font-size:40px">Pacotes, Juiz, promessas e a regra nova da postagem</p>
+<p class="small rise d3">Ismael · Rômulo · Diretoria</p>
+</section>
+<section id="pauta" class="slide light">
+<p class="eyebrow">Pauta</p>
+<h2>O que vamos ver hoje</h2>
+<div class="pauta" style="margin-top:24px">
+<p><span class="n">01</span>Pacotes da semana 14 a 20/12</p>
+<p><span class="n">02</span>Como o Juiz trabalha</p>
+<p><span class="n">03</span>O que está rodando agora</p>
+<p><span class="n">04</span>Promessas da semana</p>
+<p><span class="n">05</span>Mensagens que temos que mandar</p>
+<p><span class="n">06</span>Quiz rápido</p>
+<p><span class="n">07</span>A regra da postagem</p>
+<p><span class="n">08</span>Checklist de hoje</p>
+</div>
+</section>
+<section class="slide" id="numeros">
+<p class="eyebrow">01 · Pacotes da semana</p>
+<h2>A semana de 14 a 20/12 está pronta</h2>
+<div class="row" style="margin-top:16px">
+<div class="card rise"><div class="big">27</div><p class="num-lbl">pacotes semanais na semana</p></div>
+<div class="card rise d1"><div class="big">23</div><p class="num-lbl">prontos e aprovados (Juiz + COO)</p></div>
+<div class="card rise d2"><div class="big">25</div><p class="num-lbl">vídeos já programados pelo robô no YouTube</p></div>
+<div class="card rise d3"><div class="big">4</div><p class="num-lbl">esperando: 3 sem bruto do cliente e 1 estreia aguardando a diretoria</p></div>
+</div>
+<p class="sub">Na máquina, últimos 7 dias: 30 longos, 28 pedidos de shorts e 19 carrosséis.</p>
+</section>
+<section id="dias1" class="slide light" style="gap:28px">
+<p class="eyebrow">01 · Pacotes por dia</p>
+<h2>Segunda a quarta</h2>
+<div class="row" style="gap:24px"><div class="day"><h3>SEG 14</h3><p class="chip robo"><b>Sônia</b> · longo 19h</p><p class="chip robo"><b>Betânia</b> · longo 19h</p><p class="chip robo"><b>Elis</b> · longo 19h</p><p class="chip robo"><b>Roberta</b> · short 12h</p><p class="chip mao"><b>Priscilia</b></p><p class="chip espera"><b>Giuliano</b> · sem bruto</p></div><div class="day"><h3>TER 15</h3><p class="chip espera"><b>Regina</b> · 4 vídeos em privado, aguardando OK dela</p><p class="chip mao"><b>Nova Acrópole</b></p><p class="chip mao"><b>Além do CNPJ</b></p><p class="chip mao"><b>Andrezza</b></p></div><div class="day"><h3>QUA 16</h3><p class="chip robo"><b>Aline</b> · longo 19h</p><p class="chip mao"><b>Junior</b> · falta link do app</p><p class="chip mao"><b>Marcio</b> · falta link do e-book</p><p class="chip mao"><b>Além do CNPJ</b></p><p class="chip robo"><b>Roberta</b> · short 12h</p></div></div>
+<div class="legend"><span class="lg-robo">Programado pelo robô</span><span class="lg-mao">Postar à mão (Ismael)</span><span class="lg-esp">Esperando</span></div>
+</section>
+<section id="dias2" class="slide light" style="gap:28px">
+<p class="eyebrow">01 · Pacotes por dia</p>
+<h2>Quinta a domingo</h2>
+<div class="row" style="gap:20px"><div class="day"><h3>QUI 17</h3><p class="chip robo"><b>Betânia</b> · longo 19h</p><p class="chip mao"><b>Dr Gustavo</b></p><p class="chip mao"><b>Leonardo</b> · trocar título e thumb, agendar</p><p class="chip mao"><b>Nova Acrópole</b></p></div><div class="day"><h3>SEX 18</h3><p class="chip robo"><b>Polyana</b> · falta link do minidiagnóstico</p><p class="chip mao"><b>Além do CNPJ</b></p><p class="chip espera"><b>João Victor</b> · sem longo</p><p class="chip espera"><b>Edjane</b> · sem bruto</p><p class="chip espera"><b>Mauro</b> · estreia com a diretoria</p></div><div class="day"><h3>SÁB 19</h3><p class="chip robo"><b>Roberta</b> · longo 19h</p><p class="chip mao"><b>Dr Gustavo</b></p><p class="chip mao"><b>Nova Acrópole</b></p><p class="chip mao"><b>Silvana</b></p></div><div class="day"><h3>DOM 20</h3><p class="chip mao"><b>Além do CNPJ</b> · usar o longo “SEM TERMO”</p></div></div>
+<div class="legend"><span class="lg-robo">Programado pelo robô</span><span class="lg-mao">Postar à mão (Ismael)</span><span class="lg-esp">Esperando</span></div>
+</section>
+<section class="slide" id="linha">
+<p class="eyebrow">01 · Como a semana foi feita</p>
+<h2>Do pedido ao agendado em 3 dias</h2>
+<div class="row" style="margin-top:24px;gap:40px">
+<div class="step rise"><p class="small">Quinta e sexta</p><h3>A máquina abre os pacotes</h3><p>Sozinha, 4 dias antes do longo. Monta longo, thumb, SEO, shorts, capas, carrossel e story.</p></div>
+<div class="step rise d1"><p class="small">Sábado 12/12</p><h3>Juiz e COO aprovam</h3><p>17 pacotes conferidos. O robô programa 16 vídeos e deixa 4 da Regina em privado.</p></div>
+<div class="step rise d2"><p class="small">Domingo 13/12</p><h3>Longos refeitos</h3><p>Elis, Aline, Junior, Dr Gustavo, Polyana e Roberta. Juiz aprova, robô fecha a lista.</p></div>
+<div class="step rise d3"><p class="small">Hoje</p><h3>Vocês revisam</h3><p>No YouTube Studio, o que já está programado. Ninguém precisa pedir nada à máquina.</p></div>
+</div>
+</section>
+<section id="juiz" class="slide light">
+<p class="eyebrow">02 · O Juiz</p>
+<h2>Uma IA que não editou assiste o vídeo pronto</h2>
+<div class="row" style="margin-top:24px;gap:40px">
+<div class="step"><h3>1. Máquina edita</h3><p>Corta a fala, põe imagens, legenda e som.</p></div>
+<div class="step"><h3>2. Juiz assiste</h3><p>Do começo ao fim, com a régua de 37 itens e a memória do cliente.</p></div>
+<div class="step"><h3>3. Aprova ou volta</h3><p>Se volta, diz o minuto exato do problema. A máquina corrige.</p></div>
+<div class="step"><h3>4. Três voltas no máximo</h3><p>Depois disso vai para um humano. Todo ajuste vira regra.</p></div>
+</div>
+<p class="sub">Hoje a Memória do Juiz tem 38 regras, tiradas dos ajustes que vocês já pediram.</p>
+</section>
+<section id="voltas" class="slide light" style="gap:32px">
+<p class="eyebrow">02 · Quantos voltaram</p>
+<h2>Longos refeitos no fim de semana</h2>
+<table>
+<tr><th>Cliente</th><th>Dia</th><th>Resultado</th><th>Por que voltou</th></tr>
+<tr><td><b>Dr Gustavo</b></td><td>QUI 17</td><td>Aprovado de primeira</td><td>–</td></tr>
+<tr><td><b>Elis</b></td><td>SEG 14</td><td>Voltou, passou na 2ª</td><td>Zoom cortando a cabeça, imagem de banco estrangeiro</td></tr>
+<tr><td><b>Polyana</b></td><td>SEX 18</td><td>Voltou, passou na 2ª</td><td>Texto sumia sobre a camisa branca</td></tr>
+<tr><td><b>Roberta</b></td><td>SÁB 19</td><td>Voltou, passou na 2ª</td><td>Frase abandonada no 3:05</td></tr>
+<tr><td><b>Dr Gustavo</b></td><td>SÁB 19</td><td>Passou na 2ª</td><td>–</td></tr>
+<tr><td><b>Aline · Junior</b></td><td>QUA 16</td><td>Voltaram, passaram na 3ª</td><td>Banco estrangeiro demais e trilha com reivindicação de direitos</td></tr>
+</table>
+<p class="small">Semana passada: 10/12, 11 julgados e 5 aprovados. 11/12, 8 julgados e 7 aprovados. O Juiz está aprendendo.</p>
+</section>
+<section class="slide" id="agora">
+<p class="eyebrow">03 · Agora</p>
+<h2>O que está rodando neste momento</h2>
+<div class="row" style="margin-top:16px">
+<div class="card"><h3>Máquina de Longos</h3><p>6 na fila: Saul (vídeos 02 e 03), Giuliano e Dr Gustavo.</p></div>
+<div class="card"><h3>Máquina de Shorts</h3><p>7 na fila: Saul, Dr Gustavo, Leonardo, Além do CNPJ.</p></div>
+<div class="card"><h3>Pacote semanal</h3><p>Já montando a semana de 21/12: Priscilia, Nova Acrópole, Regina, Além, Andrezza.</p></div>
+</div>
+<div class="row">
+<div class="card"><h3>Escritório</h3><p>41 pedidos na fila. Fazendo agora: vídeo da Regina.</p></div>
+<div class="card"><h3>Dr Gustavo</h3><p>12 gravações de dezembro baixadas. Viram a reserva das próximas semanas.</p></div>
+<div class="card"><h3>Robô do YouTube</h3><p>25 vídeos agendados para esta semana. Livre para a próxima leva.</p></div>
+</div>
+</section>
+<section id="promessas" class="slide light" style="gap:28px">
+<p class="eyebrow">04 · Promessas</p>
+<h2>42 promessas vencem esta semana</h2>
+<p class="sub">A maioria já está coberta pelos pacotes. 9 foram cumpridas e fechadas. Estas 9 estão na fila do Escritório:</p>
+<table>
+<tr><th>Cliente</th><th>O que foi prometido</th><th>Até</th></tr>
+<tr><td><b>Dr Gustavo</b> · <b>Marcio</b></td><td>Thumb LASIK x PRK · ajuste no banner de capacitações</td><td>14/12</td></tr>
+<tr><td><b>Saul</b> · <b>Daniele</b> · <b>EJT</b> · <b>Ana Bastos</b></td><td>Vídeos 02 e 03 · as 3 partes · vídeo do roteiro 00 · shorts</td><td>15/12</td></tr>
+<tr><td><b>Sônia</b></td><td>Vídeo de Natal no ar quarta (ela grava no fim de semana)</td><td>16/12</td></tr>
+<tr><td><b>Lívia</b></td><td>Editar os 2 vídeos enviados em 08/12</td><td>16/12</td></tr>
+<tr><td><b>Além do CNPJ</b></td><td>Retrospectiva 2026 com cortes</td><td>18/12</td></tr>
+</table>
+</section>
+<section class="slide" id="mensagens" style="gap:28px">
+<p class="eyebrow">05 · Mensagens</p>
+<h2>O que temos que mandar</h2>
+<div class="row" style="gap:24px"><div class="msg"><h3>Elis</h3><p>Erro ao dar acesso no Studio. Avisar que não precisa refazer: o acesso já funciona e os vídeos da semana estão programados.</p></div><div class="msg"><h3>Roberta</h3><p>Ajustes da página da mentoria no ar (logo, faturamento, selo BBB26, português). E pedir que ela grave para o lançamento.</p></div><div class="msg"><h3>Regina</h3><p>Mandar os 4 vídeos que estão em privado para ela aprovar. Só agendamos depois do OK dela.</p></div></div>
+<div class="row" style="gap:24px"><div class="msg"><h3>Saul</h3><p>Vídeos 02 e 03 em edição, para aprovação até quarta 16/12. Material de 10/12 aguardando o OK dele.</p></div><div class="msg"><h3>Eliana</h3><p>Não gostou da mudança na tela inicial do canal. Conversa de retenção com o Rômulo.</p></div><div class="msg"><h3>Sandra Souto</h3><p>O relançamento de 10/12 não saiu. Confirmar o material e uma nova data.</p></div></div>
+<p class="small">Tudo sai pelo painel, depois do OK da diretoria.</p>
+</section>
+<section id="quiz" class="slide fire" style="justify-content:center">
+<p class="eyebrow" style="color:var(--ink)">06</p>
+<h1>Quiz rápido</h1>
+<p style="font-size:40px">Quatro perguntas. Resposta na hora, sem consultar nada.</p>
+</section>
+<section class="slide" id="q1" style="justify-content:center;gap:48px">
+<p class="eyebrow">Pergunta 1 de 4</p>
+<p class="q">Quem é o responsável pelas postagens?</p>
+<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Ismael.</p><p class="answer-sub">Dono das entregas: produzir, postar e conferir no canal.</p></div>
+</section>
+<section class="slide" id="q2" style="justify-content:center;gap:48px">
+<p class="eyebrow">Pergunta 2 de 4</p>
+<p class="q">Qual é o dia de postagem da Sônia Jordão?</p>
+<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Segunda, 19h.</p><p class="answer-sub">Longo na playlist “Do Zero à Liderança de Impacto”.</p></div>
+</section>
+<section class="slide" id="q3" style="justify-content:center;gap:48px">
+<p class="eyebrow">Pergunta 3 de 4</p>
+<p class="q">E o da Betânia Machado?</p>
+<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Segunda e quinta, 19h.</p><p class="answer-sub">Cortes do BM Cast.</p></div>
+</section>
+<section class="slide" id="q4" style="justify-content:center;gap:48px">
+<p class="eyebrow">Pergunta 4 de 4</p>
+<p class="q">Qual é o dia de postagem da Roberta Almeida?</p>
+<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Sábado.</p><p class="answer-sub">O canal estreou no sábado 05/12, às 20h.</p></div>
+</section>
+<section id="sabado" class="slide light" style="justify-content:center;gap:40px">
+<p class="eyebrow">Sábado, 12/12</p>
+<h1 style="font-size:96px">O canal da Roberta ficou sem publicação.</h1>
+<p class="sub" style="font-size:40px">No canal, só a estreia de 05/12. Uma semana parado, na segunda semana de vida do canal.</p>
+</section>
+<section class="slide" id="oque">
+<p class="eyebrow">O que aconteceu</p>
+<h2>Ninguém olhou o canal no sábado</h2>
+<div class="row" style="margin-top:16px">
+<div class="card"><h3>A Roberta não estava na grade</h3><p>E ninguém sentiu falta. Quem é dono da postagem sabe o dia de cada cliente, com ou sem grade.</p></div>
+<div class="card"><h3>O aviso automático prometeu</h3><p>O CS de 11/12 disse a ela “2 longos prontos”. Não havia nenhum.</p></div>
+<div class="card"><h3>Já corrigido</h3><p>Roberta na grade de sábado. 3 shorts programados (14, 16 e 18/12) e o longo no sábado 19/12, 19h.</p></div>
+</div>
+<p class="sub">A regra daqui para frente: o dono da postagem confere o canal no dia de cada cliente.</p>
+</section>
+<section id="regra" class="slide fire" style="justify-content:center;gap:40px">
+<p class="eyebrow" style="color:var(--ink)">07 · A regra</p>
+<p class="huge">Nada vai ao ar sem revisão humana no YouTube Studio.</p>
+</section>
+<section class="slide" id="cliente" style="justify-content:center;gap:56px">
+<p class="eyebrow">E se o cliente precisa ver antes?</p>
+<h1 style="font-size:96px">Manda para ele.</h1>
+<h1 style="font-size:96px;color:var(--fire)">Mas só vai ao ar depois da revisão humana.</h1>
+</section>
+<section id="facil" class="slide light">
+<p class="eyebrow">Agora ficou fácil</p>
+<h2>É literalmente revisar e mandar</h2>
+<div class="row" style="margin-top:24px;gap:36px">
+<div class="step"><h3>Máquina faz</h3><p>Longo, shorts, thumb, SEO, carrossel e story.</p></div>
+<div class="step"><h3>Juiz aprova</h3><p>Assiste tudo e devolve o que tem erro.</p></div>
+<div class="step"><h3>Robô programa</h3><p>Sobe e agenda no YouTube no dia certo.</p></div>
+<div class="step" style="border-top-color:var(--ink)"><h3>Vocês revisam</h3><p>No Studio, antes de ir ao ar. Corrigiu, liberou.</p></div>
+</div>
+<p class="sub">Vocês não pedem mais nada à máquina. O trabalho de vocês é o olhar final.</p>
+</section>
+<section class="slide" id="studio">
+<p class="eyebrow">No YouTube Studio</p>
+<h2>O que conferir em cada vídeo</h2>
+<div class="check" style="margin-top:16px">
+<p><b>1.</b> É o vídeo certo? Sempre a versão mais alta (v2, v3). A antiga não vale.</p>
+<p><b>2.</b> Título em CAIXA ALTA, sem erro de português.</p>
+<p><b>3.</b> Descrição com os links certos. Nada de “[LINK]” sobrando.</p>
+<p><b>4.</b> Thumb certa para aquele vídeo.</p>
+<p><b>5.</b> Data e hora batem com o dia do cliente.</p>
+<p><b>6.</b> Playlist e vídeo relacionado, quando o cliente pede.</p>
+</div>
+</section>
+<section id="hoje" class="slide light" style="gap:28px">
+<p class="eyebrow">08 · Checklist de hoje</p>
+<h2>Cada um sai daqui sabendo o que fazer</h2>
+<div class="row" style="gap:48px">
+<div class="grow" style="display:flex;flex-direction:column;gap:14px">
+<p class="owner" style="color:var(--brasa)">Ismael</p>
+<p class="li">1. Revisar no Studio os 25 agendados da semana.</p>
+<p class="li">2. Leonardo QUI 17: trocar título, descrição e thumb e agendar 19h.</p>
+<p class="li">3. Roberta: confirmar os 3 shorts como “Programado”.</p>
+<p class="li">4. Sônia: terminar os 3 cortes de podcast em rascunho.</p>
+<p class="li">5. Postar à mão os dias de Nova Acrópole, Além, Junior, Dr Gustavo, Marcio, Andrezza, Priscilia e Silvana.</p>
+</div>
+<div class="grow" style="display:flex;flex-direction:column;gap:14px">
+<p class="owner" style="color:var(--brasa)">Rômulo</p>
+<p class="li">1. Mensagens de Elis, Roberta, Regina e Saul pelo painel, depois do OK.</p>
+<p class="li">2. Eliana: conversa de retenção.</p>
+<p class="li">3. Sandra Souto: nova data do relançamento.</p>
+<p class="li">4. Pedir os links que faltam: app do Junior, minidiagnóstico da Polyana, e-book do Marcio.</p>
+</div>
+</div>
+</section>
+<section class="slide" id="fim" style="justify-content:center;gap:32px">
+<p class="eyebrow">Para fechar</p>
+<h1 style="font-size:104px">A máquina faz.<br>O Juiz aprova.<br><span style="color:var(--fire)">Vocês são o olhar final.</span></h1>
+</section>
+</div>
+<div id="nav"><span id="pg"></span><button id="prev">‹</button><button id="next">›</button><button id="fs">tela cheia</button></div>
+<script>
+var S=[].slice.call(document.querySelectorAll('section.slide')),i=0,st=document.getElementById('stage');
+function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='scale('+k+') translate(-50%,-50%)';st.style.transformOrigin='0 0';st.style.left='50%';st.style.top='50%';st.style.transform='translate(-50%,-50%) scale('+k+')';st.style.transformOrigin='center center';}
+function show(n,back){i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,j){s.classList.toggle('on',j===i)});
+ var f=S[i].querySelectorAll('.fragment');f.forEach(function(x){x.classList.toggle('visible',!!back)});
+ document.getElementById('pg').textContent=(i+1)+' / '+S.length;history.replaceState(null,'','#'+(i+1));}
+function next(){var f=S[i].querySelector('.fragment:not(.visible)');if(f){f.classList.add('visible');return}if(i<S.length-1)show(i+1)}
+function prev(){var v=S[i].querySelectorAll('.fragment.visible');if(v.length){v[v.length-1].classList.remove('visible');return}if(i>0)show(i-1,true)}
+addEventListener('keydown',function(e){if(['ArrowRight','PageDown',' ','Enter'].indexOf(e.key)>-1){e.preventDefault();next()}else if(['ArrowLeft','PageUp','Backspace'].indexOf(e.key)>-1){e.preventDefault();prev()}else if(e.key==='f'||e.key==='F'){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}});
+st.addEventListener('click',next);
+document.getElementById('next').onclick=next;document.getElementById('prev').onclick=prev;
+document.getElementById('fs').onclick=function(){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
+addEventListener('resize',fit);fit();show((parseInt(location.hash.slice(1))||1)-1);
+</script></body></html>
