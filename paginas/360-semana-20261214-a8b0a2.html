@@ -307,6 +307,45 @@ kbd{border:1px solid var(--linha);border-radius:6px;padding:2px 7px;font:600 .9e
 @media (min-aspect-ratio:21/9){
   .sl{padding-left:calc(var(--pad-x) + 4vw);padding-right:calc(var(--pad-x) + 4vw)}
 }
+
+/* ---- A Linha (mapa) ---- */
+.lx-top{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(var(--u)*2)}
+.lx-top .disp{font-size:calc(var(--u)*3.6)}
+.lx-bt{display:flex;gap:calc(var(--u)*.7)}
+.lx-bt button{border:1px solid var(--linha);border-radius:999px;padding:calc(var(--u)*.7) calc(var(--u)*1.4);font-size:calc(var(--u)*.95);font-weight:600;color:var(--osso);background:var(--grafite);transition:.25s}
+.lx-bt button:hover{border-color:var(--laranja)}
+.lx-bt button.on{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.lx{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,calc(var(--u)*23));gap:calc(var(--u)*1.6)}
+.lx svg{width:100%;height:100%;display:block;overflow:visible}
+.lx-et{font-family:var(--texto);font-size:11px;letter-spacing:.24em;font-weight:700;fill:var(--cinza2);text-transform:uppercase}
+.lx-col{fill:#0b0b0b;stroke:#1c1c1c}
+.lx-e{fill:none;stroke:#2e2e2e;stroke-width:2;transition:stroke .35s,opacity .35s}
+.lx-f{fill:none;stroke:var(--laranja);stroke-width:2.2;stroke-dasharray:3 13;opacity:.7;animation:lxflui 1.4s linear infinite;transition:opacity .35s}
+.lx-e.volta{stroke-dasharray:6 6}
+.lx-f.volta{stroke:#ff3b3b}
+@keyframes lxflui{to{stroke-dashoffset:-32}}
+.lx-n{cursor:pointer;transition:opacity .35s}
+.lx-n rect{fill:var(--grafite);stroke:var(--linha);stroke-width:1.5;transition:fill .3s,stroke .3s}
+.lx-n .t{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:15px;text-transform:uppercase;fill:var(--osso);letter-spacing:.01em}
+.lx-n .s{font-family:var(--texto);font-size:11.5px;fill:var(--cinza)}
+.lx-n .num{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:13px;fill:var(--laranja)}
+.lx-n:hover rect{stroke:var(--laranja)}
+.lx-n.regra rect{stroke:var(--laranja);stroke-width:2.5}
+.lx-n.sel rect{fill:var(--laranja);stroke:var(--laranja)}
+.lx-n.sel .t,.lx-n.sel .s,.lx-n.sel .num{fill:var(--preto)}
+.lx.foco .lx-n{opacity:.22}.lx.foco .lx-n.viz,.lx.foco .lx-n.sel{opacity:1}
+.lx.foco .lx-e{opacity:.15}.lx.foco .lx-e.hot{opacity:1;stroke:var(--laranja)}
+.lx.foco .lx-f{opacity:0}.lx.foco .lx-f.hot{opacity:1}
+.lx-bola{fill:var(--laranja);filter:drop-shadow(0 0 8px var(--laranja))}
+.lx-p{border:1px solid var(--linha);border-radius:18px;background:var(--grafite);padding:calc(var(--u)*1.8);display:flex;flex-direction:column;gap:calc(var(--u)*1);overflow:auto}
+.lx-p .et{font-size:calc(var(--u)*.85);letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--laranja)}
+.lx-p h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*2);line-height:1}
+.lx-p p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.1);line-height:1.5}
+.lx-p .quem{color:var(--osso);font-weight:600}
+.lx-p .cx{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.5);margin-top:auto}
+.lx-p .cx button{border:1px solid var(--linha);border-radius:999px;padding:calc(var(--u)*.45) calc(var(--u)*.9);font-size:calc(var(--u)*.85);color:var(--cinza)}
+.lx-p .cx button:hover{color:var(--osso);border-color:var(--laranja)}
+.lx-p .cx b{width:100%;font-size:calc(var(--u)*.8);letter-spacing:.18em;text-transform:uppercase;color:var(--cinza2)}
 </style>
 </head>
 <body>
@@ -400,6 +439,16 @@ kbd{border:1px solid var(--linha);border-radius:6px;padding:2px 7px;font:600 .9e
     <div class="maq in d6"><header><h3>Robô do YouTube</h3><span class="est"><i></i>Livre</span></header><div class="big">25<small>agendados</small></div><div class="trilho"><i data-w="100"></i></div><p>A semana inteira já está no Studio. Livre para a próxima leva.</p></div>
   </div>
 </section>
+
+<section class="sl" data-cap="03 · Agora" data-t="A Linha: como tudo se conecta" id="s-linha">
+  <div class="lx-top">
+    <div><p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>03 · A Linha · clique em qualquer peça</p>
+    <h2 class="disp" style="margin-top:calc(var(--u)*1)"><span class="ln"><span>Como tudo <span class="or">se conecta</span></span></span></h2></div>
+    <div class="lx-bt in d2"><button id="lx-seguir">▶ Seguir um vídeo</button><button id="lx-limpar">Ver tudo</button></div>
+  </div>
+  <div class="lx in d3" id="lx"><svg id="lx-svg" viewBox="0 0 1460 760" preserveAspectRatio="xMidYMid meet"></svg><aside class="lx-p" id="lx-p"></aside></div>
+</section>
+
 
 <section class="sl" data-cap="04 · Promessas" data-t="Promessas da semana" id="s-prom">
   <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>04 · Promessas</p>
@@ -594,6 +643,66 @@ $('#b-next').onclick=prox;$('#b-prev').onclick=ant;$('#b-fs').onclick=tela;$('#b
 $('#geral').addEventListener('click',e=>{if(e.target.id==='geral')$('#geral').classList.remove('on')});
 let tx0=null;addEventListener('touchstart',e=>tx0=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{if(tx0===null)return;const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>50)(dx<0?prox:ant)();tx0=null});
 ir((parseInt(location.hash.slice(1))||1)-1);
+
+(function(){
+const N={
+ cliente:{x:20,y:412,t:'Cliente',s:'grupo no WhatsApp',e:'Entrada',q:'Rômulo cuida da relação',d:'Manda o bruto, pede ajustes e conversa no grupo. Tudo que ele pede ou que a gente promete vira registro.'},
+ pedido:{x:250,y:334,t:'Pedido',s:'card no Entregas',e:'Entrada',q:'Automático',d:'Todo pedido do grupo vira card, mesmo quando a equipe já respondeu. Promessa com data também vira card.'},
+ grade:{x:250,y:502,t:'Grade',s:'dia de cada cliente',e:'Entrada',q:'Automático',d:'Diz o dia e a hora de postagem de cada cliente. O pacote da semana abre sozinho dois dias antes do longo.'},
+ longos:{x:500,y:177,t:'Longos',s:'edição com régua',e:'Criação',n:'6 na fila',q:'Máquina',d:'Edita os vídeos longos do bruto do cliente: cortes, trilha, inserções e legenda.'},
+ shorts:{x:500,y:289,t:'Shorts',s:'cortes 9:16',e:'Criação',n:'7 na fila',q:'Máquina',d:'Tira os shorts dos longos e dos brutos.'},
+ carros:{x:500,y:401,t:'Carrosséis',s:'Instagram',e:'Criação',q:'Máquina',d:'Monta os carrosséis com a trava: letra grande, logo original, português revisado e CTA do canal.'},
+ pacote:{x:500,y:513,t:'Pacote',s:'a semana inteira',e:'Criação',n:'11 na fila',q:'Máquina',d:'Junta longo, shorts, carrosséis, thumbs, título e descrição da semana de cada cliente.'},
+ escrit:{x:500,y:625,t:'Escritório',s:'urgente e promessas',e:'Criação',n:'41 na fila',q:'Diretoria + Luiz',d:'Resolve o complexo e o urgente, direto, sem esperar as máquinas.'},
+ juiz:{x:750,y:334,t:'Juiz',s:'aprova ou devolve',e:'Revisão',n:'7 julgados, 1 de 1ª',q:'Máquina',d:'Confere cada peça. Se não está bom, carimba VOLTA com o motivo e a peça volta para a máquina.'},
+ coo:{x:750,y:513,t:'COO',s:'Juiz + COO aprovam',e:'Revisão',q:'Luiz (IA)',d:'Aprova a fila junto com o Juiz. O Henrique vê uma amostra.'},
+ entrega:{x:990,y:244,t:'Pasta ENTREGA',s:'YouTube + Instagram',e:'Entrega',q:'Automático',d:'Só entra aqui o que passou pelo Juiz. Cliente que precisa ver antes recebe daqui.'},
+ robo:{x:990,y:435,t:'Robô do YouTube',s:'programa no Studio',e:'Postagem',n:'25 agendados',q:'Máquina no PC',d:'Sobe o vídeo, título, descrição, thumb e tags, e deixa programado no horário da grade.'},
+ studio:{x:990,y:603,t:'Revisão humana',s:'no YouTube Studio',e:'Postagem',q:'Ismael',d:'A ÚLTIMA porta. Confere no Studio o que está programado antes de ir ao ar. Nada vai ao ar sem essa revisão.',r:1},
+ noar:{x:1230,y:603,t:'No ar',s:'na hora da grade',e:'Postagem',q:'Canal do cliente',d:'O vídeo sai no dia e na hora combinados.'},
+ audit:{x:1230,y:435,t:'Auditor',s:'canal x card',e:'Depois',q:'Máquina, 7h30 e 16h30',d:'Compara o que está no YouTube com os cards. Se faltou algo, vira alarme no Flau IA.'},
+ cs:{x:1230,y:244,t:'CS da Érica',s:'conta ao cliente',e:'Depois',q:'Automático',d:'Seg/ter conta a semana do canal, qui/sex manda uma dica. O que ele anuncia também vira promessa.'}
+};
+const W=210,H=84;
+const E=[['cliente','pedido'],['cliente','grade'],['pedido','longos'],['pedido','shorts'],['pedido','carros'],['pedido','escrit'],['grade','pacote'],
+['longos','juiz'],['shorts','juiz'],['carros','juiz'],['pacote','juiz'],['escrit','juiz'],['juiz','longos',1],['juiz','coo'],['juiz','entrega'],
+['entrega','robo'],['entrega','cliente',2],['robo','studio'],['studio','noar'],['noar','audit'],['audit','cs'],['cs','cliente',3]];
+const svg=document.getElementById('lx-svg'),box=document.getElementById('lx'),P=document.getElementById('lx-p');
+const ns='http://www.w3.org/2000/svg',mk=(n,a)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);return e};
+[['Entrada',10,470],['Criação',490,232],['Revisão',740,232],['Entrega e postagem',980,232],['Depois',1220,232]].forEach(([l,x,w])=>{
+  svg.appendChild(mk('rect',{x:x-10,y:96,width:w,height:660,rx:20,class:'lx-col'}));const tx=mk('text',{x:x+6,y:124,class:'lx-et'});tx.textContent=l;svg.appendChild(tx)});
+const gE=mk('g',{}),gF=mk('g',{}),gN=mk('g',{});svg.append(gE,gF,gN);
+const caminho=(a,b,tp)=>{const A=N[a],B=N[b];
+  if(tp===1)return `M${A.x} ${A.y+H/2} C${A.x-60} ${A.y+H/2} ${B.x+W+60} ${B.y+H/2+10} ${B.x+W} ${B.y+H/2+10}`;
+  if(tp===2)return `M${A.x+W/2} ${A.y} C${A.x+W/2} ${30} ${B.x+W/2} ${30} ${B.x+W/2} ${B.y}`;
+  if(tp===3)return `M${A.x+W/2} ${A.y} C${A.x+W/2} ${-20} ${B.x+30} ${-20} ${B.x+30} ${B.y}`;
+  const x1=A.x+W,y1=A.y+H/2,x2=B.x,y2=B.y+H/2;
+  if(Math.abs(A.x-B.x)<5){return `M${A.x+W/2} ${A.y+H} L${B.x+W/2} ${B.y}`}
+  const m=(x2-x1)/2;return `M${x1} ${y1} C${x1+m} ${y1} ${x2-m} ${y2} ${x2} ${y2}`};
+const EL=E.map(([a,b,tp])=>{const d=caminho(a,b,tp),c=tp===1?' volta':'';const e=mk('path',{d,class:'lx-e'+c}),f=mk('path',{d,class:'lx-f'+c});gE.appendChild(e);gF.appendChild(f);return{a,b,e,f}});
+for(const k in N){const n=N[k],g=mk('g',{class:'lx-n'+(n.r?' regra':''),transform:`translate(${n.x} ${n.y})`,'data-k':k});
+  g.appendChild(mk('rect',{width:W,height:H,rx:14}));
+  const t1=mk('text',{x:16,y:30,class:'t'});t1.textContent=n.t;const t2=mk('text',{x:16,y:50,class:'s'});t2.textContent=n.s;g.append(t1,t2);
+  if(n.n){const t3=mk('text',{x:16,y:72,class:'num'});t3.textContent=n.n;g.appendChild(t3)}
+  g.addEventListener('click',ev=>{ev.stopPropagation();parar();sel(k)});n.g=g;gN.appendChild(g)}
+const bola=mk('circle',{r:9,class:'lx-bola',opacity:0});svg.appendChild(bola);
+const nomes={volta:'volta para a máquina'};
+function sel(k,via){box.classList.add('foco');for(const q in N)N[q].g.classList.remove('sel','viz');N[k].g.classList.add('sel');
+  const lig=[];EL.forEach(x=>{const h=x.a===k||x.b===k;x.e.classList.toggle('hot',h);x.f.classList.toggle('hot',h);if(h){const o=x.a===k?x.b:x.a;N[o].g.classList.add('viz');if(!lig.includes(o))lig.push(o)}});
+  const n=N[k];P.innerHTML=`<span class="et">${n.e}</span><h3>${n.t}</h3><p class="quem">${n.q}${n.n?' · '+n.n:''}</p><p>${n.d}</p>${via?`<p style="color:var(--laranja)">${via}</p>`:''}<div class="cx"><b>Conecta com</b>${lig.map(o=>`<button data-k="${o}">${N[o].t}</button>`).join('')}</div>`;
+  P.querySelectorAll('.cx button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();parar();sel(b.dataset.k)})}
+function tudo(){box.classList.remove('foco');for(const q in N)N[q].g.classList.remove('sel','viz');EL.forEach(x=>{x.e.classList.remove('hot');x.f.classList.remove('hot')});
+  P.innerHTML=`<span class="et">A Linha</span><h3>16 peças, um caminho</h3><p>O pedido entra pelo grupo, as máquinas criam, o Juiz confere, o robô programa e a <b style="color:var(--osso)">revisão humana no Studio</b> é a última porta antes de ir ao ar.</p><p>Depois, o auditor confere o canal e o CS conta ao cliente. E o ciclo recomeça.</p><p style="color:var(--cinza2)">Clique em qualquer peça ou em “Seguir um vídeo”.</p>`;bola.setAttribute('opacity',0)}
+const ROTA=[['cliente','O cliente manda o bruto no grupo.'],['pedido','Vira card no Entregas.'],['longos','A máquina edita o longo.'],['juiz','O Juiz confere… e devolve com o motivo.'],['longos','Volta para a máquina e é ajustado.'],['juiz','Agora sim: APROVADO.'],['entrega','Vai para a pasta ENTREGA.'],['robo','O robô programa no YouTube.'],['studio','Revisão humana no Studio. Sem ela, não vai ao ar.'],['noar','No ar, no dia da grade.'],['audit','O auditor confere o canal.'],['cs','O CS conta ao cliente.'],['cliente','E o ciclo recomeça.']];
+let tm=null,pi=0;const bs=document.getElementById('lx-seguir');
+function passo(){if(pi>=ROTA.length){parar();return}const [k,txt]=ROTA[pi];sel(k,`${pi+1}/${ROTA.length} · ${txt}`);const n=N[k];bola.setAttribute('cx',n.x+W-6);bola.setAttribute('cy',n.y+6);bola.setAttribute('opacity',1);pi++;tm=setTimeout(passo,2100)}
+function parar(){clearTimeout(tm);tm=null;bs.classList.remove('on');bs.textContent='▶ Seguir um vídeo'}
+bs.onclick=e=>{e.stopPropagation();if(tm){parar();return}pi=0;bs.classList.add('on');bs.textContent='■ Parar';passo()};
+document.getElementById('lx-limpar').onclick=e=>{e.stopPropagation();parar();tudo()};
+svg.addEventListener('click',e=>e.stopPropagation());P.addEventListener('click',e=>e.stopPropagation());
+bola.style.transition='cx .6s cubic-bezier(.2,.8,.2,1),cy .6s cubic-bezier(.2,.8,.2,1)';
+tudo();
+})();
 </script>
 </body>
 </html>
