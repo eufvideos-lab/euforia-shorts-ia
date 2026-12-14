@@ -50,6 +50,8 @@ CRITERIOS = {
     'audio_ruim': ('som', 'voz abafada, estourada ou difícil de entender'),
     'resolucao': ('entrega', 'vídeo fora de 1920x1080'),
     'tela_preta': ('entrega', 'tela preta no meio do vídeo'),
+    'abertura_suja': ('imagem', 'antes do título/vinheta: B-roll ou cartão em cima do gancho, rosto espremido entre inserções'),
+    'final_sujo': ('imagem', 'antes da tela final: B-roll, cartão ou lower nos últimos segundos, ou despedida cortada seca'),
     'preferencia_cliente': ('memoria', 'contraria um gosto ou proibição gravada na memória do cliente'),
 }
 NOTAS = ('fala', 'imagem', 'marca', 'som')
@@ -146,6 +148,33 @@ def pausas(env, passo, dur, limite=PAUSA_SUSPEITA, borda=4.0):
             ini = None
     fundo = float(np.median(env[~cheio])) if (~cheio).sum() > 10 else voz - 60
     return out, voz, fundo
+
+
+def pontas(planos, dur):
+    """Abertura e final (14/12/2026). planos = [{'ini','fim','tipo'}] em ordem. Nos vídeos bons o gancho é só o rosto e
+    os últimos segundos também. Devolve ([(t, criterio, texto)], início da tela final)."""
+    out = []
+    ins = [x for x in planos if x['tipo'] == 'insercao']
+    tf = dur
+    if planos and planos[-1]['tipo'] == 'insercao' and planos[-1]['fim'] - planos[-1]['ini'] >= 4:
+        tf = planos[-1]['ini']; ins = ins[:-1]
+    cedo = [x for x in ins if 1.0 <= x['ini'] < 12.0]
+    if ins and 1.0 <= ins[0]['ini'] < 4.0:
+        out.append((ins[0]['ini'], 'abertura_suja', f"o rosto fica só {ins[0]['ini']:.1f} s e já entra uma inserção: "
+                                                     f"o gancho tem que ser dito olhando para a câmera, sem nada por cima"))
+    elif len(cedo) >= 2:
+        out.append((cedo[0]['ini'], 'abertura_suja', f"{len(cedo)} inserções nos primeiros 12 s ("
+                    + ', '.join(fmt(x['ini']) for x in cedo) + '): antes do título só o rosto'))
+    for a, b, c in zip(planos, planos[1:], planos[2:]):
+        if b['ini'] < 30 and b['tipo'] == 'cliente' and a['tipo'] == c['tipo'] == 'insercao' and 0.6 <= b['fim'] - b['ini'] < 2.0:
+            out.append((b['ini'], 'abertura_suja', f"{b['fim'] - b['ini']:.1f} s de rosto espremido entre duas inserções "
+                                                   f"na abertura"))
+            break
+    fim = [x for x in ins if x['fim'] > tf - 8.0 and x['ini'] < tf]
+    if fim:
+        out.append((fim[0]['ini'], 'final_sujo', f"inserção nos últimos 8 s antes da tela final ({fmt(fim[0]['ini'])} a "
+                                                 f"{fmt(fim[0]['fim'])}): a despedida é só o rosto"))
+    return out, tf
 
 
 def envelope(audio_wav, passo=0.05):
@@ -485,6 +514,32 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
         suspeita(a, 'pausa_longa', f'{b - a:.1f} s sem voz (de {fmt(a)} a {fmt(b)})')
         S[-1]['dur'] = round(b - a, 2)
 
+    # abertura (antes do título/vinheta) e final (antes da tela final): onde a diretoria mais achou erro
+    # (quadro a cada 0,5 s nos primeiros 30 s e nos últimos 40 s: cartão e tela final entram com fade e o detector de
+    # corte de cena junta com o plano vizinho, então aqui a conta é quadro a quadro)
+    def faixa(t0, t1):
+        runs, t = [], t0
+        while t < t1:
+            q = quadro(video, t, 320)
+            if q is not None:
+                par = float(cv2.compareHist(ref, assinatura(q).astype('float32'), cv2.HISTCMP_CORREL))
+                tipo = 'cliente' if par >= 0.8 or (par >= 0.45 and rosto(q)) else 'insercao'
+                if runs and runs[-1]['tipo'] == tipo:
+                    runs[-1]['fim'] = t + 0.5
+                else:
+                    runs.append({'ini': t, 'fim': t + 0.5, 'tipo': tipo})
+            t += 0.5
+        return runs
+
+    pl = faixa(0.0, min(30.0, dur / 3))
+    meio = max(pl[-1]['fim'] if pl else 0.0, dur - 40.0)
+    pl += [{'ini': pl[-1]['fim'] if pl else 0.0, 'fim': meio, 'tipo': 'cliente'}] + faixa(meio, dur)
+    if pl:
+        pl[-1]['fim'] = dur
+    ach, t_final = pontas(pl, dur) if modelo != 'podcast' else ([], pontas(pl, dur)[1])
+    for t, crit, txt in ach:
+        suspeita(t, crit, txt)
+    medidas['tela_final_em'] = round(t_final, 1)
     # folhas
     folhas = []
 
@@ -506,6 +561,15 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
     passo_cli = max(1, len(cli) // 36)  # até ~36 quadros do cliente + todos os que têm alerta
     esc = [item(x) for i, x in enumerate(cli) if alerta.get(id(x)) or i % passo_cli == 0]
     gravar(esc, 'cliente', 'CLIENTE: cabeça inteira, no centro, olhando para a câmera, textos nas cores certas?')
+    pts = []
+    for nome_p, t0, t1 in (('ABERTURA', 0.3, min(24.0, dur / 3)), ('FINAL', max(dur / 2, t_final - 16.0), min(dur - 0.2, t_final + 1.0))):
+        t = t0
+        while t <= t1 and len(pts) < 36:
+            q = quadro(video, t)
+            if q is not None:
+                pts.append({'img': q, 'alerta': None, 'rotulo': f'{nome_p} · {fmt(t)}', 'fala': fala_em(palavras, t, 0.3, 1.4)})
+            t += 1.5
+    gravar(pts, 'pontas', 'ABERTURA E FINAL: antes do título/vinheta e antes da tela final é só o rosto, falando para a câmera?')
     psq = []
     for a, b in ps:
         q = quadro(video, (a + b) / 2)
@@ -534,7 +598,7 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
 # Defeito objetivo: reprova em qualquer volta, mesmo aparecendo só depois de um conserto (a emenda nova pode comer uma
 # palavra). O resto é juízo de gosto: só reprova na 1ª volta ou se já tinha sido apontado; achado de gosto que nasce na
 # 2ª ou 3ª volta vira aviso para o revisor, senão cada juiz novo acha outra coisa e o vídeo nunca sai.
-DUROS = {'palavra_cortada', 'tomada_errada', 'fala_repetida', 'texto_errado', 'imagem_deitada', 'cabeca_cortada',
+DUROS = {'abertura_suja', 'final_sujo', 'palavra_cortada', 'tomada_errada', 'fala_repetida', 'texto_errado', 'imagem_deitada', 'cabeca_cortada',
          'trilha_alta', 'audio_ruim'}
 
 
