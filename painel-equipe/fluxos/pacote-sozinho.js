@@ -41,7 +41,8 @@ const SECO = $execution.mode !== 'production'; // teste no editor ou execução 
 // Encerrados/parados/tratados à parte: nunca abrir pacote.
 const EXCLUIR = ['VALICIR', 'IGN', 'SANDRA', 'ANA MANGIA', 'JEAN', 'MAÍRA', 'MAIRA', 'LUBRA'];
 // 09/12 Henrique: roda em todos os horários, com prioridade fora do expediente (para chegarmos e estar pronto).
-const VOLTAS_DIA = 8;      // depois disso no mesmo dia, para e vira trava para a diretoria
+const VOLTAS_DIA = 4;      // 14/12 (economia do plano): era 8. Depois disso no mesmo dia, para e vira trava para a diretoria
+const TETO_DIA = 20;       // 14/12 Henrique (gasto do plano): no máximo 20 chamadas ao maestro por dia, somando todos os pacotes
 const ENTREGAS = '74b3076a325749e3bac4ba6659215e48', ESCRITORIO = '3ea98c0c-dde0-812b-ba06-cba7e4261426';
 const DIAS = ['7 Dom','1 Seg','2 Ter','3 Qua','4 Qui','5 Sex','6 Sáb'], SIGLA = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
 const LONGO = ['Vídeo padrão', 'Corte horizontal', 'Podcast'];
@@ -57,14 +58,17 @@ const add = (d, n) => new Date(d.getTime() + n * 86400e3);
 const carimbo = String(rec.getUTCDate()).padStart(2, '0') + '/' + String(rec.getUTCMonth() + 1).padStart(2, '0') + ' ' + String(H).padStart(2, '0') + ':' + String(rec.getUTCMinutes()).padStart(2, '0');
 const EXPEDIENTE = WD >= 1 && WD <= 5 && H >= 8 && H < 18;
 // 12/12 Henrique ("mais poderoso e rápido"): cada pedido abre uma sessão própria do Escritório, então mais pedidos = mais pacotes em paralelo.
-const LIMITE_RODADA = EXPEDIENTE ? 4 : 6; // antes 2 no expediente
+const LIMITE_BASE = 3; // 14/12 (economia do plano): era 4 no expediente e 6 fora
+const hojeTotal = abertosHoje();
+const LIMITE_RODADA = Math.max(0, Math.min(LIMITE_BASE, TETO_DIA - hojeTotal));
+function abertosHoje() { const d = carimbo.slice(0, 5); return todas('Buscar pacotes').reduce((n, p) => n + [...txt((p.properties || {})['Obs']).matchAll(/\\[Pacote (?:auto|material) (\\d\\d\\/\\d\\d) /g)].filter(x => x[1] === d).length, 0); }
 const MATERIAL_LIMITE = 2;              // conferências de material (D-8 a D-5) por rodada
 const MATERIAL_DESDE = '2026-12-21';     // pacotes de 14 a 20/12 estão com outra thread hoje: não mexer neles
 const ABRIR = true, PEDIR = true;        // toda hora, todos os dias (abrir não duplica: confere o título)
 const cli = {}; for (const c of todas('Buscar clientes')) cli[c.id] = txt(c.properties['Cliente']);
 const abertos = todas('Buscar pacotes');
 const jaTem = new Set(abertos.map(p => txt(p.properties['Entrega']).trim().toUpperCase()));
-const out = [], resumo = { seco: SECO, hora_recife: H, expediente: EXPEDIENTE, limite: LIMITE_RODADA, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
+const out = [], resumo = { seco: SECO, hora_recife: H, expediente: EXPEDIENTE, limite: LIMITE_RODADA, chamadas_hoje: hojeTotal, teto_dia: TETO_DIA, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
 if (ABRIR) for (let n = 1; n <= 8; n++) {
   const dia = add(hoje, n), wd = dia.getUTCDay();
   for (const s of todas('Buscar longos da grade')) {
@@ -178,7 +182,7 @@ if (PEDIR) {
     out.push({ json: { tipo: 'pedir', cardId: f.p.id, ajustar: JSON.stringify({ properties: { 'Obs': { rich_text: [{ text: { content: corpo } }] } } }), dados: JSON.stringify({ texto }) } });
   }
   material.sort((a, b) => a.postar.localeCompare(b.postar));
-  for (const f of material.slice(0, MATERIAL_LIMITE)) {
+  for (const f of material.slice(0, Math.max(0, Math.min(MATERIAL_LIMITE, TETO_DIA - hojeTotal - resumo.pedir.length)))) {
     (resumo.material = resumo.material || []).push(f.titulo);
     if (SECO) continue;
     const linha = '[Pacote material ' + carimbo + '] conferência de material pedida ao maestro (8 dias antes).';
@@ -219,7 +223,7 @@ const isa = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, config:
   source: 'database', workflowId: ISA, mode: 'each', options: { waitForSubWorkflow: false },
   workflowInputs: { mappingMode: 'defineBelow', value: { acao: 'claude_completo', dados: '={{ $("Pedir ao maestro?").item.json.dados }}' }, matchingColumns: [], schema: SCHEMA_ISA } } } });
 
-const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 4 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (12/12). Não chama de novo antes de ~1 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• Só chama o maestro se algum card do cliente mudou desde a última conferência (ou a cada 20 h, no máximo).\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• 12/12: de D-8 a D-5 (pacotes desde 21/12), 1 conferência de material; bruto faltando vira card Urgente do Rômulo.\n• Maestro faz thumb e capas na hora (Canva é extra). Longo conta com Juiz + Revisão IA; Daniel confere depois. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
+const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 3 por rodada, no máximo 20 por dia somando todos (14/12, economia do plano). Não chama de novo antes de ~1 h, para quando a conferência dá OK n/N completo e trava depois de 4 voltas no dia.\n• Só chama o maestro se algum card do cliente mudou desde a última conferência (ou a cada 20 h, no máximo).\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• 12/12: de D-8 a D-5 (pacotes desde 21/12), 1 conferência de material; bruto faltando vira card Urgente do Rômulo.\n• Maestro faz thumb e capas na hora (Canva é extra). Longo conta com Juiz + Revisão IA; Daniel confere depois. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
 
 export default workflow('pacote-sozinho', 'Pacote | Pacote semanal sozinho (V2)')
   .add(horario).to(grade).to(clientes).to(pacotes).to(pedidos).to(andaram).to(decidir)
