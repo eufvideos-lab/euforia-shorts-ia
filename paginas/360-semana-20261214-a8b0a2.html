@@ -1,304 +1,599 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>360 da semana · 14/12 · Grupo Euforia</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..900&family=Inter:wght@400;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-html,body{margin:0;height:100%;background:#0E0D0C;overflow:hidden}
-#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:0 0}
-:root{--ink:#0E0D0C;--paper:#F2EFEA;--fire:#FF6518;--brasa:#C2410C;--mute-d:#BDB6AC;--mute-l:#5A524A;--card-d:#1C1A18;--card-l:#E6E1D9;--ok:#2F9E6A}
-section{padding:128px;font-family:'Inter',Arial,sans-serif;color:var(--paper);background:var(--ink);display:flex;flex-direction:column;gap:40px}
-section.light{background:var(--paper);color:var(--ink)}
-section.fire{background:var(--fire);color:var(--ink)}
-h1,h2,h3{font-family:'Archivo',Arial,sans-serif;margin:0;line-height:1.02;letter-spacing:-0.01em}
-h1{font-size:120px;font-weight:900}
-h2{font-size:72px;font-weight:800}
-h3{font-size:32px;font-weight:700}
-p{margin:0;font-size:32px;line-height:1.35}
-.eyebrow{font-family:'Archivo',Arial,sans-serif;font-size:24px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--fire)}
-section.light .eyebrow{color:var(--brasa)}
-.sub{font-size:32px;color:var(--mute-d)}
-section.light .sub{color:var(--mute-l)}
-.small{font-size:24px;color:var(--mute-d)}
-section.light .small{color:var(--mute-l)}
-.row{display:flex;gap:32px}
-.grow{flex:1}
-.card{background:var(--card-d);border-radius:20px;padding:36px 40px;display:flex;flex-direction:column;gap:14px;flex:1}
-section.light .card{background:var(--card-l)}
-.card p{font-size:26px;color:var(--mute-d)}
-section.light .card p{color:var(--mute-l)}
-.big{font-family:'Archivo',Arial,sans-serif;font-size:120px;font-weight:900;line-height:1;color:var(--fire)}
-section.light .big{color:var(--brasa)}
-.num-lbl{font-size:26px;color:var(--mute-d)}
-section.light .num-lbl{color:var(--mute-l)}
-.pauta{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px}
-.pauta p{font-size:36px;font-family:'Archivo',Arial,sans-serif;font-weight:700}
-.pauta .n{color:var(--fire);margin-right:20px}
-.day{display:flex;flex-direction:column;gap:12px;flex:1;background:var(--card-l);border-radius:20px;padding:28px 28px}
-.day h3{font-size:32px;color:var(--brasa)}
-.chip{font-size:24px;line-height:1.3;padding:10px 14px;border-radius:12px;background:#FBF9F6;color:var(--ink)}
-.chip b{font-weight:700}
-.chip.robo{border-left:8px solid var(--ok)}
-.chip.mao{border-left:8px solid var(--fire)}
-.chip.espera{border-left:8px solid #8A8178;color:var(--mute-l)}
-.legend{display:flex;gap:40px;font-size:24px;color:var(--mute-l)}
-.legend span{padding-left:16px}
-.lg-robo{border-left:8px solid var(--ok)}
-.lg-mao{border-left:8px solid var(--fire)}
-.lg-esp{border-left:8px solid #8A8178}
-.step{display:flex;flex-direction:column;gap:12px;flex:1;border-top:6px solid var(--fire);padding-top:24px}
-.step h3{font-size:36px}
-.step p{font-size:26px;color:var(--mute-d)}
-section.light .step p{color:var(--mute-l)}
-table{border-collapse:collapse;width:100%}
-th,td{text-align:left;font-size:26px;padding:14px 20px;border-bottom:2px solid #D6CFC5;vertical-align:top}
-th{font-family:'Archivo',Arial,sans-serif;font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:var(--brasa)}
-.msg{background:var(--card-d);border-radius:20px;padding:26px 32px;display:flex;flex-direction:column;gap:8px;flex:1}
-.msg h3{font-size:30px;color:var(--fire)}
-.msg p{font-size:24px;color:var(--mute-d)}
-.q{font-family:'Archivo',Arial,sans-serif;font-size:96px;font-weight:900;line-height:1.05}
-.answer{font-family:'Archivo',Arial,sans-serif;font-size:72px;font-weight:800;color:var(--fire)}
-.answer-sub{font-size:32px;color:var(--mute-d)}
-.fragment{opacity:0;transform:translateY(24px);transition:opacity .5s, transform .5s}
-.fragment.visible{opacity:1;transform:none}
-.huge{font-family:'Archivo',Arial,sans-serif;font-size:150px;font-weight:900;line-height:.98;letter-spacing:-0.02em;text-transform:uppercase}
-.check{display:flex;flex-direction:column;gap:18px}
-.check p{font-size:34px}
-.check p b{color:var(--fire)}
-section.light .check p b{color:var(--brasa)}
-.owner{font-family:'Archivo',Arial,sans-serif;font-size:28px;font-weight:800;color:var(--fire);letter-spacing:.06em;text-transform:uppercase}
-.li{font-size:26px;line-height:1.35}
-.rise{animation:rise .6s ease both}
-.d1{animation-delay:.15s}.d2{animation-delay:.3s}.d3{animation-delay:.45s}.d4{animation-delay:.6s}
-@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+:root{
+  --preto:#050505;--grafite:#101010;--carvao:#171717;--linha:#262626;
+  --osso:#F2EFEA;--cinza:#A3A09B;--cinza2:#6E6B67;--laranja:#FF6518;--brasa:#C2410C;--verde:#3DBE84;
+  --display:'Archivo','Arial Black',Arial,sans-serif;--texto:'Inter',system-ui,Arial,sans-serif;
+  --u:min(1vw,1.9vh);
+  --pad-x:max(calc(var(--u)*6),40px);--pad-y:max(calc(var(--u)*4.4),28px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--preto);color:var(--osso);font-family:var(--texto);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+a{color:inherit}
+.disp{font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;letter-spacing:-.015em;line-height:.92;margin:0;text-wrap:balance}
+.or{color:var(--laranja)}
+.eyebrow{font-size:calc(var(--u)*.95);font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--laranja);margin:0;display:flex;align-items:center;gap:calc(var(--u)*.9)}
+.eyebrow svg{width:calc(var(--u)*1.6);height:auto;flex:none;fill:currentColor}
+.lede{color:var(--cinza);font-size:calc(var(--u)*1.45);line-height:1.5;max-width:62ch;margin:0}
+h2.disp{font-size:calc(var(--u)*4.3)}
 
-section.slide{position:absolute;inset:0;width:1920px;height:1080px;box-sizing:border-box;display:none}
-section.slide.on{display:flex}
-section.slide.on .rise{animation:rise .6s ease both}
-#nav{position:fixed;right:18px;bottom:14px;font:14px Inter,Arial,sans-serif;color:#8A8178;user-select:none}
-#nav button{background:#1C1A18;color:#F2EFEA;border:0;border-radius:8px;padding:8px 14px;margin-left:6px;cursor:pointer;font:14px Inter,Arial}
-</style></head><body>
-<div id="stage">
-<section class="slide" id="cover" style="justify-content:flex-end;gap:32px">
-<p class="eyebrow rise">Reunião interna · segunda, 14/12</p>
-<h1 class="rise d1">360 da semana</h1>
-<p class="sub rise d2" style="font-size:40px">Pacotes, Juiz, promessas e a regra nova da postagem</p>
-<p class="small rise d3">Ismael · Rômulo · Diretoria</p>
+/* palco */
+#deck{position:fixed;inset:0}
+.sl{position:absolute;inset:0;padding:calc(var(--pad-y) + 34px) var(--pad-x) calc(var(--pad-y) + 64px);display:flex;flex-direction:column;gap:calc(var(--u)*2.4);opacity:0;visibility:hidden;transform:translateX(3%);transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1),visibility 0s .7s;overflow:hidden}
+.sl.on{opacity:1;visibility:visible;transform:none;transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+.sl.past{transform:translateX(-3%)}
+.sl .in{opacity:0;transform:translateY(28px)}
+.sl.on .in{animation:sobe .8s cubic-bezier(.2,.8,.2,1) both}
+.sl.on .d1{animation-delay:.08s}.sl.on .d2{animation-delay:.16s}.sl.on .d3{animation-delay:.24s}.sl.on .d4{animation-delay:.32s}.sl.on .d5{animation-delay:.4s}.sl.on .d6{animation-delay:.48s}
+@keyframes sobe{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.ln{display:block;overflow:hidden;padding-bottom:.05em}
+.ln>span{display:inline-block;transform:translateY(105%)}
+.sl.on .ln>span{animation:linha 1s cubic-bezier(.2,.8,.2,1) both}
+.sl.on .ln:nth-child(2)>span{animation-delay:.08s}.sl.on .ln:nth-child(3)>span{animation-delay:.16s}.sl.on .ln:nth-child(4)>span{animation-delay:.24s}
+@keyframes linha{from{transform:translateY(105%)}to{transform:none}}
+.bigbars{position:absolute;right:calc(var(--u)*-4);bottom:calc(var(--u)*7);width:calc(var(--u)*34);pointer-events:none;opacity:.95}
+.bigbars path{fill:var(--laranja)}
+.sl.on .bigbars .b{animation:entra 1.3s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box}
+.sl.on .bigbars .b:nth-child(2){animation-delay:.12s}.sl.on .bigbars .b:nth-child(3){animation-delay:.24s}
+@keyframes entra{from{transform:translateX(60%);opacity:0}to{transform:none;opacity:1}}
+.grow{flex:1;min-height:0}
+
+/* topo e controles */
+#top{position:fixed;left:0;right:0;top:0;height:calc(34px + var(--pad-y)*.5);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad-x);z-index:20;pointer-events:none}
+#top .marca{display:flex;align-items:center;gap:12px;font-family:var(--display);font-stretch:125%;font-weight:800;font-size:15px;letter-spacing:.04em;text-transform:uppercase;pointer-events:auto}
+#top .marca svg{width:26px;fill:var(--laranja)}
+#top .cap{font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--cinza)}
+#barra{position:fixed;left:0;top:0;height:3px;background:var(--laranja);z-index:30;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+#rodape{position:fixed;left:0;right:0;bottom:0;height:calc(40px + var(--pad-y)*.5);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad-x);z-index:20}
+#capitulos{display:flex;gap:6px;align-items:center}
+#capitulos button{height:6px;width:26px;border-radius:99px;background:var(--linha);transition:background .3s,width .3s}
+#capitulos button.on{background:var(--laranja);width:46px}
+#capitulos button:hover{background:var(--cinza2)}
+.ctl{display:flex;gap:10px;align-items:center;color:var(--cinza);font-size:13px}
+.ctl button{border:1px solid var(--linha);border-radius:999px;padding:9px 15px;font-size:13px;font-weight:600;transition:border-color .2s,background .2s}
+.ctl button:hover{border-color:var(--osso)}
+#pg{font-variant-numeric:tabular-nums;min-width:56px;text-align:right}
+
+/* visão geral */
+#geral{position:fixed;inset:0;background:color-mix(in srgb,var(--preto) 94%,transparent);backdrop-filter:blur(10px);z-index:40;display:none;padding:80px var(--pad-x);overflow:auto}
+#geral.on{display:block}
+#geral .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+#geral button{border:1px solid var(--linha);border-radius:14px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:110px;transition:border-color .2s,transform .2s}
+#geral button:hover{border-color:var(--laranja);transform:translateY(-2px)}
+#geral b{font-family:var(--display);font-stretch:125%;text-transform:uppercase;font-size:16px}
+#geral span{color:var(--cinza);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+
+/* capa */
+.capa{justify-content:center}
+.capa h1{font-size:calc(var(--u)*9.4)}
+.capa .lede{font-size:calc(var(--u)*1.7)}
+.pill{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--linha);border-radius:999px;padding:calc(var(--u)*.8) calc(var(--u)*1.3);font-size:calc(var(--u)*1.05);color:var(--cinza)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--laranja);display:block;animation:pulsa 1.6s infinite}
+@keyframes pulsa{50%{opacity:.3}}
+.dica{color:var(--cinza2);font-size:calc(var(--u)*1)}
+kbd{border:1px solid var(--linha);border-radius:6px;padding:2px 7px;font:600 .9em var(--texto);color:var(--cinza)}
+
+/* pauta */
+.pauta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--linha);margin-top:auto}
+.pauta button{text-align:left;padding:calc(var(--u)*2.2) calc(var(--u)*1.6) calc(var(--u)*2.4) 0;border-bottom:1px solid var(--linha);display:flex;flex-direction:column;gap:calc(var(--u)*1);transition:background .25s}
+.pauta button:nth-child(n+2){padding-left:calc(var(--u)*1.6);border-left:1px solid var(--linha)}
+.pauta button:nth-child(4n+1){border-left:0;padding-left:0}
+.pauta button:hover{background:var(--grafite)}
+.pauta .n{font-family:var(--display);font-stretch:125%;font-weight:800;color:var(--laranja);font-size:calc(var(--u)*1.2)}
+.pauta b{font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*1.9);line-height:1}
+.pauta small{color:var(--cinza);font-size:calc(var(--u)*1.05)}
+
+/* números */
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);margin-top:auto}
+.num{padding:calc(var(--u)*2.6) calc(var(--u)*2) calc(var(--u)*2.6) 0;display:grid;gap:calc(var(--u)*.6)}
+.num+.num{border-left:1px solid var(--linha);padding-left:calc(var(--u)*2.4)}
+.num b{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*9);line-height:.9;color:var(--osso)}
+.num b.or{color:var(--laranja)}
+.num span{color:var(--cinza);font-size:calc(var(--u)*1.2);line-height:1.4}
+.rodape-nums{display:flex;gap:calc(var(--u)*3);color:var(--cinza);font-size:calc(var(--u)*1.15)}
+.rodape-nums b{color:var(--osso);font-family:var(--display);font-stretch:125%;font-size:1.3em}
+
+/* semana */
+.filtros{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filtros button{border:1px solid var(--linha);border-radius:999px;padding:calc(var(--u)*.7) calc(var(--u)*1.3);font-size:calc(var(--u)*1.05);font-weight:600;color:var(--cinza);display:flex;gap:8px;align-items:center;transition:all .2s}
+.filtros button.on{border-color:var(--osso);color:var(--osso);background:var(--grafite)}
+.filtros i{width:10px;height:10px;border-radius:3px;display:block}
+.k-r{background:var(--verde)}.k-m{background:var(--laranja)}.k-e{background:var(--cinza2)}
+.semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:calc(var(--u)*.9);flex:1;min-height:0}
+.dia{display:flex;flex-direction:column;gap:calc(var(--u)*.6);border-top:2px solid var(--linha);padding-top:calc(var(--u)*1);min-height:0}
+.dia.hoje{border-top-color:var(--laranja)}
+.dia h3{margin:0 0 calc(var(--u)*.4);font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*2);line-height:1;display:flex;justify-content:space-between;align-items:baseline}
+.dia h3 small{font-family:var(--texto);font-weight:500;font-size:calc(var(--u)*.95);color:var(--cinza);letter-spacing:.05em}
+.chip{text-align:left;background:var(--grafite);border:1px solid var(--linha);border-left:4px solid var(--cinza2);border-radius:10px;padding:calc(var(--u)*.7) calc(var(--u)*.85);display:flex;flex-direction:column;gap:2px;transition:transform .2s,border-color .2s,opacity .3s,background .2s}
+.chip:hover{transform:translateY(-2px);background:var(--carvao)}
+.chip b{font-size:calc(var(--u)*1.08);font-weight:700;line-height:1.2}
+.chip span{font-size:calc(var(--u)*.88);color:var(--cinza);line-height:1.3}
+.chip.r{border-left-color:var(--verde)}.chip.m{border-left-color:var(--laranja)}
+.chip.apaga{opacity:.15;pointer-events:none}
+.sl.on .chip{animation:sobe .6s cubic-bezier(.2,.8,.2,1) both}
+#gaveta{position:fixed;right:0;top:0;bottom:0;width:min(520px,92vw);background:var(--grafite);border-left:1px solid var(--linha);z-index:45;transform:translateX(102%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding:48px 40px;display:flex;flex-direction:column;gap:18px}
+#gaveta.on{transform:none}
+#gaveta .x{position:absolute;right:22px;top:18px;font-size:26px;color:var(--cinza)}
+#gaveta h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:30px;line-height:1}
+#gaveta .tag{align-self:flex-start;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--preto)}
+#gaveta p{margin:0;color:var(--cinza);font-size:17px;line-height:1.55}
+#gaveta .peca{color:var(--osso);font-size:20px;font-weight:600}
+#gaveta a.btn{align-self:flex-start;display:inline-flex;gap:10px;align-items:center;background:var(--laranja);color:var(--preto);text-decoration:none;font-weight:700;border-radius:999px;padding:13px 20px;font-size:15px}
+
+/* linha do tempo / passos */
+.passos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:auto;position:relative}
+.passo{padding:calc(var(--u)*2.2) calc(var(--u)*2) 0 0;position:relative;display:flex;flex-direction:column;gap:calc(var(--u)*.8)}
+.passo::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--linha)}
+.passo::after{content:"";position:absolute;left:0;top:0;height:2px;width:0;background:var(--laranja)}
+.sl.on .passo::after{animation:enche 1s cubic-bezier(.2,.8,.2,1) forwards}
+.sl.on .passo:nth-child(2)::after{animation-delay:.5s}.sl.on .passo:nth-child(3)::after{animation-delay:1s}.sl.on .passo:nth-child(4)::after{animation-delay:1.5s}
+@keyframes enche{to{width:100%}}
+.passo .q{font-size:calc(var(--u)*1);letter-spacing:.2em;text-transform:uppercase;color:var(--laranja);font-weight:600}
+.passo h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*2.3);line-height:1}
+.passo p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.2);line-height:1.5;max-width:34ch}
+.passo .bola{position:absolute;top:-7px;left:0;width:16px;height:16px;border-radius:50%;background:var(--preto);border:2px solid var(--cinza2);transition:all .3s}
+.sl.on .passo .bola{animation:acende .4s forwards}
+.sl.on .passo:nth-child(2) .bola{animation-delay:.5s}.sl.on .passo:nth-child(3) .bola{animation-delay:1s}.sl.on .passo:nth-child(4) .bola{animation-delay:1.5s}
+@keyframes acende{to{background:var(--laranja);border-color:var(--laranja)}}
+
+/* juiz esteira */
+.esteira{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*1.2);margin-top:auto;position:relative}
+.estacao{border:1px solid var(--linha);border-radius:18px;padding:calc(var(--u)*2);display:flex;flex-direction:column;gap:calc(var(--u)*.8);background:var(--grafite);position:relative;transition:border-color .4s,background .4s}
+.estacao.ativa{border-color:var(--laranja);background:var(--carvao)}
+.estacao .n{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*3.6);color:var(--laranja);line-height:1}
+.estacao h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*1.8);line-height:1}
+.estacao p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.15);line-height:1.5}
+.selo{position:absolute;right:calc(var(--u)*1.4);top:calc(var(--u)*1.4);font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*.95);letter-spacing:.1em;padding:6px 10px;border:2px solid;border-radius:8px;transform:rotate(-8deg) scale(1.6);opacity:0;transition:all .35s cubic-bezier(.3,1.6,.5,1)}
+.selo.on{opacity:1;transform:rotate(-8deg) scale(1)}
+.selo.ok{color:var(--verde)}.selo.volta{color:var(--laranja)}
+.memoria{display:flex;gap:calc(var(--u)*3);align-items:baseline;color:var(--cinza);font-size:calc(var(--u)*1.2)}
+.memoria b{font-family:var(--display);font-stretch:125%;font-size:calc(var(--u)*3.2);color:var(--osso)}
+
+/* placar do juiz */
+.placar{display:flex;flex-direction:column;border-top:1px solid var(--linha);margin-top:auto}
+.lin{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr) minmax(0,1.3fr) minmax(0,3fr);align-items:center;gap:calc(var(--u)*1.5);padding:calc(var(--u)*.8) 0;border-bottom:1px solid var(--linha);text-align:left;width:100%;transition:background .2s}
+.lin:hover{background:var(--grafite)}
+.lin b{font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*1.5)}
+.lin .dd{color:var(--cinza);font-size:calc(var(--u)*1.1);letter-spacing:.08em}
+.versoes{display:flex;gap:8px;align-items:center}
+.versoes i{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);border-radius:50%;border:2px solid var(--linha);display:grid;place-items:center;font-style:normal;font-size:calc(var(--u)*.85);font-weight:700;color:var(--cinza2)}
+.versoes i.x{border-color:var(--laranja);color:var(--laranja)}
+.versoes i.ok{background:var(--verde);border-color:var(--verde);color:var(--preto)}
+.lin .mot{color:var(--cinza);font-size:calc(var(--u)*1.12);line-height:1.4;opacity:0;transform:translateX(-10px);transition:all .4s}
+.placar.mostra .mot,.lin.aberta .mot{opacity:1;transform:none}
+.resumo{display:flex;gap:calc(var(--u)*4);align-items:flex-end}
+.resumo div{display:flex;flex-direction:column;gap:6px}
+.resumo b{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*5);line-height:.9}
+.resumo span{color:var(--cinza);font-size:calc(var(--u)*1.1)}
+
+/* agora */
+.maquinas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.2);margin-top:auto}
+.maq{border:1px solid var(--linha);border-radius:18px;padding:calc(var(--u)*1.3) calc(var(--u)*1.8);display:flex;flex-direction:column;gap:calc(var(--u)*.9);background:var(--grafite)}
+.maq header{display:flex;justify-content:space-between;align-items:center}
+.maq h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*1.6)}
+.maq .est{font-size:calc(var(--u)*.85);letter-spacing:.14em;text-transform:uppercase;font-weight:700;display:flex;gap:7px;align-items:center;color:var(--cinza)}
+.maq .est i{width:8px;height:8px;border-radius:50%;background:var(--verde);animation:pulsa 1.4s infinite}
+.maq .est.cheia i{background:var(--laranja)}
+.maq .big{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*4.2);line-height:.9}
+.maq .big small{font-family:var(--texto);font-size:calc(var(--u)*1.05);font-weight:500;color:var(--cinza);margin-left:10px;letter-spacing:0;text-transform:none}
+.maq p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.1);line-height:1.45}
+.trilho{height:6px;border-radius:99px;background:var(--linha);overflow:hidden}
+.trilho i{display:block;height:100%;width:0;background:var(--laranja);border-radius:99px;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+
+/* promessas */
+.prom{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:calc(var(--u)*5);margin-top:auto;align-items:end}
+.prom .grande b{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*16);line-height:.85;color:var(--laranja);display:block}
+.prom .grande span{color:var(--cinza);font-size:calc(var(--u)*1.3);display:block;margin-top:calc(var(--u)*1)}
+.barra-prom{display:flex;height:calc(var(--u)*1.2);border-radius:99px;overflow:hidden;margin-top:calc(var(--u)*2);background:var(--linha)}
+.barra-prom i{display:block;height:100%;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.leg-prom{display:flex;flex-wrap:wrap;gap:8px calc(var(--u)*2);margin-top:12px;color:var(--cinza);font-size:calc(var(--u)*.95)}
+.leg-prom span{white-space:nowrap}.leg-prom i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.fila{display:flex;flex-direction:column;border-top:1px solid var(--linha)}
+.fila .it{display:grid;grid-template-columns:calc(var(--u)*6) minmax(0,1fr) minmax(0,2fr);gap:calc(var(--u)*1.5);padding:calc(var(--u)*.95) 0;border-bottom:1px solid var(--linha);align-items:baseline;font-size:calc(var(--u)*1.2)}
+.fila .it .dt{font-family:var(--display);font-stretch:125%;font-weight:800;color:var(--laranja)}
+.fila .it b{font-weight:700}
+.fila .it span{color:var(--cinza)}
+
+/* mensagens */
+.msgs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.2);margin-top:auto}
+.msg{perspective:1400px;min-height:calc(var(--u)*12.5)}
+.msg .card{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.2,.8,.2,1);transform-style:preserve-3d}
+.msg.vira .card{transform:rotateY(180deg)}
+.msg .lado{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--linha);border-radius:18px;padding:calc(var(--u)*1.8) calc(var(--u)*2);display:flex;flex-direction:column;gap:calc(var(--u)*.8);background:var(--grafite);text-align:left}
+.msg .verso{transform:rotateY(180deg);background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.msg h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*2.2);line-height:1}
+.msg p{margin:0;font-size:calc(var(--u)*1.2);line-height:1.45;color:var(--cinza)}
+.msg .verso p{color:var(--preto);font-weight:500}
+.msg .por{margin-top:auto;font-size:calc(var(--u)*.85);letter-spacing:.16em;text-transform:uppercase;color:var(--cinza2);font-weight:700}
+.msg .verso .por{color:var(--preto);opacity:.7}
+
+/* quiz */
+.sl.quizcapa{background:var(--laranja);color:var(--preto);justify-content:center}
+.sl.quizcapa .eyebrow{color:var(--preto)}
+.sl.quizcapa h1{font-size:calc(var(--u)*13)}
+.sl.quizcapa .lede{color:var(--preto);opacity:.75}
+.quiz{justify-content:center}
+.quiz .q{font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;letter-spacing:-.015em;font-size:calc(var(--u)*6.2);line-height:.95;margin:0;max-width:20ch;text-wrap:balance}
+.quiz .resp{display:flex;align-items:center;gap:calc(var(--u)*2.4);opacity:0;transform:translateY(30px) scale(.98);transition:all .6s cubic-bezier(.2,.8,.2,1);min-height:calc(var(--u)*10)}
+.quiz.revela .resp{opacity:1;transform:none}
+.quiz .resp b{font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*6);line-height:.9;color:var(--laranja)}
+.quiz .resp span{color:var(--cinza);font-size:calc(var(--u)*1.5);max-width:36ch;line-height:1.4;border-left:2px solid var(--linha);padding-left:calc(var(--u)*2.2)}
+.relogio{position:absolute;right:var(--pad-x);top:calc(var(--pad-y) + 40px);width:calc(var(--u)*9);height:calc(var(--u)*9)}
+.relogio circle{fill:none;stroke-width:6}
+.relogio .f{stroke:var(--linha)}
+.relogio .t{stroke:var(--laranja);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;stroke-dasharray:283;stroke-dashoffset:0}
+.relogio text{fill:var(--osso);font-family:var(--display);font-stretch:125%;font-weight:800;font-size:34px;text-anchor:middle;dominant-baseline:central}
+.quiz.revela .relogio{opacity:.2}
+.dicaq{color:var(--cinza2);font-size:calc(var(--u)*1)}
+
+/* roberta */
+.cal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.4);margin-top:auto}
+.sab{border:1px solid var(--linha);border-radius:20px;padding:calc(var(--u)*2.2);display:flex;flex-direction:column;gap:calc(var(--u)*1);min-height:calc(var(--u)*18);position:relative;overflow:hidden}
+.sab .d{font-family:var(--display);font-stretch:125%;font-weight:800;font-size:calc(var(--u)*4.4);line-height:.9}
+.sab .d small{display:block;font-size:calc(var(--u)*1);letter-spacing:.2em;color:var(--cinza);margin-bottom:8px;font-family:var(--texto);font-weight:600}
+.sab p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.2);line-height:1.45}
+.sab .st{margin-top:auto;font-weight:700;font-size:calc(var(--u)*1.05);letter-spacing:.12em;text-transform:uppercase}
+.sab.ok .st{color:var(--verde)}.sab.prog .st{color:var(--cinza)}
+.sab.vazio{border-color:var(--laranja);background:repeating-linear-gradient(-45deg,transparent 0 18px,rgba(255,101,24,.06) 18px 36px)}
+.sab.vazio .st{color:var(--laranja)}
+.sab.vazio .d{color:var(--laranja)}
+.sl.on .sab.vazio{animation:sobe .8s .24s both,treme .6s 1.1s both}
+@keyframes treme{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.4);margin-top:auto}
+.bloco{border-top:2px solid var(--linha);padding-top:calc(var(--u)*1.8);display:flex;flex-direction:column;gap:calc(var(--u)*.9)}
+.bloco.f{border-top-color:var(--laranja)}
+.bloco h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*2.1);line-height:1}
+.bloco p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.25);line-height:1.5}
+.licao{border:1px solid var(--laranja);border-radius:18px;padding:calc(var(--u)*1.6) calc(var(--u)*2.2);font-size:calc(var(--u)*1.6);font-weight:600;display:flex;gap:16px;align-items:center}
+.licao svg{width:calc(var(--u)*2.4);fill:var(--laranja);flex:none}
+
+/* regra */
+.sl.regra{background:var(--laranja);color:var(--preto);justify-content:center}
+.sl.regra .eyebrow{color:var(--preto)}
+.sl.regra h1{font-size:calc(var(--u)*5);line-height:.92;max-width:none;white-space:nowrap;position:relative;z-index:2}
+.sl.regra .bigbars path{fill:var(--preto)}
+.sl.regra .bigbars{opacity:.9}
+.cliente{justify-content:center}
+.cliente h1{font-size:calc(var(--u)*5);max-width:none;white-space:nowrap}
+.cliente .ln2{color:var(--cinza2)}
+
+/* fluxo fácil */
+.fluxo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--u)*1.2);margin-top:auto}
+.etapa{border:1px solid var(--linha);border-radius:18px;padding:calc(var(--u)*2.2);display:flex;flex-direction:column;gap:calc(var(--u)*1);background:var(--grafite);position:relative}
+.etapa .ic{width:calc(var(--u)*4.6);height:calc(var(--u)*4.6);border-radius:14px;background:var(--carvao);display:grid;place-items:center;font-size:calc(var(--u)*2.3)}
+.etapa h3{margin:0;font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*2);line-height:1}
+.etapa p{margin:0;color:var(--cinza);font-size:calc(var(--u)*1.2);line-height:1.5}
+.etapa.voces{background:var(--laranja);border-color:var(--laranja);color:var(--preto)}
+.etapa.voces p{color:var(--preto)}
+.etapa.voces .ic{background:rgba(5,5,5,.12)}
+.etapa:not(:last-child)::after{content:"→";position:absolute;right:calc(var(--u)*-1.05);top:50%;transform:translate(50%,-50%);font-size:calc(var(--u)*2);color:var(--laranja);z-index:2}
+
+/* checks */
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 calc(var(--u)*4);margin-top:auto;border-top:1px solid var(--linha)}
+.ck{display:flex;gap:calc(var(--u)*1.4);align-items:flex-start;text-align:left;padding:calc(var(--u)*1.4) 0;border-bottom:1px solid var(--linha);font-size:calc(var(--u)*1.45);line-height:1.4;width:100%}
+.ck .bx{flex:none;width:calc(var(--u)*2.2);height:calc(var(--u)*2.2);border:2px solid var(--cinza2);border-radius:8px;display:grid;place-items:center;transition:all .2s;margin-top:2px}
+.ck .bx svg{width:60%;stroke:var(--preto);stroke-width:3.5;fill:none;opacity:0}
+.ck.ok .bx{background:var(--laranja);border-color:var(--laranja)}
+.ck.ok .bx svg{opacity:1}
+.ck.ok .tx{color:var(--cinza2);text-decoration:line-through}
+.ck .n{font-family:var(--display);font-stretch:125%;font-weight:800;color:var(--laranja);margin-right:8px}
+.duas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*4);margin-top:auto}
+.duas h3{margin:0 0 calc(var(--u)*.6);font-family:var(--display);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*2.6);display:flex;justify-content:space-between;align-items:baseline}
+.duas h3 small{font-family:var(--texto);font-size:calc(var(--u)*1);color:var(--cinza);font-weight:600;letter-spacing:.1em}
+.duas .col{border-top:2px solid var(--laranja);padding-top:calc(var(--u)*1.2)}
+.duas .ck{font-size:calc(var(--u)*1.2);padding:calc(var(--u)*.8) 0}
+.duas .ck .bx{width:calc(var(--u)*1.9);height:calc(var(--u)*1.9)}
+.fim{justify-content:center}
+.fim h1{font-size:calc(var(--u)*8)}
+.fim .ln:last-child span{color:var(--laranja)}
+
+@media (max-aspect-ratio:4/3){
+  :root{--u:min(1.35vw,1.6vh)}
+  .semana{grid-template-columns:repeat(4,minmax(0,1fr));overflow:auto}
+  .pauta,.nums,.passos,.esteira,.fluxo{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .msgs,.maquinas,.cal,.tres{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-aspect-ratio:21/9){
+  .sl{padding-left:calc(var(--pad-x) + 4vw);padding-right:calc(var(--pad-x) + 4vw)}
+}
+</style>
+</head>
+<body>
+<div id="barra"></div>
+<header id="top"><div class="marca"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Grupo Euforia</div><div class="cap" id="capnome"></div></header>
+
+<main id="deck">
+
+<section class="sl capa" data-cap="Abertura" data-t="360 da semana">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Reunião interna · segunda, 14/12</p>
+  <h1 class="disp"><span class="ln"><span>360 da</span></span><span class="ln"><span class="or">semana</span></span></h1>
+  <p class="lede in d3">Pacotes, Juiz, promessas e a regra nova da postagem. Para Ismael e Rômulo.</p>
+  <div class="in d4" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span class="pill"><i></i>Semana de 14 a 20/12</span><span class="dica">Avance com <kbd>→</kbd> ou clique · <kbd>F</kbd> tela cheia · <kbd>G</kbd> visão geral</span></div>
+  <svg viewBox="0 0 150 122" class="bigbars" aria-hidden="true"><path class="b" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path class="b" d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path class="b" d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>
 </section>
-<section id="pauta" class="slide light">
-<p class="eyebrow">Pauta</p>
-<h2>O que vamos ver hoje</h2>
-<div class="pauta" style="margin-top:24px">
-<p><span class="n">01</span>Pacotes da semana 14 a 20/12</p>
-<p><span class="n">02</span>Como o Juiz trabalha</p>
-<p><span class="n">03</span>O que está rodando agora</p>
-<p><span class="n">04</span>Promessas da semana</p>
-<p><span class="n">05</span>Mensagens que temos que mandar</p>
-<p><span class="n">06</span>Quiz rápido</p>
-<p><span class="n">07</span>A regra da postagem</p>
-<p><span class="n">08</span>Checklist de hoje</p>
-</div>
+
+<section class="sl" data-cap="Pauta" data-t="Pauta">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Pauta</p>
+  <h2 class="disp"><span class="ln"><span>O que vamos</span></span><span class="ln"><span>ver hoje</span></span></h2>
+  <div class="pauta in d3" id="pauta"></div>
 </section>
-<section class="slide" id="numeros">
-<p class="eyebrow">01 · Pacotes da semana</p>
-<h2>A semana de 14 a 20/12 está pronta</h2>
-<div class="row" style="margin-top:16px">
-<div class="card rise"><div class="big">27</div><p class="num-lbl">pacotes semanais na semana</p></div>
-<div class="card rise d1"><div class="big">23</div><p class="num-lbl">prontos e aprovados (Juiz + COO)</p></div>
-<div class="card rise d2"><div class="big">25</div><p class="num-lbl">vídeos já programados pelo robô no YouTube</p></div>
-<div class="card rise d3"><div class="big">4</div><p class="num-lbl">esperando: 3 sem bruto do cliente e 1 estreia aguardando a diretoria</p></div>
-</div>
-<p class="sub">Na máquina, últimos 7 dias: 30 longos, 28 pedidos de shorts e 19 carrosséis.</p>
+
+<section class="sl" data-cap="01 · Pacotes" data-t="Os números" id="s-num">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>01 · Pacotes da semana</p>
+  <h2 class="disp"><span class="ln"><span>A semana de 14 a 20/12</span></span><span class="ln"><span class="or">está pronta</span></span></h2>
+  <div class="nums in d3">
+    <div class="num"><b data-n="27">0</b><span>pacotes semanais na semana</span></div>
+    <div class="num"><b class="or" data-n="23">0</b><span>prontos e aprovados pelo Juiz e pelo COO</span></div>
+    <div class="num"><b data-n="25">0</b><span>vídeos já programados pelo robô no YouTube</span></div>
+    <div class="num"><b data-n="4">0</b><span>esperando: 3 sem bruto do cliente e 1 estreia com a diretoria</span></div>
+  </div>
+  <div class="rodape-nums in d4"><span>Na máquina, últimos 7 dias:</span><span><b data-n="30">0</b> longos</span><span><b data-n="28">0</b> pedidos de shorts</span><span><b data-n="19">0</b> carrosséis</span></div>
 </section>
-<section id="dias1" class="slide light" style="gap:28px">
-<p class="eyebrow">01 · Pacotes por dia</p>
-<h2>Segunda a quarta</h2>
-<div class="row" style="gap:24px"><div class="day"><h3>SEG 14</h3><p class="chip robo"><b>Sônia</b> · longo 19h</p><p class="chip robo"><b>Betânia</b> · longo 19h</p><p class="chip robo"><b>Elis</b> · longo 19h</p><p class="chip robo"><b>Roberta</b> · short 12h</p><p class="chip mao"><b>Priscilia</b></p><p class="chip espera"><b>Giuliano</b> · sem bruto</p></div><div class="day"><h3>TER 15</h3><p class="chip espera"><b>Regina</b> · 4 vídeos em privado, aguardando OK dela</p><p class="chip mao"><b>Nova Acrópole</b></p><p class="chip mao"><b>Além do CNPJ</b></p><p class="chip mao"><b>Andrezza</b></p></div><div class="day"><h3>QUA 16</h3><p class="chip robo"><b>Aline</b> · longo 19h</p><p class="chip mao"><b>Junior</b> · falta link do app</p><p class="chip mao"><b>Marcio</b> · falta link do e-book</p><p class="chip mao"><b>Além do CNPJ</b></p><p class="chip robo"><b>Roberta</b> · short 12h</p></div></div>
-<div class="legend"><span class="lg-robo">Programado pelo robô</span><span class="lg-mao">Postar à mão (Ismael)</span><span class="lg-esp">Esperando</span></div>
+
+<section class="sl" data-cap="01 · Pacotes" data-t="A semana, dia a dia" id="s-semana">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:14px"><p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>01 · Dia a dia · clique num cliente</p>
+    <h2 class="disp" style="font-size:calc(var(--u)*4)"><span class="ln"><span>A semana inteira</span></span></h2></div>
+    <div class="filtros in d2" id="filtros">
+      <button data-f="*" class="on">Tudo</button>
+      <button data-f="r"><i class="k-r"></i>Programado pelo robô</button>
+      <button data-f="m"><i class="k-m"></i>Postar à mão</button>
+      <button data-f="e"><i class="k-e"></i>Esperando</button>
+    </div>
+  </div>
+  <div class="semana" id="semana"></div>
 </section>
-<section id="dias2" class="slide light" style="gap:28px">
-<p class="eyebrow">01 · Pacotes por dia</p>
-<h2>Quinta a domingo</h2>
-<div class="row" style="gap:20px"><div class="day"><h3>QUI 17</h3><p class="chip robo"><b>Betânia</b> · longo 19h</p><p class="chip mao"><b>Dr Gustavo</b></p><p class="chip mao"><b>Leonardo</b> · trocar título e thumb, agendar</p><p class="chip mao"><b>Nova Acrópole</b></p></div><div class="day"><h3>SEX 18</h3><p class="chip robo"><b>Polyana</b> · falta link do minidiagnóstico</p><p class="chip mao"><b>Além do CNPJ</b></p><p class="chip espera"><b>João Victor</b> · sem longo</p><p class="chip espera"><b>Edjane</b> · sem bruto</p><p class="chip espera"><b>Mauro</b> · estreia com a diretoria</p></div><div class="day"><h3>SÁB 19</h3><p class="chip robo"><b>Roberta</b> · longo 19h</p><p class="chip mao"><b>Dr Gustavo</b></p><p class="chip mao"><b>Nova Acrópole</b></p><p class="chip mao"><b>Silvana</b></p></div><div class="day"><h3>DOM 20</h3><p class="chip mao"><b>Além do CNPJ</b> · usar o longo “SEM TERMO”</p></div></div>
-<div class="legend"><span class="lg-robo">Programado pelo robô</span><span class="lg-mao">Postar à mão (Ismael)</span><span class="lg-esp">Esperando</span></div>
+
+<section class="sl" data-cap="01 · Pacotes" data-t="Como a semana foi feita">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>01 · Como a semana foi feita</p>
+  <h2 class="disp"><span class="ln"><span>Do pedido ao agendado</span></span><span class="ln"><span class="or">em 3 dias</span></span></h2>
+  <div class="passos">
+    <div class="passo"><i class="bola"></i><span class="q">Quinta e sexta</span><h3>A máquina abre os pacotes</h3><p>Sozinha, 4 dias antes do longo. Monta longo, thumb, SEO, shorts, capas, carrossel e story.</p></div>
+    <div class="passo"><i class="bola"></i><span class="q">Sábado 12/12</span><h3>Juiz e COO aprovam</h3><p>17 pacotes conferidos. O robô programa 16 vídeos e deixa 4 da Regina em privado.</p></div>
+    <div class="passo"><i class="bola"></i><span class="q">Domingo 13/12</span><h3>Longos refeitos</h3><p>Elis, Aline, Junior, Dr Gustavo, Polyana e Roberta. O Juiz aprova e o robô fecha a lista.</p></div>
+    <div class="passo"><i class="bola"></i><span class="q">Hoje</span><h3>Vocês revisam</h3><p>No YouTube Studio, o que já está programado. Ninguém precisa pedir nada à máquina.</p></div>
+  </div>
 </section>
-<section class="slide" id="linha">
-<p class="eyebrow">01 · Como a semana foi feita</p>
-<h2>Do pedido ao agendado em 3 dias</h2>
-<div class="row" style="margin-top:24px;gap:40px">
-<div class="step rise"><p class="small">Quinta e sexta</p><h3>A máquina abre os pacotes</h3><p>Sozinha, 4 dias antes do longo. Monta longo, thumb, SEO, shorts, capas, carrossel e story.</p></div>
-<div class="step rise d1"><p class="small">Sábado 12/12</p><h3>Juiz e COO aprovam</h3><p>17 pacotes conferidos. O robô programa 16 vídeos e deixa 4 da Regina em privado.</p></div>
-<div class="step rise d2"><p class="small">Domingo 13/12</p><h3>Longos refeitos</h3><p>Elis, Aline, Junior, Dr Gustavo, Polyana e Roberta. Juiz aprova, robô fecha a lista.</p></div>
-<div class="step rise d3"><p class="small">Hoje</p><h3>Vocês revisam</h3><p>No YouTube Studio, o que já está programado. Ninguém precisa pedir nada à máquina.</p></div>
-</div>
+
+<section class="sl" data-cap="02 · Juiz" data-t="Como o Juiz funciona" id="s-juiz">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>02 · O Juiz</p>
+  <h2 class="disp"><span class="ln"><span>Uma IA que não editou</span></span><span class="ln"><span class="or">assiste o vídeo pronto</span></span></h2>
+  <div class="esteira" id="esteira">
+    <div class="estacao"><span class="n">1</span><h3>Máquina edita</h3><p>Corta a fala, põe imagens, legenda e som.</p></div>
+    <div class="estacao"><span class="n">2</span><h3>Juiz assiste</h3><p>Do começo ao fim, com a régua de 37 itens e a memória do cliente.</p><span class="selo volta" id="selo-v">VOLTA · 3:05</span></div>
+    <div class="estacao"><span class="n">3</span><h3>Corrige e volta</h3><p>A máquina corrige no minuto exato e manda de novo. No máximo 3 voltas.</p><span class="selo ok" id="selo-ok">APROVADO</span></div>
+    <div class="estacao"><span class="n">4</span><h3>Vira regra</h3><p>Todo ajuste vira regra na memória. Depois de 3 voltas, vai para um humano.</p></div>
+  </div>
+  <div class="memoria in d5"><span><b data-n="38">0</b> regras na Memória do Juiz</span><span><b data-n="37">0</b> itens na régua</span></div>
 </section>
-<section id="juiz" class="slide light">
-<p class="eyebrow">02 · O Juiz</p>
-<h2>Uma IA que não editou assiste o vídeo pronto</h2>
-<div class="row" style="margin-top:24px;gap:40px">
-<div class="step"><h3>1. Máquina edita</h3><p>Corta a fala, põe imagens, legenda e som.</p></div>
-<div class="step"><h3>2. Juiz assiste</h3><p>Do começo ao fim, com a régua de 37 itens e a memória do cliente.</p></div>
-<div class="step"><h3>3. Aprova ou volta</h3><p>Se volta, diz o minuto exato do problema. A máquina corrige.</p></div>
-<div class="step"><h3>4. Três voltas no máximo</h3><p>Depois disso vai para um humano. Todo ajuste vira regra.</p></div>
-</div>
-<p class="sub">Hoje a Memória do Juiz tem 38 regras, tiradas dos ajustes que vocês já pediram.</p>
+
+<section class="sl" data-cap="02 · Juiz" data-t="Quantos voltaram" id="s-placar">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:14px"><p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>02 · Longos refeitos no fim de semana</p>
+    <h2 class="disp" style="font-size:calc(var(--u)*4)"><span class="ln"><span>Quantos voltaram</span></span></h2></div>
+    <div class="resumo in d2"><div><b data-n="7">0</b><span>julgados</span></div><div><b class="or" data-n="1">0</b><span>de primeira</span></div><div><b data-n="6">0</b><span>voltaram e passaram</span></div></div>
+  </div>
+  <div class="placar" id="placar"></div>
+  <p class="dicaq in d4">Clique numa linha para ver por que voltou · <kbd>→</kbd> mostra todos. Semana passada: 10/12, 11 julgados e 5 aprovados. 11/12, 8 julgados e 7 aprovados.</p>
 </section>
-<section id="voltas" class="slide light" style="gap:32px">
-<p class="eyebrow">02 · Quantos voltaram</p>
-<h2>Longos refeitos no fim de semana</h2>
-<table>
-<tr><th>Cliente</th><th>Dia</th><th>Resultado</th><th>Por que voltou</th></tr>
-<tr><td><b>Dr Gustavo</b></td><td>QUI 17</td><td>Aprovado de primeira</td><td>–</td></tr>
-<tr><td><b>Elis</b></td><td>SEG 14</td><td>Voltou, passou na 2ª</td><td>Zoom cortando a cabeça, imagem de banco estrangeiro</td></tr>
-<tr><td><b>Polyana</b></td><td>SEX 18</td><td>Voltou, passou na 2ª</td><td>Texto sumia sobre a camisa branca</td></tr>
-<tr><td><b>Roberta</b></td><td>SÁB 19</td><td>Voltou, passou na 2ª</td><td>Frase abandonada no 3:05</td></tr>
-<tr><td><b>Dr Gustavo</b></td><td>SÁB 19</td><td>Passou na 2ª</td><td>–</td></tr>
-<tr><td><b>Aline · Junior</b></td><td>QUA 16</td><td>Voltaram, passaram na 3ª</td><td>Banco estrangeiro demais e trilha com reivindicação de direitos</td></tr>
-</table>
-<p class="small">Semana passada: 10/12, 11 julgados e 5 aprovados. 11/12, 8 julgados e 7 aprovados. O Juiz está aprendendo.</p>
+
+<section class="sl" data-cap="03 · Agora" data-t="O que roda agora" id="s-agora">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>03 · Agora</p>
+  <h2 class="disp"><span class="ln"><span>O que está rodando</span></span><span class="ln"><span class="or">neste momento</span></span></h2>
+  <div class="maquinas">
+    <div class="maq in d2"><header><h3>Longos</h3><span class="est cheia"><i></i>Apertada</span></header><div class="big">6<small>na fila</small></div><div class="trilho"><i data-w="60"></i></div><p>Saul (vídeos 02 e 03), Giuliano e Dr Gustavo.</p></div>
+    <div class="maq in d3"><header><h3>Shorts</h3><span class="est"><i></i>Livre</span></header><div class="big">7<small>na fila</small></div><div class="trilho"><i data-w="23"></i></div><p>Saul, Dr Gustavo, Leonardo e Além do CNPJ.</p></div>
+    <div class="maq in d4"><header><h3>Pacote semanal</h3><span class="est cheia"><i></i>Apertada</span></header><div class="big">11<small>na fila</small></div><div class="trilho"><i data-w="70"></i></div><p>Já montando a semana de 21/12: Priscilia, Nova Acrópole, Regina, Além e Andrezza.</p></div>
+    <div class="maq in d4"><header><h3>Escritório</h3><span class="est cheia"><i></i>Cheia</span></header><div class="big">41<small>na fila</small></div><div class="trilho"><i data-w="90"></i></div><p>Fazendo agora: vídeo da Regina. A fila de promessas está aqui.</p></div>
+    <div class="maq in d5"><header><h3>Dr Gustavo</h3><span class="est"><i></i>Pronto</span></header><div class="big">12<small>gravações</small></div><div class="trilho"><i data-w="100"></i></div><p>As gravações de dezembro foram baixadas e viram a reserva das próximas semanas.</p></div>
+    <div class="maq in d6"><header><h3>Robô do YouTube</h3><span class="est"><i></i>Livre</span></header><div class="big">25<small>agendados</small></div><div class="trilho"><i data-w="100"></i></div><p>A semana inteira já está no Studio. Livre para a próxima leva.</p></div>
+  </div>
 </section>
-<section class="slide" id="agora">
-<p class="eyebrow">03 · Agora</p>
-<h2>O que está rodando neste momento</h2>
-<div class="row" style="margin-top:16px">
-<div class="card"><h3>Máquina de Longos</h3><p>6 na fila: Saul (vídeos 02 e 03), Giuliano e Dr Gustavo.</p></div>
-<div class="card"><h3>Máquina de Shorts</h3><p>7 na fila: Saul, Dr Gustavo, Leonardo, Além do CNPJ.</p></div>
-<div class="card"><h3>Pacote semanal</h3><p>Já montando a semana de 21/12: Priscilia, Nova Acrópole, Regina, Além, Andrezza.</p></div>
-</div>
-<div class="row">
-<div class="card"><h3>Escritório</h3><p>41 pedidos na fila. Fazendo agora: vídeo da Regina.</p></div>
-<div class="card"><h3>Dr Gustavo</h3><p>12 gravações de dezembro baixadas. Viram a reserva das próximas semanas.</p></div>
-<div class="card"><h3>Robô do YouTube</h3><p>25 vídeos agendados para esta semana. Livre para a próxima leva.</p></div>
-</div>
+
+<section class="sl" data-cap="04 · Promessas" data-t="Promessas da semana" id="s-prom">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>04 · Promessas</p>
+  <h2 class="disp"><span class="ln"><span>Promessas que</span></span><span class="ln"><span class="or">estamos cumprindo</span></span></h2>
+  <div class="prom">
+    <div class="grande in d2"><b data-n="42">0</b><span>promessas vencem de 14 a 20/12</span>
+      <div class="barra-prom"><i data-w="57" style="background:var(--verde)"></i><i data-w="21" style="background:var(--osso)"></i><i data-w="22" style="background:var(--laranja)"></i></div>
+      <div class="leg-prom"><span><i style="background:var(--verde)"></i>nos pacotes</span><span><i style="background:var(--osso)"></i>já cumpridas (9)</span><span><i style="background:var(--laranja)"></i>na fila do Escritório (9)</span></div>
+    </div>
+    <div class="fila in d3" id="fila"></div>
+  </div>
 </section>
-<section id="promessas" class="slide light" style="gap:28px">
-<p class="eyebrow">04 · Promessas</p>
-<h2>42 promessas vencem esta semana</h2>
-<p class="sub">A maioria já está coberta pelos pacotes. 9 foram cumpridas e fechadas. Estas 9 estão na fila do Escritório:</p>
-<table>
-<tr><th>Cliente</th><th>O que foi prometido</th><th>Até</th></tr>
-<tr><td><b>Dr Gustavo</b> · <b>Marcio</b></td><td>Thumb LASIK x PRK · ajuste no banner de capacitações</td><td>14/12</td></tr>
-<tr><td><b>Saul</b> · <b>Daniele</b> · <b>EJT</b> · <b>Ana Bastos</b></td><td>Vídeos 02 e 03 · as 3 partes · vídeo do roteiro 00 · shorts</td><td>15/12</td></tr>
-<tr><td><b>Sônia</b></td><td>Vídeo de Natal no ar quarta (ela grava no fim de semana)</td><td>16/12</td></tr>
-<tr><td><b>Lívia</b></td><td>Editar os 2 vídeos enviados em 08/12</td><td>16/12</td></tr>
-<tr><td><b>Além do CNPJ</b></td><td>Retrospectiva 2026 com cortes</td><td>18/12</td></tr>
-</table>
+
+<section class="sl" data-cap="05 · Mensagens" data-t="Mensagens a mandar" id="s-msg">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>05 · Mensagens · clique para virar</p>
+  <h2 class="disp"><span class="ln"><span>O que temos</span></span><span class="ln"><span class="or">que mandar</span></span></h2>
+  <div class="msgs" id="msgs"></div>
+  <p class="dicaq in d5">Tudo sai pelo painel, depois do OK da diretoria.</p>
 </section>
-<section class="slide" id="mensagens" style="gap:28px">
-<p class="eyebrow">05 · Mensagens</p>
-<h2>O que temos que mandar</h2>
-<div class="row" style="gap:24px"><div class="msg"><h3>Elis</h3><p>Erro ao dar acesso no Studio. Avisar que não precisa refazer: o acesso já funciona e os vídeos da semana estão programados.</p></div><div class="msg"><h3>Roberta</h3><p>Ajustes da página da mentoria no ar (logo, faturamento, selo BBB26, português). E pedir que ela grave para o lançamento.</p></div><div class="msg"><h3>Regina</h3><p>Mandar os 4 vídeos que estão em privado para ela aprovar. Só agendamos depois do OK dela.</p></div></div>
-<div class="row" style="gap:24px"><div class="msg"><h3>Saul</h3><p>Vídeos 02 e 03 em edição, para aprovação até quarta 16/12. Material de 10/12 aguardando o OK dele.</p></div><div class="msg"><h3>Eliana</h3><p>Não gostou da mudança na tela inicial do canal. Conversa de retenção com o Rômulo.</p></div><div class="msg"><h3>Sandra Souto</h3><p>O relançamento de 10/12 não saiu. Confirmar o material e uma nova data.</p></div></div>
-<p class="small">Tudo sai pelo painel, depois do OK da diretoria.</p>
+
+<section class="sl quizcapa" data-cap="06 · Quiz" data-t="Quiz">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>06</p>
+  <h1 class="disp"><span class="ln"><span>Quiz</span></span><span class="ln"><span>rápido</span></span></h1>
+  <p class="lede in d3" style="font-size:calc(var(--u)*1.8)">Quatro perguntas. Dez segundos cada. Sem consultar nada.</p>
+  <svg viewBox="0 0 150 122" class="bigbars" aria-hidden="true"><path class="b" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path class="b" d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path class="b" d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>
 </section>
-<section id="quiz" class="slide fire" style="justify-content:center">
-<p class="eyebrow" style="color:var(--ink)">06</p>
-<h1>Quiz rápido</h1>
-<p style="font-size:40px">Quatro perguntas. Resposta na hora, sem consultar nada.</p>
+
+<section class="sl quiz" data-cap="06 · Quiz" data-t="Pergunta 1" data-steps="1">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Pergunta 1 de 4</p>
+  <p class="q in d1">Quem é o responsável pelas postagens?</p>
+  <div class="resp"><b>Ismael.</b><span>Dono das entregas: produzir, postar e conferir no canal.</span></div>
 </section>
-<section class="slide" id="q1" style="justify-content:center;gap:48px">
-<p class="eyebrow">Pergunta 1 de 4</p>
-<p class="q">Quem é o responsável pelas postagens?</p>
-<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Ismael.</p><p class="answer-sub">Dono das entregas: produzir, postar e conferir no canal.</p></div>
+<section class="sl quiz" data-cap="06 · Quiz" data-t="Pergunta 2" data-steps="1">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Pergunta 2 de 4</p>
+  <p class="q in d1">Qual é o dia de postagem da Sônia Jordão?</p>
+  <div class="resp"><b>Segunda, 19h.</b><span>Longo na playlist “Do Zero à Liderança de Impacto”, shorts nos outros dias às 12h.</span></div>
 </section>
-<section class="slide" id="q2" style="justify-content:center;gap:48px">
-<p class="eyebrow">Pergunta 2 de 4</p>
-<p class="q">Qual é o dia de postagem da Sônia Jordão?</p>
-<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Segunda, 19h.</p><p class="answer-sub">Longo na playlist “Do Zero à Liderança de Impacto”.</p></div>
+<section class="sl quiz" data-cap="06 · Quiz" data-t="Pergunta 3" data-steps="1">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Pergunta 3 de 4</p>
+  <p class="q in d1">E o da Betânia Machado?</p>
+  <div class="resp"><b>Segunda e quinta.</b><span>Longos às 19h, cortes do BM Cast.</span></div>
 </section>
-<section class="slide" id="q3" style="justify-content:center;gap:48px">
-<p class="eyebrow">Pergunta 3 de 4</p>
-<p class="q">E o da Betânia Machado?</p>
-<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Segunda e quinta, 19h.</p><p class="answer-sub">Cortes do BM Cast.</p></div>
+<section class="sl quiz" data-cap="06 · Quiz" data-t="Pergunta 4" data-steps="1">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Pergunta 4 de 4</p>
+  <p class="q in d1">Qual é o dia de postagem da Roberta Almeida?</p>
+  <div class="resp"><b>Sábado.</b><span>O canal estreou no sábado 05/12, às 20h.</span></div>
 </section>
-<section class="slide" id="q4" style="justify-content:center;gap:48px">
-<p class="eyebrow">Pergunta 4 de 4</p>
-<p class="q">Qual é o dia de postagem da Roberta Almeida?</p>
-<div class="fragment" style="display:flex;flex-direction:column;gap:12px"><p class="answer">Sábado.</p><p class="answer-sub">O canal estreou no sábado 05/12, às 20h.</p></div>
+
+<section class="sl" data-cap="06 · Quiz" data-t="Sábado, 12/12">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Canal da Roberta · sábados</p>
+  <h2 class="disp"><span class="ln"><span>Sábado, 12/12.</span></span><span class="ln"><span class="or">Sem publicação.</span></span></h2>
+  <div class="cal">
+    <div class="sab ok in d2"><div class="d"><small>SÁBADO</small>05/12</div><p>Estreia: DO BALCÃO DA FAMÍLIA AO SHARK TANK.</p><span class="st">✓ No ar</span></div>
+    <div class="sab vazio in d3"><div class="d"><small>SÁBADO</small>12/12</div><p>Nada no canal. Uma semana parado, logo na segunda semana de vida do canal.</p><span class="st">Sem vídeo</span></div>
+    <div class="sab prog in d4"><div class="d"><small>SÁBADO</small>19/12</div><p>META SEM PLANO NÃO SAI DO PAPEL, programado pelo robô.</p><span class="st">Programado · 19h</span></div>
+  </div>
 </section>
-<section id="sabado" class="slide light" style="justify-content:center;gap:40px">
-<p class="eyebrow">Sábado, 12/12</p>
-<h1 style="font-size:96px">O canal da Roberta ficou sem publicação.</h1>
-<p class="sub" style="font-size:40px">No canal, só a estreia de 05/12. Uma semana parado, na segunda semana de vida do canal.</p>
+
+<section class="sl" data-cap="06 · Quiz" data-t="O que aconteceu">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>O que aconteceu</p>
+  <h2 class="disp"><span class="ln"><span>Ninguém olhou o canal</span></span><span class="ln"><span class="or">no sábado</span></span></h2>
+  <div class="tres">
+    <div class="bloco in d2"><h3>Não estava na grade</h3><p>E ninguém sentiu falta. Quem é dono da postagem sabe o dia de cada cliente, com ou sem grade.</p></div>
+    <div class="bloco f in d4"><h3>Já corrigido</h3><p>Roberta na grade de sábado. 3 shorts programados (14, 16 e 18/12) e o longo no sábado 19/12, 19h.</p></div>
+  </div>
+  <div class="licao in d5"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Daqui para frente: o dono da postagem confere o canal no dia de cada cliente.</div>
 </section>
-<section class="slide" id="oque">
-<p class="eyebrow">O que aconteceu</p>
-<h2>Ninguém olhou o canal no sábado</h2>
-<div class="row" style="margin-top:16px">
-<div class="card"><h3>A Roberta não estava na grade</h3><p>E ninguém sentiu falta. Quem é dono da postagem sabe o dia de cada cliente, com ou sem grade.</p></div>
-<div class="card"><h3>O aviso automático prometeu</h3><p>O CS de 11/12 disse a ela “2 longos prontos”. Não havia nenhum.</p></div>
-<div class="card"><h3>Já corrigido</h3><p>Roberta na grade de sábado. 3 shorts programados (14, 16 e 18/12) e o longo no sábado 19/12, 19h.</p></div>
-</div>
-<p class="sub">A regra daqui para frente: o dono da postagem confere o canal no dia de cada cliente.</p>
+
+<section class="sl regra" data-cap="07 · A regra" data-t="A regra">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>07 · A regra</p>
+  <h1 class="disp"><span class="ln"><span>Nada vai ao ar</span></span><span class="ln"><span>sem revisão</span></span><span class="ln"><span>humana no</span></span><span class="ln"><span>YouTube Studio.</span></span></h1>
+  <svg viewBox="0 0 150 122" class="bigbars" aria-hidden="true"><path class="b" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path class="b" d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path class="b" d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>
 </section>
-<section id="regra" class="slide fire" style="justify-content:center;gap:40px">
-<p class="eyebrow" style="color:var(--ink)">07 · A regra</p>
-<p class="huge">Nada vai ao ar sem revisão humana no YouTube Studio.</p>
+
+<section class="sl cliente" data-cap="07 · A regra" data-t="E o cliente?" data-steps="1">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>E se o cliente precisa ver antes?</p>
+  <h1 class="disp"><span class="ln"><span>Manda para ele.</span></span></h1>
+  <h1 class="disp ln2" id="mas" style="opacity:.15;transition:opacity .6s,color .6s"><span class="ln"><span>Mas só vai ao ar</span></span><span class="ln"><span>depois da revisão</span></span><span class="ln"><span>humana.</span></span></h1>
 </section>
-<section class="slide" id="cliente" style="justify-content:center;gap:56px">
-<p class="eyebrow">E se o cliente precisa ver antes?</p>
-<h1 style="font-size:96px">Manda para ele.</h1>
-<h1 style="font-size:96px;color:var(--fire)">Mas só vai ao ar depois da revisão humana.</h1>
+
+<section class="sl" data-cap="07 · A regra" data-t="Agora ficou fácil">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Agora ficou fácil</p>
+  <h2 class="disp"><span class="ln"><span>É literalmente</span></span><span class="ln"><span class="or">revisar e mandar</span></span></h2>
+  <div class="fluxo">
+    <div class="etapa in d2"><div class="ic">⚙️</div><h3>Máquina faz</h3><p>Longo, shorts, thumb, SEO, carrossel e story.</p></div>
+    <div class="etapa in d3"><div class="ic">⚖️</div><h3>Juiz aprova</h3><p>Assiste tudo e devolve o que tem erro.</p></div>
+    <div class="etapa in d4"><div class="ic">🤖</div><h3>Robô programa</h3><p>Sobe e agenda no YouTube, no dia certo.</p></div>
+    <div class="etapa voces in d5"><div class="ic">👀</div><h3>Vocês revisam</h3><p>No Studio, antes de ir ao ar. Corrigiu, liberou. Vocês não pedem mais nada à máquina.</p></div>
+  </div>
 </section>
-<section id="facil" class="slide light">
-<p class="eyebrow">Agora ficou fácil</p>
-<h2>É literalmente revisar e mandar</h2>
-<div class="row" style="margin-top:24px;gap:36px">
-<div class="step"><h3>Máquina faz</h3><p>Longo, shorts, thumb, SEO, carrossel e story.</p></div>
-<div class="step"><h3>Juiz aprova</h3><p>Assiste tudo e devolve o que tem erro.</p></div>
-<div class="step"><h3>Robô programa</h3><p>Sobe e agenda no YouTube no dia certo.</p></div>
-<div class="step" style="border-top-color:var(--ink)"><h3>Vocês revisam</h3><p>No Studio, antes de ir ao ar. Corrigiu, liberou.</p></div>
-</div>
-<p class="sub">Vocês não pedem mais nada à máquina. O trabalho de vocês é o olhar final.</p>
+
+<section class="sl" data-cap="07 · A regra" data-t="O que conferir no Studio">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>No YouTube Studio · marque enquanto fala</p>
+  <h2 class="disp"><span class="ln"><span>O que conferir</span></span><span class="ln"><span class="or">em cada vídeo</span></span></h2>
+  <div class="checks in d3" data-grupo="studio">
+    <button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx"><span class="n">1</span>É o vídeo certo? Sempre a versão mais alta (v2, v3).</span></button>
+    <button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx"><span class="n">2</span>Título em CAIXA ALTA, sem erro de português.</span></button>
+    <button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx"><span class="n">3</span>Descrição com os links certos. Nada de “[LINK]” sobrando.</span></button>
+    <button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx"><span class="n">4</span>Thumb certa para aquele vídeo.</span></button>
+    <button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx"><span class="n">5</span>Data e hora batem com o dia do cliente.</span></button>
+    <button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx"><span class="n">6</span>Playlist e vídeo relacionado, quando o cliente pede.</span></button>
+  </div>
 </section>
-<section class="slide" id="studio">
-<p class="eyebrow">No YouTube Studio</p>
-<h2>O que conferir em cada vídeo</h2>
-<div class="check" style="margin-top:16px">
-<p><b>1.</b> É o vídeo certo? Sempre a versão mais alta (v2, v3). A antiga não vale.</p>
-<p><b>2.</b> Título em CAIXA ALTA, sem erro de português.</p>
-<p><b>3.</b> Descrição com os links certos. Nada de “[LINK]” sobrando.</p>
-<p><b>4.</b> Thumb certa para aquele vídeo.</p>
-<p><b>5.</b> Data e hora batem com o dia do cliente.</p>
-<p><b>6.</b> Playlist e vídeo relacionado, quando o cliente pede.</p>
-</div>
+
+<section class="sl" data-cap="08 · Hoje" data-t="Checklist de hoje">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>08 · Checklist de hoje · fica salvo neste navegador</p>
+  <h2 class="disp" style="font-size:calc(var(--u)*4)"><span class="ln"><span>Cada um sai daqui</span></span><span class="ln"><span class="or">sabendo o que fazer</span></span></h2>
+  <div class="duas in d3" id="hoje"></div>
 </section>
-<section id="hoje" class="slide light" style="gap:28px">
-<p class="eyebrow">08 · Checklist de hoje</p>
-<h2>Cada um sai daqui sabendo o que fazer</h2>
-<div class="row" style="gap:48px">
-<div class="grow" style="display:flex;flex-direction:column;gap:14px">
-<p class="owner" style="color:var(--brasa)">Ismael</p>
-<p class="li">1. Revisar no Studio os 25 agendados da semana.</p>
-<p class="li">2. Leonardo QUI 17: trocar título, descrição e thumb e agendar 19h.</p>
-<p class="li">3. Roberta: confirmar os 3 shorts como “Programado”.</p>
-<p class="li">4. Sônia: terminar os 3 cortes de podcast em rascunho.</p>
-<p class="li">5. Postar à mão os dias de Nova Acrópole, Além, Junior, Dr Gustavo, Marcio, Andrezza, Priscilia e Silvana.</p>
-</div>
-<div class="grow" style="display:flex;flex-direction:column;gap:14px">
-<p class="owner" style="color:var(--brasa)">Rômulo</p>
-<p class="li">1. Mensagens de Elis, Roberta, Regina e Saul pelo painel, depois do OK.</p>
-<p class="li">2. Eliana: conversa de retenção.</p>
-<p class="li">3. Sandra Souto: nova data do relançamento.</p>
-<p class="li">4. Pedir os links que faltam: app do Junior, minidiagnóstico da Polyana, e-book do Marcio.</p>
-</div>
-</div>
+
+<section class="sl fim" data-cap="Fim" data-t="Para fechar">
+  <p class="eyebrow in"><svg viewBox="0 0 150 122" aria-hidden="true"><path d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Para fechar</p>
+  <h1 class="disp"><span class="ln"><span>A máquina faz.</span></span><span class="ln"><span>O Juiz aprova.</span></span><span class="ln"><span>Vocês são o olhar final.</span></span></h1>
+  <svg viewBox="0 0 150 122" class="bigbars" aria-hidden="true"><path class="b" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z"/><path class="b" d="M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z"/><path class="b" d="M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>
 </section>
-<section class="slide" id="fim" style="justify-content:center;gap:32px">
-<p class="eyebrow">Para fechar</p>
-<h1 style="font-size:104px">A máquina faz.<br>O Juiz aprova.<br><span style="color:var(--fire)">Vocês são o olhar final.</span></h1>
-</section>
-</div>
-<div id="nav"><span id="pg"></span><button id="prev">‹</button><button id="next">›</button><button id="fs">tela cheia</button></div>
+
+</main>
+
+<footer id="rodape"><div id="capitulos"></div><div class="ctl"><span id="pg"></span><button id="b-prev" aria-label="Voltar">←</button><button id="b-next" aria-label="Avançar">→</button><button id="b-geral">Visão geral</button><button id="b-fs">Tela cheia</button></div></footer>
+<div id="geral"><div class="grade" id="geral-grade"></div></div>
+<aside id="gaveta" aria-live="polite"><button class="x" id="g-x" aria-label="Fechar">×</button><span class="tag" id="g-tag"></span><h3 id="g-nome"></h3><p class="peca" id="g-peca"></p><p id="g-obs"></p><a class="btn" id="g-link" target="_blank" rel="noopener">Abrir ↗</a></aside>
+
 <script>
-var S=[].slice.call(document.querySelectorAll('section.slide')),i=0,st=document.getElementById('stage');
-function fit(){var k=Math.min(innerWidth/1920,innerHeight/1080);st.style.transform='scale('+k+') translate(-50%,-50%)';st.style.transformOrigin='0 0';st.style.left='50%';st.style.top='50%';st.style.transform='translate(-50%,-50%) scale('+k+')';st.style.transformOrigin='center center';}
-function show(n,back){i=Math.max(0,Math.min(S.length-1,n));S.forEach(function(s,j){s.classList.toggle('on',j===i)});
- var f=S[i].querySelectorAll('.fragment');f.forEach(function(x){x.classList.toggle('visible',!!back)});
- document.getElementById('pg').textContent=(i+1)+' / '+S.length;history.replaceState(null,'','#'+(i+1));}
-function next(){var f=S[i].querySelector('.fragment:not(.visible)');if(f){f.classList.add('visible');return}if(i<S.length-1)show(i+1)}
-function prev(){var v=S[i].querySelectorAll('.fragment.visible');if(v.length){v[v.length-1].classList.remove('visible');return}if(i>0)show(i-1,true)}
-addEventListener('keydown',function(e){if(['ArrowRight','PageDown',' ','Enter'].indexOf(e.key)>-1){e.preventDefault();next()}else if(['ArrowLeft','PageUp','Backspace'].indexOf(e.key)>-1){e.preventDefault();prev()}else if(e.key==='f'||e.key==='F'){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}});
-st.addEventListener('click',next);
-document.getElementById('next').onclick=next;document.getElementById('prev').onclick=prev;
-document.getElementById('fs').onclick=function(){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
-addEventListener('resize',fit);fit();show((parseInt(location.hash.slice(1))||1)-1);
-</script></body></html>
+const D={"dias": [["SEG", "14/12", [["Sônia Jordão", "r", "Longo 19h · NETWORKING NÃO É VENDA", "https://youtu.be/KYj1g2WDXWM", "Short do vídeo 64 também sai na TER, QUI e SÁB 12h. Regra dela: short com o longo como vídeo relacionado; longo na playlist “Do Zero à Liderança de Impacto”."], ["Betânia Machado", "r", "Longo 19h · COMO SAIR DO MEDO E EMPREENDER", "https://youtu.be/svo29yE-JZg", "Corte do BM Cast. Tags ficaram só as padrão do canal: completar se quiser."], ["Elis Sarlo", "r", "Longo 19h · PADRÃO FAMILIAR (v2)", "https://youtu.be/k5XQXcWZ9tY", "Conferir se a thumb “REAGE DEMAIS” é a certa. O longo antigo ficou privado como [ANTIGO]: pode excluir. Canal no 2º e-mail do Studio."], ["Roberta Almeida", "r", "Short 12h · EU LIMPEI CHÃO, FRITEI PASTEL…", "https://youtu.be/YA8o6cgLTRM", "Conferir no Studio se está “Programado”: o robô não conseguiu ler o status."], ["Priscilia Queiroz", "m", "Pacote pronto e aprovado", "", "Postar à mão pela pasta ENTREGA."], ["Giuliano Alcantara", "e", "Sem bruto do longo", "", "Pacote pronto menos o longo. A diretoria pede o vídeo direto a ele: não cobrar."]]], ["TER", "15/12", [["Regina Gyraser", "e", "4 vídeos em PRIVADO", "https://youtu.be/WkIj2aA-I68", "Longo MÁGOA DA MÃE E DINHEIRO + 3 shorts. Só agendar depois do OK dela. Limpar hashtags repetidas nas descrições dos shorts."], ["Nova Acrópole", "m", "Longo + 3 shorts + carrossel", "", "Aprovado pelo Juiz. Só postar, não mandar para aprovação."], ["Além do CNPJ", "m", "Longo + 3 shorts", "", "Aprovado. Postar à mão (canal sem acesso do robô)."], ["Andrezza Amaral", "m", "Longo v2 + thumb + shorts", "", "Tudo pronto no PACOTÃO. Falta data nova na grade para os shorts 01b e 02."], ["Betânia Machado", "r", "Short 1 · 19h", "https://youtu.be/ym3csGcT1wY", ""], ["Elis Sarlo", "r", "Short 1 · 19h", "https://youtu.be/wfeZKKTqFog", ""]]], ["QUA", "16/12", [["Aline Parise", "r", "Longo 19h · CULTURA DA EMPRESA (v3)", "https://youtu.be/wDcv0o_U8K4", "Nunca a versão com trilha."], ["Junior Campos", "m", "Longo v3", "", "O 03 está sem o link do app: pôr antes de postar."], ["Marcio Campos", "m", "Material da semana", "", "Falta o link do e-book."], ["Além do CNPJ", "m", "Longo + 3 shorts", "", "Aprovado. Postar à mão."], ["Roberta Almeida", "r", "Short 12h · FATURAR É UMA COISA, LUCRAR É OUTRA", "https://youtu.be/ezCrAfvUFT0", ""], ["Sônia Jordão", "r", "Short 12h + vídeo de Natal", "https://youtu.be/prAYMB-9rPM", "Vídeo de Natal: ela grava no fim de semana (fila do Escritório)."]]], ["QUI", "17/12", [["Betânia Machado", "r", "Longo 19h · DO CLT À FRANQUIA", "https://youtu.be/4l8WtHnVLRw", ""], ["Dr Gustavo", "m", "Longo (vídeo 05)", "https://drive.google.com/file/d/1Z7fqEExyXc05VoN-KuInTyN-unQcgX93", "Usar o 03 v2."], ["Leonardo Bueno", "m", "Longo 19h · ajustar e agendar", "https://youtu.be/Fxx0B8wzcH8", "O vídeo já está no canal como não listado. Trocar título, descrição e thumb pelos do pacote QUI 17-12 e agendar 17/12 19h."], ["Nova Acrópole", "m", "Longo + 3 shorts + carrossel", "", "Aprovado. Só postar."], ["Elis Sarlo", "r", "Short 2 · 19h", "https://youtu.be/fMta8ESM53U", ""]]], ["SEX", "18/12", [["Polyana Forlin", "r", "Longo 19h · 5 ERROS DE COMUNICAÇÃO (v2)", "https://youtu.be/CE9bahvwddQ", "Colar as tags do 03 e o link do minidiagnóstico na descrição."], ["Além do CNPJ", "m", "Longo + 3 shorts", "", "Aprovado. Postar à mão."], ["Roberta Almeida", "r", "Short 12h · O MAIOR RISCO ERA TOMAR UM NÃO", "https://youtu.be/T2fbaCqki_s", ""], ["João Victor", "e", "Sem longo", "", "Shorts, capas, carrossel e story prontos. Falta o bruto do longo."], ["Edjane Baía", "e", "Sem bruto", "", "A diretoria pede o vídeo direto a ela: não cobrar."], ["Mauro Longo", "e", "Estreia", "", "Pacote da estreia pronto. Sai quando a diretoria liberar."]]], ["SÁB", "19/12", [["Roberta Almeida", "r", "Longo 19h · META SEM PLANO (v2)", "https://youtu.be/UM5_b6wed1k", "Corte do podcast AproximaCast em que ela participou (liberado pela diretoria)."], ["Dr Gustavo", "m", "Longo v2 · ÓLEO DE RÍCINO NOS OLHOS", "https://drive.google.com/file/d/1BI8Vo7zggQ_Ls9Gwfq8O1LXU8Pc35uyy", "A versão sem v2 não vale."], ["Nova Acrópole", "m", "Longo + 3 shorts + carrossel", "", "Aprovado. Só postar."], ["Silvana (Eleva Mulher)", "m", "Pacote da semana", "", "Postar à mão."], ["Betânia Machado", "r", "Short 3 · 19h", "https://youtu.be/m7PSk4aziXc", ""]]], ["DOM", "20/12", [["Além do CNPJ", "m", "Longo “SEM TERMO” + 3 shorts", "https://drive.google.com/file/d/17EeYzM6U3LQsniaGO5F0PDFmqb_bWUsX/view", "Usar SÓ o longo “(SEM TERMO)”. O arquivo antigo da pasta não vale."], ["Sônia Jordão", "r", "Short 3 · 12h", "https://youtu.be/wL4E51yYTD8", ""], ["Leonardo Bueno", "r", "Short 3 · 12h", "https://youtu.be/5x_DiEmlG-o", ""]]]], "juiz": [["Dr Gustavo", "QUI 17", 1, "Aprovado de primeira."], ["Elis Sarlo", "SEG 14", 2, "Zoom cortando a cabeça, caneta tinteiro fora de contexto, imagem de banco estrangeiro demais."], ["Polyana Forlin", "SEX 18", 2, "Texto sumia sobre a camisa branca."], ["Roberta Almeida", "SÁB 19", 2, "Frase abandonada no 3:05."], ["Dr Gustavo", "SÁB 19", 2, "Passou na 2ª versão."], ["Aline Parise", "QUA 16", 3, "Banco estrangeiro demais e trilha com reivindicação de direitos."], ["Junior Campos", "QUA 16", 3, "Banco estrangeiro demais, 2 imagens reprovadas e trilha proibida."]], "msgs": [["Elis", "Rômulo", "Erro ao confirmar identidade no Studio.", "Avisar que não precisa refazer o convite: o acesso que usamos já funciona e os vídeos da semana estão programados."], ["Roberta", "Rômulo", "Ajustes da página da mentoria no ar.", "Logo original, pergunta de faturamento, selo BBB26 e revisão de português. E pedir que ela grave para o lançamento."], ["Regina", "Rômulo", "4 vídeos esperando o OK dela.", "Mandar os links privados. Só agendamos depois que ela aprovar."], ["Saul", "Rômulo", "Vídeos 02 e 03 em edição.", "Para aprovação até quarta 16/12. O material de 10/12 segue aguardando o OK dele."], ["Eliana", "Rômulo", "Não gostou da mudança na tela inicial do canal.", "Conversa de retenção. Ninguém mexe no canal sem aprovação dela."], ["Sandra Souto", "Rômulo", "O relançamento de 10/12 não saiu.", "Confirmar o material e uma nova data."]], "prom": [["14/12", "Dr Gustavo", "Thumb nova LASIK x PRK"], ["14/12", "Marcio", "Ajuste no banner de capacitações"], ["15/12", "Saul", "Vídeos 02 e 03 + thumb + shorts"], ["15/12", "Daniele", "Montar as 3 partes gravadas"], ["15/12", "EJT", "Vídeo do roteiro 00"], ["15/12", "Ana Bastos", "Shorts finalizados"], ["16/12", "Sônia", "Vídeo de Natal no ar"], ["16/12", "Lívia", "Editar os 2 vídeos de 08/12"], ["18/12", "Além do CNPJ", "Retrospectiva 2026 com cortes"]], "hoje": {"Ismael": ["Revisar no Studio os 25 vídeos agendados da semana", "Leonardo QUI 17: trocar título, descrição e thumb e agendar 19h", "Roberta: confirmar os 3 shorts como “Programado”", "Sônia: terminar os 3 cortes de podcast em rascunho", "Postar à mão: Priscilia, Nova Acrópole, Além, Andrezza, Junior, Marcio, Dr Gustavo e Silvana nos dias certos", "Conferir o canal de cada cliente no dia de postagem"], "Rômulo": ["Mensagens de Elis, Roberta, Regina e Saul pelo painel, depois do OK", "Eliana: conversa de retenção", "Sandra Souto: nova data do relançamento", "Pedir os links que faltam: app do Junior, minidiagnóstico da Polyana, e-book do Marcio"]}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S=$$('.sl');let i=0,passo=0;
+const caps=[...new Set(S.map(s=>s.dataset.cap))];
+// pauta
+const pautaItens=[['01','Pacotes da semana','27 pacotes, dia a dia','01 · Pacotes'],['02','O Juiz','como funciona e quem voltou','02 · Juiz'],['03','Agora','o que está rodando','03 · Agora'],['04','Promessas','42 vencem esta semana','04 · Promessas'],['05','Mensagens','o que temos que mandar','05 · Mensagens'],['06','Quiz','quatro perguntas','06 · Quiz'],['07','A regra','revisão humana no Studio','07 · A regra'],['08','Hoje','checklist de cada um','08 · Hoje']];
+$('#pauta').innerHTML=pautaItens.map(p=>`<button data-c="${p[3]}"><span class="n">${p[0]}</span><b>${p[1]}</b><small>${p[2]}</small></button>`).join('');
+$$('#pauta button').forEach(b=>b.onclick=e=>{e.stopPropagation();ir(S.findIndex(s=>s.dataset.cap===b.dataset.c))});
+// semana
+const nomes={r:'Programado pelo robô',m:'Postar à mão',e:'Esperando'},cores={r:'var(--verde)',m:'var(--laranja)',e:'var(--cinza2)'};
+$('#semana').innerHTML=D.dias.map((d,di)=>`<div class="dia ${di===0?'hoje':''}"><h3>${d[0]}<small>${d[1]}</small></h3>${d[2].map((c,ci)=>`<button class="chip ${c[1]}" data-d="${di}" data-c="${ci}" style="animation-delay:${.05*di+.03*ci}s"><b>${c[0]}</b><span>${c[2]}</span></button>`).join('')}</div>`).join('');
+$$('#semana .chip').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=D.dias[b.dataset.d],c=d[2][b.dataset.c];
+  $('#g-tag').textContent=nomes[c[1]]+' · '+d[0]+' '+d[1];$('#g-tag').style.background=cores[c[1]];$('#g-nome').textContent=c[0];$('#g-peca').textContent=c[2];$('#g-obs').textContent=c[4]||'Sem pendência. Só conferir no Studio antes de ir ao ar.';
+  const l=$('#g-link');if(c[3]){l.href=c[3];l.style.display='';l.textContent=c[3].includes('youtu')?'Abrir no YouTube ↗':'Abrir arquivo ↗'}else l.style.display='none';$('#gaveta').classList.add('on')});
+$('#g-x').onclick=()=>$('#gaveta').classList.remove('on');
+$$('#filtros button').forEach(b=>b.onclick=e=>{e.stopPropagation();$$('#filtros button').forEach(x=>x.classList.toggle('on',x===b));const f=b.dataset.f;$$('#semana .chip').forEach(c=>c.classList.toggle('apaga',f!=='*'&&!c.classList.contains(f)))});
+// placar
+$('#placar').innerHTML=D.juiz.map(j=>{let v='';for(let k=1;k<=3;k++){v+=k<j[2]?`<i class="x">v${k}</i>`:k===j[2]?`<i class="ok">v${k}</i>`:`<i>v${k}</i>`}return `<button class="lin"><b>${j[0]}</b><span class="dd">${j[1]}</span><span class="versoes">${v}</span><span class="mot">${j[3]}</span></button>`}).join('');
+$$('#placar .lin').forEach(b=>b.onclick=e=>{e.stopPropagation();b.classList.toggle('aberta')});
+// promessas
+$('#fila').innerHTML=D.prom.map(p=>`<div class="it"><span class="dt">${p[0]}</span><b>${p[1]}</b><span>${p[2]}</span></div>`).join('');
+// mensagens
+$('#msgs').innerHTML=D.msgs.map(m=>`<button class="msg"><div class="card"><div class="lado"><h3>${m[0]}</h3><p>${m[2]}</p><span class="por">Virar para ver o que dizer →</span></div><div class="lado verso"><h3>${m[0]}</h3><p>${m[3]}</p><span class="por">Envia: ${m[1]} · pelo painel</span></div></div></button>`).join('');
+$$('#msgs .msg').forEach(b=>b.onclick=e=>{e.stopPropagation();b.classList.toggle('vira')});
+// hoje
+$('#hoje').innerHTML=Object.entries(D.hoje).map(([q,l])=>`<div class="col"><h3>${q}<small>${l.length} itens</small></h3><div class="checks" style="grid-template-columns:1fr;border-top:0;margin-top:0" data-grupo="hoje-${q}">${l.map(t=>`<button class="ck"><span class="bx"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L19 7"/></svg></span><span class="tx">${t}</span></button>`).join('')}</div></div>`).join('');
+// checks salvos
+$$('.checks').forEach(g=>{const k='360-1412-'+g.dataset.grupo;let st=[];try{st=JSON.parse(localStorage.getItem(k)||'[]')}catch(e){}
+  [...g.querySelectorAll('.ck')].forEach((c,n)=>{if(st[n])c.classList.add('ok');c.onclick=e=>{e.stopPropagation();c.classList.toggle('ok');const v=[...g.querySelectorAll('.ck')].map(x=>x.classList.contains('ok'));try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}})});
+// quiz relógio
+$$('.quiz').forEach(q=>{q.insertAdjacentHTML('beforeend','<svg class="relogio" viewBox="0 0 100 100"><circle class="f" cx="50" cy="50" r="45"/><circle class="t" cx="50" cy="50" r="45"/><text x="50" y="52">10</text></svg>')});
+let tq=null;
+function relogio(s){clearInterval(tq);const r=s.querySelector('.relogio');if(!r)return;const t=r.querySelector('.t'),tx=r.querySelector('text');let n=10;t.style.transition='none';t.style.strokeDashoffset=0;tx.textContent=n;
+  requestAnimationFrame(()=>{t.style.transition='stroke-dashoffset 10s linear';t.style.strokeDashoffset=283});
+  tq=setInterval(()=>{n--;tx.textContent=Math.max(n,0);if(n<=0){clearInterval(tq);tx.textContent='!'}},1000)}
+// contadores
+function conta(s){s.querySelectorAll('[data-n]').forEach(b=>{const alvo=+b.dataset.n,t0=performance.now(),dur=1100;(function f(t){const p=Math.min(1,(t-t0)/dur);b.textContent=Math.round(alvo*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)})}
+function barras(s){s.querySelectorAll('[data-w]').forEach(b=>{b.style.width='0';setTimeout(()=>b.style.width=b.dataset.w+'%',300)})}
+let tj=[];
+function juiz(s){tj.forEach(clearTimeout);tj=[];const est=[...s.querySelectorAll('.estacao')],sv=$('#selo-v'),so=$('#selo-ok');est.forEach(e=>e.classList.remove('ativa'));sv.classList.remove('on');so.classList.remove('on');
+  const seq=[[0,600],[1,1500],['v',2500],[0,3300],[1,4100],[2,4900],['ok',5600],[3,6500]];
+  seq.forEach(([k,t])=>tj.push(setTimeout(()=>{if(k==='v')sv.classList.add('on');else if(k==='ok'){sv.classList.remove('on');so.classList.add('on')}else{est.forEach((e,n)=>e.classList.toggle('ativa',n===k))}},t)))}
+// navegação
+$('#capitulos').innerHTML=caps.map(c=>`<button title="${c}" data-c="${c}"></button>`).join('');
+$$('#capitulos button').forEach(b=>b.onclick=e=>{e.stopPropagation();ir(S.findIndex(s=>s.dataset.cap===b.dataset.c))});
+$('#geral-grade').innerHTML=S.map((s,n)=>`<button data-i="${n}"><span>${n+1} · ${s.dataset.cap}</span><b>${s.dataset.t}</b></button>`).join('');
+$$('#geral-grade button').forEach(b=>b.onclick=e=>{e.stopPropagation();$('#geral').classList.remove('on');ir(+b.dataset.i)});
+function ir(n,volta){n=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>{s.classList.toggle('on',k===n);s.classList.toggle('past',k<n)});i=n;
+  const s=S[i];passo=volta?(+s.dataset.steps||0):0;aplicaPasso(s);
+  $('#barra').style.width=((i+1)/S.length*100)+'%';$('#pg').textContent=(i+1)+' / '+S.length;$('#capnome').textContent=s.dataset.cap;
+  $$('#capitulos button').forEach(b=>b.classList.toggle('on',b.dataset.c===s.dataset.cap));
+  $('#gaveta').classList.remove('on');conta(s);barras(s);if(s.id==='s-juiz')juiz(s);
+  clearInterval(tq);if(s.classList.contains('quiz')&&!volta)relogio(s);
+  history.replaceState(null,'','#'+(i+1))}
+function aplicaPasso(s){if(s.classList.contains('quiz'))s.classList.toggle('revela',passo>=1);
+  if(s.classList.contains('cliente')){const m=$('#mas');m.style.opacity=passo>=1?1:.15;m.style.color=passo>=1?'var(--laranja)':''}
+  if(s.id==='s-placar')$('#placar').classList.toggle('mostra',passo>=1)}
+function prox(){const s=S[i],max=s.id==='s-placar'?1:(+s.dataset.steps||0);if(passo<max){passo++;aplicaPasso(s);if(s.classList.contains('quiz'))clearInterval(tq);return}if(i<S.length-1)ir(i+1)}
+function ant(){const s=S[i];if(passo>0){passo--;aplicaPasso(s);return}if(i>0)ir(i-1,true)}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key;
+  if(['ArrowRight','PageDown',' ','Enter'].includes(k)){e.preventDefault();prox()}
+  else if(['ArrowLeft','PageUp','Backspace'].includes(k)){e.preventDefault();ant()}
+  else if(k==='f'||k==='F')tela();
+  else if(k==='g'||k==='G'||k==='Escape'){if($('#gaveta').classList.contains('on')&&k==='Escape')$('#gaveta').classList.remove('on');else $('#geral').classList.toggle('on')}
+  else if(k==='Home')ir(0);else if(k==='End')ir(S.length-1)});
+function tela(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}
+$('#deck').addEventListener('click',e=>{if(e.target.closest('button,a'))return;if($('#gaveta').classList.contains('on')){$('#gaveta').classList.remove('on');return}prox()});
+$('#b-next').onclick=prox;$('#b-prev').onclick=ant;$('#b-fs').onclick=tela;$('#b-geral').onclick=()=>$('#geral').classList.toggle('on');
+$('#geral').addEventListener('click',e=>{if(e.target.id==='geral')$('#geral').classList.remove('on')});
+let tx0=null;addEventListener('touchstart',e=>tx0=e.touches[0].clientX,{passive:true});addEventListener('touchend',e=>{if(tx0===null)return;const dx=e.changedTouches[0].clientX-tx0;if(Math.abs(dx)>50)(dx<0?prox:ant)();tx0=null});
+ir((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
