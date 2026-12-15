@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Formulário de entrada · Grupo Euforia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--cinza:#8a8580;--linha:#24211f;--card:#111010}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 80px}
+.marca{font-family:Archivo,sans-serif;font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--laranja);text-transform:uppercase}
+h1{font-family:Archivo,sans-serif;font-weight:800;font-size:32px;line-height:1.1;margin:10px 0 8px}
+h2{font-family:Archivo,sans-serif;font-weight:800;font-size:19px;margin:30px 0 12px}
+.sub{color:#c9c4bd}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--laranja);color:var(--preto);font-size:14px;margin-right:8px;vertical-align:2px}
+.pecas{display:grid;gap:10px}
+.peca{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--linha);border-radius:14px;padding:14px;cursor:pointer;transition:border-color .15s}
+.peca:hover{border-color:#3a3530}
+.peca.sel{border-color:var(--laranja);background:#1a100a}
+.peca input{accent-color:var(--laranja);width:20px;height:20px;flex:none}
+.peca .t{flex:1;min-width:0}
+.peca .nome{font-weight:600;overflow-wrap:anywhere}
+.peca .meta{font-size:13px;color:var(--cinza);margin-top:2px}
+.peca a{color:var(--laranja);font-size:14px;font-weight:600;text-decoration:none;flex:none}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#221d19;color:#d9d3cb;margin-right:6px}
+label.campo{display:block;font-weight:600;margin:18px 0 6px}
+.dica{font-size:13px;color:var(--cinza);font-weight:400}
+textarea,input[type=text],select{width:100%;background:var(--card);border:1.5px solid var(--linha);border-radius:12px;color:var(--off);font:inherit;padding:12px 14px}
+textarea{min-height:120px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--laranja)}
+.linha{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--linha);background:var(--card);color:var(--off);font:600 15px Inter,sans-serif;padding:12px 16px;border-radius:12px;cursor:pointer}
+.btn:hover{border-color:#3a3530}
+.btn.grava{border-color:var(--laranja);color:var(--laranja)}
+.btn.gravando{background:var(--brasa);border-color:var(--brasa);color:#fff}
+.btn.enviar{width:100%;background:var(--laranja);border-color:var(--laranja);color:var(--preto);font-family:Archivo,sans-serif;font-weight:800;font-size:18px;padding:16px;margin-top:26px}
+.btn.enviar:disabled{opacity:.5;cursor:wait}
+.bola{width:10px;height:10px;border-radius:50%;background:currentColor}
+.gravando .bola{animation:pisca 1s infinite}
+@keyframes pisca{50%{opacity:.2}}
+.audio{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border:1.5px solid var(--linha);border-radius:12px;padding:8px 10px}
+.audio audio{flex:1;height:36px;min-width:0}
+.x{background:none;border:none;color:var(--cinza);font-size:22px;cursor:pointer;padding:0 6px}
+.arqs{display:grid;gap:6px;margin-top:10px}
+.arq{display:flex;align-items:center;gap:8px;font-size:14px;background:var(--card);border-radius:10px;padding:8px 10px}
+.arq span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{margin-top:14px;font-size:14px;color:#d9d3cb;min-height:20px}
+.erro{color:#ff8a5c}
+.ok{background:linear-gradient(160deg,#1d0f06,#0b0908);border:1.5px solid var(--laranja);border-radius:18px;padding:24px;margin-top:22px}
+.ok h3{font-family:Archivo,sans-serif;font-weight:800;font-size:24px;margin-bottom:8px}
+.ok .prev{font-family:Archivo,sans-serif;font-weight:800;font-size:28px;color:var(--laranja);margin:6px 0 10px}
+.pedido{border-bottom:1px solid var(--linha);padding:12px 0}
+.pedido .topo{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.pedido .r{font-size:14px;color:#c9c4bd;margin-top:2px}
+.selo{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;align-self:flex-start}
+.selo.pronto{background:#123d22;color:#8fe0a8}
+.selo.andamento{background:#3a1d0b;color:#ffb184}
+.vazio{color:var(--cinza);font-size:14px}
+.esconde{display:none!important}
+.carregando{color:var(--cinza);padding:30px 0}
+footer{margin-top:40px;font-size:12px;color:#5d5852;text-align:center}
+
+input[type=url],input[type=tel],input[type=email]{width:100%;background:var(--card);border:1.5px solid var(--linha);border-radius:12px;color:var(--off);font:inherit;padding:12px 14px}
+textarea{min-height:90px}
+.ops{display:grid;gap:8px}
+.op{display:flex;gap:10px;align-items:center;background:var(--card);border:1.5px solid var(--linha);border-radius:12px;padding:12px 14px;cursor:pointer}
+.op input{accent-color:var(--laranja);width:20px;height:20px;flex:none}
+.op:has(input:checked){border-color:var(--laranja);background:#1a100a}
+.barra{position:sticky;top:0;background:var(--preto);padding:10px 0;z-index:3;border-bottom:1px solid var(--linha);font-size:13px;color:var(--cinza);display:flex;justify-content:space-between;gap:10px}
+.barra b{color:var(--off)}
+.ok{background:#1a100a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="marca">Grupo Euforia</div>
+  <h1 id="ola">Formulário de entrada</h1>
+  <p class="sub">É com estas respostas que preparamos a identidade do seu canal, os seus roteiros e o seu cronograma. Leva cerca de 10 minutos. O que você escrever fica salvo: dá para parar e continuar depois pelo mesmo link.</p>
+
+  <div id="carregando" class="carregando">Carregando…</div>
+  <div id="semlink" class="ok esconde"><h3>Link não encontrado</h3><p>Este link não está ativo. Fale com o suporte no grupo do seu canal.</p></div>
+
+  <form id="form" class="esconde" autocomplete="off" novalidate>
+    <div class="barra"><span id="salvo">Nada salvo ainda</span><b id="prog"></b></div>
+
+    <h2><span class="num">1</span>Você</h2>
+    <label class="campo" for="nome">Seu nome completo</label><input type="text" id="nome" maxlength="120">
+    <label class="campo" for="whatsapp">WhatsApp com DDD</label><input type="tel" id="whatsapp" maxlength="30" placeholder="(00) 00000-0000">
+    <label class="campo" for="produtos">Seus produtos ou serviços atuais</label><textarea id="produtos" maxlength="1500"></textarea>
+    <label class="campo" for="depoimentos">Depoimentos ou resultados de clientes <span class="dica">(opcional)</span></label><textarea id="depoimentos" maxlength="1500"></textarea>
+
+    <h2><span class="num">2</span>Seu canal</h2>
+    <label class="campo">Você já tem canal no YouTube?</label>
+    <div class="ops" data-um="tem_canal">
+      <label class="op"><input type="radio" name="tem_canal" value="Tenho um canal ativo">Tenho um canal ativo</label>
+      <label class="op"><input type="radio" name="tem_canal" value="Tenho um canal parado">Tenho um canal parado</label>
+      <label class="op"><input type="radio" name="tem_canal" value="Não tenho canal">Não tenho canal</label>
+    </div>
+    <p class="dica" style="margin-top:8px">Se você ainda não tem canal, enviamos um vídeo mostrando como criar e nos dar acesso.</p>
+    <label class="campo" for="youtube">Link do seu YouTube atual <span class="dica">(se tiver)</span></label><input type="url" id="youtube" maxlength="500" placeholder="https://">
+    <label class="campo" for="email_canal">E-mail da conta do canal <span class="dica">(para o convite de acesso)</span></label><input type="email" id="email_canal" maxlength="120">
+    <label class="campo" for="nome_canal">Já tem uma ideia de nome para o canal? <span class="dica">(opcional)</span></label><input type="text" id="nome_canal" maxlength="150">
+    <label class="campo" for="instagram">Link do seu Instagram</label><input type="url" id="instagram" maxlength="500" placeholder="https://instagram.com/">
+    <label class="campo" for="site">Seu site <span class="dica">(se tiver)</span></label><input type="url" id="site" maxlength="500" placeholder="https://">
+    <label class="campo">Já tem domínio e hospedagem para a página?</label>
+    <div class="ops" data-um="dominio">
+      <label class="op"><input type="radio" name="dominio" value="Tenho os dois">Tenho os dois</label>
+      <label class="op"><input type="radio" name="dominio" value="Só o domínio">Só o domínio</label>
+      <label class="op"><input type="radio" name="dominio" value="Não tenho">Não tenho</label>
+      <label class="op"><input type="radio" name="dominio" value="Não sei">Não sei</label>
+    </div>
+
+    <h2><span class="num">3</span>Fotos e marca</h2>
+    <p class="sub">Envie de 5 a 10 fotos suas em alta qualidade, de preferência de ensaio, e a sua logo.</p>
+    <div class="linha" style="margin-top:12px">
+      <button type="button" class="btn grava" data-papel="foto">📷 Enviar fotos</button>
+      <button type="button" class="btn" data-papel="logo">Enviar logo e materiais</button>
+      <button type="button" class="btn" data-papel="depoimento">Enviar depoimentos</button>
+      <input type="file" id="arquivos" multiple class="esconde" accept="image/*,video/*,application/pdf,.zip,.ai,.psd,.svg">
+    </div>
+    <div class="arqs" id="listaArq"></div>
+    <label class="campo">Sobre as fotos</label>
+    <div class="ops" data-um="fotos">
+      <label class="op"><input type="radio" name="fotos" value="enviei">Enviei por aqui</label>
+      <label class="op"><input type="radio" name="fotos" value="link">Vou mandar um link (Drive, OneDrive, Dropbox)</label>
+      <label class="op"><input type="radio" name="fotos" value="nao_tenho">Não tenho fotos em alta qualidade</label>
+    </div>
+    <label class="campo" for="fotos_link">Link das fotos e arquivos <span class="dica">(se escolheu link)</span></label><input type="text" id="fotos_link" maxlength="800">
+    <label class="campo" for="cores">Cores que você usa ou gostaria de usar</label><input type="text" id="cores" maxlength="300">
+
+    <h2><span class="num">4</span>Seu conteúdo</h2>
+    <label class="campo" for="admira">3 canais ou perfis que você admira e por quê</label><textarea id="admira" maxlength="1500"></textarea>
+    <label class="campo" for="nao_quer">O que você não quer no seu canal</label><textarea id="nao_quer" maxlength="1500"></textarea>
+    <label class="campo" for="experiencia">Já gravou vídeos antes? Como se sente gravando?</label><textarea id="experiencia" maxlength="1500"></textarea>
+    <label class="campo" for="onde_grava">Onde vai gravar</label><input type="text" id="onde_grava" maxlength="300">
+    <label class="campo">Equipamento que você tem hoje</label>
+    <div class="ops" id="equip">
+      <label class="op"><input type="checkbox" value="Celular">Celular</label>
+      <label class="op"><input type="checkbox" value="Câmera">Câmera</label>
+      <label class="op"><input type="checkbox" value="Microfone de lapela">Microfone de lapela</label>
+      <label class="op"><input type="checkbox" value="Microfone de mesa">Microfone de mesa</label>
+      <label class="op"><input type="checkbox" value="Iluminação (ring light ou softbox)">Iluminação (ring light ou softbox)</label>
+      <label class="op"><input type="checkbox" value="Tripé">Tripé</label>
+      <label class="op"><input type="checkbox" value="Nenhum ainda">Nenhum ainda</label>
+    </div>
+
+    <h2><span class="num">5</span>Quando você não conseguir gravar</h2>
+    <p class="sub">O seu cronograma é o nosso combinado. Para o canal não ficar sem vídeo numa semana em que você não gravar, podemos publicar um conteúdo montado com material seu.</p>
+    <div class="ops" data-um="plano_b" style="margin-top:12px">
+      <label class="op"><input type="radio" name="plano_b" value="sim">Autorizo publicar esse conteúdo na data do cronograma</label>
+      <label class="op"><input type="radio" name="plano_b" value="nao">Prefiro que não publiquem nada sem a minha gravação</label>
+    </div>
+    <label class="campo">De onde podemos tirar esse conteúdo?</label>
+    <div class="ops" id="fontes">
+      <label class="op"><input type="checkbox" value="podcast">Cortes do meu podcast ou de entrevistas</label>
+      <label class="op"><input type="checkbox" value="instagram">Melhores momentos do meu Instagram</label>
+    </div>
+    <label class="campo" for="podcast">Link do podcast, entrevistas ou palestras <span class="dica">(se tiver)</span></label><input type="text" id="podcast" maxlength="800">
+    <label class="campo" for="duvidas">Dúvidas ou pedidos <span class="dica">(opcional)</span></label><textarea id="duvidas" maxlength="1500"></textarea>
+
+    <button type="submit" class="btn enviar" id="btnEnviar">Enviar formulário</button>
+    <div class="status" id="status"></div>
+  </form>
+
+  <div id="pronto" class="ok esconde">
+    <h3>Formulário recebido ✓</h3>
+    <p>Com isso já começamos a preparar o seu canal. O próximo passo chega no seu grupo.</p>
+    <button type="button" class="btn" style="margin-top:16px" id="editar">Rever ou completar respostas</button>
+  </div>
+  <footer>Grupo Euforia · este link é só seu, não compartilhe</footer>
+</div>
+<script>
+(function(){
+  var BASE = 'https://n8n.grupoeuforia.tech/webhook/';
+  var C = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+  var TEXTO = ['nome','whatsapp','youtube','nome_canal','instagram','site','podcast','email_canal','cores','admira','nao_quer','onde_grava','experiencia','produtos','depoimentos','duvidas','fotos_link'];
+  var UM = ['tem_canal','dominio','fotos','plano_b'];
+  var OBRIG = ['nome','whatsapp','tem_canal','instagram','produtos','fotos','plano_b'];
+  var $ = function(id){ return document.getElementById(id); };
+  var arquivos = [], papel = 'foto', timer = null, enviando = 0;
+
+  function post(rota, corpo){
+    return fetch(BASE + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){ return r.json(); });
+  }
+  function status(msg, erro){ var s = $('status'); s.textContent = msg || ''; s.className = 'status' + (erro ? ' erro' : ''); }
+  function marcados(id){ return Array.prototype.map.call($(id).querySelectorAll('input:checked'), function(i){ return i.value; }); }
+  function ler(){
+    var d = {};
+    TEXTO.forEach(function(k){ d[k] = $(k).value.trim(); });
+    UM.forEach(function(k){ var r = document.querySelector('input[name="' + k + '"]:checked'); if (r) d[k] = r.value; });
+    d.equipamento = marcados('equip'); d.plano_b_fontes = marcados('fontes'); d.arquivos = arquivos.map(function(a){ return a.id; });
+    return d;
+  }
+  function preencher(d){
+    TEXTO.forEach(function(k){ if (d[k]) $(k).value = d[k]; });
+    UM.forEach(function(k){ if (d[k]) { var r = document.querySelector('input[name="' + k + '"][value="' + String(d[k]).replace(/"/g, '') + '"]'); if (r) r.checked = true; } });
+    [['equip', d.equipamento], ['fontes', d.plano_b_fontes]].forEach(function(p){ Array.prototype.forEach.call($(p[0]).querySelectorAll('input'), function(i){ i.checked = (p[1] || []).indexOf(i.value) >= 0; }); });
+    arquivos = (d.arquivos || []).map(function(id, n){ return { id: id, nome: 'Arquivo ' + (n + 1) + ' já enviado' }; });
+    listar(); progresso();
+  }
+  function progresso(){
+    var d = ler(), n = OBRIG.filter(function(k){ return d[k]; }).length;
+    $('prog').textContent = n + ' de ' + OBRIG.length + ' respostas essenciais';
+    return OBRIG.filter(function(k){ return !d[k]; });
+  }
+  function listar(){
+    var box = $('listaArq'); box.textContent = '';
+    arquivos.forEach(function(a){ var div = document.createElement('div'); div.className = 'arq'; var s = document.createElement('span'); s.textContent = '✓ ' + a.nome; div.appendChild(s); box.appendChild(div); });
+  }
+  function salvar(){
+    clearTimeout(timer);
+    timer = setTimeout(function(){
+      post('euforia-entrada', { c: C, acao: 'salvar', dados: ler() }).then(function(r){
+        if (r && r.ok) $('salvo').textContent = 'Salvo às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      }).catch(function(){ $('salvo').textContent = 'Sem conexão, tentaremos salvar de novo'; });
+    }, 1200);
+    progresso();
+  }
+  function subir(arquivo){
+    return post('euforia-entrada-arquivo', { c: C, nome: arquivo.name, tipo: arquivo.type || 'application/octet-stream', tamanho: arquivo.size, papel: papel })
+      .then(function(r){ if (!r || !r.ok || !r.url) throw new Error('abrir'); return fetch(r.url, { method: 'PUT', headers: { 'Content-Type': arquivo.type || 'application/octet-stream' }, body: arquivo }); })
+      .then(function(r){ if (!r.ok) throw new Error('enviar'); return r.json(); })
+      .then(function(j){ if (!j.id) throw new Error('id'); arquivos.push({ id: j.id, nome: arquivo.name }); listar(); });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('button[data-papel]'), function(b){
+    b.addEventListener('click', function(){ papel = b.getAttribute('data-papel'); $('arquivos').click(); });
+  });
+  $('arquivos').addEventListener('change', function(){
+    var lista = Array.prototype.slice.call(this.files || []); this.value = '';
+    var fila = Promise.resolve(), falhas = 0;
+    lista.forEach(function(f, i){
+      fila = fila.then(function(){ enviando++; status('Enviando ' + (i + 1) + ' de ' + lista.length + ': ' + f.name); return subir(f).catch(function(){ falhas++; }).then(function(){ enviando--; }); });
+    });
+    fila.then(function(){
+      status(falhas ? falhas + ' arquivo(s) não foram enviados. Tente de novo ou use a opção de link.' : 'Arquivos enviados.', !!falhas);
+      if (papel === 'foto' && !falhas) { var r = document.querySelector('input[name="fotos"][value="enviei"]'); if (r) r.checked = true; }
+      salvar();
+    });
+  });
+  $('form').addEventListener('input', salvar);
+  $('form').addEventListener('change', salvar);
+  $('form').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (enviando) { status('Espere os arquivos terminarem de subir.', true); return; }
+    var falta = progresso();
+    if (falta.length) {
+      var nomes = { nome: 'seu nome', whatsapp: 'WhatsApp', tem_canal: 'se já tem canal', instagram: 'Instagram', produtos: 'produtos ou serviços', fotos: 'sobre as fotos', plano_b: 'a escolha do passo 5' };
+      status('Falta responder: ' + falta.map(function(k){ return nomes[k]; }).join(', ') + '.', true); return;
+    }
+    clearTimeout(timer); $('btnEnviar').disabled = true; status('Enviando…');
+    post('euforia-entrada', { c: C, acao: 'enviar', dados: ler() }).then(function(r){
+      $('btnEnviar').disabled = false;
+      if (!r || !r.ok) { status('Não conseguimos enviar agora. Suas respostas estão salvas. Tente de novo em alguns minutos.', true); return; }
+      status(''); $('form').classList.add('esconde'); $('pronto').classList.remove('esconde'); window.scrollTo(0, 0);
+    }).catch(function(){ $('btnEnviar').disabled = false; status('Sem conexão. Suas respostas estão salvas neste link. Tente de novo.', true); });
+  });
+  $('editar').addEventListener('click', function(){ $('pronto').classList.add('esconde'); $('form').classList.remove('esconde'); });
+
+  if (!/^[0-9a-f]{32}$/.test(C)) { $('carregando').classList.add('esconde'); $('semlink').classList.remove('esconde'); return; }
+  post('euforia-entrada', { c: C, acao: 'abrir' }).then(function(d){
+    $('carregando').classList.add('esconde');
+    if (!d || !d.ok) { $('semlink').classList.remove('esconde'); return; }
+    if (d.nome) $('ola').textContent = 'Bem-vindo(a), ' + d.nome + '!';
+    preencher(d.dados || {});
+    if (d.enviado) $('pronto').classList.remove('esconde'); else $('form').classList.remove('esconde');
+  }).catch(function(){ $('carregando').textContent = 'Não conseguimos carregar agora. Tente de novo em alguns minutos.'; });
+})();
+</script>
+</body>
+</html>
