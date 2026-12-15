@@ -3281,7 +3281,7 @@ document.addEventListener('submit', async e => {
 });
 
 // Atualiza sozinho a cada 2 minutos enquanto a aba está aberta e nada está sendo enviado.
-setInterval(() => { if (D && !ocupado && !document.hidden && !$('#layer').innerHTML) { if (view === 'grade' || view === 'entregas') carregarGrade(); if (view === 'entregas') carregarEntregas(); carregar(true); } }, 120000);
+setInterval(() => { if (D && !ocupado && !document.hidden && !$('#layer').innerHTML && !(view === 'conversas' && cvMexendo())) { if (view === 'grade' || view === 'entregas') carregarGrade(); if (view === 'entregas') carregarEntregas(); carregar(true); } }, 120000);
 // Central de Demandas: a cada 5 minutos quando a aba está aberta.
 setInterval(() => { if (D && (view === 'central' || view === 'geral') && !ocupado && !document.hidden) carregarCentral(true); }, 300000);
 // Mensagens da equipe: a cada 2 minutos quando a aba está aberta.
@@ -3944,14 +3944,26 @@ document.addEventListener('scroll', e => { const el = e.target; if (el && el.id 
 // Altura da aba (19/11): ocupa até o fim da tela que a pessoa tem, em vez de um valor fixo que cortava as mensagens em tela menor.
 function cvAltura(){ const el = document.querySelector('.cv'); if (!el) return; const cel = window.innerWidth <= 760; const alto = cel ? window.innerHeight - 8 : window.innerHeight - el.getBoundingClientRect().top - 12; el.style.height = Math.max(cel ? 360 : 420, alto) + 'px'; }
 window.addEventListener('resize', () => { if (view === 'conversas') { cvAltura(); cvRolar(); } });
-function cvRolar(forcar){ cvAltura(); cvCaixa(true); if (forcar && window.innerWidth <= 760 && CVA) { const cv = document.querySelector('.cv'); if (cv) cv.scrollIntoView({ block: 'start' }); } const el = $('#cvmsgs'); if (!el) return; if (forcar || CVCHAT !== CVA) { CVFIM = true; CVCHAT = CVA; } el.scrollTop = CVFIM ? el.scrollHeight : CVTOP; }
+// Lista que "vai e volta" (15/12/2026, Ismael: "às vezes não consigo apertar, fica mexendo sozinho"). A tela inteira se
+// redesenha na atualização automática (lista a cada 30 s, conversa aberta a cada 15 s, painel a cada 2 min) e a cada clique:
+// a lista de clientes voltava para o topo e o item mudava de lugar embaixo do dedo/mouse. Agora a posição da lista é guardada,
+// a lista só se redesenha quando algo mudou de verdade e nada se redesenha enquanto a pessoa está clicando ou selecionando texto.
+let CVLTOP = 0, CVTOQUE = 0, CVSIG = '';
+document.addEventListener('scroll', e => { const el = e.target; if (el && el.classList && el.classList.contains('cv-itens')) CVLTOP = el.scrollTop; }, true);
+document.addEventListener('pointerdown', e => { if (e.target && e.target.closest && e.target.closest('.cv')) CVTOQUE = Date.now(); }, true);
+const cvMexendo = () => Date.now() - CVTOQUE < 2500 || !!(window.getSelection && String(window.getSelection() || '').trim() && document.activeElement && document.activeElement.id !== 'cvt' && document.activeElement.id !== 'cvq');
+const cvSig = c => c && c.conversas ? JSON.stringify(c.conversas.map(x => [x.chat, x.nome, x.ultima, x.naoLidas, x.status, x.rotulo, x.espera, x.atrasado, x.quem, x.atencao, x.resolvendo])) : String(c && c.erro);
+function cvLista(){ const li = document.querySelector('.cv-itens'); if (li && Math.abs(li.scrollTop - CVLTOP) > 1) li.scrollTop = CVLTOP; }
+function cvRolar(forcar){ cvAltura(); cvCaixa(true); cvLista(); if (forcar && window.innerWidth <= 760 && CVA) { const cv = document.querySelector('.cv'); if (cv) cv.scrollIntoView({ block: 'start' }); } const el = $('#cvmsgs'); if (!el) return; if (forcar || CVCHAT !== CVA) { CVFIM = true; CVCHAT = CVA; } el.scrollTop = CVFIM ? el.scrollHeight : CVTOP; }
 document.addEventListener('load', e => { if (e.target.tagName === 'IMG' && e.target.closest('#cvmsgs') && CVFIM) cvRolar(); }, true);
 async function carregarConversas(silencioso){
   if (carregarConversas.indo) return; carregarConversas.indo = true;
   try { const r = await api('euforia-painel-conversas', { acao: 'lista' }); if (r && r.ok) CV = r; else if (!CV) CV = { erro: true }; }
   catch (e) { if (!CV) CV = { erro: true }; }
   carregarConversas.indo = false;
-  if (view === 'conversas' && !ocupado && !(silencioso && document.activeElement && ['cvq', 'cvt'].includes(document.activeElement.id))) { render(); }
+  // atualização automática: só redesenha se a lista mudou e a pessoa não está no meio de um clique (15/12/2026)
+  if (silencioso && (cvSig(CV) === CVSIG || cvMexendo())) return;
+  if (view === 'conversas' && !ocupado && !(silencioso && document.activeElement && ['cvq', 'cvt'].includes(document.activeElement.id))) { CVSIG = cvSig(CV); render(); }
 }
 async function abrirConversa(chat, silencioso){
   const antes = CVM;
@@ -3960,6 +3972,8 @@ async function abrirConversa(chat, silencioso){
   // Atualização automática: só redesenha se chegou mensagem nova (antes redesenhava a cada 15 s e mexia na caixa de resposta).
   const ass = m => m && !m.erro ? (m.mensagens || []).length + '|' + ((m.mensagens || []).slice(-1)[0] || {}).id + '|' + m.bloqueio + '|' + m.noite : 'erro';
   if (silencioso && antes && antes.chat === chat && ass(antes) === ass(CVM)) return;
+  // pessoa clicando ou selecionando texto: guarda a versão velha e redesenha na próxima volta (15 s), sem mexer embaixo do mouse
+  if (silencioso && antes && antes.chat === chat && cvMexendo()) { CVM = antes; return; }
   if (view === 'conversas' && CVA === chat && !ocupado && !(silencioso && document.activeElement && document.activeElement.id === 'cvt')) { render(); cvRolar(!silencioso); }
 }
 document.addEventListener('input', e => {

@@ -98,6 +98,13 @@ for k, (i0, i1) in enumerate(plano['trechos']):
     else:
         trechos.append([i0, i1, k < GANCHO])
 PAUSA = float(plano.get('pausa_max', 1.0))
+# Pausa achada pelo SOM (15/12/2026, Ismael: "ainda mantém algumas pausas do cliente, os que vão direto para o YouTube
+# precisam de uma verificação a mais"). O Whisper estica o tempo da palavra por cima do silêncio, então a pausa que ele
+# não mostra passava inteira. Agora todo silêncio de mais de `pausa_som` s (padrão 0,8) dentro de um trecho sai, sobrando
+# um respiro de 0,2 s de cada lado. Podcast e palestra (conversa e plateia) mantêm o ritmo, a não ser que o plano peça.
+PAUSA_SOM = plano.get('pausa_som', None if (PODCAST or NA) else 0.8)
+PAUSA_SOM = float(PAUSA_SOM) if PAUSA_SOM else None
+RESPIRO_SOM = 0.2
 segs = []
 for n_t, (i0, i1, gancho) in enumerate(trechos):
     s, e = W[i0]['start'], W[i1]['end']
@@ -116,13 +123,26 @@ for n_t, (i0, i1, gancho) in enumerate(trechos):
     ws = list(range(i0, i1 + 1))
     # pausa longa no meio do trecho (ela mexendo no teleprompter/câmera): tira o silêncio, fica só um respiro.
     # As bordas vêm do som (fim()/ini()), não da transcrição: era aqui que o fim da palavra era comido (18/11).
-    blocos, b_ini = [], s2
+    buracos = []
     for a, b in zip(ws, ws[1:]):
         if W[b]['start'] - W[a]['end'] > PAUSA:
             f_a, i_b = fim(a), ini(b)
             if i_b - f_a > PAUSA:
-                blocos.append((b_ini, f_a)); b_ini = i_b
+                buracos.append((f_a, i_b))
+    if PAUSA_SOM and e2 - s2 > 2 * PAUSA_SOM:
+        for a, b in EM.pausas(audio, s2, e2, SR)[0]:
+            if b - a > PAUSA_SOM and a - s2 > RESPIRO_SOM and e2 - b > RESPIRO_SOM:
+                buracos.append((a + RESPIRO_SOM, b - RESPIRO_SOM))
+    blocos, b_ini = [], s2
+    for f_a, i_b in sorted(buracos):
+        if f_a <= b_ini:  # buraco que encosta no anterior: só empurra o começo do próximo bloco
+            b_ini = max(b_ini, i_b); continue
+        blocos.append((b_ini, f_a)); b_ini = max(b_ini, i_b)
     blocos.append((b_ini, e2))
+    if len(blocos) > 1:
+        tirado = (e2 - s2) - sum(b - a for a, b in blocos)
+        if tirado > 0.05:
+            print(f'trecho {n_t}: {len(blocos) - 1} pausa(s) tirada(s), {tirado:.1f} s de silêncio a menos', flush=True)
     for bi, (a0, b0) in enumerate(blocos):
         cortes, ult = [a0], a0
         for a, b in zip(ws, ws[1:]):
@@ -134,7 +154,7 @@ for n_t, (i0, i1, gancho) in enumerate(trechos):
                     cortes.append(t); ult = t
         cortes.append(b0)
         for n, (a, b) in enumerate(zip(cortes[:-1], cortes[1:])):
-            segs.append({'s': round(a, 3), 'e': round(b, 3), 'join': n > 0, 'gancho': bool(gancho)})
+            segs.append({'s': round(a, 3), 'e': round(b, 3), 'join': n > 0, 'gancho': bool(gancho), 't': n_t})
 # Frame solto (revisão, NA 0:08): pedaço de menos de 0,5 s entre cortes. Emenda contínua junta no vizinho;
 # pedaço solto de verdade para a máquina (o plano tem um trecho curto demais).
 limpos = []
@@ -150,6 +170,70 @@ if soltos and '--forcar-curto' not in sys.argv:
 sys.argv = [a for a in sys.argv if a != '--forcar-curto']
 for n, x in enumerate(segs):
     x['zoom'] = ZOOM if n % 2 and ZOOM > ABERTO else ABERTO
+
+
+# Fala no primeiro e no último minuto (15/12/2026, Ismael: "os primeiros e os últimos 1 minuto estão se equivocando nos
+# cortes, por causa de pegar o trecho e jogar no início e no finzinho por conta da tela final"). O meio do vídeo aceita
+# emenda em pausa curta; as pontas, não: é onde a pessoa decide se fica e onde ela sai. Trava se:
+#  - o gancho ou o trecho logo depois dele começa ou termina no meio de uma frase;
+#  - alguma emenda no primeiro ou no último minuto cai no meio de uma frase;
+#  - o vídeo termina numa frase no ar (antes da tela final);
+#  - o gancho se repete no corpo logo em seguida (o espectador ouve a mesma frase duas vezes no 1º minuto e meio).
+# Frase fechada = pontuação no fim da palavra, ou pausa de verdade (pelo som) de pelo menos 0,3 s depois dela.
+PONTA, FRASE_PAUSA = 60.0, 0.2  # 0,2 entre fim() e ini() = ~0,35 s de pausa real
+
+
+def fecha(j):
+    if j >= len(W) - 1:
+        return True
+    if any(str(w or '').rstrip('"”\')').endswith(('.', '?', '!', '…')) for w in (W[j].get('orig'), W[j]['word'])):
+        return True
+    return ini(j + 1) - fim(j) >= FRASE_PAUSA
+
+
+def abre(i):
+    return i <= 0 or fecha(i - 1)
+
+
+def _trecho_txt(a, b, n=6):
+    pal = [W[k]['word'].strip() for k in range(a, b + 1)]
+    return ' '.join(pal) if len(pal) <= 2 * n else ' '.join(pal[:n]) + ' … ' + ' '.join(pal[-n:])
+
+
+if '--forcar-pontas' not in sys.argv and not plano.get('pontas_ok'):
+    t_ini, acc = {}, 0.0
+    for x in segs:
+        t_ini.setdefault(x['t'], acc); acc += x['e'] - x['s']
+    total, prob = acc, []
+    for k, (i0, i1, g) in enumerate(trechos):
+        t0 = t_ini.get(k, 0.0)
+        t1 = t_ini.get(k + 1, total)
+        perto_ini, perto_fim = t0 < PONTA, t1 > total - PONTA
+        if not (perto_ini or perto_fim or g):
+            continue
+        onde = 'no gancho' if g else ('no 1º minuto' if perto_ini else 'no último minuto')
+        if not abre(i0):
+            prob.append(f'{onde} ({t0:.0f} s do vídeo) o trecho começa no meio de uma frase: "{W[i0]["word"].strip()}" '
+                        f'(palavra {i0}); comece no início da frase')
+        if not fecha(i1):
+            fim_v = k == len(trechos) - 1
+            prob.append(f'{"o vídeo termina" if fim_v else onde + " (" + f"{t1:.0f}" + " s do vídeo) o trecho termina"} numa '
+                        f'frase no ar: "…{_trecho_txt(max(i0, i1 - 5), i1)}" (palavra {i1}); '
+                        + ('termine numa conclusão ou despedida fechada' if fim_v else 'feche a frase ou corte antes dela'))
+    G = set()
+    for i0, i1, g in trechos:
+        if g:
+            G.update(range(i0, i1 + 1))
+    if G:
+        for k, (i0, i1, g) in enumerate(trechos):
+            rep = G & set(range(i0, i1 + 1))
+            if not g and len(rep) >= 4 and t_ini.get(k, 0.0) < 90:
+                prob.append(f'o gancho se repete no corpo logo depois ({t_ini.get(k, 0.0):.0f} s do vídeo, palavras '
+                            f'{min(rep)}–{max(rep)}): tire do corpo a frase que já foi usada como gancho')
+    if prob:
+        raise SystemExit('fala do 1º/último minuto: ' + '; '.join(prob) + '. Ajuste os trechos do plano. Se for '
+                         'proposital (o gancho reaparece no contexto de propósito), ponha "pontas_ok": true no plano.')
+sys.argv = [a for a in sys.argv if a != '--forcar-pontas']
 
 # Redução de ruído (ar-condicionado, rua) fica no plano (19/11/2026): antes era feita à mão numa rodada e sumia no
 # Ajustar seguinte. "reduzir_ruido": true (normal) ou "forte".
