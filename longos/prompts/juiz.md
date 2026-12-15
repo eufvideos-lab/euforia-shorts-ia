@@ -43,6 +43,15 @@ plano deste vídeo, pare e passe o parecer para um agente novo, entregando só a
    repetida e tomada abandonada, mas o som fica. Olhe os quadros desse instante: se ali entra texto animado, transição,
    cartão ou B-roll, é efeito sonoro, não confirma. Se a imagem é a pessoa falando sem nenhuma troca, ou há corte seco
    e pausa colados nesse ponto, confirma (`fala_repetida` ou `tomada_errada`), com "tirar o pedaço de <minuto>".
+4b. **Abertura e final** (folhas `pontas`, 14/12/2026): são os dois lugares em que a diretoria mais achou erro.
+   ABERTURA, do 0:00 até o título ou a vinheta: tem que ser a pessoa dizendo o gancho para a câmera, uma frase inteira
+   que faz sentido sozinha. Reprova (`abertura_suja`): B-roll, foto ou cartão em cima do gancho; menos de 2 s de rosto
+   espremido entre o título e outra inserção; o primeiro quadro com a pessoa de olhos fechados, olhando para o lado ou
+   se ajeitando; gancho que começa ou termina no meio da frase; a mesma frase do gancho dita de novo logo depois.
+   FINAL, os últimos 8 s antes da tela final: tem que ser a pessoa fechando o assunto ou se despedindo. Reprova
+   (`final_sujo`): B-roll, cartão ou lower nesses segundos; a última frase termina no ar ou é cortada seca na última
+   sílaba; sobra de gravação depois da despedida (olhar para o lado, ir até a câmera, "corta"); fala por baixo da tela
+   final. Tela final e vinheta fixas do cliente não entram nessa conta.
 5. **Pausas:** o quadro do meio mostra cartão, vinheta ou tela final? Normal, não confirma. Mostra a pessoa parada, ou
    um B-roll segurando a fala no meio de uma frase? Confirma (`pausa_longa`). Pausa confirmada de menos de 2,5 s entra como aviso, não faz o vídeo voltar.
 6. **Som:** `voz_sobre_fundo_db` abaixo de 14 = música ou ruído competindo com a voz (`trilha_alta`); se o `fala.txt`

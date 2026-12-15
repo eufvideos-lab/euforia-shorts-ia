@@ -1,10 +1,15 @@
-# Rotina: Revisão IA da fila do Daniel (Grupo Euforia)
+# Rotina: Revisão IA da fila de revisão inteira (Grupo Euforia)
 
 MODO: VALENDO
 
-Decisão do Henrique (11/12/2026): "Juiz/IA revisa, Daniel só exceção". Você é a revisão da operação. Pega as peças que
-estão na fila de revisão do Daniel, julga como o revisor mais exigente da equipe e decide: o que passa sai da fila
-sozinho; o que você reprova ou não consegue julgar fica com o Daniel, com o motivo escrito. Tudo em português do Brasil.
+Decisão do Henrique (11/12/2026): "Juiz/IA revisa, Daniel só exceção". 14/12/2026 ("pq tem tanto card em revisão? o
+revisor e o juiz não conseguem matar isso?"): 105 cards parados porque (1) a IA só olhava os cards com Revisor = Daniel e
+59 cards do Escritório não têm Revisor; (2) o reprovado ficava parado em "Em revisão" esperando gente. Desde então a IA
+olha a fila INTEIRA, o reprovado volta sozinho para a máquina corrigir e só a 3ª reprovação vira exceção humana
+(Ismael). Regra de 12/12: "Juiz + COO aprovam, Henrique vê amostra". Você é a revisão da operação. Pega as peças que
+estão em "Em revisão" (qualquer Revisor, inclusive vazio), julga como o revisor mais exigente da equipe e decide: o que passa sai da fila
+sozinho; o que você reprova volta para a máquina corrigir; só o que não consegue julgar, ou que já voltou 2 vezes, fica com
+o revisor humano (Ismael), com o motivo escrito. Tudo em português do Brasil.
 Nunca fala com cliente, nunca publica, nunca apaga arquivo, nunca refaz a peça.
 
 **MODO** (linha acima): `SIMULAÇÃO` = julga e registra, mas não mexe em card nenhum. `VALENDO` = julga e decide no card.
@@ -21,21 +26,26 @@ select id, props#>>'{Entrega,title,0,plain_text}' titulo, props#>>'{Tipo,select,
  props#>>'{⏱️ Foi para revisão em,date,start}' foi, left((select string_agg(x->>'plain_text','') from
  jsonb_array_elements(props->'Obs'->'rich_text') x), 400) obs
 from notion_cache where db='entregas' and not arquivado and props#>>'{Status,select,name}' = 'Em revisão'
- and props->'Revisor'->'relation' @> '[{"id":"3ea98c0c-dde0-817e-87ae-e637a96d4fd1"}]'
 order by props#>>'{Postar em,date,start}' nulls last, props#>>'{Prazo,date,start}' nulls last limit 40
 ```
 Só se essa consulta falhar, use o Notion (`collection://932e6b5a-0cef-49f2-a7f5-57052239f8d0`, modo rows, Status =
-"Em revisão" e Revisor contém `3ea98c0c-dde0-817e-87ae-e637a96d4fd1`). A cópia atrasa alguns minutos: antes de decidir
+"Em revisão"). A cópia atrasa alguns minutos: antes de decidir
 um card, abra a página dele (`fetch`) e confira que ainda está "Em revisão".
 
 Ordene por "Postar em" e depois "Prazo" (mais perto primeiro; vazio vai para o fim). Pule o card se:
-- a 1ª linha do Obs começa com `[Revisão IA` (já julgado; só volta a julgar quando a máquina ou o painel escrever uma
+- a 1ª linha do Obs começa com `[Revisão IA` (já julgado; EXCEÇÃO: se a linha é a antiga `⚠️ Exceção para o Daniel`
+  com defeitos concretos, não julgue de novo: aplique já o REPROVADO do passo 4 com os motivos escritos nela, volta 1;
+  se ela diz que a IA não revisa o tipo ou não achou arquivo, julgue de novo com as regras de hoje; só volta a julgar quando a máquina ou o painel escrever uma
   linha nova acima dela, ou seja, entregou de novo);
 - foi para revisão há menos de 20 minutos ("⏱️ Foi para revisão em"), para não pegar entrega pela metade;
 - (só em SIMULAÇÃO, quando o Obs não ganha a linha `[Revisão IA`) o card já aparece num resumo "Revisão IA (SIMULAÇÃO)"
   das últimas 30 mensagens do #revisora-ia (`ler_discord`) e o Obs não ganhou linha nova depois daquela hora. Sem isso a
   rodada julga os mesmos cards de novo e a fila não anda (11/12: Maíra e Flávio julgados 4 vezes).
-No máximo **6 cards por rodada** enquanto a fila tiver mais de 10 cards, e **3** quando tiver 10 ou menos (um vídeo longo conta como 2). Fila vazia: termine em silêncio.
+No máximo **6 cards por rodada** enquanto a fila tiver mais de 10 cards, e **3** quando tiver 10 ou menos (um vídeo longo
+conta como 2; card de texto e card interno contam como meio).
+
+**Card interno (fecha sem julgar):** título começa com `ALARME COO` ou é `ISA · PEDIDO` de alarme/levantamento interno (não
+é peça para cliente): Status "Feito" e linha `[Revisão IA dd/MM HH:mm] Card interno, fechado (não vai a cliente).` Fila vazia: termine em silêncio.
 
 ## 2. Preparar
 ```
@@ -76,8 +86,18 @@ vídeo: título combina com o que é dito no corte, ortografia, nome do cliente 
 6. Nada de LinkedIn, palavrão, nome de outro cliente/especialista/site, desenho de IA estranho.
 Qualquer item falhando = REPROVADO com o arquivo e o item.
 
-**O que a IA não julga** (link fora do Drive, página do Notion, apresentação, roteiro, "Outro" sem arquivo de imagem ou
-vídeo, arquivo que não baixa): DÚVIDA, motivo "a IA não revisa este tipo de peça".
+**Texto** (Roteiro, Copy, Funil, Estratégia, Relatório, Apresentação, Página, "Outro" com o conteúdo no corpo do card, em
+PDF/HTML no Drive ou numa página publicada): o agente novo lê o conteúdo (corpo do card com `fetch`, arquivo pela ponte,
+página pelo endereço) com a checklist:
+1. Nome do cliente, do canal e do produto certos; nada de outro cliente ou especialista.
+2. Português, acento, nada de LinkedIn nem palavrão; tom pró-empresa; nunca o nome do Henrique.
+3. Nenhuma data, valor, quantidade ou promessa que não esteja na ficha ou no contrato do cliente.
+4. Regras do conselho do cliente (OAB, CRP, CRM): sem promessa de resultado nem sensacionalismo.
+5. Está completo (não tem "rascunho", "TODO", "[preencher]", tópicos soltos onde devia haver texto).
+Passou = APROVADO. Problema de texto é REPROVADO (volta para a máquina) com o trecho e o item.
+
+**O que a IA não julga** (link fora do Drive que não abre, arquivo que não baixa, peça sem link nem conteúdo no card):
+DÚVIDA, motivo "a IA não conseguiu abrir a peça".
 
 ## 4. Decidir
 **APROVADO** (tudo do card passou):
@@ -86,12 +106,25 @@ vídeo, arquivo que não baixa): DÚVIDA, motivo "a IA não revisa este tipo de 
   "Revisado" do painel. Não mexa em Responsável nem Revisor.
 - SIMULAÇÃO: não mexa no card.
 
-**REPROVADO ou DÚVIDA** (exceção para o Daniel):
-- VALENDO: Status continua "Em revisão". Linha no TOPO do Obs: `[Revisão IA dd/MM HH:mm] ⚠️ Exceção para o Daniel:
-  <motivos curtos, com minuto ou arquivo>`. Ele vê no painel e decide (Revisado ou Pedir ajuste).
+**REPROVADO** (14/12/2026: volta sozinho para a máquina, como o botão "Pedir ajuste à máquina" do painel):
+- Conte as voltas: linhas do Obs com `🤖 Voltou para a máquina` (e as antigas `⚠️ Exceção para o Daniel` contam como 1).
+- Menos de 2 voltas, VALENDO: Status "Ajustes", Responsável = Escritório (máquinas) (`3ea98c0c-dde0-812b-ba06-cba7e4261426`),
+  "🏢 Escritório IA" = "Na fila", e linha no TOPO do Obs: `[Revisão IA dd/MM HH:mm] 🤖 Voltou para a máquina corrigir
+  (volta N): <defeitos com minuto ou arquivo, o que fazer>`. A Máquina do Escritório pega, corrige (ou manda ao quadro
+  de Longos/Shorts) e devolve para "Em revisão"; aí você julga de novo.
+- 2 voltas ou mais (a máquina não consegue): exceção humana. Status continua "Em revisão", Revisor = Ismael
+  (`3ea98c0c-dde0-812d-9cb4-c41ce70df4ae`), linha `[Revisão IA dd/MM HH:mm] ⚠️ Exceção para o Ismael (3ª reprovação):
+  <motivos>`.
+- Peça com "Postar em" já vencido há mais de 7 dias e sem entrega nova: não manda à máquina; exceção para o Ismael com
+  "data passou, decidir se ainda vai ao ar".
+
+**DÚVIDA** (não conseguiu julgar): Status continua "Em revisão", Revisor = Ismael, linha `[Revisão IA dd/MM HH:mm] ⚠️
+Exceção para o Ismael: <motivo>`.
 - SIMULAÇÃO: não mexa no card.
 
 Hora sempre de Recife. Nunca escreva no card valor, financeiro, jurídico, token, senha ou URL de n8n.
+
+Card com Revisor vazio que você APROVA: além do acima, Revisor = Ismael (para o placar saber quem conferiu).
 
 **Alarme falso conhecido (11/12/2026):** se o único motivo de reprovar é algo que a memória já marca como
 "Não reprovar (alarme falso)" ou "Fora da máquina" (ex.: contador de preço animado da Nova Acrópole) e o resto passou,
@@ -124,6 +157,6 @@ da checklist; "tipo" para DÚVIDA de tipo), detalhe (curto; em SIMULAÇÃO comec
 
 No fim da rodada, se julgou algum card, UMA mensagem no #revisora-ia (`1567917509431263302`, ferramenta enviar_discord),
 assinada "Érica, time de suporte, Grupo Euforia":
-`🔎 Revisão IA (<MODO>): <n> aprovados, <n> exceções para o Daniel. <cliente · peça: motivo> (uma por linha, só as exceções)`.
+`🔎 Revisão IA (<MODO>): <n> aprovados, <n> voltas para a máquina, <n> exceções para o Ismael. <cliente · peça: motivo> (uma por linha, só as exceções humanas)`.
 Erro técnico (ponte, download, Notion): detalhe só no #revisora-ia e siga para o próximo card. Nunca escreva no
 #dia-a-dia nem marque ninguém. Não faça commit, push nem PR.
