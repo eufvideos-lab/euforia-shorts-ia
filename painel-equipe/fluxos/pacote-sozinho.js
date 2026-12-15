@@ -41,7 +41,8 @@ const SECO = $execution.mode !== 'production'; // teste no editor ou execução 
 // Encerrados/parados/tratados à parte: nunca abrir pacote.
 const EXCLUIR = ['VALICIR', 'IGN', 'SANDRA', 'ANA MANGIA', 'JEAN', 'MAÍRA', 'MAIRA', 'LUBRA'];
 // 09/12 Henrique: roda em todos os horários, com prioridade fora do expediente (para chegarmos e estar pronto).
-const VOLTAS_DIA = 8;      // depois disso no mesmo dia, para e vira trava para a diretoria
+const VOLTAS_DIA = 4;      // 14/12 (economia do plano): era 8. Depois disso no mesmo dia, para e vira trava para a diretoria
+const TETO_DIA = 20;       // 14/12 Henrique (gasto do plano): no máximo 20 chamadas ao maestro por dia, somando todos os pacotes
 const ENTREGAS = '74b3076a325749e3bac4ba6659215e48', ESCRITORIO = '3ea98c0c-dde0-812b-ba06-cba7e4261426';
 const DIAS = ['7 Dom','1 Seg','2 Ter','3 Qua','4 Qui','5 Sex','6 Sáb'], SIGLA = ['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
 const LONGO = ['Vídeo padrão', 'Corte horizontal', 'Podcast'];
@@ -57,14 +58,17 @@ const add = (d, n) => new Date(d.getTime() + n * 86400e3);
 const carimbo = String(rec.getUTCDate()).padStart(2, '0') + '/' + String(rec.getUTCMonth() + 1).padStart(2, '0') + ' ' + String(H).padStart(2, '0') + ':' + String(rec.getUTCMinutes()).padStart(2, '0');
 const EXPEDIENTE = WD >= 1 && WD <= 5 && H >= 8 && H < 18;
 // 12/12 Henrique ("mais poderoso e rápido"): cada pedido abre uma sessão própria do Escritório, então mais pedidos = mais pacotes em paralelo.
-const LIMITE_RODADA = EXPEDIENTE ? 4 : 6; // antes 2 no expediente
+const LIMITE_BASE = 3; // 14/12 (economia do plano): era 4 no expediente e 6 fora
+const hojeTotal = abertosHoje();
+const LIMITE_RODADA = Math.max(0, Math.min(LIMITE_BASE, TETO_DIA - hojeTotal));
+function abertosHoje() { const d = carimbo.slice(0, 5); return todas('Buscar pacotes').reduce((n, p) => n + [...txt((p.properties || {})['Obs']).matchAll(/\\[Pacote (?:auto|material) (\\d\\d\\/\\d\\d) /g)].filter(x => x[1] === d).length, 0); }
 const MATERIAL_LIMITE = 2;              // conferências de material (D-8 a D-5) por rodada
 const MATERIAL_DESDE = '2026-12-21';     // pacotes de 14 a 20/12 estão com outra thread hoje: não mexer neles
 const ABRIR = true, PEDIR = true;        // toda hora, todos os dias (abrir não duplica: confere o título)
 const cli = {}; for (const c of todas('Buscar clientes')) cli[c.id] = txt(c.properties['Cliente']);
 const abertos = todas('Buscar pacotes');
 const jaTem = new Set(abertos.map(p => txt(p.properties['Entrega']).trim().toUpperCase()));
-const out = [], resumo = { seco: SECO, hora_recife: H, expediente: EXPEDIENTE, limite: LIMITE_RODADA, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
+const out = [], resumo = { seco: SECO, hora_recife: H, expediente: EXPEDIENTE, limite: LIMITE_RODADA, chamadas_hoje: hojeTotal, teto_dia: TETO_DIA, criar: [], pedir: [], esperando: [], completos: [], travas: [] };
 if (ABRIR) for (let n = 1; n <= 8; n++) {
   const dia = add(hoje, n), wd = dia.getUTCDay();
   for (const s of todas('Buscar longos da grade')) {
@@ -165,7 +169,8 @@ if (PEDIR) {
       'Pedidos repetidos do mesmo pacote: a máquina de pacote já fecha sozinha; NÃO pare para pedir OK por causa deles, trate este card.',
       'O que fazer: siga pacote/TAREFA.md do repositório eufvideos-lab/euforia-shorts-ia (se não estiver na main, use a branch claude/project-thread-s9c5ll) SÓ para este card. Se a pasta já existe, NÃO recomece: leia a última linha [Maestro ...] do Obs, confira o que já está pronto, peça às máquinas só o que falta e cobre o que está parado. Termine SEMPRE com a linha [Maestro dd/MM HH:mm] OK n/N falta: ... no Obs.',
       'Longo: conta como pronto no pacote com o veredito APROVADO do Juiz da edição (passo 9 do TAREFA.md dos longos; tabela n8n "Máquina de edição · placar do Juiz") e a Revisão IA sem ponto grave. A revisão humana (Daniel) NÃO segura o pacote: ele confere depois no YouTube Studio. Não escreva "falta: longo aprovado na revisão do Daniel" quando o Juiz já aprovou. Longo feito fora da máquina de longos: rode longos/juiz.py examinar no arquivo final; reprovado volta à máquina de longos com os pontos do Juiz.',
-      'Thumb e capas (regra de 12/12, vale acima do TAREFA.md): se a thumb do longo ou as capas dos 3 shorts não estão na pasta, VOCÊ faz agora, em PNG (thumb 1280x720, capa 1080x1920), no modelo das peças anteriores do cliente e da ficha, e salva em YOUTUBE e INSTAGRAM. NÃO espere card de Editáveis no Canva; o editável no Canva é extra, pode chegar depois e não conta no n/N. Se já existir card EDITÁVEIS NO CANVA desse pacote em A fazer, deixe-o como está e anote no Obs dele que o PNG já está na pasta.',
+      'Thumb e capas (regra de 12/12, vale acima do TAREFA.md): se a thumb do longo ou as capas dos 3 shorts não estão na pasta, VOCÊ faz agora, em PNG (thumb 1280x720, capa 1080x1920), COPIANDO o modelo do cliente (Ismael 15/12: "às vezes foge do padrão, faz uma thumb mais ou menos comparada com o padrão do cliente"). Siga prompts/seguir_modelo.md com o modelo nesta ordem: PADRÃO mais recente em 04 - IDENTIDADE VISUAL/MODELOS DE THUMB (thumb) ou CAPAS DE SHORTS (capa); senão a thumb/capa do último pacote aprovado ou postado do cliente (pasta PACOTE SEMANAL anterior, YOUTUBE/INSTAGRAM); senão as 3 últimas thumbs do canal no YouTube. Mesma composição, fonte, cores, posição do rosto e do texto; muda só o texto e a foto. Faça a comparacao-modelo.jpg (modelo à esquerda, nova à direita) e só salve se alguém da equipe diria "é o mesmo estilo" (até 2 refeitas). Sem modelo nenhum: faça pela ficha e escreva no Obs "thumb/capa sem modelo do cliente". Salve em YOUTUBE e INSTAGRAM (a comparação fica na raiz do pacote, nunca na INSTAGRAM). NÃO espere card de Editáveis no Canva; o editável no Canva é extra, pode chegar depois e não conta no n/N. Se já existir card EDITÁVEIS NO CANVA desse pacote em A fazer, deixe-o como está e anote no Obs dele que o PNG já está na pasta.',
+      'Vídeo certo da semana (15/12, caso Além do CNPJ: a máquina cortou o episódio da semana passada porque ele chegou no dia em que ia ao ar): antes de pedir longo ou shorts, confira que o vídeo/episódio escolhido NÃO foi usado em pedido de longos ou de shorts, nem em card Postado/Agendado do cliente nos últimos 45 dias (busque pelo nome do arquivo, número do EP e convidado). A data em que o bruto chegou não decide qual é o da semana. Além do CNPJ: cada episódio é a pasta "<EP> - <CONVIDADO>"; o da semana é o de menor número que ainda tem corte livre (3 cortes por episódio; conte os cortes já pedidos/postados desse EP) e o pedido leva "EP <n> · CORTE <k>/3" no título. Ficou em dúvida entre dois vídeos/episódios: não chute; crie no Entregas "<CLIENTE> | CONFIRMAR VÍDEO DA SEMANA · <DIA dd/MM>", Responsável Ismael, prazo no próximo dia útil (nunca domingo), com as opções em uma frase, e anote "falta: confirmar vídeo da semana" no Obs do pacote.',
       'Dia dos reels (regra do Henrique 12/12): os reels saem nos MESMOS dias dos shorts do cliente na Grade de postagem (slots de Shorts "✅ Publicar" da semana do longo). Escreva esses dias no 08 - TEXTOS e não marque mais "dia dos reels na grade" como falta. Dia do carrossel: se a Grade não tiver, deixe "a definir" e isso NÃO conta como falta no n/N.',
       '',
       'REGRAS (valem acima de qualquer outra coisa)',
@@ -178,7 +183,7 @@ if (PEDIR) {
     out.push({ json: { tipo: 'pedir', cardId: f.p.id, ajustar: JSON.stringify({ properties: { 'Obs': { rich_text: [{ text: { content: corpo } }] } } }), dados: JSON.stringify({ texto }) } });
   }
   material.sort((a, b) => a.postar.localeCompare(b.postar));
-  for (const f of material.slice(0, MATERIAL_LIMITE)) {
+  for (const f of material.slice(0, Math.max(0, Math.min(MATERIAL_LIMITE, TETO_DIA - hojeTotal - resumo.pedir.length)))) {
     (resumo.material = resumo.material || []).push(f.titulo);
     if (SECO) continue;
     const linha = '[Pacote material ' + carimbo + '] conferência de material pedida ao maestro (8 dias antes).';
@@ -188,6 +193,7 @@ if (PEDIR) {
       'Card do pacote no Entregas: ' + (f.p.url || ''),
       '',
       'O que fazer: pela ficha do cliente, pela Grade e pela pasta do cliente no Drive (ARQUIVOS BRUTOS, VÍDEOS EDITADOS, pedidos de longos abertos), descubra qual vídeo vai ao ar nesse dia e se o bruto ou o longo editado já existe.',
+      'Vídeo certo da semana (15/12, caso Além do CNPJ: a máquina cortou o episódio da semana passada porque ele chegou no dia em que ia ao ar): antes de pedir longo ou shorts, confira que o vídeo/episódio escolhido NÃO foi usado em pedido de longos ou de shorts, nem em card Postado/Agendado do cliente nos últimos 45 dias (busque pelo nome do arquivo, número do EP e convidado). A data em que o bruto chegou não decide qual é o da semana. Além do CNPJ: cada episódio é a pasta "<EP> - <CONVIDADO>"; o da semana é o de menor número que ainda tem corte livre (3 cortes por episódio; conte os cortes já pedidos/postados desse EP) e o pedido leva "EP <n> · CORTE <k>/3" no título. Ficou em dúvida entre dois vídeos/episódios: não chute; crie no Entregas "<CLIENTE> | CONFIRMAR VÍDEO DA SEMANA · <DIA dd/MM>", Responsável Ismael, prazo no próximo dia útil (nunca domingo), com as opções em uma frase, e anote "falta: confirmar vídeo da semana" no Obs do pacote.',
       'Tem material: escreva no Obs do card do pacote a linha [Maestro dd/MM HH:mm] OK 0/N material ok: <qual vídeo e onde está>. Pode já pedir o longo à máquina de longos se ainda não houver pedido, seguindo pacote/TAREFA.md.',
       'Falta material: crie no Entregas um card "<CLIENTE> | FALTA BRUTO · LONGO <DIA dd/MM>", Responsável Rômulo, Prioridade Urgente, Status A fazer, prazo no próximo dia útil (nunca domingo), com o que falta em uma frase. No Obs do pacote: [Maestro dd/MM HH:mm] OK 0/N falta do cliente: <o quê>. Se já houver card de falta desse longo aberto, não crie outro.',
       '',
@@ -219,7 +225,7 @@ const isa = node({ type: 'n8n-nodes-base.executeWorkflow', version: 1.3, config:
   source: 'database', workflowId: ISA, mode: 'each', options: { waitForSubWorkflow: false },
   workflowInputs: { mappingMode: 'defineBelow', value: { acao: 'claude_completo', dados: '={{ $("Pedir ao maestro?").item.json.dados }}' }, matchingColumns: [], schema: SCHEMA_ISA } } } });
 
-const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 4 por rodada no expediente (seg–sex 8h–18h Recife) e 6 fora dele (12/12). Não chama de novo antes de ~1 h, para quando a conferência dá OK n/N completo e trava depois de 8 voltas no dia.\n• Só chama o maestro se algum card do cliente mudou desde a última conferência (ou a cada 20 h, no máximo).\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• 12/12: de D-8 a D-5 (pacotes desde 21/12), 1 conferência de material; bruto faltando vira card Urgente do Rômulo.\n• Maestro faz thumb e capas na hora (Canva é extra). Longo conta com Juiz + Revisão IA; Daniel confere depois. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.', [], { color: 4 });
+const nota = sticky('## Pacote semanal sozinho (V2)\nPedido do Henrique 09/12/2026. Toda hora, todos os dias:\n• abre o card PACOTE SEMANAL de cada longo "✅ Publicar" da Grade nos próximos 8 dias (prazo 48h antes; não duplica).\n• chama o maestro (Isa · claude_completo) para os pacotes abertos com longo em 1 a 4 dias, mais apertado primeiro: 3 por rodada, no máximo 20 por dia somando todos (14/12, economia do plano). Não chama de novo antes de ~1 h, para quando a conferência dá OK n/N completo e trava depois de 4 voltas no dia.\n• Só chama o maestro se algum card do cliente mudou desde a última conferência (ou a cada 20 h, no máximo).\n• 1 pedido aberto por pacote: repetidos e antigos na fila do Escritório são fechados (Cancelado).\n• 12/12: de D-8 a D-5 (pacotes desde 21/12), 1 conferência de material; bruto faltando vira card Urgente do Rômulo.\n• Maestro faz thumb e capas na hora (Canva é extra). Longo conta com Juiz + Revisão IA; Daniel confere depois. Nada vai ao cliente: completo = Em revisão (Ismael).\n"Rodar agora" (manual) só lista, não cria nem pede.\n• 15/12 (feedback do Ismael): o maestro confere se o vídeo/episódio da semana já foi usado (caso Além do CNPJ) e faz thumb e capas copiando o modelo do cliente.', [], { color: 4 });
 
 export default workflow('pacote-sozinho', 'Pacote | Pacote semanal sozinho (V2)')
   .add(horario).to(grade).to(clientes).to(pacotes).to(pedidos).to(andaram).to(decidir)
