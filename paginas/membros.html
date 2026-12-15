@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Área de membros · Grupo Euforia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--cinza:#9a948d;--linha:#24211f;--card:#111010}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.55}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 80px}
+.marca{font-family:Archivo,sans-serif;font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--laranja);text-transform:uppercase}
+h1{font-family:Archivo,sans-serif;font-weight:800;font-size:34px;line-height:1.1;margin:10px 0 8px;text-wrap:balance}
+h2{font-family:Archivo,sans-serif;font-weight:800;font-size:20px;margin:34px 0 4px}
+.sub{color:#c9c4bd;max-width:62ch}
+.barra{height:8px;background:var(--linha);border-radius:99px;margin:22px 0 6px;overflow:hidden}
+.barra i{display:block;height:100%;width:0;background:var(--laranja);transition:width .3s}
+.feito{font-size:13px;color:var(--cinza)}
+.mod p{color:var(--cinza);font-size:14px;margin-bottom:12px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.aula{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:16px;text-align:left;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:132px}
+.aula:hover,.aula:focus-visible{border-color:var(--laranja);outline:none}
+.aula .n{font-family:Archivo,sans-serif;font-weight:800;font-size:12px;color:var(--laranja);letter-spacing:.08em}
+.aula .t{font-family:Archivo,sans-serif;font-weight:600;font-size:17px;line-height:1.25}
+.aula .m{font-size:13px;color:var(--cinza);margin-top:auto;display:flex;justify-content:space-between;gap:8px}
+.aula.ok{border-color:#2f5a35}.aula.ok .m b{color:#7fd08a}
+.fundo{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;padding:24px 14px;overflow:auto;z-index:5}
+.fundo.on{display:flex}
+.janela{background:var(--card);border:1px solid var(--linha);border-radius:16px;max-width:720px;width:100%;padding:22px}
+.janela h3{font-family:Archivo,sans-serif;font-weight:800;font-size:24px;line-height:1.15;margin:6px 0 14px}
+.video{aspect-ratio:16/9;background:#000;border:1px dashed #3a3531;border-radius:12px;display:grid;place-items:center;color:var(--cinza);font-size:14px;margin-bottom:16px;overflow:hidden}
+.video iframe{width:100%;height:100%;border:0}
+.texto p{margin-bottom:12px;max-width:66ch}
+.leva{background:#17130f;border-left:3px solid var(--laranja);padding:12px 14px;border-radius:8px;margin:14px 0;font-size:15px}
+.acoes{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.b{font:600 15px Inter,sans-serif;padding:12px 18px;border-radius:10px;border:1px solid var(--linha);background:transparent;color:var(--off);cursor:pointer}
+button.b.p{background:var(--laranja);border-color:var(--laranja);color:#150700}
+button.b:focus-visible{outline:2px solid var(--off);outline-offset:2px}
+footer{margin-top:44px;color:var(--cinza);font-size:13px}
+@media (max-width:560px){h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="marca">Grupo Euforia · Área de membros</div>
+  <h1>Tudo o que você precisa para o seu canal andar sozinho</h1>
+  <p class="sub">Aulas curtas, na ordem em que você vai usar. Comece pela primeira e marque cada uma como vista. Leva menos de meia hora no total.</p>
+  <div class="barra" aria-hidden="true"><i id="barra"></i></div>
+  <div class="feito" id="feito"></div>
+  <div id="mods"></div>
+  <footer>Dúvida sobre alguma aula? Envie pelo seu painel e respondemos com a previsão na tela.</footer>
+</div>
+
+<div class="fundo" id="fundo" role="dialog" aria-modal="true" aria-labelledby="jt">
+  <div class="janela">
+    <div class="marca" id="jn"></div>
+    <h3 id="jt"></h3>
+    <div class="video" id="jv"></div>
+    <div class="texto" id="jx"></div>
+    <div class="acoes">
+      <button class="b p" id="visto">Marcar como vista</button>
+      <button class="b" id="prox">Próxima aula</button>
+      <button class="b" id="fechar">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Uma fonte só: o texto de cada aula é também o roteiro da locução do vídeo.
+// "video" recebe o endereço de incorporação quando o vídeo estiver pronto; vazio = a aula aparece para leitura.
+var MODULOS = [
+ { nome: 'Comece aqui', sobre: 'Como a Euforia trabalha e onde cada coisa acontece.', aulas: [
+  { id: 'bem-vindo', t: 'Bem-vindo: como o seu canal é feito', min: 2, video: '', leva: 'Você grava. O resto é com a gente, e tudo aparece no seu painel.', txt: [
+    'Seja bem-vindo ao Grupo Euforia. Nesta primeira aula você vai entender, em dois minutos, como o seu canal é feito.',
+    'O trabalho segue sempre a mesma ordem. Primeiro você preenche o formulário de entrada, com as informações do seu negócio, as suas fotos e a sua marca. Com isso preparamos a identidade do canal, as pautas e os roteiros.',
+    'Depois vem a parte que só você pode fazer: gravar. Você grava seguindo o roteiro e envia a gravação pela sua pasta.',
+    'A partir daí a produção é nossa. Editamos o vídeo, criamos a capa, os cortes curtos e o carrossel, e publicamos na data do seu cronograma.',
+    'Tudo isso fica visível no seu painel. É lá que você acompanha o que está sendo feito, aprova as peças e pede ajustes.',
+    'Na próxima aula você conhece o painel por dentro.' ] },
+  { id: 'painel', t: 'O seu painel em três minutos', min: 3, video: '', leva: 'Pedido feito pelo painel tem previsão de retorno na tela. Pedido solto no grupo se perde.', txt: [
+    'O painel do cliente é o lugar onde o seu canal acontece. Nesta aula você vê as quatro coisas que vai fazer por lá.',
+    'A primeira é enviar. Gravações, fotos e arquivos vão sempre pelo painel, direto para a sua pasta.',
+    'A segunda é acompanhar. Você vê o cronograma, o que está em produção e o que já foi publicado.',
+    'A terceira é aprovar. Quando uma peça fica pronta, ela aparece para você ver antes de ir ao ar.',
+    'A quarta é pedir ajuste. Você escreve, grava um áudio ou manda um print, e o painel mostra na hora a previsão de retorno.',
+    'O grupo do WhatsApp continua existindo, mas só para avisos. Todo pedido deve ser feito pelo painel, porque é ele que registra, organiza a fila e mostra o prazo.' ] },
+  { id: 'cronograma', t: 'O cronograma é o seu guia', min: 2, video: '', leva: 'A gravação precisa chegar sete dias antes da data de cada vídeo.', txt: [
+    'O cronograma é o documento mais importante do seu canal. Ele mostra a data de cada vídeo, de cada corte curto e de cada carrossel, do começo ao fim do seu contrato.',
+    'Para cada vídeo existe uma data que depende de você: o prazo da gravação. Ela precisa chegar na sua pasta sete dias antes da publicação. Esse tempo é o que garante edição, revisão e capa bem feitas.',
+    'Canal que cresce é canal que publica sempre no mesmo dia. Por isso a data do cronograma é tratada como compromisso, do nosso lado e do seu.',
+    'Deixe o seu dia de gravação marcado na agenda como você marca uma reunião com cliente. Uma tarde por mês costuma resolver o mês inteiro.' ] }
+ ]},
+ { nome: 'Gravação', sobre: 'Como gravar bem com o que você já tem e como enviar.', aulas: [
+  { id: 'gravar', t: 'Como gravar com o celular', min: 4, video: '', leva: 'Luz de frente, celular deitado na altura dos olhos e ambiente silencioso.', txt: [
+    'Você não precisa de câmera profissional para ter um vídeo bom. Precisa acertar três coisas: luz, som e enquadramento.',
+    'Luz. Fique de frente para uma janela, com a luz batendo no seu rosto. Nunca grave com a janela atrás de você, porque o rosto fica escuro.',
+    'Som. Escolha um ambiente silencioso, feche portas e janelas e desligue ventilador e ar-condicionado barulhento. Se tiver um microfone de lapela, use. Se não tiver, fique a um braço de distância do celular.',
+    'Enquadramento. Use o celular deitado, na horizontal, apoiado em um tripé ou em uma pilha de livros, na altura dos seus olhos. Deixe um pequeno espaço acima da cabeça e apareça da cintura para cima.',
+    'Antes de começar, limpe a lente e grave dez segundos de teste para conferir imagem e som.',
+    'Na hora de falar, siga o roteiro com as suas palavras. Errou uma frase? Respire, espere dois segundos e repita a frase inteira. A edição tira o erro.' ] },
+  { id: 'enviar', t: 'Como enviar a gravação', min: 2, video: '', leva: 'Uma pasta por vídeo, com o número do vídeo no nome.', txt: [
+    'Gravou? Agora é só enviar do jeito certo para a produção começar sem perguntas.',
+    'Envie o arquivo original, sem cortar, sem filtro e sem passar por aplicativo de mensagem, porque isso derruba a qualidade.',
+    'Cada vídeo vai em uma pasta própria, com o número do vídeo no nome, como aparece no seu cronograma. Se o vídeo foi gravado em mais de uma parte, coloque todas as partes na mesma pasta.',
+    'Assim que o envio termina, a produção é avisada sozinha. Você não precisa mandar mensagem dizendo que enviou.',
+    'Se quiser deixar um recado para a edição, por exemplo um trecho que prefere tirar, escreva no painel junto do vídeo.' ] },
+  { id: 'plano-b', t: 'Quando não der para gravar', min: 2, video: '', leva: 'Com o plano B autorizado, o canal não fica sem publicação na semana em que você não gravou.', txt: [
+    'Toda agenda aperta de vez em quando. Para o seu canal não ficar parado nessas semanas, existe o plano B.',
+    'Funciona assim: se a gravação de um vídeo não chegar a tempo, publicamos nessa data um conteúdo preparado a partir do que você já tem, como os melhores momentos dos seus vídeos, do seu Instagram ou de um podcast em que você participou.',
+    'Isso só acontece se você autorizar. A autorização é feita uma única vez, no formulário de entrada, onde você também indica de onde podemos tirar esse material.',
+    'Sem a autorização, a data fica sem vídeo novo e a gravação entra na próxima data do cronograma.',
+    'O plano B é uma rede de segurança. O que faz o canal crescer continua sendo você, gravando conteúdo novo.' ] }
+ ]},
+ { nome: 'Aprovação e ajustes', sobre: 'Como ver as peças antes de ir ao ar e pedir mudanças.', aulas: [
+  { id: 'aprovar', t: 'Como aprovar e pedir ajuste', min: 3, video: '', leva: 'Cada peça tem duas voltas de ajuste. Junte tudo o que quer mudar em um pedido só.', txt: [
+    'Antes de ir ao ar, cada peça fica disponível para você ver no painel.',
+    'Se estiver tudo certo, é só aprovar. Se quiser mudar algo, peça o ajuste ali mesmo, dizendo o minuto do vídeo e o que você quer diferente. Pode escrever, gravar um áudio ou mandar um print.',
+    'Cada peça tem duas voltas de ajuste incluídas. Por isso vale assistir até o fim e juntar tudo o que você quer mudar em um pedido só.',
+    'O painel mostra a previsão de retorno de cada pedido assim que você envia.',
+    'E se você não responder? O cronograma manda. Sem resposta até a data, a peça vai ao ar na data combinada, para o canal não perder o ritmo.' ] }
+ ]},
+ { nome: 'Estratégia', sobre: 'Por que o canal é montado desse jeito.', aulas: [
+  { id: 'crescer', t: 'Como o seu canal cresce', min: 3, video: '', leva: 'O vídeo longo constrói confiança. Os cortes curtos e o carrossel levam gente nova até ele.', txt: [
+    'Cada peça que produzimos tem uma função, e é o conjunto que faz o canal crescer.',
+    'O vídeo longo é o centro. É nele que a pessoa passa tempo com você, entende como você pensa e começa a confiar. É também o que o YouTube continua mostrando por meses.',
+    'Os cortes curtos saem do vídeo longo. Eles alcançam quem ainda não conhece você e trazem essa pessoa para o canal.',
+    'O carrossel resume a ideia do vídeo para quem prefere ler, e mantém o seu Instagram ativo com o mesmo assunto.',
+    'Título e capa decidem se a pessoa clica. Por isso eles são pensados antes da gravação, junto com o roteiro.',
+    'O que você pode fazer para ajudar: publicar no dia certo, compartilhar o vídeo novo nos seus stories e grupos nas primeiras horas e responder os comentários.' ] },
+  { id: 'instagram', t: 'O que fazer com o pacote da semana', min: 2, video: '', leva: 'A parte do YouTube nós publicamos. O material do Instagram vai pronto, com legenda.', txt: [
+    'Toda semana você recebe um pacote completo, organizado em uma pasta só.',
+    'A parte do YouTube é publicada pela nossa equipe, na data e na hora do seu cronograma.',
+    'A parte do Instagram vai pronta para você: os cortes, o carrossel e as legendas escritas. É só publicar no seu perfil nos dias indicados.',
+    'Quando o vídeo novo sair, compartilhe o link nos stories. Esse empurrão das primeiras horas ajuda o vídeo a ser mostrado para mais gente.' ] }
+ ]},
+ { nome: 'Oferta', sobre: 'Como a audiência vira cliente.', aulas: [
+  { id: 'oferta', t: 'Da audiência à venda', min: 3, video: '', leva: 'Todo vídeo aponta para um próximo passo. Sem esse caminho, audiência não vira cliente.', txt: [
+    'Canal com visualização e sem venda é canal sem caminho. Nesta aula você entende o caminho que montamos com você.',
+    'Tudo começa na oferta: o que você vende, para quem e qual transformação entrega. É isso que definimos juntos na reunião de Onboarding e Oferta.',
+    'Depois vem a página, que apresenta essa oferta de forma clara para quem chega pelo canal.',
+    'Por fim, o convite. Todo vídeo termina com um próximo passo, e é esse passo que leva a pessoa do vídeo até a sua página.',
+    'Quanto mais clara for a sua oferta, melhores ficam os roteiros, porque cada vídeo passa a responder uma dúvida real de quem pode comprar de você.' ] }
+ ]}
+];
+
+var CH = 'euforia-membros-v1';
+var vistas = {};
+try { vistas = JSON.parse(localStorage.getItem(CH) || '{}') || {}; } catch (e) { vistas = {}; }
+var lista = [];
+MODULOS.forEach(function (m) { m.aulas.forEach(function (a) { lista.push(a); }); });
+var atual = -1;
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function desenhar() {
+  var h = '', n = 0;
+  MODULOS.forEach(function (m) {
+    h += '<section class="mod"><h2>' + esc(m.nome) + '</h2><p>' + esc(m.sobre) + '</p><div class="grade">';
+    m.aulas.forEach(function (a) {
+      var i = n++, ok = !!vistas[a.id];
+      h += '<button class="aula' + (ok ? ' ok' : '') + '" data-i="' + i + '"><span class="n">AULA ' + String(i + 1).padStart(2, '0') + '</span><span class="t">' + esc(a.t) + '</span><span class="m"><span>' + a.min + ' min' + (a.video ? '' : ' · para ler') + '</span><b>' + (ok ? 'Vista' : '') + '</b></span></button>';
+    });
+    h += '</div></section>';
+  });
+  document.getElementById('mods').innerHTML = h;
+  var f = lista.filter(function (a) { return vistas[a.id]; }).length;
+  document.getElementById('barra').style.width = Math.round(100 * f / lista.length) + '%';
+  document.getElementById('feito').textContent = f + ' de ' + lista.length + ' aulas vistas';
+}
+function abrir(i) {
+  atual = i; var a = lista[i];
+  document.getElementById('jn').textContent = 'Aula ' + String(i + 1).padStart(2, '0') + ' · ' + a.min + ' min';
+  document.getElementById('jt').textContent = a.t;
+  document.getElementById('jv').innerHTML = a.video ? '<iframe src="' + esc(a.video) + '" allow="fullscreen" allowfullscreen title="' + esc(a.t) + '"></iframe>' : 'Vídeo em produção. Leia a aula abaixo.';
+  document.getElementById('jx').innerHTML = '<div class="leva">' + esc(a.leva) + '</div>' + a.txt.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+  document.getElementById('visto').textContent = vistas[a.id] ? 'Vista' : 'Marcar como vista';
+  document.getElementById('prox').style.display = i < lista.length - 1 ? '' : 'none';
+  document.getElementById('fundo').classList.add('on');
+  document.getElementById('fundo').scrollTop = 0;
+  document.getElementById('visto').focus();
+}
+function fechar() { document.getElementById('fundo').classList.remove('on'); atual = -1; }
+document.getElementById('mods').addEventListener('click', function (e) { var b = e.target.closest('.aula'); if (b) abrir(Number(b.dataset.i)); });
+document.getElementById('visto').addEventListener('click', function () {
+  if (atual < 0) return; vistas[lista[atual].id] = 1;
+  try { localStorage.setItem(CH, JSON.stringify(vistas)); } catch (e) {}
+  this.textContent = 'Vista'; desenhar();
+});
+document.getElementById('prox').addEventListener('click', function () { if (atual >= 0 && atual < lista.length - 1) abrir(atual + 1); });
+document.getElementById('fechar').addEventListener('click', fechar);
+document.getElementById('fundo').addEventListener('click', function (e) { if (e.target === this) fechar(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fechar(); });
+desenhar();
+</script>
+</body>
+</html>
