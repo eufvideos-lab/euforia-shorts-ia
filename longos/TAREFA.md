@@ -228,6 +228,25 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
     "@everyone 🎞️ Vídeo longo pronto: <Cliente> (<duração>). Para revisão do Daniel <@1470387767337816128>: <link>. Título, descrição e capítulos na mesma pasta. — Érica, time de suporte, Grupo Euforia"
     Com revisão obrigatória, acrescente "🔎 Revisão obrigatória (<motivo>)".
 
+## Plano B · melhores momentos (15/12/2026)
+Pedido com "PLANO B" na primeira linha das "Observações para a máquina" NÃO segue o passo 3. O cliente não mandou a
+gravação e autorizou publicar um vídeo de melhores momentos no lugar. As Observações trazem de 2 a 3 linhas
+"FONTE: <link do Drive> | <título do vídeo>" com vídeos do cliente que já foram ao ar (já editados e legendados).
+1. Baixe cada fonte para `pedidos/<id-curto>/fonte1.mp4`, `fonte2.mp4`... (mesmo jeito do bruto, `pipeline/ponte.py`).
+2. Transcreva cada fonte (o mesmo transcritor do passo 3) só para ESCOLHER os trechos; nada é legendado de novo.
+3. Escolha 1 trecho por fonte, de 1min30 a 3min, com um raciocínio fechado: começa no início de uma frase que se
+   entende sozinha (sem "como eu disse", "voltando") e termina em ponto final. Nunca a abertura (gancho, vinheta) nem
+   os últimos 40 s (tela final e despedida) da fonte. Sem palavrão. A fala somada fica entre 4 e 9 minutos.
+4. Escreva `pedidos/<id-curto>/plano_b.json` (formato no topo de `longos/planob.py`): "titulo" MELHORES MOMENTOS,
+   "subtitulo" curto em caixa alta, "cores" da ficha do cliente e, em cada trecho, "rotulo" = o assunto do trecho em
+   caixa alta, até 9 palavras.
+5. `python3 longos/planob.py pedidos/<id-curto>` gera o `final.mp4` (cartão de abertura, cartão antes de cada trecho,
+   volume em -16 LUFS). Se sair aviso no relatório, ajuste os trechos e rode de novo.
+6. Confira 1 quadro de cada cartão e de cada trecho, rode o Juiz como em qualquer longo e siga dos passos de entrega
+   (subir o final, "Vídeo pronto", aviso). No título do YouTube use "MELHORES MOMENTOS: <tema>"; a descrição lista os
+   vídeos de origem. Fonte que não abre ou com menos de 3 minutos: pule; se sobrar menos de 2 fontes, erro de
+   material (regra abaixo).
+
 ## Regras
 - Nunca mande nada para cliente. A entrega é interna (Drive + Notion + Discord).
 - Erro: Status "Erro"; no log só "Erro na edição. A diretoria está resolvendo."; detalhe técnico no #ia-status com o
