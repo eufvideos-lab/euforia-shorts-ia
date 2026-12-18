@@ -589,16 +589,8 @@ const NAO_POSTA = ['Roteiro','Página','Funil','Copy','Apresentação','Relatór
 // Quem revisa (04/12/2026, diretoria): Daniel e Ismael. Mesma regra do fluxo de botões (acao.js):
 // quem fez não revisa a própria peça; pacote semanal e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente.
 const REV_DANIEL = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner'];
-const revisorDe = c => {
-  const resp = c.resp || [];
-  if (resp.includes('Daniel') && !resp.includes('Ismael')) return 'Ismael';
-  if (resp.includes('Ismael') && !resp.includes('Daniel')) return 'Daniel';
-  if (/PACOTE/i.test((c.titulo || '') + ' ' + (c.nome || '')) || c.tipo === 'Página') return 'Ismael';
-  if (REV_DANIEL.includes(c.tipo)) return 'Daniel';
-  const id = String(c.cliente || '').replace(/-/g, '').toLowerCase();
-  let h = 0; for (const ch of id) h += ch.charCodeAt(0);
-  return h % 2 ? 'Ismael' : 'Daniel';
-};
+// Saída do Daniel (11/12/2026): toda revisão é do Ismael (a Revisão IA julga antes).
+const revisorDe = c => 'Ismael';
 const naoPosta = c => c.status === 'Feito' || NAO_POSTA.includes(c.tipo);
 const VIDEO_MAQ = ['Vídeo longo', 'Shorts', 'Podcast'];
 const ehNotion = l => /^https:\/\/([\w-]+\.)?notion\.(so|site|com)\//i.test(l || '');
@@ -646,7 +638,7 @@ function listaModelo(){ const l = $('#pmlist'); if (l) l.innerHTML = PMODELO.map
 function juntarModelo(lista){ for (const f of lista) if (PMODELO.length < 5 && f.size > 0) PMODELO.push(f); if (lista.length && PMODELO.length >= 5) toast('Até 5 arquivos de modelo.'); listaModelo(); }
 function listaAnexos(){ const l = $('#palist'); if (l) l.innerHTML = PANEXOS.map((f, i) => `<li><span>📎 ${esc(f.name)} <span class="mono">${(f.size / 1048576).toFixed(1)} MB</span></span><button type="button" class="btn" data-tiraanexo="${i}">Tirar</button></li>`).join(''); }
 function juntarAnexos(lista){ for (const f of lista) if (PANEXOS.length < 10 && f.size > 0) PANEXOS.push(f); if (lista.length && PANEXOS.length >= 10) toast('Até 10 arquivos por pedido.'); listaAnexos(); }
-const PASSAR = [['victor', 'Victor'], ['daniel', 'Daniel'], ['ismael', 'Ismael'], ['romulo', 'Rômulo'], ['escritorio', 'Escritório (máquinas)']];
+const PASSAR = [['ismael', 'Ismael'], ['romulo', 'Rômulo'], ['escritorio', 'Escritório (máquinas)']];
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1829,7 +1821,7 @@ function abrir(id){
       const r = await api('euforia-painel-acao', { card: c.id, acao, texto, link, fim, anexos, para: act === 'passar' ? $('#pp').value : '', prazo: act === 'prazo' ? $('#npz').value : '' });
       if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
       ocupado = false; fechar();
-      toast({ comecar: 'Bom trabalho! Card em Fazendo.', revisao: 'Mandado para revisão. O Daniel e o Ismael foram avisados.', aprovar: 'Revisado. A peça já aparece para o cliente aprovar no portal.', jafiz: 'Versão certa salva e liberada para o cliente aprovar no portal.', ajuste: 'Voltou para ajuste com o seu recado.', ajustemaq: 'Mandado para a máquina refazer com o seu recado.', agendei: 'Marcado como agendado.', postei: 'Marcado como postado.', feito: 'Marcado como feito.', prazo: 'Prazo mudado.', conferido: 'Conferido. A peça já aparece para o cliente aprovar no portal.', passar: 'Card passado. A pessoa foi avisada.', travei: 'Pedido de ajuda enviado. O guardião do cliente foi chamado.', fim: 'Pronto, ficou registrado e a equipe foi avisada.', pegar: 'É seu! O card já está na sua fila.', completar: 'Pronto! O pedido voltou para a fila do escritório.', naogravou: 'Pronto. O card saiu da fila e está esperando o cliente gravar.', gravou: 'Voltou para a fila em A fazer.' }[act]);
+      toast({ comecar: 'Bom trabalho! Card em Fazendo.', revisao: 'Mandado para revisão. O Ismael foi avisado.', aprovar: 'Revisado. A peça já aparece para o cliente aprovar no portal.', jafiz: 'Versão certa salva e liberada para o cliente aprovar no portal.', ajuste: 'Voltou para ajuste com o seu recado.', ajustemaq: 'Mandado para a máquina refazer com o seu recado.', agendei: 'Marcado como agendado.', postei: 'Marcado como postado.', feito: 'Marcado como feito.', prazo: 'Prazo mudado.', conferido: 'Conferido. A peça já aparece para o cliente aprovar no portal.', passar: 'Card passado. A pessoa foi avisada.', travei: 'Pedido de ajuda enviado. O guardião do cliente foi chamado.', fim: 'Pronto, ficou registrado e a equipe foi avisada.', pegar: 'É seu! O card já está na sua fila.', completar: 'Pronto! O pedido voltou para a fila do escritório.', naogravou: 'Pronto. O card saiu da fila e está esperando o cliente gravar.', gravou: 'Voltou para a fila em A fazer.' }[act]);
       await carregar(true);
     } catch (err) {
       ocupado = false;
@@ -3633,7 +3625,7 @@ const DEMO_GA = { ok: true, agora: '10:42', serios: [{ chat_id: 'demo@g.us', cli
   recentes: [{ id: 3, quando: '04/11 09:50', cliente: 'Cliente Exemplo C', classe: 'material', status: 'enviado', texto: 'Paula, recebemos as fotos, obrigada!', corrigida: false, pelo_painel: true }] };
 
 const CENTRAL_NO_AR = true;
-const CT_PESSOAS = [['victor', 'Victor'], ['daniel', 'Daniel'], ['ismael', 'Ismael'], ['romulo', 'Rômulo']];
+const CT_PESSOAS = [['ismael', 'Ismael'], ['romulo', 'Rômulo']];
 const CT_MAQ = { 'Vídeo longo': 'longos', 'Shorts': 'shorts', 'Carrossel': 'carrosseis', 'Outro': 'escritorio' };
 ['Thumbnail', 'Arte', 'Banner', 'ID visual', 'Página', 'Funil', 'Blog', 'Roteiro', 'Copy', 'Apresentação', 'Relatório', 'Estratégia', 'Insta-Blindado'].forEach(t => CT_MAQ[t] = 'escritorio');
 const CT_ESTADO = { livre: ['ok', 'Folgada'], apertada: ['warn', 'Apertada'], cheia: ['red', 'Cheia hoje'], parada: ['', 'Fora do horário'], erro: ['red', 'Com erro'], 'sem-leitura': ['warn', 'Sem leitura'] };
