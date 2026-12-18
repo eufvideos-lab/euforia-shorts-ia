@@ -1109,7 +1109,7 @@ const VIEWS = {
     } },
   conversas: { nome: 'Conversas', pode: () => (DEMO || CONVERSAS_NO_AR) && ['revisor', 'calls', 'diretor', 'teste'].includes(papel()), badge: () => CV && CV.conversas ? CV.conversas.filter(x => x.espera).length : 0,
     html(){ return conversasHtml(); } },
-  grade: { nome: 'Grade de postagem', pode: () => true, badge: () => (DEMO || ESTREIAS_NO_AR) && diretor() && ES && ES.estreias ? ES.estreias.filter(e => { const d = diff(e.data); return d >= 0 && d <= 14 && faltaChk(e).length; }).length : 0,
+  grade: { nome: 'Grade de postagem', pode: () => true, badge: () => (G ? longoSemShorts().length : 0) + ((DEMO || ESTREIAS_NO_AR) && diretor() && ES && ES.estreias ? ES.estreias.filter(e => { const d = diff(e.data); return d >= 0 && d <= 14 && faltaChk(e).length; }).length : 0),
     html(){
       if (!G) { carregarGrade(); return `<div class="head"><div><p class="eyebrow">Quando cada cliente posta</p><h1>Grade de postagem</h1></div></div><p class="sub">Carregando…</p>`; }
       const nome = id => (G.clientes.find(c => c.id === id) || {}).nome || '';
@@ -1150,6 +1150,8 @@ const VIEWS = {
       const deve = c => GP === 'YouTube' || (GP === 'TikTok' && c.tt);
       const semTodos = G.clientes.filter(c => c.ativo && deve(c) && !com.has(c.id));
       const sem = semTodos.filter(c => !GC || c.id === GC);
+      const semShortsTodos = GP === 'YouTube' ? longoSemShorts() : [];
+      const semShorts = semShortsTodos.filter(c => !GC || c.id === GC);
       const nomes = G.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome));
       return `<div class="head"><div><p class="eyebrow">Quando cada cliente posta</p><h1>Grade de postagem</h1></div><p class="sub">${G.podeMudar ? 'Clique num horário para ajustar ou pausar.' : 'Clique num horário para ver os detalhes.'}</p></div>
       <div class="gabas" role="tablist">${abas.map(x => `<button class="btn ${x === GP ? 'primary' : ''}" role="tab" aria-selected="${x === GP}" data-gaba="${x}">Grade ${x} <span class="count">${G.horarios.filter(h => h.plataforma === x && h.status.includes('Publicar')).length}</span></button>`).join('')}</div>
@@ -1158,13 +1160,16 @@ const VIEWS = {
         <div class="stat"><span class="v">${nPost}/${daSemana.length}</span><span>postados ${GW === 0 ? 'nesta semana' : 'na semana ' + fmt(0)}${nProg ? ' · ' + nProg + ' programado' + (nProg > 1 ? 's' : '') : ''}</span></div>
         <div class="stat"><span class="v">${daPlat.filter(h => h.status.includes('Publicar')).length}</span><span>horários ${esc(GP)} na semana</span></div>
         <div class="stat ${sem.length ? 'hot' : ''}"><span class="v">${semTodos.length}</span><span>clientes sem dia no ${esc(GP)}</span></div>
-        <div class="stat"><span class="v">${daPlat.filter(h => h.status.includes('Confirmar')).length}</span><span>a confirmar</span></div>
+        ${GP === 'YouTube' ? `<div class="stat ${semShortsTodos.length ? 'hot' : ''}"><span class="v">${semShortsTodos.length}</span><span>com longo e sem dia de shorts</span></div>` : `<div class="stat"><span class="v">${daPlat.filter(h => h.status.includes('Confirmar')).length}</span><span>a confirmar</span></div>`}
       </div>
       <div class="filtros">
         <label for="gc">Cliente<select id="gc"><option value="">Todos</option>${nomes.map(c => `<option value="${c.id}" ${c.id === GC ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select></label>
         ${G.podeMudar ? '<button class="btn primary" id="g-novo">+ Adicionar dia</button>' : ''}
       </div>
       <div class="semnav"><button class="btn" data-gw="-1" ${GW <= -2 ? 'disabled' : ''}>← Semana anterior</button><span class="rot">${GW === 0 ? 'Esta semana' : GW === 1 ? 'Próxima semana' : GW === -1 ? 'Semana passada' : 'Há 2 semanas'} · ${fmt(0)} a ${fmt(6)}</span>${GW !== 0 ? '<button class="btn" data-gw="0">Esta semana</button>' : ''}<button class="btn" data-gw="1" ${GW >= 1 ? 'disabled' : ''}>Próxima semana →</button></div>
+      ${semShorts.length ? `<section class="group alerta-shorts"><h2>⚠ Tem longo e não tem dia de shorts <span class="count">${semShorts.length}</span></h2><p class="sub" style="margin:0 0 10px">Regra da diretoria (18/12): todo cliente tem shorts com dia claro na grade, como o longo. Sem o dia, o pacote não fecha e os shorts prontos não vão ao ar.${G.podeMudar ? ' Defina 3 dias (nunca domingo).' : ''}</p><ul class="rows">${semShorts.map(c => `<li class="item"><span class="stripe" style="background:var(--warn)"></span>
+        <div class="main" style="cursor:default"><span class="t">${esc(c.nome)}</span><span class="meta"><span class="chip red">Longo: ${esc(c.longos.join(', '))}</span>${c.faixa ? `<span class="chip">Faixa ${esc(c.faixa)}</span>` : ''}</span></div>
+        <span class="act">${G.podeMudar ? `<button class="btn primary" data-definir="${c.id}" data-dformato="Shorts">Definir dia de shorts</button>` : ''}</span></li>`).join('')}</ul></section>` : ''}
       ${listaAprovar()}
       <div class="legenda"><span><i style="background:var(--cinza)"></i>programado</span><span><i style="background:var(--accent)"></i>postado</span><span><i style="background:var(--warn-soft);border:1px solid var(--warn)"></i>❓ confirmar com a diretoria</span><span><i style="border:1px dashed var(--muted)"></i>pausado</span>${(DEMO || ESTREIAS_NO_AR) && GP === 'YouTube' ? '<span><i style="background:var(--accent-soft);border:2px solid var(--accent)"></i>🚀 Vídeo 1 (estreia do canal)</span>' : ''}</div>
       ${(DEMO || ESTREIAS_NO_AR) && GP === 'YouTube' ? blocoEstreias(['revisor', 'calls', 'diretor', 'teste'].includes(papel())) : ''}
@@ -2952,11 +2957,21 @@ async function pubCarregar(clienteId, formato){
     };
   } catch (err) { const b = box(); if (b) b.innerHTML = '<p class="note">Não deu para buscar o título e a descrição agora.</p>'; }
 }
-function abrirSlot(id, novoCliente){
+// 18/12 (regra do Henrique, caso Eleva Mulher): cliente com longo "✅ Publicar" no YouTube e nenhum Shorts "✅ Publicar" no YouTube.
+function longoSemShorts(){
+  if (!G || !G.horarios) return [];
+  const pub = h => h.plataforma === 'YouTube' && (h.status || '').includes('Publicar');
+  const comShorts = new Set(G.horarios.filter(h => pub(h) && h.formato === 'Shorts').map(h => h.cliente));
+  const longos = {};
+  for (const h of G.horarios) if (pub(h) && h.formato !== 'Shorts' && !comShorts.has(h.cliente)) (longos[h.cliente] = longos[h.cliente] || []).push(h.dia.slice(2) + (h.horario ? ' ' + h.horario : ''));
+  return Object.keys(longos).map(id => Object.assign({}, G.clientes.find(c => c.id === id) || { id, nome: id }, { longos: longos[id] }))
+    .filter(c => c.ativo !== false).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+}
+function abrirSlot(id, novoCliente, novoFormato){
   const h = id ? G.horarios.find(x => x.id === id) : null;
   if (id && !h) return;
   const c = h ? (G.clientes.find(x => x.id === h.cliente) || {}) : {};
-  const v = h || { cliente: novoCliente || GC || '', plataforma: GP || 'YouTube', formato: 'Vídeo padrão', dia: '', horario: '', qtd: 1 };
+  const v = h || { cliente: novoCliente || GC || '', plataforma: novoFormato === 'Shorts' ? 'YouTube' : GP || 'YouTube', formato: novoFormato || 'Vídeo padrão', dia: '', horario: novoFormato === 'Shorts' ? '19:00' : '', qtd: 1 };
   const nomes = G.clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome));
   const op = (l, at) => l.map(x => `<option ${x === at ? 'selected' : ''}>${x}</option>`).join('');
   const form = G.podeMudar ? `<form id="fslot">
@@ -3149,7 +3164,7 @@ document.addEventListener('click', async e => {
   const dcl = e.target.closest('#main [data-cliente]'); if (dcl) { view = 'todos'; TS = ''; TP = ''; TT = ''; TQ = cliDD(dcl.dataset.cliente).nome; render(); window.scrollTo({ top: 0 }); return; }
   const o = e.target.closest('#main [data-open]'); if (o) { abrir(o.dataset.open); return; }
   const sl = e.target.closest('#main [data-slot]'); if (sl) { abrirSlot(sl.dataset.slot); return; }
-  const df = e.target.closest('#main [data-definir]'); if (df) { abrirSlot('', df.dataset.definir); return; }
+  const df = e.target.closest('#main [data-definir]'); if (df) { abrirSlot('', df.dataset.definir, df.dataset.dformato); return; }
   if (e.target.id === 'g-novo') { abrirSlot(''); return; }
   const ta = e.target.closest('#main [data-tiraanexo]'); if (ta) { PANEXOS.splice(Number(ta.dataset.tiraanexo), 1); listaAnexos(); return; }
   const tm = e.target.closest('#main [data-tiramodelo]'); if (tm) { PMODELO.splice(Number(tm.dataset.tiramodelo), 1); listaModelo(); return; }
