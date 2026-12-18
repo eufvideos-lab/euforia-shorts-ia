@@ -74,7 +74,7 @@ const revisor = teste ? /TESTE PAINEL/.test(titulo) : ['revisor', 'conferente', 
 const posta = revisor || (!teste && ['calls', 'producao'].includes(r.papel));
 // Passar para: Ismael, Rômulo e diretoria mudam o Responsável. O Escritório cai na fila da máquina.
 const QUEM = { victor: ['3ea98c0cdde08182a952f3d9a5b73575', 'Victor', '1142062975071551528'],
-  daniel: ['3ea98c0cdde0817e87aee637a96d4fd1', 'Daniel', '1470387767337816128'], ismael: ['3ea98c0cdde0812d9cb4c41ce70df4ae', 'Ismael', '1410287139169763471'], romulo: ['3ea98c0cdde081299709cf901fac7275', 'Rômulo', '1490768736876237082'], escritorio: ['3ea98c0cdde0812bba06cba7e4261426', 'Escritório (máquinas)', ''] };
+  daniel: ['3ea98c0cdde0812d9cb4c41ce70df4ae', 'Ismael', '1410287139169763471'] /* Daniel saiu 18/12/2026: quem passava para ele cai no Ismael */, ismael: ['3ea98c0cdde0812d9cb4c41ce70df4ae', 'Ismael', '1410287139169763471'], romulo: ['3ea98c0cdde081299709cf901fac7275', 'Rômulo', '1490768736876237082'], escritorio: ['3ea98c0cdde0812bba06cba7e4261426', 'Escritório (máquinas)', ''] };
 const alvo = QUEM[p.para];
 // Cliente que a pessoa não pode atender (decisão da diretoria 04/11: Victor fora da Ana Mangia e da Além do CNPJ).
 const BLOQUEIO = { '3ea98c0cdde08182a952f3d9a5b73575': ['3ea98c0cdde081578305ec053b215822', '3ea98c0cdde081aaa244c92b808677f9'] };
@@ -123,7 +123,7 @@ REGRA.prazo = { pode: teste ? /TESTE PAINEL/.test(titulo) : ['revisor', 'confere
 const jaConferido = !!(cp['✔️ Conferido pela equipe'] || {}).checkbox;
 REGRA.conferido = { pode: teste ? /TESTE PAINEL/.test(titulo) : ['revisor', 'conferente'].includes(r.papel), de: ['Aguardando cliente'], para: '', verbo: 'conferiu texto e ortografia (liberado para o cliente aprovar no portal)' };
 const g = REGRA[p.acao];
-if (g && confere) { g.para = 'Agendado'; g.verbo += ' (falta a conferência do Daniel ou do Ismael)'; }
+if (g && confere) { g.para = 'Agendado'; g.verbo += ' (falta a conferência do Ismael)'; }
 // Nova demanda: não tem card ainda; quem cria fica em ✍️ Criada por e quem faz em Responsável (para medir as duas pontas).
 const criar = p.acao === 'criar';
 const fichaC = $('Ficha do cliente').first().json || {};
@@ -195,16 +195,8 @@ let aviso = '';
 // Quem revisa (04/12/2026, diretoria): a revisão é do Daniel e do Ismael. Mesma regra da aba Revisão do painel (revisorDe):
 // quem fez não revisa a própria peça; pacote semanal e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente (soma dos caracteres do id, par = Daniel).
 const REV_DANIEL = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner'];
-const revisa = (() => {
-  const fez = resp.concat(r.ficha ? [r.ficha] : []);
-  const temD = fez.includes(QUEM.daniel[0]), temI = fez.includes(QUEM.ismael[0]);
-  if (temD && !temI) return QUEM.ismael;
-  if (temI && !temD) return QUEM.daniel;
-  if (/PACOTE/i.test(titulo) || txt(cp['Tipo']) === 'Página') return QUEM.ismael;
-  if (REV_DANIEL.includes(txt(cp['Tipo']))) return QUEM.daniel;
-  let h = 0; for (const ch of cid) h += ch.charCodeAt(0);
-  return h % 2 ? QUEM.ismael : QUEM.daniel;
-})();
+// Saída do Daniel (Henrique, 11/12/2026): a revisão é do Ismael; a Revisão IA julga antes e ele só vê a exceção.
+const revisa = QUEM.ismael;
 if (p.acao === 'revisao' && !teste) props['Revisor'] = { relation: [{ id: revisa[0] }] };
 if (p.acao === 'revisao') aviso = '🎬 **' + titulo + '** foi para revisão (feito por ' + r.nome + '). <@' + revisa[2] + '>, está na sua fila de Revisão do painel.' + (p.texto ? '\\n> ' + p.texto : '');
 if (p.acao === 'passar' && alvo) aviso = '📌 **' + titulo + '** passou para ' + (alvo[2] ? '<@' + alvo[2] + '>' : 'o Escritório (máquinas)') + ' (por ' + r.nome + ').' + (p.texto ? '\\n> ' + p.texto : '');
@@ -214,7 +206,7 @@ if (p.acao === 'pegar') aviso = '🙋 **' + titulo + '** foi pego por ' + r.nome
 const editores = Object.values(QUEM).filter(q => q[2] && resp.includes(q[0]));
 if (p.acao === 'naogravou') aviso = '⏸️ **' + titulo + '**: cliente ainda não gravou (marcado por ' + r.nome + '). Saiu da fila de edição e está em Aguardando cliente.' + (p.texto ? '\\n> ' + p.texto : '');
 if (p.acao === 'gravou') aviso = '▶️ **' + titulo + '** voltou para a fila: o cliente mandou o material (por ' + r.nome + ').' + (editores.length ? ' ' + editores.map(q => '<@' + q[2] + '>').join(' ') + ', está em A fazer no painel.' : '') + (p.texto ? '\\n> ' + p.texto : '');
-if (confere) aviso = '🔎 **' + titulo + '** foi ' + (p.acao === 'postei' ? 'postado' : 'agendado') + ' por ' + r.nome + '. <@1470387767337816128> <@1410287139169763471>, confiram título, legenda e descrição e marquem Postei no painel: ' + p.link;
+if (confere) aviso = '🔎 **' + titulo + '** foi ' + (p.acao === 'postei' ? 'postado' : 'agendado') + ' por ' + r.nome + '. <@1410287139169763471>, confira título, legenda e descrição e marquem Postei no painel: ' + p.link;
 // Guardião do cliente (campo 🛡️ Guardião da ficha); sem guardião, o Rômulo.
 const DISC = Object.fromEntries(Object.values(QUEM).filter(q => q[2]).map(q => [q[0], q[2]])); DISC['3ea98c0cdde081299709cf901fac7275'] = '1490768736876237082';
 const fichaCli = $('Ficha do cliente').first().json || {};
@@ -243,7 +235,7 @@ if (criar && !erro) {
 }
 return [{ json: { ok: !erro, cardId: card.id || '', avisar: !!aviso && !teste, criar, criarBody,
   body: JSON.stringify(p.acao === 'apagar' ? { properties: { 'Obs': props['Obs'] }, archived: true } : { properties: props }), apagar: p.acao === 'apagar', quadroId,
-  discord: JSON.stringify({ content: (aviso + '\\n— Érica, time de suporte, Grupo Euforia').slice(0, 1990), allowed_mentions: { users: criar ? [paraQuem && paraQuem[2]].filter(Boolean) : p.acao === 'travei' ? guardioes : confere ? ['1470387767337816128', '1410287139169763471'] : p.acao === 'naoemeu' ? ['1410287139169763471', '1490768736876237082'] : ['jafeito', 'pegar', 'naogravou'].includes(p.acao) ? [] : p.acao === 'gravou' ? editores.map(q => q[2]) : p.acao === 'prazo' ? outrosResp.map(q => q[2]) : p.acao === 'revisao' ? [revisa[2]] : [p.acao === 'passar' ? (alvo && alvo[2]) || '' : '1490768736876237082'].filter(Boolean) } }),
+  discord: JSON.stringify({ content: (aviso + '\\n— Érica, time de suporte, Grupo Euforia').slice(0, 1990), allowed_mentions: { users: criar ? [paraQuem && paraQuem[2]].filter(Boolean) : p.acao === 'travei' ? guardioes : confere ? ['1410287139169763471'] : p.acao === 'naoemeu' ? ['1410287139169763471', '1490768736876237082'] : ['jafeito', 'pegar', 'naogravou'].includes(p.acao) ? [] : p.acao === 'gravou' ? editores.map(q => q[2]) : p.acao === 'prazo' ? outrosResp.map(q => q[2]) : p.acao === 'revisao' ? [revisa[2]] : [p.acao === 'passar' ? (alvo && alvo[2]) || '' : '1490768736876237082'].filter(Boolean) } }),
   resposta: erro ? { ok: false, motivo: erro, status } : { ok: true, status: criar ? 'A fazer' : g.para } } }];
 ` } } });
 
