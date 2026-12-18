@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>As máquinas novas · Grupo Euforia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,600..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--cinza:#8A857E;--linha:#2A2826;--card:#121110;--ok:#22A35A;--ruim:#D93A2B}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--preto);overflow:hidden}
+body{font-family:Inter,system-ui,sans-serif;color:var(--off)}
+#palco{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{width:1920px;height:1080px;--px:130px;position:relative;transform-origin:center center;flex:none}
+.s{position:absolute;inset:0;overflow:hidden;padding:110px var(--px) 130px;display:none;flex-direction:column;justify-content:center;background:var(--preto)}
+.s.on{display:flex;animation:ent .45s ease both}
+@keyframes ent{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.s.claro{background:var(--off);color:var(--preto)}
+.s.laranja{background:var(--laranja);color:var(--preto)}
+h1,h2,h3{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:900;letter-spacing:-.02em;line-height:1.02}
+h1{font-size:136px}
+h2{font-size:78px;margin-bottom:34px}
+h3{font-size:40px;font-weight:800}
+.tag{font-family:Archivo,sans-serif;font-weight:800;font-size:26px;letter-spacing:.16em;text-transform:uppercase;color:var(--laranja);margin-bottom:26px;display:flex;gap:18px;align-items:center}
+.claro .tag{color:var(--brasa)}.laranja .tag{color:var(--preto)}
+.quem{font-family:Inter;font-size:21px;letter-spacing:.03em;text-transform:none;font-weight:700;background:#1E1C1A;color:var(--off);padding:8px 18px;border-radius:999px}
+.claro .quem{background:var(--preto)}
+p,li{font-size:36px;line-height:1.32}
+.sub{font-size:42px;color:var(--cinza);margin-top:30px;font-weight:500;max-width:1350px}
+.claro .sub{color:#5E5A55}.laranja .sub{color:#3a1405}
+.lj{color:var(--laranja)}.claro .lj{color:var(--brasa)}
+.pg{position:absolute;right:var(--px);top:54px;font-family:Archivo;font-weight:700;font-size:22px;color:var(--cinza)}
+.marca{position:absolute;left:var(--px);bottom:62px;display:flex;align-items:center;gap:14px;font-family:Archivo;font-weight:800;font-size:22px;letter-spacing:.14em;color:var(--cinza)}
+.marca svg{width:44px;height:44px}
+.dica{font-size:25px;color:var(--cinza);margin-top:24px;display:flex;gap:12px;align-items:center}
+.dica b{display:inline-flex;width:36px;height:36px;border-radius:50%;background:var(--laranja);color:var(--preto);align-items:center;justify-content:center;font-family:Archivo;font-size:19px;flex:none}
+.claro .dica{color:#6E6962}
+button{font-family:inherit;cursor:pointer}
+.bt{background:#1C1B1A;color:var(--off);border:2px solid #34312e;border-radius:16px;padding:16px 28px;font-size:27px;font-weight:700;transition:.15s}
+.bt:hover{border-color:var(--laranja)}
+.bt.pri{background:var(--laranja);color:var(--preto);border-color:var(--laranja)}
+.claro .bt{background:#fff;color:var(--preto);border-color:#D8D3CC}
+.claro .bt.pri{background:var(--brasa);color:#fff;border-color:var(--brasa)}
+.bt:disabled{opacity:.4;cursor:default}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.grid2.l{grid-template-columns:.9fr 1.1fr}
+
+/* capa */
+.capa h1{font-size:112px}.capa .sub{max-width:1150px}.capa h1 em{font-style:normal;color:var(--laranja)}
+.laranja .pg,.laranja .marca{color:#3a1405}
+.eng{position:absolute;right:var(--px);top:50%;transform:translateY(-50%);width:400px;display:flex;flex-direction:column;gap:26px}
+.eng div{height:70px;border-radius:35px;background:#1a1816;position:relative;overflow:hidden}
+.eng div i{position:absolute;inset:0 auto 0 0;border-radius:35px;background:linear-gradient(90deg,var(--brasa),var(--laranja));animation:enche 3.2s ease-in-out infinite}
+.eng div span{position:absolute;left:28px;top:50%;transform:translateY(-50%);font-family:Archivo;font-weight:800;font-size:24px;color:var(--off);z-index:1;mix-blend-mode:normal}
+.eng div:nth-child(2) i{animation-delay:.5s}.eng div:nth-child(3) i{animation-delay:1s}.eng div:nth-child(4) i{animation-delay:1.5s}
+@keyframes enche{0%{width:8%}60%{width:100%}100%{width:100%}}
+
+/* pauta */
+.pauta{display:grid;grid-template-columns:1fr 1fr;gap:24px 40px}
+.pauta button{display:flex;gap:26px;align-items:center;text-align:left;background:transparent;border:2px solid var(--linha);border-radius:24px;padding:30px 34px;color:var(--off);font-size:38px;font-weight:700;transition:.2s}
+.pauta button:hover{border-color:var(--laranja);background:#140C07;transform:translateX(6px)}
+.pauta button i{font-style:normal;font-size:54px}
+.pauta button small{display:block;font-size:23px;color:var(--cinza);font-weight:500;margin-top:6px}
+
+/* flip */
+.flips{display:grid;grid-template-columns:repeat(3,1fr);gap:34px;margin-top:10px}
+.flip{height:440px;perspective:1600px;cursor:pointer}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+.flip.vira .in{transform:rotateY(180deg)}
+.flip .fr,.flip .vs{position:absolute;inset:0;backface-visibility:hidden;border-radius:28px;padding:38px;display:flex;flex-direction:column}
+.flip .fr{background:var(--preto);color:var(--off);justify-content:flex-end}
+.flip .fr .av{width:96px;height:96px;border-radius:50%;background:var(--laranja);color:var(--preto);display:grid;place-items:center;font-family:Archivo;font-weight:900;font-size:50px;margin-bottom:auto}
+.flip .fr small{font-size:24px;color:var(--cinza);font-weight:600}
+.flip .fr h3{font-size:62px;margin-top:6px}
+.flip .fr .virar{font-size:21px;color:var(--laranja);font-weight:700;margin-top:14px}
+.flip .vs{background:#fff;border:3px solid var(--brasa);transform:rotateY(180deg);gap:14px}
+.flip .vs b{font-family:Archivo;font-size:30px;color:var(--brasa)}
+.flip .vs li{font-size:27px;line-height:1.3;list-style:none;padding-left:34px;position:relative}
+.flip .vs li::before{content:"→";position:absolute;left:0;color:var(--brasa);font-weight:800}
+
+/* seção */
+.sec h1{font-size:150px}
+.sec .num{font-family:Archivo;font-weight:900;font-size:240px;line-height:.8;opacity:.16;position:absolute;right:var(--px);top:120px}
+.sec .ic{font-size:120px;margin-bottom:30px}
+
+/* ui mock */
+.ui{background:#fff;color:var(--preto);border-radius:28px;border:3px solid #E2DED7;box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.ui .top{display:flex;justify-content:space-between;align-items:center;padding:20px 28px;border-bottom:2px solid #EEEAE4;font-family:Archivo;font-weight:800;font-size:26px}
+.ui .top span{font-family:Inter;font-weight:600;font-size:19px;color:#8A857E}
+.ui .bd{padding:22px 28px;display:flex;flex-direction:column;gap:16px}
+.ui label{font-size:19px;font-weight:700;color:#6E6962;text-transform:uppercase;letter-spacing:.08em}
+.pecas{display:flex;gap:10px;flex-wrap:wrap}
+.pecas button{border:2px solid #E2DED7;background:#fff;border-radius:14px;padding:12px 18px;font-size:22px;font-weight:600}
+.pecas button.on{border-color:var(--brasa);background:#FDE8DC;color:var(--brasa)}
+.ui textarea,.ui input{width:100%;border:2px solid #E2DED7;border-radius:14px;padding:14px 16px;font:500 23px Inter,sans-serif;resize:none}
+.ui .lin{display:flex;gap:14px;align-items:center}
+.anx{display:flex;gap:10px}
+.anx span{border:2px dashed #D8D3CC;border-radius:12px;padding:10px 16px;font-size:20px;color:#6E6962;cursor:pointer}
+.anx span.on{border-style:solid;border-color:var(--ok);color:var(--ok)}
+.passos{display:flex;flex-direction:column;gap:16px}
+.passo{display:flex;gap:20px;align-items:center;opacity:.25;transition:.4s;font-size:30px}
+.passo.on{opacity:1}
+.passo i{font-style:normal;width:64px;height:64px;border-radius:18px;background:#1C1B1A;display:grid;place-items:center;font-size:32px;flex:none}
+.claro .passo i{background:#fff;border:2px solid #E2DED7}
+.passo.on i{background:var(--laranja)}
+.claro .passo.on i{background:var(--brasa);border-color:var(--brasa)}
+.passo small{display:block;font-size:21px;color:var(--cinza)}
+.prev{margin-top:20px;border-radius:22px;padding:24px 30px;background:var(--preto);color:var(--off);display:none}
+.prev.on{display:block;animation:ent .5s}
+.prev b{font-family:Archivo;font-size:52px;color:var(--laranja);display:block}
+.prev span{font-size:23px;color:var(--cinza)}
+
+/* jogo escolha */
+.duelo{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.op{background:#fff;border:3px solid #E2DED7;border-radius:26px;padding:34px;text-align:left;color:var(--preto);transition:.25s}
+.op:hover{border-color:var(--brasa)}
+.op p{font-size:31px;font-style:italic}
+.op small{display:block;font-size:22px;color:#6E6962;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
+.op .res{display:none;margin-top:18px;font-size:24px;font-weight:700;font-style:normal}
+.op.certo{border-color:var(--ok);background:#E9F7EF}.op.certo .res{display:block;color:var(--ok)}
+.op.errado{border-color:var(--ruim);background:#FCEBE9}.op.errado .res{display:block;color:var(--ruim)}
+
+/* telão mock */
+.tl{background:#0b0a09;border:2px solid #2a2622;border-radius:26px;padding:26px;display:flex;flex-direction:column;gap:14px;position:relative}
+.tl .hot{cursor:pointer;position:relative;transition:.2s;border-radius:16px}
+.tl .hot:hover{outline:3px solid var(--laranja);outline-offset:4px}
+.tl .hot::after{content:attr(data-n);position:absolute;top:-14px;right:-14px;width:40px;height:40px;border-radius:50%;background:var(--laranja);color:var(--preto);font-family:Archivo;font-weight:900;font-size:22px;display:grid;place-items:center;animation:pulso 1.6s infinite}
+@keyframes pulso{50%{transform:scale(1.18)}}
+.tl .fx{background:var(--laranja);color:var(--preto);padding:18px 24px;font-family:Archivo;font-weight:900;font-size:30px;text-transform:uppercase;animation:pisca 1.1s steps(1) infinite}
+@keyframes pisca{50%{background:#fff;color:var(--brasa)}}
+.tl .br{background:#151311;padding:16px 22px;display:grid;grid-template-columns:200px 1fr 110px;gap:18px;align-items:center;font-size:22px}
+.tl .br b{font-family:Archivo;font-size:24px}
+.tl .tr{height:16px;border-radius:9px;background:#24211e;overflow:hidden}
+.tl .tr i{display:block;height:100%;background:linear-gradient(90deg,var(--brasa),var(--laranja));border-radius:9px;transition:width 1s}
+.tl .br .h{font-family:Archivo;font-weight:900;color:var(--laranja);font-size:30px;text-align:right}
+.tl .bx{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.tl .ps{background:#151311;padding:18px 22px}
+.tl .ps small{display:inline-block;background:var(--laranja);color:var(--preto);font-weight:800;font-size:15px;letter-spacing:.1em;padding:3px 10px;border-radius:99px}
+.tl .ps p{font-family:Archivo;font-weight:700;font-size:24px;margin-top:8px}
+.tl .avs{background:#170d07;border-left:5px solid var(--laranja);padding:18px 22px;font-size:21px}
+.expl{background:#141210;border:2px solid var(--linha);border-radius:24px;padding:34px;min-height:380px}
+.expl h3{color:var(--laranja);margin-bottom:16px}
+.expl p{font-size:31px}
+
+/* trava sim */
+.simtr{display:flex;flex-direction:column;gap:18px}
+.simtr .fx{display:none}
+.simtr.travou .fx{display:block}
+.simtr .tr i{width:62%}
+.simtr.travou .tr i{background:#5d5852}
+
+/* robô */
+.rob{display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+.rc{background:#141210;border:2px solid var(--linha);border-radius:24px;padding:30px;cursor:pointer;transition:.2s;min-height:300px;display:flex;flex-direction:column;gap:12px}
+.rc:hover,.rc.on{border-color:var(--laranja);background:#170d07}
+.rc .e{font-size:62px}
+.rc h3{font-size:34px}
+.rc p{font-size:24px;color:var(--cinza);display:none}
+.rc.on p{display:block;animation:ent .4s}
+.studio{background:#fff;color:#0f0f0f;border-radius:24px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.studio .top{background:#282828;color:#fff;padding:16px 24px;font-weight:700;font-size:22px;display:flex;gap:14px;align-items:center}
+.studio .top i{width:34px;height:24px;background:#f00;border-radius:7px;display:inline-block}
+.studio .bd{padding:26px;display:flex;flex-direction:column;gap:12px;min-height:420px}
+.studio .ln{display:flex;gap:14px;align-items:center;font-size:24px;opacity:.2;transition:.4s}
+.studio .ln.on{opacity:1}
+.studio .ln b{width:34px;height:34px;border-radius:50%;border:3px solid #ccc;flex:none;display:grid;place-items:center;font-size:18px}
+.studio .ln.on b{background:var(--ok);border-color:var(--ok);color:#fff}
+.studio .fim{margin-top:auto;display:none;background:#E9F7EF;border:2px solid var(--ok);border-radius:14px;padding:16px 20px;font-size:26px;font-weight:700;color:#14632f}
+.studio .fim.on{display:block;animation:ent .5s}
+.cola{display:flex;gap:14px;margin:18px 0}
+.cola input{flex:1;border:2px solid #34312e;background:#141210;color:var(--off);border-radius:14px;padding:16px;font:500 22px Inter}
+
+/* juiz */
+.jz{display:grid;grid-template-columns:1.1fr .9fr;gap:50px;align-items:center}
+.tv{background:#000;border-radius:24px;aspect-ratio:16/9;position:relative;overflow:hidden;display:grid;place-items:center;border:3px solid #2a2622}
+.tv .cena{font-size:150px;transition:.3s}
+.tv .leg{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-family:Archivo;font-weight:800;font-size:34px;color:#fff;text-shadow:0 3px 10px #000;padding:0 30px}
+.tv .tc{position:absolute;top:18px;left:22px;font-size:20px;color:#bbb;font-weight:600}
+.veredito{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.72)}
+.veredito.on{display:grid;animation:ent .3s}
+.veredito div{text-align:center;font-family:Archivo;font-weight:900;font-size:66px}
+.veredito small{display:block;font-family:Inter;font-weight:600;font-size:27px;color:#ddd;max-width:800px;margin:14px auto 0}
+.vok{color:var(--ok)}.vno{color:#ff6a5c}
+.jzb{display:flex;gap:18px;margin-top:24px}
+.jzb .bt{flex:1;font-size:30px;padding:22px}
+.placar{font-family:Archivo;font-weight:800;font-size:28px;color:var(--cinza);margin-top:18px}
+.estacoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.estacoes span{border:2px solid var(--linha);border-radius:14px;padding:12px 18px;font-size:23px;font-weight:600}
+.estacoes span.j{border-color:var(--laranja);background:#170d07;color:var(--laranja)}
+.barras{display:flex;flex-direction:column;gap:18px;margin-top:10px}
+.barras div{display:grid;grid-template-columns:480px 1fr 80px;gap:20px;align-items:center;font-size:28px}
+.barras .t{height:34px;background:#E2DED7;border-radius:17px;overflow:hidden}
+.barras .t i{display:block;height:100%;width:0;background:var(--brasa);border-radius:17px;transition:width 1.2s ease}
+.barras b{font-family:Archivo;font-size:34px;color:var(--brasa)}
+
+/* checklist */
+.ck{display:grid;grid-template-columns:repeat(3,1fr);gap:30px}
+.ck .col{background:#141210;border:2px solid var(--linha);border-radius:24px;padding:30px}
+.ck h3{margin-bottom:18px}
+.ck label{display:flex;gap:16px;align-items:flex-start;font-size:26px;line-height:1.3;padding:10px 0;cursor:pointer}
+.ck input{width:30px;height:30px;accent-color:var(--laranja);flex:none;margin-top:3px}
+.ck label:has(input:checked){color:var(--cinza);text-decoration:line-through}
+
+/* feedback */
+.votos{display:flex;gap:28px;margin-top:20px}
+.votos button{background:#141210;border:2px solid var(--linha);border-radius:26px;padding:28px 34px;color:var(--off);font-size:30px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:10px;min-width:250px;transition:.2s}
+.votos button:hover{border-color:var(--laranja);transform:translateY(-4px)}
+.votos button i{font-style:normal;font-size:76px}
+.votos button b{font-family:Archivo;font-size:40px;color:var(--laranja)}
+
+/* nav */
+#barra{position:fixed;left:0;bottom:0;height:6px;background:var(--laranja);transition:width .3s;z-index:5}
+.nav{position:fixed;right:22px;bottom:22px;display:flex;gap:10px;z-index:6}
+.nav button,.ir button{width:54px;height:54px;border-radius:50%;border:1px solid #333;background:rgba(20,20,20,.85);color:var(--off);font-size:28px;display:grid;place-items:center}
+.nav button:hover,.ir button:hover{border-color:var(--laranja)}
+.ir{position:fixed;left:22px;bottom:22px;z-index:6}
+.ir button{width:auto;border-radius:27px;padding:0 22px;font-size:18px;font-weight:700}
+.retrato #palco::after{content:"Gire o celular para ver a apresentação";position:fixed;inset:0;background:var(--preto);color:var(--off);display:grid;place-items:center;font:700 22px Inter;text-align:center;padding:40px}
+</style>
+</head>
+<body>
+<div id="palco"><div id="deck">
+
+<!-- 1 capa -->
+<section class="s capa" data-id="capa">
+  <div class="tag">Grupo Euforia · operação · dezembro</div>
+  <h1>As máquinas<br>novas da <em>Euforia</em></h1>
+  <p class="sub">O que muda no dia de vocês: correção pelo painel, o Luiz, o robô do YouTube e o Juiz.</p>
+  <div class="eng"><div><i></i><span>🔁 Correção</span></div><div><i></i><span>🧠 Luiz, COO</span></div><div><i></i><span>🤖 Robô do YouTube</span></div><div><i></i><span>⚖️ Juiz</span></div></div>
+  <p class="dica"><b>→</b> Use as setas, ou clique nos botões no canto.</p>
+</section>
+
+<!-- 2 pauta -->
+<section class="s" data-id="pauta">
+  <div class="tag">Pauta · clique para ir direto</div>
+  <h2>Quatro novidades</h2>
+  <div class="pauta">
+    <button data-go="s-corr"><i>🔁</i><span>Correção pelo painel<small>Ajuste do cliente sem se perder no grupo</small></span></button>
+    <button data-go="s-luiz"><i>🧠</i><span>Luiz, nosso COO<small>O telão que diz o que fazer agora</small></span></button>
+    <button data-go="s-robo"><i>🤖</i><span>Robô do YouTube<small>Posta, programa, põe thumb e limpa o canal</small></span></button>
+    <button data-go="s-juiz"><i>⚖️</i><span>O Juiz<small>Ninguém recebe vídeo com erro bobo</small></span></button>
+  </div>
+</section>
+
+<!-- 3 a ideia -->
+<section class="s claro" data-id="ideia">
+  <div class="tag">A ideia</div>
+  <h2>O pesado vai para as máquinas.<br>Vocês cuidam do <span class="lj">cliente e da qualidade.</span></h2>
+  <div class="flips">
+    <div class="flip"><div class="in"><div class="fr"><div class="av">R</div><small>Relação com os clientes</small><h3>Rômulo</h3><span class="virar">Clique para ver ↻</span></div>
+      <div class="vs"><b>O que muda para você</b><ul><li>Ajuste que chega no grupo vai pelo botão "Levar para correção"</li><li>Cliente sem material vira ordem sua no telão</li><li>Menos cobrança solta, mais conversa boa</li></ul></div></div></div>
+    <div class="flip"><div class="in"><div class="fr"><div class="av">I</div><small>Entregas e postagem</small><h3>Ismael</h3><span class="virar">Clique para ver ↻</span></div>
+      <div class="vs"><b>O que muda para você</b><ul><li>Cola o link do Drive e o robô posta e programa</li><li>Você confere o que o robô fez, em vez de fazer clique por clique</li><li>Canal com 🔒 ainda vai à mão</li></ul></div></div></div>
+    <div class="flip"><div class="in"><div class="fr"><div class="av">D</div><small>Produção e revisão</small><h3>Daniel</h3><span class="virar">Clique para ver ↻</span></div>
+      <div class="vs"><b>O que muda para você</b><ul><li>O Juiz barra o erro bobo antes de chegar na sua revisão</li><li>Sua revisão foca no que é gosto e estratégia</li><li>Cada ajuste vira regra: o mesmo erro não volta</li></ul></div></div></div>
+  </div>
+</section>
+
+<!-- 4 seção correção -->
+<section class="s laranja sec" data-id="s-corr">
+  <div class="num">01</div><div class="ic">🔁</div>
+  <h1>Correção<br>pelo painel</h1>
+  <p class="sub">O cliente pediu ajuste no grupo? Não fica solto. Leva para a máquina com dois cliques.</p>
+</section>
+
+<!-- 5 simulador correção -->
+<section class="s" data-id="corr-sim">
+  <div class="tag">Simulação · faça você <span class="quem">Rômulo, Ismael e Daniel</span></div>
+  <div class="grid2 l">
+    <div class="ui">
+      <div class="top">🔁 Levar para correção <span>Painel da equipe</span></div>
+      <div class="bd">
+        <label>Cliente</label><input value="Sônia Jordão" readonly>
+        <label>Qual peça?</label>
+        <div class="pecas" id="cPecas"><button data-t="longo" class="on">Longo · 05/12</button><button data-t="shorts">Shorts · 06/12</button><button data-t="thumb">Thumb · 08/12</button><button data-t="outro">Outra coisa</button></div>
+        <label>Mensagem do cliente</label><textarea rows="2" id="cMsg">"No minuto 2 a imagem que aparece não tem nada a ver com o que eu falo"</textarea>
+        <div class="lin"><div style="flex:1"><label>O que fazer</label><input id="cFaz" value="Trocar o B-roll por algo de consultório"></div><div style="width:160px"><label>Minuto</label><input id="cMin" value="2:05"></div></div>
+        <div class="anx"><span data-anx>🎤 Áudio</span><span data-anx>🖼️ Print</span><span data-anx>📎 Anexo</span></div>
+        <button class="bt pri" id="cEnviar" style="background:var(--brasa);color:#fff;border-color:var(--brasa)">Levar para correção</button>
+      </div>
+    </div>
+    <div>
+      <div class="passos" id="cPassos">
+        <div class="passo"><i>📋</i><div>Vira card de ajuste<small>Com a mensagem do cliente, o minuto e o anexo</small></div></div>
+        <div class="passo"><i>⚙️</i><div>Vai para a fila da máquina<small>A máquina lê o minuto e o que fazer</small></div></div>
+        <div class="passo"><i>📅</i><div>Calcula a previsão pela fila<small>Tipo da peça + quantos ajustes estão na frente</small></div></div>
+        <div class="passo"><i>🎓</i><div>O robô de atendimento aprende<small>Cada correção vira exemplo para ele</small></div></div>
+      </div>
+      <div class="prev" id="cPrev"><span>Previsão de retorno para o cliente</span><b id="cData">—</b><span id="cPq"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 por que por dentro -->
+<section class="s claro" data-id="corr-escola">
+  <div class="tag">Por que começar por vocês</div>
+  <h2>Vocês são a <span class="lj">escola</span> do robô</h2>
+  <div class="grid2">
+    <div class="passos">
+      <div class="passo on"><i>1️⃣</i><div>Agora: vocês levam as correções pelo painel<small>Aba 🔁 Correções ou botão no card</small></div></div>
+      <div class="passo on"><i>2️⃣</i><div>Cada pedido fica guardado com o resultado<small>O que o cliente disse, o que foi feito, quanto levou</small></div></div>
+      <div class="passo on"><i>3️⃣</i><div>O robô de atendimento aprende o padrão<small>Quais pedidos são simples, quais pedem cuidado</small></div></div>
+      <div class="passo on"><i>4️⃣</i><div>Depois, o próprio cliente manda pelo link<small>E recebe a previsão na hora</small></div></div>
+    </div>
+    <div>
+      <p style="font-size:40px;font-weight:700">Previsão de retorno, como a máquina conta:</p>
+      <ul style="margin-top:20px;display:flex;flex-direction:column;gap:14px;list-style:none">
+        <li>🖼️ Thumb, arte, banner, carrossel: <b>1 dia útil</b></li>
+        <li>🎬 Shorts, longo, podcast: <b>2 dias úteis</b></li>
+        <li>➕ <b>+1 dia</b> a cada 5 ajustes na fila do responsável</li>
+        <li>🌙 Pedido depois das 17h conta do dia útil seguinte</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 7 jogo bom pedido -->
+<section class="s claro" data-id="corr-jogo">
+  <div class="tag">Jogo rápido · qual pedido a máquina entende melhor?</div>
+  <h2>Clique no melhor pedido</h2>
+  <div class="duelo" id="duelo">
+    <button class="op" data-c="0"><small>Pedido A</small><p>"A cliente não gostou do vídeo, refazer."</p><span class="res">✗ Vago. A máquina não sabe o quê, nem onde. Volta para perguntar e o cliente espera mais.</span></button>
+    <button class="op" data-c="1"><small>Pedido B</small><p>"Min 2:05: trocar a imagem de floresta por cena de consultório. Mensagem da cliente no print."</p><span class="res">✓ Isso! Minuto + o que fazer + a voz do cliente. A máquina resolve de primeira.</span></button>
+  </div>
+  <p class="dica"><b>!</b> Regra de ouro: <b style="width:auto;border-radius:10px;padding:0 12px;margin-left:6px">minuto + o que fazer + mensagem do cliente</b></p>
+</section>
+
+<!-- 8 seção luiz -->
+<section class="s laranja sec" data-id="s-luiz">
+  <div class="num">02</div><div class="ic">🧠</div>
+  <h1>Luiz,<br>nosso COO</h1>
+  <p class="sub">Ele olha as máquinas, os clientes e as promessas o dia todo. E diz a cada um o que fazer agora, no telão.</p>
+</section>
+
+<!-- 9 telão tour -->
+<section class="s" data-id="luiz-tour">
+  <div class="tag">O telão da equipe · clique nos números</div>
+  <div class="grid2 l">
+    <div class="tl" id="tl">
+      <div class="fx hot" data-n="1" data-k="trava">🚨 Rômulo, consiga o bruto da Sônia e ponha no Drive!</div>
+      <div class="br hot" data-n="2" data-k="andam"><b>🎬 Longos</b><div><div style="margin-bottom:8px">Priscilia Queiroz · cortando a fala</div><div class="tr"><i style="width:58%"></i></div></div><div class="h">11:38</div></div>
+      <div class="br"><b>🏢 Escritório</b><div><div style="margin-bottom:8px">Daniele Malafronte · thumb</div><div class="tr"><i style="width:30%"></i></div></div><div class="h">11:06</div></div>
+      <div class="bx"><div class="ps hot" data-n="3" data-k="tarefa"><small>FAÇA AGORA</small><p>Ismael: confira se o robô programou o vídeo de hoje</p></div><div class="avs hot" data-n="4" data-k="aviso">💬 Cliente esperando resposta há 5h</div></div>
+    </div>
+    <div class="expl" id="tlExp"><h3>Clique num número</h3><p>Cada parte do telão tem uma função. O telão fica no projetor e atualiza sozinho a cada minuto.</p></div>
+  </div>
+</section>
+
+<!-- 10 trava sim -->
+<section class="s" data-id="luiz-trava">
+  <div class="tag">Simulação · quando algo trava</div>
+  <div class="grid2">
+    <div>
+      <h2>Travou? A tela <span class="lj">pisca</span> com o seu nome.</h2>
+      <p class="sub" style="font-size:34px">Sem bruto, sem link, robô que não conseguiu postar: a máquina para e o Luiz chama quem resolve. Resolveu, a faixa some sozinha.</p>
+      <div style="display:flex;gap:16px;margin-top:34px"><button class="bt pri" id="trv">Simular trava</button><button class="bt" id="trr" disabled>✓ Resolvi</button></div>
+    </div>
+    <div class="tl simtr" id="simtr">
+      <div class="fx">🚨 Rômulo, consiga o bruto do Giuliano e ponha no Drive!</div>
+      <div class="br"><b>🎬 Longos</b><div><div style="margin-bottom:8px" id="trIt">Giuliano Alcântara · montando</div><div class="tr"><i id="trBar"></i></div></div><div class="h" id="trH">12:10</div></div>
+      <div class="ps" style="background:#151311;padding:18px 22px"><small style="display:inline-block;background:var(--laranja);color:var(--preto);font-weight:800;font-size:15px;letter-spacing:.1em;padding:3px 10px;border-radius:99px">REGRA</small><p style="font-family:Archivo;font-weight:700;font-size:24px;margin-top:8px">Uma tarefa por vez. Faz, marca no painel, aparece a próxima.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 seção robô -->
+<section class="s laranja sec" data-id="s-robo">
+  <div class="num">03</div><div class="ic">🤖</div>
+  <h1>Robô do<br>YouTube</h1>
+  <p class="sub">Ele abre o YouTube Studio, troca de canal e faz o trabalho de clique por clique. Sozinho.</p>
+</section>
+
+<!-- 12 o que faz -->
+<section class="s" data-id="robo-faz">
+  <div class="tag">O que ele faz · clique em cada um</div>
+  <h2>Quatro trabalhos</h2>
+  <div class="rob">
+    <div class="rc"><div class="e">📤</div><h3>Posta e programa</h3><p>Pega o vídeo da pasta do Drive, sobe no canal certo e deixa programado no dia e na hora da Grade.</p></div>
+    <div class="rc"><div class="e">🖼️</div><h3>Thumb e SEO</h3><p>Põe título, descrição e tags que a máquina de SEO escreveu, e a thumb do link da Grade. (Shorts não aceitam thumb própria.)</p></div>
+    <div class="rc"><div class="e">🧹</div><h3>Limpeza do canal</h3><p>Perfil, imagens, palavras-chave, padrões de envio e playlists do lançamento. Tem modo de teste, que preenche e não salva.</p></div>
+    <div class="rc"><div class="e">🔎</div><h3>Confere o canal</h3><p>Vê se tem acesso, se o vídeo ficou programado e avisa se algo deu errado. Deu erro, vira ordem no telão.</p></div>
+  </div>
+</section>
+
+<!-- 13 robô sim -->
+<section class="s" data-id="robo-sim">
+  <div class="tag">Simulação · Ismael cola o link <span class="quem">Ismael</span></div>
+  <div class="grid2 l">
+    <div>
+      <h2 style="font-size:64px">Você cola o link.<br><span class="lj">Ele faz o resto.</span></h2>
+      <div class="cola"><input id="rLink" value="drive.google.com/…/SONIA_LONGO_12-12.mp4"><button class="bt pri" id="rGo">🤖 Robô publica</button></div>
+      <p style="font-size:28px;color:var(--cinza)">Botão na Grade do painel. Canal com <b style="color:var(--off)">🔒</b> quer dizer que o robô ainda não tem acesso: esse vai à mão por enquanto.</p>
+    </div>
+    <div class="studio">
+      <div class="top"><i></i> Studio <span style="margin-left:auto;font-weight:500;font-size:18px;color:#aaa" id="rT">parado</span></div>
+      <div class="bd" id="rSteps">
+        <div class="ln"><b>✓</b>Abre o Studio e troca para o canal da cliente</div>
+        <div class="ln"><b>✓</b>Baixa o vídeo do Drive e sobe</div>
+        <div class="ln"><b>✓</b>Título, descrição e tags da máquina de SEO</div>
+        <div class="ln"><b>✓</b>Põe a thumb</div>
+        <div class="ln"><b>✓</b>Programa para o dia e hora da Grade</div>
+        <div class="ln"><b>✓</b>Confere: status "Programado"</div>
+        <div class="fim" id="rFim">✅ Programado · 12 de dez. · 18:00 · card marcado no painel</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 seção juiz -->
+<section class="s laranja sec" data-id="s-juiz">
+  <div class="num">04</div><div class="ic">⚖️</div>
+  <h1>O Juiz</h1>
+  <p class="sub">Uma IA que <b>não editou</b> o vídeo assiste ao vídeo pronto, do começo ao fim, antes de ele chegar em vocês.</p>
+</section>
+
+<!-- 15 por que juiz -->
+<section class="s claro" data-id="juiz-pq">
+  <div class="tag">Por que o Juiz existe · nossos números</div>
+  <h2>O que mais voltava como ajuste</h2>
+  <p style="font-size:30px;color:#5E5A55;margin-bottom:26px">Motivos em 19 pedidos de ajuste de longos, de 20/11 a 09/12</p>
+  <div class="barras" id="barras">
+    <div><span>🌲 Imagem fora de contexto</span><div class="t"><i data-w="100"></i></div><b>10</b></div>
+    <div><span>🔁 Fala repetida</span><div class="t"><i data-w="50"></i></div><b>5</b></div>
+    <div><span>⏸️ Pausa ou frame solto</span><div class="t"><i data-w="50"></i></div><b>5</b></div>
+    <div><span>🎯 Enquadramento</span><div class="t"><i data-w="20"></i></div><b>2</b></div>
+    <div><span>🔊 Som</span><div class="t"><i data-w="20"></i></div><b>2</b></div>
+  </div>
+  <p class="dica"><b>!</b> Um pedido pode ter mais de um motivo. Todo esse tipo de erro, o Juiz agora procura antes da entrega.</p>
+</section>
+
+<!-- 16 você é o juiz -->
+<section class="s" data-id="juiz-jogo">
+  <div class="tag">Jogo · agora o juiz é você</div>
+  <div class="jz">
+    <div>
+      <div class="tv"><span class="tc" id="jTc">00:00</span><span class="cena" id="jCena">🎬</span><span class="leg" id="jLeg"></span>
+        <div class="veredito" id="jVer"><div><span id="jVt"></span><small id="jVs"></small></div></div></div>
+      <div class="jzb"><button class="bt" id="jOk" style="border-color:var(--ok)">✅ Aprovo</button><button class="bt" id="jNo" style="border-color:var(--ruim)">⛔ Reprovo</button></div>
+    </div>
+    <div>
+      <h2 style="font-size:60px">Aprova ou reprova?</h2>
+      <p style="font-size:30px;color:var(--cinza)" id="jCtx">Cena 1 de 4. Leia a legenda, olhe a imagem e decida.</p>
+      <div class="placar" id="jPl">Você: 0 de 0 iguais ao Juiz</div>
+      <button class="bt" id="jProx" style="margin-top:26px" disabled>Próxima cena →</button>
+    </div>
+  </div>
+</section>
+
+<!-- 17 como o juiz trabalha -->
+<section class="s" data-id="juiz-como">
+  <div class="tag">Como ele trabalha</div>
+  <h2>Reprovou? Volta para a estação certa.</h2>
+  <div class="estacoes"><span>1 · Portaria (bruto e kit do cliente)</span><span>2 · Mapa do bruto</span><span>3 · Corte da fala</span><span>4 · Imagem e B-roll</span><span>5 · Som</span><span class="j">6 · ⚖️ Juiz</span><span>7 · Entrega</span></div>
+  <div class="grid2" style="margin-top:46px;align-items:start">
+    <div class="passos">
+      <div class="passo on"><i>👀</i><div>Assiste ao vídeo pronto inteiro<small>Fala, imagem, B-roll, som e enquadramento</small></div></div>
+      <div class="passo on"><i>↩️</i><div>Achou erro? Devolve para a estação daquele erro<small>Até 3 voltas</small></div></div>
+      <div class="passo on"><i>🙋</i><div>Na 3ª volta, chama gente<small>Aí entra a revisão de vocês</small></div></div>
+    </div>
+    <div class="expl" style="min-height:auto"><h3>Todo ajuste vira regra</h3><p>Cada cliente tem uma memória. Se a Sônia não gosta de imagem de natureza, isso vira regra dela, e a máquina não repete.</p><p style="margin-top:18px;color:var(--cinza);font-size:27px">Meta: 85% dos vídeos aprovados de primeira.</p></div>
+  </div>
+</section>
+
+<!-- 18 checklist -->
+<section class="s" data-id="semana">
+  <div class="tag">A partir de hoje · marque quando fizer</div>
+  <h2>O combinado de cada um</h2>
+  <div class="ck">
+    <div class="col"><h3>Rômulo</h3>
+      <label><input type="checkbox">Ajuste do cliente no grupo vai pelo "Levar para correção"</label>
+      <label><input type="checkbox">Sempre com o minuto e a mensagem do cliente</label>
+      <label><input type="checkbox">Faixa piscando com seu nome: resolver primeiro</label></div>
+    <div class="col"><h3>Ismael</h3>
+      <label><input type="checkbox">Postagem pelo botão "🤖 Robô publica"</label>
+      <label><input type="checkbox">Conferir no telão o que o robô programou</label>
+      <label><input type="checkbox">Canal 🔒 ou erro do robô: postar à mão e avisar</label></div>
+    <div class="col"><h3>Daniel</h3>
+      <label><input type="checkbox">Revisar o que o Juiz já aprovou</label>
+      <label><input type="checkbox">Ajuste que você faz: levar pelo painel, para virar regra</label>
+      <label><input type="checkbox">Olhar sua próxima tarefa no telão</label></div>
+  </div>
+  <p class="dica"><b>📺</b> O telão fica no projetor. Uma tarefa por vez, a mais urgente primeiro.</p>
+</section>
+
+<!-- 19 fim -->
+<section class="s laranja" data-id="fim">
+  <div class="tag">Fechamento</div>
+  <h1>Bora?</h1>
+  <p class="sub">O que vocês acharam? Cliquem para votar.</p>
+  <div class="votos">
+    <button data-v="0"><i>🔥</i>Curti muito<b>0</b></button>
+    <button data-v="1"><i>👍</i>Curti<b>0</b></button>
+    <button data-v="2"><i>🤔</i>Tenho dúvida<b>0</b></button>
+  </div>
+</section>
+
+</div></div>
+<div id="barra"></div>
+<div class="ir"><button id="irPauta">☰ Pauta</button></div>
+<div class="nav"><button id="ant" aria-label="Anterior">‹</button><button id="prox" aria-label="Próximo">›</button><button id="tela" aria-label="Tela cheia">⤢</button></div>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return [].slice.call((r||document).querySelectorAll(s))};
+  var ss=$$('.s'),i=0,deck=$('#deck'),barra=$('#barra');
+  var marca='<div class="marca"><svg viewBox="-14 -28 178 178"><path fill="#FF6518" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>GRUPO EUFORIA</div>';
+  ss.forEach(function(s,j){s.insertAdjacentHTML('beforeend',marca+'<div class="pg">'+(j+1)+' / '+ss.length+'</div>')});
+  $$('.laranja .marca path').forEach(function(p){p.setAttribute('fill','#050505')});
+  function fit(){var ar=innerWidth/innerHeight,W=1920,H=1080;if(ar>16/9)W=Math.min(Math.round(1080*ar),3840);else if(ar<16/9&&ar>=1.2)H=Math.min(Math.round(1920/ar),1500);var k=Math.min(innerWidth/W,innerHeight/H);deck.style.width=W+'px';deck.style.height=H+'px';deck.style.setProperty('--px',((W-1920)/2+130)+'px');deck.style.transform='scale('+k+')';document.body.classList.toggle('retrato',ar<1)}
+  var aoEntrar={};
+  function go(n){i=Math.max(0,Math.min(ss.length-1,n));ss.forEach(function(s,j){s.classList.toggle('on',j===i)});barra.style.width=((i+1)/ss.length*100)+'%';try{history.replaceState(null,'','#'+(i+1))}catch(e){}var f=aoEntrar[ss[i].dataset.id];if(f)f()}
+  function goId(id){for(var j=0;j<ss.length;j++)if(ss[j].dataset.id===id){go(j);return}}
+  addEventListener('resize',fit);fit();
+  addEventListener('keydown',function(e){var t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA')return;
+    if(['ArrowRight','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();go(i+1)}else if(['ArrowLeft','PageUp'].indexOf(e.key)>-1){e.preventDefault();go(i-1)}
+    else if(e.key==='Home')go(0);else if(e.key==='End')go(ss.length-1);else if(e.key==='f'||e.key==='F')tela()});
+  function tela(){if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}else document.exitFullscreen()}
+  $('#ant').onclick=function(){go(i-1)};$('#prox').onclick=function(){go(i+1)};$('#tela').onclick=tela;$('#irPauta').onclick=function(){goId('pauta')};
+  $$('[data-go]').forEach(function(b){b.onclick=function(){goId(b.dataset.go)}});
+  var x0=null,y0=null;addEventListener('touchstart',function(e){x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  addEventListener('touchend',function(e){if(x0===null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(i+(dx<0?1:-1));x0=null});
+
+  /* flips */
+  $$('.flip').forEach(function(f){f.onclick=function(){f.classList.toggle('vira')}});
+
+  /* correção */
+  var tipo='longo';
+  $$('#cPecas button').forEach(function(b){b.onclick=function(){$$('#cPecas button').forEach(function(x){x.classList.toggle('on',x===b)});tipo=b.dataset.t}});
+  $$('[data-anx]').forEach(function(a){a.onclick=function(){a.classList.toggle('on')}});
+  function diasUteis(n){var d=new Date();if(d.getHours()>=17)n++;while(n>0){d.setDate(d.getDate()+1);var w=d.getDay();if(w!==0&&w!==6)n--}return d}
+  $('#cEnviar').onclick=function(){var ps=$$('#cPassos .passo');ps.forEach(function(p){p.classList.remove('on')});$('#cPrev').classList.remove('on');
+    ps.forEach(function(p,k){setTimeout(function(){p.classList.add('on')},450*(k+1))});
+    var base={longo:2,shorts:2,thumb:1,outro:3}[tipo],fila=1,d=diasUteis(base+fila);
+    setTimeout(function(){$('#cData').textContent=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});$('#cPq').textContent=base+' dia'+(base>1?'s':'')+' do tipo da peça + '+fila+' dia pela fila (exemplo)';$('#cPrev').classList.add('on')},450*5)};
+
+  /* duelo */
+  $$('#duelo .op').forEach(function(b){b.onclick=function(){$$('#duelo .op').forEach(function(x){x.classList.add(x.dataset.c==='1'?'certo':'errado')})}});
+
+  /* telão tour */
+  var TX={trava:['🚨 A faixa piscando','Quando uma máquina trava por algo que só gente resolve (falta bruto, falta link, o robô não conseguiu postar), aparece aqui com o nome de quem resolve. Clique nela para ver todas.'],
+    andam:['⚙️ Andamento das máquinas','Cada barra é uma máquina trabalhando: o que está fazendo e a hora em que fica pronto. Clique na barra para ver a fila inteira.'],
+    tarefa:['✅ Sua próxima tarefa','O Luiz escolhe UMA tarefa por pessoa, a mais urgente. Fez? Marca no painel e aparece a próxima. Clique no seu nome para ver a lista toda.'],
+    aviso:['💬 Avisos','Cliente esperando resposta, promessa vencendo, correção atrasada. Um aviso por vez, girando. Clique para ver todos.']};
+  $$('#tl .hot').forEach(function(h){h.onclick=function(){var t=TX[h.dataset.k];$('#tlExp').innerHTML='<h3>'+t[0]+'</h3><p>'+t[1]+'</p>'}});
+
+  /* trava sim */
+  var trT=null;
+  aoEntrar['luiz-trava']=function(){clearInterval(trT);$('#simtr').classList.remove('travou');$('#trBar').style.width='40%';$('#trv').disabled=false;$('#trr').disabled=true;$('#trIt').textContent='Giuliano Alcântara · montando';$('#trH').textContent='12:10'};
+  $('#trv').onclick=function(){$('#simtr').classList.add('travou');$('#trIt').textContent='Giuliano Alcântara · parado: sem bruto no Drive';$('#trH').textContent='—';$('#trv').disabled=true;$('#trr').disabled=false};
+  $('#trr').onclick=function(){$('#simtr').classList.remove('travou');$('#trIt').textContent='Giuliano Alcântara · voltou a rodar';$('#trH').textContent='12:40';$('#trr').disabled=true;var w=40;clearInterval(trT);trT=setInterval(function(){w=Math.min(100,w+3);$('#trBar').style.width=w+'%';if(w>=100){clearInterval(trT);$('#trIt').textContent='Giuliano Alcântara · pronto ✅'}},120)};
+
+  /* robô cards */
+  $$('.rc').forEach(function(c){c.onclick=function(){c.classList.toggle('on')}});
+  /* robô sim */
+  var rTs=[];
+  aoEntrar['robo-sim']=function(){rTs.forEach(clearTimeout);$$('#rSteps .ln').forEach(function(l){l.classList.remove('on')});$('#rFim').classList.remove('on');$('#rT').textContent='parado';$('#rGo').disabled=false};
+  $('#rGo').onclick=function(){aoEntrar['robo-sim']();$('#rGo').disabled=true;$('#rT').textContent='trabalhando…';var ls=$$('#rSteps .ln');
+    ls.forEach(function(l,k){rTs.push(setTimeout(function(){l.classList.add('on')},700*(k+1)))});
+    rTs.push(setTimeout(function(){$('#rFim').classList.add('on');$('#rT').textContent='feito em ~2 min (na vida real)';$('#rGo').disabled=false},700*(ls.length+1)))};
+
+  /* barras */
+  aoEntrar['juiz-pq']=function(){$$('#barras i').forEach(function(b){b.style.width='0'});setTimeout(function(){$$('#barras i').forEach(function(b){b.style.width=b.dataset.w+'%'})},150)};
+
+  /* juiz jogo */
+  var CENAS=[
+    {tc:'02:05',cena:'🌲',leg:'"…por isso a organização do consultório faz toda diferença"',ok:false,por:'Imagem de floresta numa fala sobre consultório. B-roll fora de contexto volta para a estação de Imagem.'},
+    {tc:'04:12',cena:'🗣️',leg:'"o resultado vem da… o resultado vem da constância"',ok:false,por:'Frase repetida. Volta para o Corte da fala, que tira a repetição.'},
+    {tc:'06:40',cena:'👩‍⚕️',leg:'"Quem cuida da rotina, colhe o resultado."',ok:true,por:'Rosto centralizado, fala limpa, sem pausa. Segue para a entrega.'},
+    {tc:'08:03',cena:'⬛',leg:'(3 segundos de silêncio e tela parada)',ok:false,por:'Pausa longa com frame solto. Volta para o Corte da fala.'}];
+  var jc=0,acertos=0,feitos=0;
+  function jMostra(){var c=CENAS[jc];$('#jTc').textContent=c.tc;$('#jCena').textContent=c.cena;$('#jLeg').textContent=c.leg;$('#jVer').classList.remove('on');$('#jCtx').textContent='Cena '+(jc+1)+' de '+CENAS.length+'. Leia a legenda, olhe a imagem e decida.';$('#jOk').disabled=$('#jNo').disabled=false;$('#jProx').disabled=true}
+  function jVota(v){var c=CENAS[jc];feitos++;if(v===c.ok)acertos++;$('#jVt').innerHTML=c.ok?'<span class="vok">✅ Juiz: aprovado</span>':'<span class="vno">⛔ Juiz: reprovado</span>';$('#jVs').textContent=c.por;$('#jVer').classList.add('on');$('#jOk').disabled=$('#jNo').disabled=true;
+    $('#jPl').textContent='Você: '+acertos+' de '+feitos+' iguais ao Juiz';$('#jProx').disabled=false;$('#jProx').textContent=jc<CENAS.length-1?'Próxima cena →':'Jogar de novo ↺'}
+  $('#jOk').onclick=function(){jVota(true)};$('#jNo').onclick=function(){jVota(false)};
+  $('#jProx').onclick=function(){if(jc<CENAS.length-1)jc++;else{jc=0;acertos=0;feitos=0;$('#jPl').textContent='Você: 0 de 0 iguais ao Juiz'}jMostra()};
+  jMostra();
+
+  /* votos */
+  $$('.votos button').forEach(function(b){b.onclick=function(){var n=b.querySelector('b');n.textContent=+n.textContent+1}});
+
+  var h=parseInt((location.hash||'#1').slice(1),10);go(h>0?h-1:0);
+})();
+</script>
+</body>
+</html>
