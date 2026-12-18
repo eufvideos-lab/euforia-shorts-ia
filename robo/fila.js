@@ -25,7 +25,7 @@ function raiz() {
   return achada;
 }
 
-const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais'];
+const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais', 'canal', 'convites'];
 
 /** "@drive:EUFORIA MEDIA/CLIENTES/.../video.mp4" (vem do n8n) → caminho no PC pelo Drive para computador. */
 function resolver(c) {
@@ -35,7 +35,23 @@ function resolver(c) {
   if (process.env.ROBO_DRIVES) bases.push(process.env.ROBO_DRIVES);
   if (process.platform === 'win32') for (const l of ['G', ...'DEFHIJKLMNOPQRSTUVWXYZ'.split('')]) for (const d of ['Drives compartilhados', 'Shared drives']) bases.push(`${l}:\\${d}`);
   for (const b of bases) { const x = path.join(b, ...resto); if (fs.existsSync(x)) return x; }
-  return path.join(bases[0] || '', ...resto);
+  // 12/12: o Drive para Windows troca : | ? * " < > por espaço no nome local ("EMPREENDER: A FÉ | BM" → "EMPREENDER  A FÉ   BM").
+  // Anda parte por parte e, se o nome exato não existir, compara com o readdir normalizando esses caracteres.
+  const norm = (n) => String(n).replace(/[<>:"\\/|?*]/g, ' ').normalize('NFC').toLowerCase().trim();
+  for (const b of bases) {
+    if (!fs.existsSync(b)) continue;
+    let atual = b, ok = true;
+    for (const parte of resto) {
+      const exato = path.join(atual, parte);
+      if (fs.existsSync(exato)) { atual = exato; continue; }
+      let achou = '';
+      try { achou = fs.readdirSync(atual).find((n) => norm(n) === norm(parte)) || ''; } catch {}
+      if (!achou) { ok = false; break; }
+      atual = path.join(atual, achou);
+    }
+    if (ok) return atual;
+  }
+  return path.join(bases[0] || '', ...resto.map((r) => r.replace(/[<>:"|?*]/g, ' ')));
 }
 
 /** Pedido do n8n chega antes do Drive terminar de baixar o vídeo no PC: espera até 60 min. */
@@ -57,6 +73,7 @@ function validar(t) {
   t.video = resolver(t.video); t.thumb = resolver(t.thumb);
   if (!TIPOS.includes(t.tipo)) erros.push(`tipo deve ser ${TIPOS.join('/')}`);
   if (t.tipo === 'canais') { if (!Array.isArray(t.lista) || !t.lista.length) erros.push('canais precisa de lista [{canal, cliente}]'); else if (t.lista.some((c) => !/^UC[\w-]{22}$/.test(c.canal || ''))) erros.push('lista com canal inválido'); }
+  else if (t.tipo === 'convites') { /* não precisa de canal: lê o Gmail da conta do robô */ }
   else if (!/^UC[\w-]{22}$/.test(t.canal || '')) erros.push('canal deve ser o ID do canal (UC... com 24 caracteres)');
   if (t.tipo === 'publicar') {
     if (!t.video) erros.push('falta o caminho do vídeo');
@@ -72,6 +89,18 @@ function validar(t) {
       if (isNaN(q)) erros.push('agendar precisa de "quando" (ex.: 2026-12-10T18:00:00-03:00)');
       else if (q - Date.now() < 20 * 60 * 1000) erros.push('"quando" precisa ser ao menos 20 min no futuro');
     }
+  }
+  if (t.tipo === 'canal') {
+    const im = t.imagens || {};
+    for (const k of ['banner', 'foto', 'marca']) if (im[k]) { im[k] = resolver(im[k]); if (!fs.existsSync(im[k])) erros.push(`${k} não encontrado no PC: ${im[k]}`); }
+    const pf = t.perfil || {};
+    if (!['perfil', 'imagens', 'config', 'padroes', 'playlists'].some((k) => t[k] && Object.keys(t[k]).length)) erros.push('canal precisa de perfil, imagens, config, padroes ou playlists');
+    if (pf.nome && String(pf.nome).length > 50) erros.push('nome passa de 50 caracteres');
+    if (pf.handle && !/^@?[\w.-]{3,30}$/.test(pf.handle)) erros.push('handle inválido (3 a 30 letras, números, ponto, hífen ou _)');
+    if (pf.descricao && String(pf.descricao).length > 1000) erros.push('descrição do canal passa de 1000 caracteres');
+    if ((pf.links || []).some((l) => !/^https?:\/\//.test(l.url || ''))) erros.push('link sem URL completa (https://...)');
+    if ((t.padroes?.descricao || '').length > 5000) erros.push('descrição padrão passa de 5000 caracteres');
+    if ((t.playlists || []).some((p) => !p.titulo || String(p.titulo).length > 150)) erros.push('playlist sem título ou com título longo demais');
   }
   if (t.tipo === 'ocultar' && !/^[\w-]{11}$/.test(t.videoId || '')) erros.push('ocultar precisa do videoId (11 caracteres)');
   return erros;
