@@ -15,8 +15,8 @@ const ler = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Ler
 `const b = $input.first().json.body || {};
 const c = String(b.c || '').toLowerCase();
 const acao = ['abrir', 'salvar', 'enviar'].includes(b.acao) ? b.acao : 'abrir';
-const TEXTO = ['nome','whatsapp','youtube','nome_canal','instagram','site','podcast','email_canal','cores','admira','nao_quer','onde_grava','experiencia','produtos','depoimentos','duvidas','fotos_link'];
-const UM = { tem_canal: ['Tenho um canal ativo','Tenho um canal parado','Não tenho canal'], dominio: ['Tenho os dois','Só o domínio','Não tenho','Não sei'], fotos: ['enviei','link','nao_tenho'], plano_b: ['sim','nao'] };
+const TEXTO = ['nome','whatsapp','youtube','nome_canal','instagram','site','podcast','email_canal','cores','admira','nao_quer','onde_grava','experiencia','produtos','depoimentos','duvidas','fotos_link','email_gerente'];
+const UM = { tem_canal: ['Tenho um canal ativo','Tenho um canal parado','Não tenho canal'], canal_criar: ['eu','euforia'], dominio: ['Tenho os dois','Só o domínio','Não tenho','Não sei'], fotos: ['enviei','link','nao_tenho'], plano_b: ['sim','nao'] };
 const EQUIP = ['Celular','Câmera','Microfone de lapela','Microfone de mesa','Iluminação (ring light ou softbox)','Tripé','Nenhum ainda'];
 const d = b.dados && typeof b.dados === 'object' ? b.dados : {};
 const limpo = {};
