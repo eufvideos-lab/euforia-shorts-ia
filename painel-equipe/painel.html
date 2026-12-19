@@ -60,6 +60,10 @@ p{margin:0}
 .busca-res .rodape{padding:6px 10px 4px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);margin-top:4px}
 .nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;color:var(--muted);font-weight:500}
 .nav button:hover{background:var(--surface-2)}
+.nav .nav-est button{background:var(--accent);color:var(--on-accent);font-weight:700;padding:14px 14px;margin-bottom:6px;font-size:16px}
+.nav .nav-est button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+.nav .nav-est .badge{background:var(--on-accent);color:var(--accent-text)}
+.nav button.nav-mais{font-size:13px;text-transform:none;color:var(--muted);border-top:1px solid var(--line);border-radius:0;margin-top:4px;padding-top:12px}
 .nav button[aria-current="page"]{background:var(--surface-2);color:var(--ink);font-weight:600}
 .badge{background:var(--grad);color:var(--on-accent);border-radius:99px;font-size:12px;font-weight:700;padding:1px 8px;min-width:22px;text-align:center}
 .who{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:13px}
@@ -833,8 +837,7 @@ const primeiro = () => String(D.nome || '').split(' ')[0];
 // Liga para a equipe com LINHA_NO_AR = true; na demonstração (?demo=1) aparece sempre.
 const LINHA_NO_AR = false;
 const linhaLigada = () => DEMO || LINHA_NO_AR;
-// No modo linha a equipe só vê a estação e o mínimo para trabalhar. O resto continua existindo para a diretoria.
-const LINHA_ABAS = { revisor: ['linha', 'grade'], conferente: ['linha', 'grade'], calls: ['linha', 'responder', 'conversas', 'calls'], producao: ['linha'], editor: ['linha'], teste: ['linha', 'responder', 'grade'] };
+let NAV_MAIS = false; try { NAV_MAIS = localStorage.getItem('painel-nav-mais') === '1'; } catch (e) {}
 const LCHK = {}; // passos marcados por tarefa (só nesta aba do navegador)
 let LPULA = []; try { LPULA = JSON.parse(sessionStorage.getItem('linha-travadas') || '[]'); } catch (e) {}
 let LFEITAS = 0; try { LFEITAS = Number(sessionStorage.getItem('linha-feitas-' + new Date().toDateString()) || 0); } catch (e) {}
@@ -1872,10 +1875,19 @@ function render(){
   $('#av').textContent = primeiro().slice(0, 1).toUpperCase();
   $('#eu-nome').textContent = D.nome; $('#eu-papel').textContent = PAPEL[D.papel] || '';
   aplicarTema();
-  const abaOk = k => VIEWS[k].pode() && (!(LINHA_NO_AR || (DEMO && Q.get('abas') !== 'todas')) || diretor() || (LINHA_ABAS[papel()] || ['linha']).includes(k));
+  const abaOk = k => VIEWS[k].pode();
   if (!VIEWS[view] || !abaOk(view)) view = diretor() ? 'geral' : (linhaLigada() ? 'linha' : 'fila');
   VIEWS.fila.nome = diretor() ? 'Fila do escritório' : 'Minha fila';
-  $('#nav').innerHTML = Object.keys(VIEWS).filter(abaOk).map(k => { const b = VIEWS[k].badge ? VIEWS[k].badge() : 0; return `<button data-view="${k}" ${k === view ? 'aria-current="page"' : ''}><span>${VIEWS[k].nome}</span>${b ? `<span class="badge">${b}</span>` : ''}</button>`; }).join('');
+  const botaoAba = k => { const b = VIEWS[k].badge ? VIEWS[k].badge() : 0; return `<button data-view="${k}" ${k === view ? 'aria-current="page"' : ''}><span>${VIEWS[k].nome}</span>${b ? `<span class="badge">${b}</span>` : ''}</button>`; };
+  // Modo linha (19/12/2026, Henrique): todas as abas continuam; a Minha estação fica em destaque no topo e o resto
+  // fica recolhido em "Mais ferramentas" até a pessoa abrir. A aba aberta aparece mesmo com o resto recolhido.
+  const abas = Object.keys(VIEWS).filter(abaOk), est = abas.includes('linha') ? 'linha' : '';
+  if (est) {
+    const resto = abas.filter(k => k !== est), bMais = resto.reduce((n, k) => n + (k === view ? 0 : (VIEWS[k].badge ? Number(VIEWS[k].badge()) || 0 : 0)), 0);
+    $('#nav').innerHTML = `<div class="nav-est">${botaoAba(est)}</div>
+      <button class="nav-mais" data-navmais type="button" aria-expanded="${NAV_MAIS}"><span>${NAV_MAIS ? '▾' : '▸'} Mais ferramentas</span>${!NAV_MAIS && bMais ? `<span class="badge">${bMais}</span>` : ''}</button>
+      ${(NAV_MAIS ? resto : resto.filter(k => k === view)).map(botaoAba).join('')}`;
+  } else $('#nav').innerHTML = abas.map(botaoAba).join('');
   // O formulário de pedido não é redesenhado na atualização automática, para não apagar o que a pessoa está digitando.
   if (view === 'pedir' && $('#fpedir')) return;
   // Estação (19/12/2026): não apaga a prova que a pessoa está digitando.
@@ -3333,6 +3345,7 @@ document.addEventListener('dragleave', e => { const d = e.target.closest && e.ta
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#pmdrop'); if (d) { e.preventDefault(); d.classList.remove('over'); juntarModelo([...e.dataTransfer.files]); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ocupado) fechar(); });
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-navmais]')) { NAV_MAIS = !NAV_MAIS; try { localStorage.setItem('painel-nav-mais', NAV_MAIS ? '1' : '0'); } catch (x) {} render(); return; }
   const lnb = e.target.closest('#main [data-ln]'); if (lnb) { linhaAgir(lnb.dataset.ln); return; }
   const lne = e.target.closest('#main [data-lnest]'); if (lne) { linhaEquipeLista(Number(lne.dataset.lnest)); return; }
   const v = e.target.closest('[data-view]'); if (v) { view = v.dataset.view; try { localStorage.setItem('painel-view', view); } catch (x) {} $('#main').innerHTML = ''; if (view === 'formularios' && FO && FO.formularios && Date.now() - (carregarFormularios.em || 0) > 1800000) carregarFormularios(); render(); window.scrollTo({ top: 0 }); return; }
