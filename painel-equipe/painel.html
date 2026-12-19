@@ -60,6 +60,10 @@ p{margin:0}
 .busca-res .rodape{padding:6px 10px 4px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);margin-top:4px}
 .nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;color:var(--muted);font-weight:500}
 .nav button:hover{background:var(--surface-2)}
+.nav .nav-est button{background:var(--accent);color:var(--on-accent);font-weight:700;padding:14px 14px;margin-bottom:6px;font-size:16px}
+.nav .nav-est button[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+.nav .nav-est .badge{background:var(--on-accent);color:var(--accent-text)}
+.nav button.nav-mais{font-size:13px;text-transform:none;color:var(--muted);border-top:1px solid var(--line);border-radius:0;margin-top:4px;padding-top:12px}
 .nav button[aria-current="page"]{background:var(--surface-2);color:var(--ink);font-weight:600}
 .badge{background:var(--grad);color:var(--on-accent);border-radius:99px;font-size:12px;font-weight:700;padding:1px 8px;min-width:22px;text-align:center}
 .who{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:13px}
@@ -529,6 +533,51 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 #linhaLayer header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#0d0b0a;border-bottom:1px solid #231f1b;color:#f2efea;font:600 14px Inter,sans-serif}
 #linhaLayer header b{font-family:Archivo,Inter,sans-serif;font-weight:900;margin-right:auto}#linhaLayer header a,#linhaLayer header button{color:#f2efea;background:#141210;border:1px solid #2a2622;border-radius:8px;padding:6px 12px;font:600 13px Inter,sans-serif;text-decoration:none;cursor:pointer}
 #linhaLayer iframe{flex:1;border:0;width:100%;background:#050505}
+
+/* A Linha de montagem (19/12/2026) */
+.ln-placar{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 16px}
+.ln-placar>div{background:var(--surface-2);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;min-width:96px}
+.ln-placar .v{font-family:var(--f-display);font-size:28px;font-weight:800;line-height:1}
+.ln-placar span:not(.v){font-size:12px;color:var(--muted)}
+.ln-placar .mini-n{background:transparent;border:1px solid var(--line)}
+.ln-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media (max-width:900px){.ln-grid{grid-template-columns:1fr}}
+.ln-tarefa{background:var(--surface);border:2px solid var(--line);border-left:8px solid var(--accent);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.ln-tarefa.ln-ok{border-left-color:var(--ok)}.ln-tarefa.ln-info{border-left-color:var(--info)}.ln-tarefa.ln-warn{border-left-color:var(--warn)}.ln-tarefa.ln-bad{border-left-color:var(--bad)}
+.ln-tarefa h2{font-size:28px;margin:0}
+.ln-tag{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.ln-tag b{background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:999px;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.ln-meta{color:var(--muted);margin:0;font-size:14px}
+.ln-passos{list-style:none;counter-reset:p;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.ln-passos li{counter-increment:p}
+.ln-passos label{display:flex;flex-direction:row;gap:12px;align-items:flex-start;background:var(--surface-2);border-radius:10px;padding:12px 14px;cursor:pointer;font-size:15px;line-height:1.4}
+.ln-passos label::before{content:counter(p);font-family:var(--f-display);font-weight:800;color:var(--accent-text);min-width:16px}
+.ln-passos input{width:20px;height:20px;margin:0;accent-color:var(--ok);flex:none;order:2;margin-left:auto}
+.ln-passos input:checked+span{color:var(--muted);text-decoration:line-through}
+.ln-prova{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ln-bts .btn{font-size:16px;padding:12px 18px}
+.ln-bts .btn:disabled{opacity:.45;cursor:not-allowed}
+.ln-travei summary{cursor:pointer;color:var(--warn);font-weight:600;font-size:14px}
+.ln-travei[open]{display:flex;flex-direction:column;gap:8px}
+.ln-prox{background:var(--surface-2);border-radius:16px;padding:16px 18px}
+.ln-prox h2{font-size:16px;margin:0 0 8px}.ln-prox ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ln-vazia{background:var(--ok-soft);color:var(--ok);border-radius:16px;padding:40px;display:flex;flex-direction:column;gap:6px;font-size:16px;text-align:center}
+.ln-vazia b{font-size:26px;font-family:var(--f-display)}
+.ln-esteira{display:flex;align-items:stretch;gap:6px;overflow-x:auto;padding:4px 0 14px;margin-bottom:8px}
+.ln-est{flex:1 1 0;min-width:130px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ln-est.hot{border-color:var(--bad);background:var(--bad-soft)}
+.ln-est .ln-n{font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1}
+.ln-est span{font-size:12px;color:var(--muted)}
+.ln-quem{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}.ln-quem>div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:14px}
+.dica{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:14px 18px;margin:0 0 18px;font-size:16px;line-height:1.35}
+.dica.faca{background:var(--ok-soft);color:var(--ok)}.dica.nao{background:var(--bad-soft);color:var(--bad)}
+.dica b{flex:1 1 320px;color:var(--ink);font-weight:600}
+.dica-tag{font-family:var(--f-display);font-weight:800;text-transform:uppercase;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+.dica-bts{display:flex;gap:12px;font-size:13px}
+.dica-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:-8px 0 18px}
+.dica-lista>div{background:var(--surface-2);border-radius:14px;padding:14px 18px}.dica-lista h3{margin:0 0 8px;font-size:15px}.dica-lista ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ln-alerta{display:flex;flex-direction:column;gap:6px;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:12px 14px;font-size:15px}
+.ln-seta{align-self:center;color:var(--accent);font-size:22px;font-weight:800}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -28 178 178'%3E%3Crect x='-14' y='-28' width='178' height='178' rx='36' fill='%23050505'/%3E%3Cpath fill='%23FF6518' d='M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z'/%3E%3C/svg%3E"><style id="play-skin">h1,h2,h3{font-stretch:125%;letter-spacing:-.01em}.btn-main{text-shadow:none;box-shadow:none}</style></head>
 <body>
@@ -628,7 +677,7 @@ const TIPOS = [
 const SITUACAO_NO_AR = true;
 if (!SITUACAO_NO_AR && !DEMO) for (let i = TIPOS.length - 1; i >= 0; i--) if (TIPOS[i].so) TIPOS.splice(i, 1);
 // Erros que a pessoa consegue resolver sozinha; o resto vira o aviso padrão.
-const MOTIVO = {bruto_novo:'O vigia viu vídeo novo deste cliente no Drive nos últimos dias: ele já gravou. Confira a pasta de brutos ou o card BRUTO NOVO antes de parar o card.', acesso:'Seu acesso mudou. Entre de novo com o PIN.', permissao:'Esse card não está no seu nome.', etapa:'Esse card mudou de etapa. A fila foi atualizada.',
+const MOTIVO = {prova:'Sem a prova o card não fecha: cole o link do YouTube/Instagram/TikTok (postagem) ou do arquivo (feito).', cancelar:'Só a diretoria cancela card. Aperte Travei e explique.', bruto_novo:'O vigia viu vídeo novo deste cliente no Drive nos últimos dias: ele já gravou. Confira a pasta de brutos ou o card BRUTO NOVO antes de parar o card.', acesso:'Seu acesso mudou. Entre de novo com o PIN.', permissao:'Esse card não está no seu nome.', etapa:'Esse card mudou de etapa. A fila foi atualizada.',
   link:'Cole o link antes de mandar.', texto:'Escreva o que precisa antes de mandar.', prazo:'Escolha um prazo de hoje em diante.', cliente:'Escolha um cliente ativo.',
   maquina:'Não achei esse vídeo nas máquinas. Cole o link que a máquina entregou (do card ou do aviso) ou escolha À mão.', tema:'Escreva o tema da thumb ou cole o link do vídeo (a máquina tira o texto do roteiro).', pessoa:'Esse card já está com essa pessoa. Escolha outra.', bloqueio:'Essa pessoa não atende esse cliente. Escolha outra.', fim:'Escolha o que aconteceu.', nada:'Esse já é o prazo do card.', conferido:'Esse card já estava conferido.', postar:'O prazo não pode passar do dia de ir ao ar. Mude primeiro o Vai ao ar com a diretoria.', pego:'Alguém pegou esse card antes. A fila foi atualizada.', limite:'Você já está com 8 cards em produção. Termine um para pegar outro.', direcao:'Esse assunto é da diretoria. Não responda por aqui.', grupo:'Esse grupo não é de cliente do suporte.', whatsapp:'O WhatsApp não mandou. Tente de novo ou responda direto no grupo.', tamanho:'Arquivo vazio ou maior que 20 GB.', 'sem-pasta':'A pasta do cliente no Drive não foi achada. Cole o link do arquivo no lugar.'};
 const ERRO = 'Deu erro, a diretoria está resolvendo.';
@@ -696,6 +745,7 @@ async function carregar(silencioso){
       PIN = ''; D = null; tela('tela-pin'); $('#pin-err').textContent = 'PIN errado ou acesso desligado.'; $('#pin').value = ''; $('#pin').focus(); return;
     }
     D = d; render(); tela('app');
+    if (linhaLigada() && !diretor()) carregarPainelCliente();
     if (VIEWS.responder.pode()) { carregarRespostas(); if (!W && !diretor()) carregarWhats(); }
     if (VIEWS.calls.pode() && !CC) carregarCalls();
     if (VIEWS.conversas.pode() && !CV) carregarConversas(true);
@@ -789,7 +839,261 @@ function filaEscritorio(){
 const saud = () => { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; };
 const primeiro = () => String(D.nome || '').split(' ')[0];
 
+// ═══ A Linha de montagem (19/12/2026, pedido do Henrique: "transformar o painel da equipe quase como um Fordismo") ═══
+// A equipe não escolhe o que fazer nem decide nada: a linha entrega UMA tarefa por vez, já na ordem certa, com a receita
+// fechada (passos que a pessoa marca). O botão final só acende com todos os passos marcados e com a PROVA (link do post,
+// link do arquivo, texto). Se a tarefa pede julgamento, a única saída é "🚧 Travei": a diretoria é chamada e a linha segue.
+// Liga para a equipe com LINHA_NO_AR = true; na demonstração (?demo=1) aparece sempre.
+const LINHA_NO_AR = false;
+const linhaLigada = () => DEMO || LINHA_NO_AR;
+// Painel do cliente (frente paralela, PR #130): conversa cliente x equipe e etapas atrasadas da jornada.
+// Webhook euforia-painel-conversa-equipe (lista/ler/responder). Enquanto o fluxo não estiver no ar, a linha segue sem essas estações.
+let PC = null;
+async function carregarPainelCliente(){
+  if (carregarPainelCliente.indo || DEMO) return; carregarPainelCliente.indo = true;
+  try { const r = await api('euforia-painel-conversa-equipe', { acao: 'lista' }); if (r && r.ok !== false && (r.lista || r.atrasadas_euforia)) { PC = r; if (view === 'linha' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
+  carregarPainelCliente.indo = false;
+}
+let NAV_MAIS = false; try { NAV_MAIS = localStorage.getItem('painel-nav-mais') === '1'; } catch (e) {}
+const LCHK = {}; // passos marcados por tarefa (só nesta aba do navegador)
+let LPULA = []; try { LPULA = JSON.parse(sessionStorage.getItem('linha-travadas') || '[]'); } catch (e) {}
+let LFEITAS = 0; try { LFEITAS = Number(sessionStorage.getItem('linha-feitas-' + new Date().toDateString()) || 0); } catch (e) {}
+const ehPost = l => /^https:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com)\//i.test(l || '');
+function ajustePedido(c){ const l = String(c.obs || '').split('\n').find(x => x.indexOf('pediu ajuste') >= 0) || ''; return l.replace(/^\[[^\]]+\]\s*/, '').slice(0, 220) || 'no histórico do card'; }
+const jaConferiu = c => /conferiu texto e ortografia/.test(c.obs || '');
+
+// ═══ Regras da casa (19/12/2026, Henrique: "dicas bem aparentes no painel de cada um, coisas para fazer e para não fazer") ═══
+// Uma faixa fixa no topo de todas as abas da equipe, que troca sozinha a cada 15 s, e a lista completa ao clicar.
+// quem: papéis que veem a dica ('*' = todos). Para mudar uma regra, mude só esta lista.
+const DICAS = [
+  { quem: ['calls', 'teste'], f: 1, t: 'Responda o cliente sempre pelo painel (Conversas). Nunca direto no WhatsApp.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Antes de responder, abra a Sugestão do painel para ver o contexto do cliente.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Confira a apresentação antes da call. Não fazemos reunião sem a apresentação pronta.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não prometa data, entrega ou peça fora do contrato. Promessa com data vira card sozinha e é cobrada.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não escreva "você tem razão" nem admita falha nossa. Explique o processo e o próximo passo.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Dinheiro, contrato ou jurídico: não responda. Passe para a diretoria.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Mensagem no fim do expediente: responda na hora "estamos averiguando, voltamos no próximo dia útil".' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira os shorts dos clientes, não só o longo. Todo cliente tem dia de shorts na grade.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira no YouTube Studio as programações que as máquinas fizeram: data, hora, título e thumb.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente com ✋ aprova antes: não programe nada sem o "Aprovou" dele na Grade. Ex.: Regina.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Assista o 1º e o último minuto inteiros de todo vídeo antes de aprovar.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não marque Postado ou Programado sem o link do vídeo. Sem prova, o card não fecha.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não responda cliente no grupo. Resposta é do Rômulo, pelo painel.' },
+  { quem: ['*'], f: 1, t: 'Título de vídeo e de thumb sempre em CAIXA ALTA.' },
+  { quem: ['*'], f: 0, t: 'Nada de palavrão em corte, legenda, título ou carrossel.' },
+  { quem: ['*'], f: 0, t: 'Nunca diga ao cliente que é IA. O padrão é: "o software de edição gera a legenda".' },
+  { quem: ['*'], f: 0, t: 'Não trabalhamos com LinkedIn. Nunca inclua em peça ou apresentação.' },
+  { quem: ['*'], f: 1, t: 'Travou? Aperte Travei na sua estação. Não deixe o card parado esperando.' },
+  { quem: ['*'], f: 0, t: 'Não prometa entrega em domingo.' }
+];
+const dicasMinhas = () => DICAS.filter(d => d.quem.includes('*') || d.quem.includes(papel()));
+let DICA_I = Math.floor(Math.random() * 50), DICA_ABERTA = false;
+function dicaFaixa(){
+  const l = dicasMinhas(); if (!l.length) return '';
+  const d = l[DICA_I % l.length];
+  return `<div class="dica ${d.f ? 'faca' : 'nao'}" id="dica" role="status"><span class="dica-tag">${d.f ? '✅ Faça' : '⛔ Não faça'}</span><b id="dica-t">${esc(d.t)}</b>
+    <span class="dica-bts"><button type="button" class="linkbtn" data-dica="prox">próxima</button><button type="button" class="linkbtn" data-dica="todas">${DICA_ABERTA ? 'fechar' : `ver as ${l.length}`}</button></span></div>
+    ${DICA_ABERTA ? `<div class="dica-lista"><div><h3>✅ Faça</h3><ul>${l.filter(x => x.f).map(x => `<li>${esc(x.t)}</li>`).join('')}</ul></div><div><h3>⛔ Não faça</h3><ul>${l.filter(x => !x.f).map(x => `<li>${esc(x.t)}</li>`).join('')}</ul></div></div>` : ''}`;
+}
+function dicaTroca(){
+  const el = $('#dica'); if (!el || DICA_ABERTA) return;
+  const l = dicasMinhas(); DICA_I = (DICA_I + 1) % l.length; const d = l[DICA_I];
+  el.className = 'dica ' + (d.f ? 'faca' : 'nao'); el.querySelector('.dica-tag').textContent = d.f ? '✅ Faça' : '⛔ Não faça'; $('#dica-t').textContent = d.t;
+}
+setInterval(dicaTroca, 15000);
+// Alerta do cliente na tarefa: ✋ aprova antes (ficha), 🔴 atenção redobrada e o padrão do cliente.
+const APR_TIPO = { 'Vídeo longo': 'Vídeo longo', 'Podcast': 'Vídeo longo', 'Shorts': 'Shorts', 'Carrossel': 'Carrossel' };
+function aprovaAntes(c){ if (!G && !carregarGrade.pedido) { carregarGrade.pedido = 1; carregarGrade(); } const k = ((G && G.clientes) || []).find(x => x.id === c.cliente) || {}; return !!APR_TIPO[c.tipo] && (k.aprova || []).includes(APR_TIPO[c.tipo]); }
+
+// Receitas: o que fazer em cada tipo de tarefa. Sem passo de "decidir": quem decide é a máquina ou a diretoria.
+function linhaReceita(t){
+  const c = t.card || {}, cl = t.card ? cli(c) : {}, ar = c.postar ? fmt(c.postar) : 'o dia da grade';
+  const abrir = c.link ? `Abra o arquivo: <a href="${esc(c.link)}" target="_blank" rel="noopener">abrir ↗</a>` : 'Abra o arquivo do card (está sem link: aperte Travei)';
+  if (t.k === 'postar') return { titulo: 'Programar no canal', cor: 'ok', passos: [
+      ...(aprovaAntes(c) ? [`<b>✋ ${esc(c.clienteNome)} aprova antes de ir ao ar.</b> Confira na Grade que está marcado "Aprovou". Sem isso, aperte Travei.`] : []),
+      abrir,
+      `Abra o YouTube Studio (ou Instagram) de <b>${esc(c.clienteNome)}</b> e confira que é o canal certo`,
+      'Título em CAIXA ALTA, descrição e thumb iguais aos do card',
+      `Programe para <b>${ar}</b>${c.qtd > 1 ? ` (são ${c.qtd} peças)` : ''}`,
+      'Copie o link do vídeo ou do post programado'],
+    prova: { tipo: 'post', rotulo: 'Link do YouTube, Instagram ou TikTok', ph: 'https://youtu.be/…' },
+    botoes: [['agendei', 'Programei', 'primary'], ['postei', 'Já está no ar', 'ok']] };
+  if (t.k === 'revisar') {
+    const p = tbParecer(c);
+    return { titulo: 'Revisar peça', cor: 'info', ia: p, passos: [
+      abrir,
+      p ? (p.aprovou ? 'Leia o parecer da Revisão IA (aprovou)' : `Confira os ${p.itens.length} pontos que a Revisão IA achou`) : 'A Revisão IA ainda não olhou: assista inteiro',
+      'Assista o 1º e o último minuto inteiros (fala cortada, pausa, tela final)',
+      `Legenda e nome de <b>${esc(c.clienteNome)}</b> sem erro de português, sem palavrão`,
+      cl.padroes ? `Padrão do cliente: <i>${esc(cl.padroes)}</i>` : 'Cores, logo e capa no modelo do cliente'],
+      prova: { tipo: 'texto-se-ajuste', rotulo: 'Se tiver algo errado, escreva o que a máquina deve corrigir', ph: 'Ex.: legenda do minuto 2 cobre o rosto' },
+      botoes: naoPosta(c) ? [['aprovar', '✔ Está certo', 'ok'], ['feito', 'Certo · interno (não vai ao cliente)', ''], ['ajustemaq', 'Máquina corrige', 'warn']] : [['aprovar', '✔ Está certo (vai para o cliente)', 'ok'], ['ajustemaq', 'Máquina corrige', 'warn']] };
+  }
+  if (t.k === 'conferir') return { titulo: 'Conferir antes do cliente ver', cor: 'warn', passos: [abrir, 'Título, legenda e descrição sem erro de português', 'CTA do canal no fim da legenda', 'Nome e @ do cliente certos'],
+    botoes: [['conferido', '✔ Conferido', 'ok']] };
+  if (t.k === 'falta') return { titulo: 'A máquina precisa de informação', cor: 'warn', passos: [`Leia o que falta: <b>${esc(oQueFalta(c))}</b>`, 'Procure a resposta no grupo, no Drive ou na ficha do cliente', 'Escreva abaixo exatamente o que a máquina pediu'],
+    prova: { tipo: 'texto', rotulo: 'O que a máquina pediu (obrigatório)', ph: 'Ex.: tema é "os 3 erros do primeiro emprego"; foto de blazer azul' }, botoes: [['completar', 'Devolver para a máquina', 'primary']] };
+  if (t.k === 'fazer') return { titulo: c.status === 'Ajustes' ? 'Fazer o ajuste pedido' : 'Produzir', cor: c.status === 'Ajustes' ? 'warn' : '', passos: [
+      c.status === 'Ajustes' ? `Leia o ajuste pedido: <i>${esc(ajustePedido(c))}</i>` : 'Leia o pedido no card (abre na gaveta)',
+      'Faça a peça no modelo do cliente', 'Suba o arquivo na pasta do cliente e copie o link'],
+    prova: { tipo: 'link', rotulo: 'Link do arquivo (Drive, Canva, Frame.io…)', ph: 'https://' }, botoes: [['revisao', c.status === 'Ajustes' ? 'Mandar o ajuste' : 'Mandar para revisão', 'primary']] };
+  if (t.k === 'responder') return { titulo: 'Cliente esperando resposta', cor: t.r.espera >= 60 ? 'bad' : 'warn', passos: ['Leia a conversa inteira', 'Responda pelo painel (nunca fora dele)', 'Se prometer data, a promessa vira card sozinha'],
+    guia: true, botoes: [['ir-responder', 'Abrir para responder', 'primary']] };
+  if (t.k === 'painelcli') return { titulo: 'Cliente esperando no painel', cor: (Number(t.pc.espera_min) || 0) >= 60 ? 'bad' : 'warn', passos: ['Leia a última mensagem do cliente', 'Responda com o próximo passo e, se tiver, a data que já está no cronograma', 'Não prometa nada fora do cronograma'],
+    prova: { tipo: 'texto', rotulo: 'Sua resposta (vai para o painel do cliente)', ph: 'Ex.: Recebemos! O vídeo desta semana entra na revisão hoje e fica pronto para você aprovar até quinta.' }, botoes: [['pc-responder', 'Responder no painel do cliente', 'primary']] };
+  if (t.k === 'etapa') return { titulo: 'Etapa do cliente atrasada (é nossa)', cor: 'bad', passos: [`Etapa: <b>${esc(t.et.titulo || t.et.etapa || '')}</b>${t.et.prazo ? ' · prazo ' + fmt(t.et.prazo) : ''}`, 'Se é peça ou entrega: peça ao escritório agora', 'Se depende de decisão: avise a diretoria no #avisos-operação'],
+    guia: true, botoes: [['ir-pedir', 'Pedir ao escritório', 'primary']] };
+  if (t.k === 'call') return { titulo: 'Call de hoje', cor: 'info', passos: ['Abra a apresentação pronta (está em Próximas calls)', 'Entre 5 minutos antes', 'Depois da call, aperte o botão de call feita em Próximas calls'],
+    guia: true, botoes: [['ir-calls', 'Abrir Próximas calls', 'primary']] };
+  return { titulo: 'Tarefa', passos: [], botoes: [] };
+}
+
+// A fila da estação: tudo que é da pessoa, numa ordem só. Promessa ao cliente e o que vai ao ar hoje vêm primeiro.
+function linhaFila(){
+  if (!D) return [];
+  const eu = primeiro(), out = [], vistos = new Set();
+  const add = (k, card, peso, extra) => { const id = k + ':' + (card ? card.id : extra.id); if (vistos.has(id)) return; vistos.add(id); out.push(Object.assign({ id, k, card, peso }, extra || {})); };
+  const urg = c => (c.promessa ? 400 : 0) + (cli(c).foco ? 120 : 0) + (cli(c).atencao ? 80 : 0) + ({ A: 30, B: 15 }[cli(c).faixa] || 0) + (c.prioridade === 'Urgente' ? 60 : 0) - Math.max(-30, Math.min(30, diff(c.prazo))) * 4;
+  for (const c of D.cards) {
+    if (falta(c)) { add('falta', c, 500 + urg(c)); continue; }
+    if (revisor() && ['Aprovado', 'Agendado'].includes(c.status) && !naoPosta(c) && c.postar && diff(c.postar) <= 1 && !(c.status === 'Agendado' && ehPost(c.linkPost))) add('postar', c, (diff(c.postar) <= 0 ? 900 : 300) + urg(c));
+    else if (revisor() && c.status === 'Em revisão' && (!['Daniel', 'Ismael'].includes(eu) || revisorDe(c) === eu)) add('revisar', c, 350 + urg(c) + (diff(c.postar) <= 1 ? 300 : 0));
+    else if (['revisor', 'conferente', 'teste'].includes(papel()) && c.status === 'Aguardando cliente' && !naoGravou(c) && !jaConferiu(c) && !c.meu) add('conferir', c, 150 + urg(c));
+    else if (c.meu && ABERTO.includes(c.status) && !c.livre) add('fazer', c, (c.status === 'Ajustes' ? 450 : 200) + urg(c));
+  }
+  if (R && R.itens && ['calls', 'teste'].includes(papel())) for (const r of R.itens) if (!r.direcao) add('responder', null, (r.sensivel ? 950 : 0) + Math.min(800, r.espera * 4) + (r.atencao ? 80 : 0), { id: r.msg, r });
+  if (PC && PC.lista && ['calls', 'teste'].includes(papel())) for (const x of PC.lista) if (x.esperando && !x.diretoria) add('painelcli', null, 900 + Math.min(800, (Number(x.espera_min) || 0) * 4), { id: 'pc' + x.cliente_id, pc: x });
+  if (PC && PC.atrasadas_euforia && ['calls', 'teste'].includes(papel())) for (const x of PC.atrasadas_euforia) add('etapa', null, 600, { id: 'et' + x.cliente_id + (x.etapa || x.titulo), et: x });
+  if (CC && CC.calls && ['calls', 'teste'].includes(papel())) for (const k of CC.calls.filter(k => k.dia === CC.hoje && (!k.fimHora || k.fimHora > CC.agora))) add('call', null, 700, { id: 'call' + (k.id || k.cliente + k.hora), call: k });
+  out.sort((a, b) => b.peso - a.peso);
+  // Travadas nesta sessão vão para o fim (a diretoria já foi chamada).
+  return out.filter(t => !LPULA.includes(t.id)).concat(out.filter(t => LPULA.includes(t.id)).map(t => Object.assign(t, { travada: true })));
+}
+
+function linhaHtml(){
+  const fila = linhaFila(), t = fila[0];
+  const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
+  const NOME = { painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
+  const topo = `<div class="head"><div><p class="eyebrow">Minha estação · ${esc(D.hojeTexto || '')}</p><h1>${saud()}, ${esc(primeiro())}</h1></div>
+    <p class="sub">A linha escolhe a ordem. Faça a tarefa da vez, marque os passos e aperte o botão. Se travar, aperte Travei: a diretoria resolve e a linha segue.</p></div>
+    <div class="ln-placar"><div><span class="v">${fila.length}</span><span>na sua linha</span></div><div><span class="v">${LFEITAS}</span><span>feitas hoje aqui</span></div>
+      ${Object.keys(NOME).filter(k => cont[k]).map(k => `<div class="mini-n"><span class="v">${cont[k]}</span><span>${NOME[k]}</span></div>`).join('')}</div>`;
+  if (!t) return topo + `<div class="ln-vazia"><b>Linha zerada 🎉</b><span>Nada esperando por você agora. A linha atualiza sozinha a cada poucos minutos.</span></div>`;
+  const rc = linhaReceita(t), chk = LCHK[t.id] || (LCHK[t.id] = []), c = t.card;
+  const tudo = rc.guia || rc.passos.every((_, i) => chk.includes(i));
+  const cab = c ? `<p class="eyebrow">${esc(c.clienteNome || '')}${cli(c).atencao ? ' · 🔴' : ''}${cli(c).faixa ? ' · faixa ' + esc(cli(c).faixa) : ''}${c.promessa ? ' · 🗓️ prometido ao cliente' : ''}</p>
+      <h2>${esc(c.nome || c.titulo || '')}</h2><p class="ln-meta">${esc(c.tipo || '')}${c.qtd > 1 ? ' ×' + c.qtd : ''} · prazo ${fmt(c.prazo)}${c.postar ? ' · vai ao ar ' + fmt(c.postar) : ''} · <button class="linkbtn" data-open="${c.id}" type="button">ver card</button></p>`
+    : t.pc ? `<p class="eyebrow">${esc(t.pc.cliente || '')} · esperando há ${(Number(t.pc.espera_min) || 0) >= 60 ? Math.floor(t.pc.espera_min / 60) + 'h' : (Number(t.pc.espera_min) || 0) + ' min'}</p><h2>Mensagem no painel do cliente</h2><p class="ln-meta">${esc(String(t.pc.ultima_msg || '').slice(0, 400))}</p>`
+    : t.et ? `<p class="eyebrow">${esc(t.et.cliente || '')} · cronograma do cliente</p><h2>${esc(t.et.titulo || t.et.etapa || 'Etapa atrasada')}</h2>`
+    : t.r ? `<p class="eyebrow">${esc(t.r.cliente || t.r.grupo || '')}${t.r.atencao ? ' · 🔴' : ''} · esperando há ${t.r.espera >= 60 ? Math.floor(t.r.espera / 60) + 'h' : t.r.espera + ' min'}</p><h2>${esc(t.r.resumo || 'Mensagem no grupo')}</h2><p class="ln-meta">${esc(t.r.autor || '')}: ${esc(String(t.r.texto || '').slice(0, 280))}</p>`
+    : `<p class="eyebrow">${esc(t.call.cliente || '')}</p><h2>${esc(t.call.tipo || t.call.titulo || 'Call')}</h2><p class="ln-meta">hoje às ${esc(t.call.hora || '')}</p>`;
+  const ia = rc.ia && !rc.ia.aprovou ? `<div class="tb-ia" style="margin-top:4px"><b>⚠ A Revisão IA achou ${rc.ia.itens.length} ${rc.ia.itens.length === 1 ? 'ponto' : 'pontos'}</b><ul>${rc.ia.itens.map(x => `<li>${tbMinutos(x)}</li>`).join('')}</ul></div>` : '';
+  const pv = rc.prova ? `<label class="ln-prova" for="lnprova">${esc(rc.prova.rotulo)}${rc.prova.tipo === 'texto-se-ajuste' ? '' : ' <b>(prova obrigatória)</b>'}
+      ${rc.prova.tipo.startsWith('texto') ? `<textarea id="lnprova" rows="2" maxlength="1000" placeholder="${esc(rc.prova.ph)}">${rc.prova.tipo === 'texto-se-ajuste' && rc.ia && !rc.ia.aprovou ? esc(rc.ia.itens.join('; ')) : ''}</textarea>` : `<input id="lnprova" type="url" placeholder="${esc(rc.prova.ph)}" value="${esc(t.k === 'fazer' ? (c.link || '') : (c.linkPost || ''))}">`}</label>` : '';
+  const prox = fila.slice(1, 6);
+  return topo + `<div class="ln-grid"><section class="ln-tarefa ln-${rc.cor || 'x'}">
+      <div class="ln-tag"><span>Tarefa 1 de ${fila.length}</span><b>${esc(rc.titulo)}</b>${t.travada ? '<span class="chip red">Você travou nesta. A diretoria já foi chamada.</span>' : ''}</div>
+      ${cab}${c && (aprovaAntes(c) || cli(c).atencao) ? `<div class="ln-alerta">${aprovaAntes(c) ? `<b>⛔ ${esc(c.clienteNome)} : só vai ao ar com a aprovação do cliente.</b>` : ''}${cli(c).atencao ? '<b>🔴 Cliente em atenção redobrada: capricho dobrado, nada sai sem conferir duas vezes.</b>' : ''}</div>` : ''}${ia}
+      <ol class="ln-passos ${rc.guia ? 'guia' : ''}">${rc.passos.map((p, i) => rc.guia ? `<li><label><span>${p}</span></label></li>` : `<li><label><input type="checkbox" data-lnchk="${i}" ${chk.includes(i) ? 'checked' : ''}><span>${p}</span></label></li>`).join('')}</ol>
+      ${pv}
+      <div class="actions ln-bts">${rc.botoes.map(([a, n, k]) => `<button class="btn ${k}" data-ln="${a}" type="button" ${tudo ? '' : 'disabled'}>${n}</button>`).join('')}</div>
+      <p class="note" id="lnfalta" ${tudo ? 'hidden' : ''}>Marque os ${rc.passos.length} passos para liberar o botão.</p>
+      ${c ? `<details class="ln-travei"><summary>🚧 Travei, preciso da diretoria</summary><label for="lntrav">O que travou (obrigatório)<textarea id="lntrav" rows="2" maxlength="600" placeholder="Ex.: o card está sem o arquivo; o canal pede senha"></textarea></label><div class="actions"><button class="btn warn" data-ln="travei" type="button">Chamar a diretoria e seguir a linha</button></div></details>` : ''}
+    </section>
+    <aside class="ln-prox"><h2>Depois desta</h2>${prox.length ? `<ol>${prox.map(x => `<li><b>${esc(NOME[x.k])}</b> · ${esc(x.card ? x.card.clienteNome + ' · ' + x.card.nome : x.r ? x.r.cliente || x.r.grupo : x.pc ? x.pc.cliente : x.et ? x.et.cliente : x.call.cliente)}${x.travada ? ' <span class="chip red">travada</span>' : ''}</li>`).join('')}</ol>${fila.length > 6 ? `<p class="note">+ ${fila.length - 6} na linha</p>` : ''}` : '<p class="note">Só esta.</p>'}
+      <p class="note">Não dá para escolher outra: a ordem segue a regra da diretoria (promessa ao cliente, o que vai ao ar, cliente 🔴, faixa A, prazo).</p></aside></div>`;
+}
+
+async function linhaAgir(a){
+  const t = linhaFila()[0]; if (!t || ocupado) return;
+  if (a === 'ir-responder') { view = 'responder'; try { localStorage.setItem('painel-view', view); } catch (e) {} render(); return; }
+  if (a === 'ir-calls') { view = 'calls'; render(); return; }
+  if (a === 'ir-pedir') { view = 'pedir'; render(); return; }
+  if (a === 'pc-responder') {
+    const v0 = ($('#lnprova') || {}).value || ''; if (v0.trim().length < 3) { $('#lnprova').focus(); toast('Escreva a resposta.'); return; }
+    ocupado = true; document.querySelectorAll('[data-ln]').forEach(b => b.disabled = true);
+    try { const r = await api('euforia-painel-conversa-equipe', { acao: 'responder', cliente: t.pc.cliente_id, texto: v0.trim() }); if (!r || r.ok === false) throw new Error((r && r.motivo) || 'erro');
+      t.pc.esperando = false; LFEITAS++; delete LCHK[t.id]; toast('Respondido no painel do cliente. Próxima tarefa.'); }
+    catch (err) { toast(MOTIVO[err.message] || ERRO); }
+    ocupado = false; render(); carregarPainelCliente(); return;
+  }
+  const c = t.card, rc = linhaReceita(t), el = $('#lnprova'), v = el ? el.value.trim() : '';
+  let link = '', texto = '';
+  if (a === 'travei') { texto = ($('#lntrav') || {}).value || ''; texto = texto.trim(); if (texto.length < 3) { $('#lntrav').focus(); toast('Escreva o que travou.'); return; } }
+  else if (rc.prova && rc.prova.tipo === 'post') { if (!ehPost(v)) { el.focus(); toast('Cole o link do YouTube, Instagram ou TikTok. Sem a prova o card não fecha.'); return; } link = v; }
+  else if (rc.prova && rc.prova.tipo === 'link') { if (!/^https:\/\/\S+$/.test(v)) { el.focus(); toast('Cole o link do arquivo. Sem a prova o card não anda.'); return; } link = v; }
+  else if (rc.prova && rc.prova.tipo === 'texto') { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina pediu.'); return; } texto = v; }
+  if (a === 'ajustemaq') { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina deve corrigir.'); return; } texto = v; }
+  if (a === 'feito' && !/^https:\/\//.test(c.link || '')) { toast('Card sem link do arquivo: aperte Travei.'); return; }
+  ocupado = true; document.querySelectorAll('[data-ln]').forEach(b => b.disabled = true);
+  try {
+    if (a === 'ajustemaq' && VIDEO_MAQ.includes(c.tipo) && /^https:\/\//.test(c.link || '')) {
+      const hoje = String(D.hoje || '').slice(0, 10), pz = c.prazo && String(c.prazo).slice(0, 10) >= hoje ? String(c.prazo).slice(0, 10) : hoje;
+      const rq = await api('euforia-painel-pedido-v2', { cliente: c.cliente, tipo: 'ajvid', modo: 'auto', ferramenta: '', prazo: pz, link: c.link, texto: 'Ajuste pedido na revisão de ' + (c.nome || 'vídeo') + ': ' + texto, anexos: [] });
+      if (!rq || !rq.ok) throw new Error((rq && rq.motivo) || 'erro');
+      link = c.link;
+    }
+    if (a === 'feito') link = c.link;
+    // Produzir: o card precisa estar em Fazendo antes de ir para revisão.
+    if (a === 'revisao' && c.status === 'A fazer') { const r0 = await api('euforia-painel-acao', { card: c.id, acao: 'comecar' }); if (!r0 || !r0.ok) throw new Error((r0 && r0.motivo) || 'erro'); }
+    const r = await api('euforia-painel-acao', { card: c.id, acao: a, texto, link, anexos: [] });
+    if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
+    if (a === 'travei') { LPULA.push(t.id); try { sessionStorage.setItem('linha-travadas', JSON.stringify(LPULA.slice(-200))); } catch (e) {} toast('Diretoria chamada. Próxima tarefa.'); }
+    else { LFEITAS++; try { sessionStorage.setItem('linha-feitas-' + new Date().toDateString(), String(LFEITAS)); } catch (e) {} toast('Feito. Próxima tarefa.'); }
+    delete LCHK[t.id];
+    // Na demonstração o card muda aqui mesmo, para a linha andar.
+    if (DEMO && a !== 'travei') c.status = { agendei: 'Agendado', postei: 'Postado', aprovar: 'Aguardando cliente', ajustemaq: 'Ajustes', feito: 'Feito', revisao: 'Em revisão', completar: 'A fazer', conferido: c.status }[a] || c.status;
+    if (DEMO && a === 'agendei') c.linkPost = link;
+    if (DEMO && a === 'conferido') c.obs = '[Painel] conferiu texto e ortografia\n' + (c.obs || '');
+    if (DEMO && a === 'completar') c.escritorio = 'Na fila';
+    if (DEMO && ['revisao', 'completar'].includes(a)) c.meu = false;
+    ocupado = false; if (DEMO) render(); else await carregar(true);
+  } catch (err) {
+    ocupado = false; const m = err.message; toast(MOTIVO[m] || ERRO);
+    if (m === 'acesso') { PIN = ''; try { localStorage.removeItem(KEY); } catch (e) {} carregar(); return; }
+    await carregar(true);
+  }
+}
+
+// ═══ Visão da diretoria: a linha inteira, estação por estação ═══
+function linhaEquipeHtml(){
+  if (!DD) return `<div class="head"><div><p class="eyebrow">Diretoria</p><h1>A linha da equipe</h1></div></div><p class="sub">Carregando a operação…</p>`;
+  const h = dia(DD.hoje), hojeTxt = String(h.getDate()).padStart(2, '0') + '/' + String(h.getMonth() + 1).padStart(2, '0');
+  const aberto = c => !FECHADO.includes(c.status);
+  const est = [
+    { n: 'Máquinas', q: 'Escritório e IA', l: DD.cards.filter(c => ['A fazer', 'Fazendo', 'Ajustes'].includes(c.status) && (c.resp || []).some(r => nomeP(r) === 'Escritório')) },
+    { n: 'Revisão', q: 'Revisão IA → Ismael', l: DD.cards.filter(c => c.status === 'Em revisão') },
+    { n: 'Cliente aprovando', q: 'silêncio = vai ao ar', l: DD.cards.filter(c => c.status === 'Aguardando cliente' && !naoGravou(c)) },
+    { n: 'Programar', q: 'Ismael · prova = link', l: DD.cards.filter(c => c.status === 'Aprovado' && !naoPosta(c)) },
+    { n: 'Programado', q: 'robô / Ismael', l: DD.cards.filter(c => c.status === 'Agendado') },
+    { n: 'No ar hoje', q: 'fim da linha', l: DD.cards.filter(c => c.status === 'Postado' && c.postado && dd(c.postado) === 0) }];
+  const atrasado = c => aberto(c) && ((c.postar && dd(c.postar) < 0) || (ABERTO.includes(c.status) && dd(c.prazo) < 0));
+  const travou = DD.cards.filter(c => aberto(c) && String(c.obs || '').split('\n').some(l => l.startsWith('[Painel ' + hojeTxt) && /TRAVOU/.test(l)));
+  const semProva = DD.cards.filter(c => (c.status === 'Postado' && !ehPost(c.linkPost)) || (c.status === 'Feito' && !/^https:\/\//.test(c.link || ''))).filter(c => !c.postado || dd(c.postado) >= -14);
+  const pessoas = ['Ismael', 'Rômulo'].map(n => ({ n, feitas: atividade().filter(a => a.quem === n).length, trav: travou.filter(c => String(c.obs || '').includes(n + ' TRAVOU')).length }));
+  return `<div class="head"><div><p class="eyebrow">${esc(DD.hojeTexto)} · atualizado às ${esc(DD.agora)}</p><h1>A linha da equipe</h1></div>
+    <p class="sub">Cada estação mostra o que está parado nela. A equipe só vê a própria estação, uma tarefa por vez; o que pede decisão cai em "Travou na linha".</p></div>
+    <div class="ln-esteira">${est.map((e, i) => `<button class="ln-est ${e.l.some(atrasado) ? 'hot' : ''}" data-lnest="${i}" type="button"><span class="ln-n">${e.l.length}</span><b>${e.n}</b><span>${e.q}</span>${e.l.some(atrasado) ? `<span class="chip red">${e.l.filter(atrasado).length} atrasados</span>` : ''}</button>${i < est.length - 1 ? '<span class="ln-seta">→</span>' : ''}`).join('')}</div>
+    <div class="two">
+      <section class="panel"><h2>Travou na linha hoje <span class="count">${travou.length}</span></h2>${travou.length ? `<div class="board" style="grid-template-columns:1fr">${travou.map(mini).join('')}</div>` : '<p class="empty">Ninguém travou hoje.</p>'}</section>
+      <section class="panel"><h2>Quem está na linha</h2><div class="ln-quem">${pessoas.map(p => `<div><b>${p.n}</b><span>${p.feitas} passos pelo painel hoje${p.trav ? ` · <b>${p.trav} travadas</b>` : ''}</span></div>`).join('')}</div>
+        <p class="note">Trava da prova (no ar com este painel): Programei/Postei só fecham com link do YouTube, Instagram ou TikTok; Feito só com link do arquivo; a equipe não cancela card (só a diretoria).</p></section>
+    </div>
+    <section class="group"><h2>Fechou sem prova (14 dias) <span class="count">${semProva.length}</span></h2>${semProva.length ? `<div class="board" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${semProva.slice(0, 40).map(mini).join('')}</div>` : '<p class="empty">Tudo que fechou tem prova.</p>'}
+      <p class="note">Cards fechados antes da trava. Daqui para a frente o painel não deixa fechar assim.</p></section>
+    <div id="ln-lista"></div>`;
+}
+function linhaEquipeLista(i){
+  const est = linhaEquipeHtml.ultimo; const box = $('#ln-lista'); if (!box) return;
+  const l = { 0: c => ['A fazer', 'Fazendo', 'Ajustes'].includes(c.status) && (c.resp || []).some(r => nomeP(r) === 'Escritório'), 1: c => c.status === 'Em revisão', 2: c => c.status === 'Aguardando cliente' && !naoGravou(c), 3: c => c.status === 'Aprovado' && !naoPosta(c), 4: c => c.status === 'Agendado', 5: c => c.status === 'Postado' && c.postado && dd(c.postado) === 0 }[i];
+  const cs = ordDD(DD.cards.filter(l || (() => false)));
+  box.innerHTML = `<section class="group"><h2>${['Máquinas', 'Revisão', 'Cliente aprovando', 'Programar', 'Programado', 'No ar hoje'][i]} <span class="count">${cs.length}</span></h2>${cs.length ? `<div class="board" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${cs.slice(0, 80).map(mini).join('')}</div>` : '<p class="empty">Nada parado aqui.</p>'}</section>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 const VIEWS = {
+  linha: { nome: '▶ Minha estação', pode: () => linhaLigada() && !diretor(), badge: () => linhaFila().length, html(){ return linhaHtml(); } },
+  linhaeq: { nome: '▶ A linha da equipe', pode: () => linhaLigada() && diretor(), badge: () => 0, html(){ return linhaEquipeHtml(); } },
   geral: { nome: 'Visão geral', pode: diretor,
     html(){
       if (!DD) return `<div class="head"><div><p class="eyebrow">Diretoria</p><h1>Visão geral</h1></div></div><p class="sub">Carregando a operação…</p>`;
@@ -1649,12 +1953,24 @@ function render(){
   $('#av').textContent = primeiro().slice(0, 1).toUpperCase();
   $('#eu-nome').textContent = D.nome; $('#eu-papel').textContent = PAPEL[D.papel] || '';
   aplicarTema();
-  if (!VIEWS[view] || !VIEWS[view].pode()) view = diretor() ? 'geral' : 'fila';
+  const abaOk = k => VIEWS[k].pode();
+  if (!VIEWS[view] || !abaOk(view)) view = diretor() ? 'geral' : (linhaLigada() ? 'linha' : 'fila');
   VIEWS.fila.nome = diretor() ? 'Fila do escritório' : 'Minha fila';
-  $('#nav').innerHTML = Object.keys(VIEWS).filter(k => VIEWS[k].pode()).map(k => { const b = VIEWS[k].badge ? VIEWS[k].badge() : 0; return `<button data-view="${k}" ${k === view ? 'aria-current="page"' : ''}><span>${VIEWS[k].nome}</span>${b ? `<span class="badge">${b}</span>` : ''}</button>`; }).join('');
+  const botaoAba = k => { const b = VIEWS[k].badge ? VIEWS[k].badge() : 0; return `<button data-view="${k}" ${k === view ? 'aria-current="page"' : ''}><span>${VIEWS[k].nome}</span>${b ? `<span class="badge">${b}</span>` : ''}</button>`; };
+  // Modo linha (19/12/2026, Henrique): todas as abas continuam; a Minha estação fica em destaque no topo e o resto
+  // fica recolhido em "Mais ferramentas" até a pessoa abrir. A aba aberta aparece mesmo com o resto recolhido.
+  const abas = Object.keys(VIEWS).filter(abaOk), est = abas.includes('linha') ? 'linha' : '';
+  if (est) {
+    const resto = abas.filter(k => k !== est), bMais = resto.reduce((n, k) => n + (k === view ? 0 : (VIEWS[k].badge ? Number(VIEWS[k].badge()) || 0 : 0)), 0);
+    $('#nav').innerHTML = `<div class="nav-est">${botaoAba(est)}</div>
+      <button class="nav-mais" data-navmais type="button" aria-expanded="${NAV_MAIS}"><span>${NAV_MAIS ? '▾' : '▸'} Mais ferramentas</span>${!NAV_MAIS && bMais ? `<span class="badge">${bMais}</span>` : ''}</button>
+      ${(NAV_MAIS ? resto : resto.filter(k => k === view)).map(botaoAba).join('')}`;
+  } else $('#nav').innerHTML = abas.map(botaoAba).join('');
   // O formulário de pedido não é redesenhado na atualização automática, para não apagar o que a pessoa está digitando.
   if (view === 'pedir' && $('#fpedir')) return;
-  $('#main').innerHTML = `<div class="view">${VIEWS[view].html()}</div>`;
+  // Estação (19/12/2026): não apaga a prova que a pessoa está digitando.
+  if (view === 'linha' && document.activeElement && document.activeElement.matches && document.activeElement.matches('#lnprova,#lntrav') && $('#lnprova,#lntrav')) return;
+  $('#main').innerHTML = `<div class="view">${linhaLigada() && !diretor() ? dicaFaixa() : ''}${VIEWS[view].html()}</div>`;
   atualizarPedido(); listaAnexos(); listaModelo();
   if (view === 'conversas') cvRolar();
   if ($('#busca-res') && !$('#busca-res').hidden) buscar();
@@ -1963,6 +2279,9 @@ document.addEventListener('keydown', e => {
   if (k === 'ignorar' && !document.querySelector('[data-tb=ignorar]')) return;
   e.preventDefault(); tbAcao(k);
 });
+document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-lnchk]')) return; const t = linhaFila()[0]; if (!t) return; const l = LCHK[t.id] || (LCHK[t.id] = []), i = Number(e.target.dataset.lnchk);
+  if (e.target.checked) { if (!l.includes(i)) l.push(i); } else l.splice(l.indexOf(i), 1);
+  const rc = linhaReceita(t), tudo = rc.passos.every((_, j) => l.includes(j)); document.querySelectorAll('#main [data-ln]').forEach(b => { if (b.dataset.ln !== 'travei') b.disabled = !tudo; }); if ($('#lnfalta')) $('#lnfalta').hidden = tudo; });
 document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-tbi]')) return; const t = $('#tbtxt'); if (t) t.value = tbMarcados().join('; '); });
 // Nova demanda (04/11/2026): qualquer pessoa cria um card no Entregas para si ou para outra pessoa da equipe.
 // O card guarda quem criou (✍️ Criada por) e para quem foi (Responsável), para a diretoria medir as duas pontas.
@@ -3104,6 +3423,10 @@ document.addEventListener('dragleave', e => { const d = e.target.closest && e.ta
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#pmdrop'); if (d) { e.preventDefault(); d.classList.remove('over'); juntarModelo([...e.dataTransfer.files]); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ocupado) fechar(); });
 document.addEventListener('click', async e => {
+  const dcb = e.target.closest('#main [data-dica]'); if (dcb) { if (dcb.dataset.dica === 'prox') dicaTroca(); else { DICA_ABERTA = !DICA_ABERTA; render(); } return; }
+  if (e.target.closest('[data-navmais]')) { NAV_MAIS = !NAV_MAIS; try { localStorage.setItem('painel-nav-mais', NAV_MAIS ? '1' : '0'); } catch (x) {} render(); return; }
+  const lnb = e.target.closest('#main [data-ln]'); if (lnb) { linhaAgir(lnb.dataset.ln); return; }
+  const lne = e.target.closest('#main [data-lnest]'); if (lne) { linhaEquipeLista(Number(lne.dataset.lnest)); return; }
   const v = e.target.closest('[data-view]'); if (v) { view = v.dataset.view; try { localStorage.setItem('painel-view', view); } catch (x) {} $('#main').innerHTML = ''; if (view === 'formularios' && FO && FO.formularios && Date.now() - (carregarFormularios.em || 0) > 1800000) carregarFormularios(); render(); window.scrollTo({ top: 0 }); return; }
   if (e.target.closest('#main [data-rsnovo]')) { abrirResultado(null); return; }
   const esb = e.target.closest('#main [data-estreia]'); if (esb) { abrirEstreia(esb.dataset.estreia); return; }
