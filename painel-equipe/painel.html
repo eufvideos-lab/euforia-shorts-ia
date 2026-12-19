@@ -875,6 +875,7 @@ const DICAS = [
   { quem: ['calls', 'teste'], f: 1, t: 'Mensagem no fim do expediente: responda na hora "estamos averiguando, voltamos no próximo dia útil".' },
   { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira os shorts dos clientes, não só o longo. Todo cliente tem dia de shorts na grade.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira no YouTube Studio as programações que as máquinas fizeram: data, hora, título e thumb.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente que o robô posta: não suba o vídeo você. Confira no Studio e ajuste o que estiver errado.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente com ✋ aprova antes: não programe nada sem o "Aprovou" dele na Grade. Ex.: Regina.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Assista o 1º e o último minuto inteiros de todo vídeo antes de aprovar.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não marque Postado ou Programado sem o link do vídeo. Sem prova, o card não fecha.' },
@@ -909,6 +910,17 @@ function aprovaAntes(c){ if (!G && !carregarGrade.pedido) { carregarGrade.pedido
 function linhaReceita(t){
   const c = t.card || {}, cl = t.card ? cli(c) : {}, ar = c.postar ? fmt(c.postar) : 'o dia da grade';
   const abrir = c.link ? `Abra o arquivo: <a href="${esc(c.link)}" target="_blank" rel="noopener">abrir ↗</a>` : 'Abra o arquivo do card (está sem link: aperte Travei)';
+  // Cliente com canal liberado no robô (19/12, Henrique: "o Ismael para de postar e só confere e ajusta"): o robô programa sozinho; a tarefa vira conferir no Studio.
+  if (t.k === 'postar') aprovaAntes(c); // garante a Grade carregada (ela traz a lista do robô)
+  if (t.k === 'postar' && c.tipo !== 'Carrossel' && roboLiberado(c.cliente)) return { titulo: 'Conferir o que o robô programou', cor: 'ok', robo: true, passos: [
+      ...(aprovaAntes(c) ? [`<b>✋ ${esc(c.clienteNome)} aprova antes de ir ao ar.</b> Confira na Grade que está marcado "Aprovou". Sem isso, aperte Travei.`] : []),
+      `Abra o YouTube Studio de <b>${esc(c.clienteNome)}</b> e ache o vídeo que o robô programou para <b>${ar}</b>. Não está lá? Aperte Travei (não suba você)`,
+      'Título em CAIXA ALTA e igual ao do card. Errado? Corrija ali mesmo no Studio',
+      'Thumb certa (rosto grande, modelo do cliente). Errada? Troque no Studio',
+      `Data e hora iguais à Grade (<b>${ar}</b>) e visibilidade certa (programado ou não listado)`,
+      'Copie o link do vídeo'],
+    prova: { tipo: 'post', rotulo: 'Link do vídeo no YouTube', ph: 'https://youtu.be/…' },
+    botoes: [['agendei', '✔ Conferi: está programado certo', 'primary'], ['postei', 'Já está no ar', 'ok']] };
   if (t.k === 'postar') return { titulo: 'Programar no canal', cor: 'ok', passos: [
       ...(aprovaAntes(c) ? [`<b>✋ ${esc(c.clienteNome)} aprova antes de ir ao ar.</b> Confira na Grade que está marcado "Aprovou". Sem isso, aperte Travei.`] : []),
       abrir,
@@ -973,7 +985,7 @@ function linhaFila(){
 function linhaHtml(){
   const fila = linhaFila(), t = fila[0];
   const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
-  const NOME = { painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
+  const NOME = { painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
   const topo = `<div class="head"><div><p class="eyebrow">Minha estação · ${esc(D.hojeTexto || '')}</p><h1>${saud()}, ${esc(primeiro())}</h1></div>
     <p class="sub">A linha escolhe a ordem. Faça a tarefa da vez, marque os passos e aperte o botão. Se travar, aperte Travei: a diretoria resolve e a linha segue.</p></div>
     <div class="ln-placar"><div><span class="v">${fila.length}</span><span>na sua linha</span></div><div><span class="v">${LFEITAS}</span><span>feitas hoje aqui</span></div>
@@ -3133,7 +3145,7 @@ const RMOTIVO = { acesso: MOTIVO.acesso, permissao: 'Só quem posta pode mandar 
   muitos_videos: 'No máximo 6 shorts por vez.', pasta_funda: 'A pasta está funda demais no Drive. Avise a diretoria.', sem_acesso: 'O robô ainda não tem acesso a este canal. Avise a diretoria.', ja_pedido: 'Esse horário já foi mandado para o robô.', falta: 'Ainda falta coisa para o robô publicar:' };
 async function carregarRobo(){
   if (!roboPode() || carregarRobo.indo) return; carregarRobo.indo = true;
-  try { const r = await api('euforia-painel-robo', { acao: 'listar' }); if (r && r.ok) { RB = r.robo || {}; RBL = new Set((r.liberados || []).map(c => String(c).replace(/-/g, '').toLowerCase())); if (view === 'grade' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
+  try { const r = await api('euforia-painel-robo', { acao: 'listar' }); if (r && r.ok) { RB = r.robo || {}; RBL = new Set((r.liberados || []).map(c => String(c).replace(/-/g, '').toLowerCase())); if (['grade', 'linha'].includes(view) && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
   carregarRobo.indo = false;
 }
 function roboNoCartao(h, dt, st, trava){
