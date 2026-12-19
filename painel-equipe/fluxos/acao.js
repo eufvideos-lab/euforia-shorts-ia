@@ -130,6 +130,8 @@ const fichaC = $('Ficha do cliente').first().json || {};
 const fichaOk = sem((fichaC.parent || {}).database_id) === '3ddc91b406be49e98e630c298d9162d8';
 const nomeCli = fichaOk ? txt(Object.values(fichaC.properties || {}).find(v => v && v.type === 'title')) : '';
 const paraQuem = criar ? (p.para === 'eu' ? Object.values(QUEM).find(q => q[0] === r.ficha) || [r.ficha, r.nome, ''] : QUEM[p.para]) : null;
+const ehPost = l => /^https:\\/\\/([\\w-]+\\.)?(youtube\\.com|youtu\\.be|instagram\\.com|tiktok\\.com)\\//i.test(l || '');
+const linkArq = String((cp['Link do arquivo'] || {}).url || '');
 let erro = '';
 if (criar) {
   if (!acessoOk) erro = 'acesso';
@@ -148,6 +150,11 @@ else if (!g.de.includes(status)) erro = 'etapa';
 else if (g.precisaLink && !p.link) erro = 'link';
 else if (g.precisaTexto && p.texto.length < 3) erro = 'texto';
 else if (p.acao === 'jafeito' && !p.fim) erro = 'fim';
+// Trava da prova (19/12/2026, linha de montagem; mapa do erro humano 18/12: "o sistema vê, a pessoa fecha sem fazer").
+// Programei/Postei só com link do YouTube, Instagram ou TikTok; Feito só com link do arquivo; a equipe não cancela card.
+else if ((['agendei', 'postei'].includes(p.acao) || (p.acao === 'jafeito' && p.fim === 'Postado')) && !ehPost(p.link)) erro = 'prova';
+else if ((p.acao === 'feito' || (p.acao === 'jafeito' && p.fim === 'Feito')) && !/^https:\\/\\//.test(p.link || linkArq)) erro = 'prova';
+else if (p.acao === 'jafeito' && p.fim === 'Cancelado' && r.papel !== 'diretor' && !teste) erro = 'cancelar';
 else if (p.acao === 'prazo' && (!p.prazo || p.prazo < DateTime.now().setZone(Z).toISODate())) erro = 'prazo';
 else if (p.acao === 'prazo' && p.prazo === prazoAntes) erro = 'nada';
 else if (p.acao === 'conferido' && jaConferido) erro = 'conferido';
@@ -170,6 +177,7 @@ const obsAntiga = txt(cp['Obs']);
 const quadroId = p.acao === 'apagar' ? ((obsAntigaQ => (obsAntigaQ.match(/Pedido criado no quadro[^:]*: *\\S*?([0-9a-f]{32})/) || [])[1] || '')(txt(cp['Obs']))) : '';
 const props = g ? { 'Status': { select: { name: g.para || status } }, 'Obs': { rich_text: pedacos(linha + (obsAntiga ? '\\n' + obsAntiga : '')) } } : {};
 if (p.acao === 'revisao') props['Link do arquivo'] = { url: p.link };
+if ((p.acao === 'feito' || (p.acao === 'jafeito' && p.fim === 'Feito')) && p.link && !linkArq) props['Link do arquivo'] = { url: p.link };
 if (p.acao === 'agendei' || p.acao === 'postei') props['Link da postagem'] = { url: p.link };
 if ((p.acao === 'postei' && !confere) || (p.acao === 'jafeito' && p.fim === 'Postado')) props['Postado em'] = { date: { start: agora.toISODate() } };
 if (p.acao === 'jafeito' && p.link) props['Link da postagem'] = { url: p.link };
