@@ -61,7 +61,7 @@ const p = {
   'Já gravou vídeos antes? Como se sente gravando?': { rich_text: t(d.experiencia) },
   'Seus produtos ou serviços atuais': { rich_text: t(d.produtos) },
   'Depoimentos ou resultados de clientes': { rich_text: t(d.depoimentos) },
-  'Dúvidas ou pedidos para a primeira reunião': { rich_text: t([d.duvidas, d.plano_b ? 'Plano B quando não gravar: ' + (d.plano_b === 'sim' ? 'autorizado (' + (d.plano_b_fontes || []).join(', ') + ')' : 'não autorizado') : ''].filter(Boolean).join(' | ')) },
+  'Dúvidas ou pedidos para a primeira reunião': { rich_text: t([d.duvidas, d.canal_criar === 'euforia' ? 'Pediu que a Euforia crie o canal (acesso de gerente para ' + (d.email_gerente || 'e-mail não informado') + ')' : '', d.plano_b ? 'Plano B quando não gravar: ' + (d.plano_b === 'sim' ? 'autorizado (' + (d.plano_b_fontes || []).join(', ') + ')' : 'não autorizado') : ''].filter(Boolean).join(' | ')) },
   'Equipamento que você tem hoje': { multi_select: (d.equipamento || []).map(n => ({ name: n })) }
 };
 if (d.whatsapp) p['WhatsApp com DDD'] = { phone_number: d.whatsapp.slice(0, 30) };
