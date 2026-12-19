@@ -101,7 +101,15 @@ textarea{min-height:90px}
       <label class="op"><input type="radio" name="tem_canal" value="Tenho um canal parado">Tenho um canal parado</label>
       <label class="op"><input type="radio" name="tem_canal" value="Não tenho canal">Não tenho canal</label>
     </div>
-    <p class="dica" style="margin-top:8px">Se você ainda não tem canal, enviamos um vídeo mostrando como criar e nos dar acesso.</p>
+    <div id="bloco-criar" hidden>
+      <label class="campo">Quem cria o canal?</label>
+      <div class="ops" data-um="canal_criar">
+        <label class="op"><input type="radio" name="canal_criar" value="eu">Eu crio e dou o acesso à Euforia</label>
+        <label class="op"><input type="radio" name="canal_criar" value="euforia">Não sei criar: quero que a Euforia crie</label>
+      </div>
+      <label class="campo" for="email_gerente">E-mail para receber o acesso de gerente do canal <span class="dica">(se a Euforia criar)</span></label><input type="email" id="email_gerente" maxlength="120" placeholder="seuemail@gmail.com">
+    </div>
+    <p class="dica" style="margin-top:8px">Se você já tem canal, enviamos o passo a passo para nos dar acesso. Se não tem, você escolhe: cria e nos dá acesso, ou a Euforia cria e manda o acesso de gerente para o seu e-mail.</p>
     <label class="campo" for="youtube">Link do seu YouTube atual <span class="dica">(se tiver)</span></label><input type="url" id="youtube" maxlength="500" placeholder="https://">
     <label class="campo" for="email_canal">E-mail da conta do canal <span class="dica">(para o convite de acesso)</span></label><input type="email" id="email_canal" maxlength="120">
     <label class="campo" for="nome_canal">Já tem uma ideia de nome para o canal? <span class="dica">(opcional)</span></label><input type="text" id="nome_canal" maxlength="150">
@@ -180,8 +188,8 @@ textarea{min-height:90px}
 (function(){
   var BASE = 'https://n8n.grupoeuforia.tech/webhook/';
   var C = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
-  var TEXTO = ['nome','whatsapp','youtube','nome_canal','instagram','site','podcast','email_canal','cores','admira','nao_quer','onde_grava','experiencia','produtos','depoimentos','duvidas','fotos_link'];
-  var UM = ['tem_canal','dominio','fotos','plano_b'];
+  var TEXTO = ['nome','whatsapp','youtube','nome_canal','instagram','site','podcast','email_canal','cores','admira','nao_quer','onde_grava','experiencia','produtos','depoimentos','duvidas','fotos_link','email_gerente'];
+  var UM = ['tem_canal','canal_criar','dominio','fotos','plano_b'];
   var OBRIG = ['nome','whatsapp','tem_canal','instagram','produtos','fotos','plano_b'];
   var $ = function(id){ return document.getElementById(id); };
   var arquivos = [], papel = 'foto', timer = null, enviando = 0;
@@ -272,6 +280,14 @@ textarea{min-height:90px}
     preencher(d.dados || {});
     if (d.enviado) $('pronto').classList.remove('esconde'); else $('form').classList.remove('esconde');
   }).catch(function(){ $('carregando').textContent = 'Não conseguimos carregar agora. Tente de novo em alguns minutos.'; });
+})();
+</script>
+<script>
+(function(){
+  var b = document.getElementById('bloco-criar');
+  function ver(){ var r = document.querySelector('input[name="tem_canal"]:checked'); b.hidden = !(r && r.value === 'Não tenho canal'); }
+  document.addEventListener('change', function(e){ if (e.target && e.target.name === 'tem_canal') ver(); });
+  setInterval(ver, 800);
 })();
 </script>
 </body>
