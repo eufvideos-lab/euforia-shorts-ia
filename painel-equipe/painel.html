@@ -844,7 +844,7 @@ const primeiro = () => String(D.nome || '').split(' ')[0];
 // fechada (passos que a pessoa marca). O botão final só acende com todos os passos marcados e com a PROVA (link do post,
 // link do arquivo, texto). Se a tarefa pede julgamento, a única saída é "🚧 Travei": a diretoria é chamada e a linha segue.
 // Liga para a equipe com LINHA_NO_AR = true; na demonstração (?demo=1) aparece sempre.
-const LINHA_NO_AR = false;
+const LINHA_NO_AR = true;
 const linhaLigada = () => DEMO || LINHA_NO_AR;
 // Painel do cliente (frente paralela, PR #130): conversa cliente x equipe e etapas atrasadas da jornada.
 // Webhook euforia-painel-conversa-equipe (lista/ler/responder). Enquanto o fluxo não estiver no ar, a linha segue sem essas estações.
