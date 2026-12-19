@@ -745,6 +745,7 @@ async function carregar(silencioso){
       PIN = ''; D = null; tela('tela-pin'); $('#pin-err').textContent = 'PIN errado ou acesso desligado.'; $('#pin').value = ''; $('#pin').focus(); return;
     }
     D = d; render(); tela('app');
+    if (linhaLigada() && !diretor()) carregarPainelCliente();
     if (VIEWS.responder.pode()) { carregarRespostas(); if (!W && !diretor()) carregarWhats(); }
     if (VIEWS.calls.pode() && !CC) carregarCalls();
     if (VIEWS.conversas.pode() && !CV) carregarConversas(true);
@@ -845,6 +846,14 @@ const primeiro = () => String(D.nome || '').split(' ')[0];
 // Liga para a equipe com LINHA_NO_AR = true; na demonstração (?demo=1) aparece sempre.
 const LINHA_NO_AR = false;
 const linhaLigada = () => DEMO || LINHA_NO_AR;
+// Painel do cliente (frente paralela, PR #130): conversa cliente x equipe e etapas atrasadas da jornada.
+// Webhook euforia-painel-conversa-equipe (lista/ler/responder). Enquanto o fluxo não estiver no ar, a linha segue sem essas estações.
+let PC = null;
+async function carregarPainelCliente(){
+  if (carregarPainelCliente.indo || DEMO) return; carregarPainelCliente.indo = true;
+  try { const r = await api('euforia-painel-conversa-equipe', { acao: 'lista' }); if (r && r.ok !== false && (r.lista || r.atrasadas_euforia)) { PC = r; if (view === 'linha' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
+  carregarPainelCliente.indo = false;
+}
 let NAV_MAIS = false; try { NAV_MAIS = localStorage.getItem('painel-nav-mais') === '1'; } catch (e) {}
 const LCHK = {}; // passos marcados por tarefa (só nesta aba do navegador)
 let LPULA = []; try { LPULA = JSON.parse(sessionStorage.getItem('linha-travadas') || '[]'); } catch (e) {}
@@ -930,6 +939,10 @@ function linhaReceita(t){
     prova: { tipo: 'link', rotulo: 'Link do arquivo (Drive, Canva, Frame.io…)', ph: 'https://' }, botoes: [['revisao', c.status === 'Ajustes' ? 'Mandar o ajuste' : 'Mandar para revisão', 'primary']] };
   if (t.k === 'responder') return { titulo: 'Cliente esperando resposta', cor: t.r.espera >= 60 ? 'bad' : 'warn', passos: ['Leia a conversa inteira', 'Responda pelo painel (nunca fora dele)', 'Se prometer data, a promessa vira card sozinha'],
     guia: true, botoes: [['ir-responder', 'Abrir para responder', 'primary']] };
+  if (t.k === 'painelcli') return { titulo: 'Cliente esperando no painel', cor: (Number(t.pc.espera_min) || 0) >= 60 ? 'bad' : 'warn', passos: ['Leia a última mensagem do cliente', 'Responda com o próximo passo e, se tiver, a data que já está no cronograma', 'Não prometa nada fora do cronograma'],
+    prova: { tipo: 'texto', rotulo: 'Sua resposta (vai para o painel do cliente)', ph: 'Ex.: Recebemos! O vídeo desta semana entra na revisão hoje e fica pronto para você aprovar até quinta.' }, botoes: [['pc-responder', 'Responder no painel do cliente', 'primary']] };
+  if (t.k === 'etapa') return { titulo: 'Etapa do cliente atrasada (é nossa)', cor: 'bad', passos: [`Etapa: <b>${esc(t.et.titulo || t.et.etapa || '')}</b>${t.et.prazo ? ' · prazo ' + fmt(t.et.prazo) : ''}`, 'Se é peça ou entrega: peça ao escritório agora', 'Se depende de decisão: avise a diretoria no #avisos-operação'],
+    guia: true, botoes: [['ir-pedir', 'Pedir ao escritório', 'primary']] };
   if (t.k === 'call') return { titulo: 'Call de hoje', cor: 'info', passos: ['Abra a apresentação pronta (está em Próximas calls)', 'Entre 5 minutos antes', 'Depois da call, aperte o botão de call feita em Próximas calls'],
     guia: true, botoes: [['ir-calls', 'Abrir Próximas calls', 'primary']] };
   return { titulo: 'Tarefa', passos: [], botoes: [] };
@@ -949,6 +962,8 @@ function linhaFila(){
     else if (c.meu && ABERTO.includes(c.status) && !c.livre) add('fazer', c, (c.status === 'Ajustes' ? 450 : 200) + urg(c));
   }
   if (R && R.itens && ['calls', 'teste'].includes(papel())) for (const r of R.itens) if (!r.direcao) add('responder', null, (r.sensivel ? 950 : 0) + Math.min(800, r.espera * 4) + (r.atencao ? 80 : 0), { id: r.msg, r });
+  if (PC && PC.lista && ['calls', 'teste'].includes(papel())) for (const x of PC.lista) if (x.esperando && !x.diretoria) add('painelcli', null, 900 + Math.min(800, (Number(x.espera_min) || 0) * 4), { id: 'pc' + x.cliente_id, pc: x });
+  if (PC && PC.atrasadas_euforia && ['calls', 'teste'].includes(papel())) for (const x of PC.atrasadas_euforia) add('etapa', null, 600, { id: 'et' + x.cliente_id + (x.etapa || x.titulo), et: x });
   if (CC && CC.calls && ['calls', 'teste'].includes(papel())) for (const k of CC.calls.filter(k => k.dia === CC.hoje && (!k.fimHora || k.fimHora > CC.agora))) add('call', null, 700, { id: 'call' + (k.id || k.cliente + k.hora), call: k });
   out.sort((a, b) => b.peso - a.peso);
   // Travadas nesta sessão vão para o fim (a diretoria já foi chamada).
@@ -958,7 +973,7 @@ function linhaFila(){
 function linhaHtml(){
   const fila = linhaFila(), t = fila[0];
   const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
-  const NOME = { postar: 'programar', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
+  const NOME = { painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
   const topo = `<div class="head"><div><p class="eyebrow">Minha estação · ${esc(D.hojeTexto || '')}</p><h1>${saud()}, ${esc(primeiro())}</h1></div>
     <p class="sub">A linha escolhe a ordem. Faça a tarefa da vez, marque os passos e aperte o botão. Se travar, aperte Travei: a diretoria resolve e a linha segue.</p></div>
     <div class="ln-placar"><div><span class="v">${fila.length}</span><span>na sua linha</span></div><div><span class="v">${LFEITAS}</span><span>feitas hoje aqui</span></div>
@@ -968,6 +983,8 @@ function linhaHtml(){
   const tudo = rc.guia || rc.passos.every((_, i) => chk.includes(i));
   const cab = c ? `<p class="eyebrow">${esc(c.clienteNome || '')}${cli(c).atencao ? ' · 🔴' : ''}${cli(c).faixa ? ' · faixa ' + esc(cli(c).faixa) : ''}${c.promessa ? ' · 🗓️ prometido ao cliente' : ''}</p>
       <h2>${esc(c.nome || c.titulo || '')}</h2><p class="ln-meta">${esc(c.tipo || '')}${c.qtd > 1 ? ' ×' + c.qtd : ''} · prazo ${fmt(c.prazo)}${c.postar ? ' · vai ao ar ' + fmt(c.postar) : ''} · <button class="linkbtn" data-open="${c.id}" type="button">ver card</button></p>`
+    : t.pc ? `<p class="eyebrow">${esc(t.pc.cliente || '')} · esperando há ${(Number(t.pc.espera_min) || 0) >= 60 ? Math.floor(t.pc.espera_min / 60) + 'h' : (Number(t.pc.espera_min) || 0) + ' min'}</p><h2>Mensagem no painel do cliente</h2><p class="ln-meta">${esc(String(t.pc.ultima_msg || '').slice(0, 400))}</p>`
+    : t.et ? `<p class="eyebrow">${esc(t.et.cliente || '')} · cronograma do cliente</p><h2>${esc(t.et.titulo || t.et.etapa || 'Etapa atrasada')}</h2>`
     : t.r ? `<p class="eyebrow">${esc(t.r.cliente || t.r.grupo || '')}${t.r.atencao ? ' · 🔴' : ''} · esperando há ${t.r.espera >= 60 ? Math.floor(t.r.espera / 60) + 'h' : t.r.espera + ' min'}</p><h2>${esc(t.r.resumo || 'Mensagem no grupo')}</h2><p class="ln-meta">${esc(t.r.autor || '')}: ${esc(String(t.r.texto || '').slice(0, 280))}</p>`
     : `<p class="eyebrow">${esc(t.call.cliente || '')}</p><h2>${esc(t.call.tipo || t.call.titulo || 'Call')}</h2><p class="ln-meta">hoje às ${esc(t.call.hora || '')}</p>`;
   const ia = rc.ia && !rc.ia.aprovou ? `<div class="tb-ia" style="margin-top:4px"><b>⚠ A Revisão IA achou ${rc.ia.itens.length} ${rc.ia.itens.length === 1 ? 'ponto' : 'pontos'}</b><ul>${rc.ia.itens.map(x => `<li>${tbMinutos(x)}</li>`).join('')}</ul></div>` : '';
@@ -983,7 +1000,7 @@ function linhaHtml(){
       <p class="note" id="lnfalta" ${tudo ? 'hidden' : ''}>Marque os ${rc.passos.length} passos para liberar o botão.</p>
       ${c ? `<details class="ln-travei"><summary>🚧 Travei, preciso da diretoria</summary><label for="lntrav">O que travou (obrigatório)<textarea id="lntrav" rows="2" maxlength="600" placeholder="Ex.: o card está sem o arquivo; o canal pede senha"></textarea></label><div class="actions"><button class="btn warn" data-ln="travei" type="button">Chamar a diretoria e seguir a linha</button></div></details>` : ''}
     </section>
-    <aside class="ln-prox"><h2>Depois desta</h2>${prox.length ? `<ol>${prox.map(x => `<li><b>${esc(NOME[x.k])}</b> · ${esc(x.card ? x.card.clienteNome + ' · ' + x.card.nome : x.r ? x.r.cliente || x.r.grupo : x.call.cliente)}${x.travada ? ' <span class="chip red">travada</span>' : ''}</li>`).join('')}</ol>${fila.length > 6 ? `<p class="note">+ ${fila.length - 6} na linha</p>` : ''}` : '<p class="note">Só esta.</p>'}
+    <aside class="ln-prox"><h2>Depois desta</h2>${prox.length ? `<ol>${prox.map(x => `<li><b>${esc(NOME[x.k])}</b> · ${esc(x.card ? x.card.clienteNome + ' · ' + x.card.nome : x.r ? x.r.cliente || x.r.grupo : x.pc ? x.pc.cliente : x.et ? x.et.cliente : x.call.cliente)}${x.travada ? ' <span class="chip red">travada</span>' : ''}</li>`).join('')}</ol>${fila.length > 6 ? `<p class="note">+ ${fila.length - 6} na linha</p>` : ''}` : '<p class="note">Só esta.</p>'}
       <p class="note">Não dá para escolher outra: a ordem segue a regra da diretoria (promessa ao cliente, o que vai ao ar, cliente 🔴, faixa A, prazo).</p></aside></div>`;
 }
 
@@ -991,6 +1008,15 @@ async function linhaAgir(a){
   const t = linhaFila()[0]; if (!t || ocupado) return;
   if (a === 'ir-responder') { view = 'responder'; try { localStorage.setItem('painel-view', view); } catch (e) {} render(); return; }
   if (a === 'ir-calls') { view = 'calls'; render(); return; }
+  if (a === 'ir-pedir') { view = 'pedir'; render(); return; }
+  if (a === 'pc-responder') {
+    const v0 = ($('#lnprova') || {}).value || ''; if (v0.trim().length < 3) { $('#lnprova').focus(); toast('Escreva a resposta.'); return; }
+    ocupado = true; document.querySelectorAll('[data-ln]').forEach(b => b.disabled = true);
+    try { const r = await api('euforia-painel-conversa-equipe', { acao: 'responder', cliente: t.pc.cliente_id, texto: v0.trim() }); if (!r || r.ok === false) throw new Error((r && r.motivo) || 'erro');
+      t.pc.esperando = false; LFEITAS++; delete LCHK[t.id]; toast('Respondido no painel do cliente. Próxima tarefa.'); }
+    catch (err) { toast(MOTIVO[err.message] || ERRO); }
+    ocupado = false; render(); carregarPainelCliente(); return;
+  }
   const c = t.card, rc = linhaReceita(t), el = $('#lnprova'), v = el ? el.value.trim() : '';
   let link = '', texto = '';
   if (a === 'travei') { texto = ($('#lntrav') || {}).value || ''; texto = texto.trim(); if (texto.length < 3) { $('#lntrav').focus(); toast('Escreva o que travou.'); return; } }
