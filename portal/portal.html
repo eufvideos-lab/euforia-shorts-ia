@@ -262,6 +262,11 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .crono li:first-child{border-top:0}
 .crono li.hoje{background:var(--accent-soft);border-radius:10px;padding-inline:10px}
 .crono li.feito b{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.crono li .quem{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.crono li .quem.cli{color:var(--accent-text)}
+.crono li.hoje-linha{display:flex;align-items:center;gap:10px;padding-block:6px;border-top:0;color:var(--accent-text);font-family:var(--f-mono);font-size:12px;text-transform:uppercase;letter-spacing:.1em}
+.crono li.hoje-linha::after{content:"";flex:1;height:2px;background:var(--accent)}
+.crono li.hoje-linha + li{border-top:0}
 @media (max-width:560px){.crono li{grid-template-columns:1fr auto}.crono li time{grid-column:1/-1}}
 /* Temas quentes */
 .temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
@@ -545,7 +550,52 @@ async function acao(k, tipo, texto, minuto, btn){
 
 // Cronograma (combinado com o cliente): vem do banco de promessas. Feito, previsto, sua vez (depende do cliente) ou em finalização.
 const CRONO_ST = { feito: ['ok', 'Feito'], previsto: ['info', 'Previsto'], suavez: ['red', 'Sua vez'], finalizando: ['warn', 'Em finalização'] };
+// Cronograma vivo (19/12): a lei do cliente. Junta as etapas da jornada com prazo e as publicações do cronograma automático.
+const TIPO_PUB = { longo: 'Vídeo longo', short: 'Short', carrossel: 'Carrossel' };
+function cronoVivo(){
+  if (!J || !J.etapas || !J.etapas.length) return null;
+  const it = [];
+  for (const e of J.etapas) {
+    const quando = e.status === 'feito' ? (e.feito_em || e.prazo) : e.prazo;
+    if (!quando || e.etapa === 'producao' || (e.etapa === 'estreia' && (J.cronograma || []).length)) continue;
+    const sua = e.dono === 'cliente';
+    const estado = e.status === 'feito' ? 'feito' : (sua && (e.status === 'agora' || e.status === 'atrasado')) ? 'suavez' : 'previsto';
+    it.push({ d: String(quando).slice(0, 10), t: e.titulo, quem: sua ? 'Sua parte' : 'Euforia', estado, atrasado: e.status === 'atrasado' });
+  }
+  for (const k of (J.cronograma || [])) {
+    const d = String(k.data || '').slice(0, 10); if (!d) continue;
+    const nome = (TIPO_PUB[k.tipo] || k.tipo) + (k.n ? ' ' + String(k.n).padStart(2, '0') : '');
+    it.push({ d, t: nome + ' no ar' + (k.titulo ? ' · ' + k.titulo : ''), quem: 'Euforia', estado: diasAte(d) < 0 ? 'feito' : 'previsto', pub: true });
+    if (k.tipo === 'longo' && k.prazo_bruto) {
+      const pb = String(k.prazo_bruto).slice(0, 10), n = diasAte(pb);
+      it.push({ d: pb, t: 'Enviar a gravação do ' + nome.toLowerCase(), quem: 'Sua parte', estado: n < -3 ? 'feito' : n <= 7 ? 'suavez' : 'previsto', atrasado: n < 0 && n >= -3 });
+    }
+  }
+  it.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.quem === 'Sua parte' ? -1 : 1));
+  return it;
+}
+function renderCronoVivo(it){
+  const feitos = it.filter(x => x.estado === 'feito').length, pct = it.length ? Math.round(feitos * 100 / it.length) : 0;
+  const suaVez = it.filter(x => x.estado === 'suavez').length;
+  const b = $('#badge-crono'); b.textContent = suaVez; b.hidden = !suaVez;
+  const prox = it.find(x => x.estado !== 'feito' && diasAte(x.d) >= 0);
+  const box = $('#crono-box');
+  if (prox) { box.innerHTML = 'Próximo do cronograma: <b>' + esc(prox.t) + '</b>, ' + esc(dataBR(prox.d)) + '. <a href="#" data-go="cronograma">Ver cronograma</a>'; box.hidden = false; } else box.hidden = true;
+  let html = `<div class="crono-top"><span class="big">${pct}%</span><div class="prog"><span style="width:${pct}%"></span></div><span class="sub">do cronograma já cumprido</span></div>`, mes = '', linhaHoje = false;
+  const NOMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  for (const x of it) {
+    const dt = new Date(x.d + 'T12:00:00'), m = NOMES[dt.getMonth()] + ' ' + dt.getFullYear();
+    if (m !== mes) { if (mes) html += '</ul>'; mes = m; html += `<h3>${esc(m)}</h3><ul>`; }
+    if (!linhaHoje && diasAte(x.d) >= 0) { linhaHoje = true; html += '<li class="hoje-linha"><span>Hoje</span></li>'; }
+    const st = x.atrasado && x.estado !== 'feito' ? ['red', 'Atrasado'] : (CRONO_ST[x.estado] || CRONO_ST.previsto);
+    html += `<li class="${x.estado === 'feito' ? 'feito' : ''}${x.estado === 'suavez' ? ' hoje' : ''}"><time class="mono">${esc(SEMANA[dt.getDay()] + ', ' + String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0'))}</time><div><b>${esc(x.t)}</b><div class="quem ${x.quem === 'Sua parte' ? 'cli' : ''}">${esc(x.quem)}</div></div><span class="chip ${st[0]}">${st[1]}</span></li>`;
+  }
+  $('#crono').innerHTML = html + '</ul><p class="small" style="margin-top:14px">As datas andam sozinhas: quando você conclui a sua parte, as próximas se ajustam.</p>';
+  document.querySelectorAll('#crono-box [data-go]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); go(x.dataset.go); }));
+}
 function renderCrono(){
+  const vivo = cronoVivo();
+  if (vivo && vivo.length) return renderCronoVivo(vivo);
   const cs = D.cronograma || [];
   const suaVez = cs.filter(c => c.estado === 'suavez').length;
   const b = $('#badge-crono'); b.textContent = suaVez; b.hidden = !suaVez;
@@ -887,7 +937,8 @@ const DEMO_JORNADA = { ok: true, pessoa: 'Camila', pct: 43, suaVez: ['canal', 'm
     { etapa: 'renovacao', fase: 'Renovação', titulo: 'Decidir a renovação', dono: 'cliente', status: 'proximo', detalhe: 'A data aparece aqui conforme o seu contrato.' } ],
   aulas: ['bem-vindo', 'painel', 'cronograma', 'gravar', 'enviar', 'plano-b', 'aprovar', 'crescer', 'bambu', 'lancamento', 'instagram', 'oferta'].map((a, i) => ({ aula: a, titulo: ['Bem-vindo: como o seu canal é feito', 'O seu painel em três minutos', 'O cronograma é o seu guia', 'Como gravar com o celular', 'Como enviar a gravação', 'Quando não der para gravar', 'Como aprovar e pedir ajuste', 'Como o seu canal cresce', 'O bambu chinês: por que os primeiros meses são de raiz', 'A semana do lançamento', 'O que fazer com o pacote da semana', 'Da audiência à venda'][i], liberada: i < 3, vista: i === 0, liberada_em: i < 3 ? demoData(-6) : null, nova: a === 'bambu' || a === 'lancamento' })),
   conversa: [{ id: 1, autor: 'cliente', pessoa: 'Camila', texto: 'Oi! Não consegui criar o canal, aparece um erro de verificação.', criado: new Date(Date.now() - 3 * 36e5).toISOString() }, { id: 2, autor: 'equipe', pessoa: 'Equipe', texto: 'Oi, Camila! Sem problema: na sua jornada, toque em "Criar o seu canal" e escolha "Não sei criar: criem para mim". A gente cria e manda o acesso de gerente para o seu e-mail.', criado: new Date(Date.now() - 2 * 36e5).toISOString() }],
-  cronograma: [] };
+  cronograma: [1,2,3,4,5,6,7,8].map(i => ({ tipo: 'longo', n: i, data: demoData(26 + (i - 1) * 7), titulo: '', prazo_bruto: demoData(19 + (i - 1) * 7) }))
+    .concat([1,2,3,4,5,6].map(i => ({ tipo: 'short', n: i, data: demoData(27 + Math.floor((i - 1) / 3) * 7 + [0, 1, 4][(i - 1) % 3]), titulo: '' }))) };
 const DEMO_DADOS = {"ok":true,"nome":"Camila Rocha","primeiro":"Camila","fase":"Produção","hoje":"segunda-feira, 26 de outubro","proximaCall":"quinta-feira, 29/10 às 15h00","temGrupo":true,"temDrive":true,
  "resumo":{"aprovar":2,"proxPub":{"t":"Short · Café sem açúcar dá certo?","quando":"qua, 28/10"},"proxGravar":{"id":"r8","n":8,"t":"Lanche que sacia","status":"gravar"}},
  "cards":[{"id":"1","t":"Longo 05 · Os 3 erros do café da manhã","tipo":"Longo","qtd":1,"col":"aprovar","info":"","link":"#"},{"id":"2","t":"Carrossel · Mitos da proteína","tipo":"Carrossel","qtd":1,"col":"aprovar","info":"","link":""},
