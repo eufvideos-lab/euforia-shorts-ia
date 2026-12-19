@@ -569,6 +569,14 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 .ln-est .ln-n{font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1}
 .ln-est span{font-size:12px;color:var(--muted)}
 .ln-quem{display:flex;flex-direction:column;gap:10px;margin:8px 0 12px}.ln-quem>div{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--surface-2);border-radius:10px;font-size:14px}
+.dica{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-radius:14px;padding:14px 18px;margin:0 0 18px;font-size:16px;line-height:1.35}
+.dica.faca{background:var(--ok-soft);color:var(--ok)}.dica.nao{background:var(--bad-soft);color:var(--bad)}
+.dica b{flex:1 1 320px;color:var(--ink);font-weight:600}
+.dica-tag{font-family:var(--f-display);font-weight:800;text-transform:uppercase;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+.dica-bts{display:flex;gap:12px;font-size:13px}
+.dica-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:-8px 0 18px}
+.dica-lista>div{background:var(--surface-2);border-radius:14px;padding:14px 18px}.dica-lista h3{margin:0 0 8px;font-size:15px}.dica-lista ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ln-alerta{display:flex;flex-direction:column;gap:6px;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:12px 14px;font-size:15px}
 .ln-seta{align-self:center;color:var(--accent);font-size:22px;font-weight:800}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -28 178 178'%3E%3Crect x='-14' y='-28' width='178' height='178' rx='36' fill='%23050505'/%3E%3Cpath fill='%23FF6518' d='M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z'/%3E%3C/svg%3E"><style id="play-skin">h1,h2,h3{font-stretch:125%;letter-spacing:-.01em}.btn-main{text-shadow:none;box-shadow:none}</style></head>
@@ -845,11 +853,55 @@ const ehPost = l => /^https:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|instagram\.co
 function ajustePedido(c){ const l = String(c.obs || '').split('\n').find(x => x.indexOf('pediu ajuste') >= 0) || ''; return l.replace(/^\[[^\]]+\]\s*/, '').slice(0, 220) || 'no histórico do card'; }
 const jaConferiu = c => /conferiu texto e ortografia/.test(c.obs || '');
 
+// ═══ Regras da casa (19/12/2026, Henrique: "dicas bem aparentes no painel de cada um, coisas para fazer e para não fazer") ═══
+// Uma faixa fixa no topo de todas as abas da equipe, que troca sozinha a cada 15 s, e a lista completa ao clicar.
+// quem: papéis que veem a dica ('*' = todos). Para mudar uma regra, mude só esta lista.
+const DICAS = [
+  { quem: ['calls', 'teste'], f: 1, t: 'Responda o cliente sempre pelo painel (Conversas). Nunca direto no WhatsApp.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Antes de responder, abra a Sugestão do painel para ver o contexto do cliente.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Confira a apresentação antes da call. Não fazemos reunião sem a apresentação pronta.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não prometa data, entrega ou peça fora do contrato. Promessa com data vira card sozinha e é cobrada.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não escreva "você tem razão" nem admita falha nossa. Explique o processo e o próximo passo.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Dinheiro, contrato ou jurídico: não responda. Passe para a diretoria.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Mensagem no fim do expediente: responda na hora "estamos averiguando, voltamos no próximo dia útil".' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira os shorts dos clientes, não só o longo. Todo cliente tem dia de shorts na grade.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira no YouTube Studio as programações que as máquinas fizeram: data, hora, título e thumb.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente com ✋ aprova antes: não programe nada sem o "Aprovou" dele na Grade. Ex.: Regina.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Assista o 1º e o último minuto inteiros de todo vídeo antes de aprovar.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não marque Postado ou Programado sem o link do vídeo. Sem prova, o card não fecha.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não responda cliente no grupo. Resposta é do Rômulo, pelo painel.' },
+  { quem: ['*'], f: 1, t: 'Título de vídeo e de thumb sempre em CAIXA ALTA.' },
+  { quem: ['*'], f: 0, t: 'Nada de palavrão em corte, legenda, título ou carrossel.' },
+  { quem: ['*'], f: 0, t: 'Nunca diga ao cliente que é IA. O padrão é: "o software de edição gera a legenda".' },
+  { quem: ['*'], f: 0, t: 'Não trabalhamos com LinkedIn. Nunca inclua em peça ou apresentação.' },
+  { quem: ['*'], f: 1, t: 'Travou? Aperte Travei na sua estação. Não deixe o card parado esperando.' },
+  { quem: ['*'], f: 0, t: 'Não prometa entrega em domingo.' }
+];
+const dicasMinhas = () => DICAS.filter(d => d.quem.includes('*') || d.quem.includes(papel()));
+let DICA_I = Math.floor(Math.random() * 50), DICA_ABERTA = false;
+function dicaFaixa(){
+  const l = dicasMinhas(); if (!l.length) return '';
+  const d = l[DICA_I % l.length];
+  return `<div class="dica ${d.f ? 'faca' : 'nao'}" id="dica" role="status"><span class="dica-tag">${d.f ? '✅ Faça' : '⛔ Não faça'}</span><b id="dica-t">${esc(d.t)}</b>
+    <span class="dica-bts"><button type="button" class="linkbtn" data-dica="prox">próxima</button><button type="button" class="linkbtn" data-dica="todas">${DICA_ABERTA ? 'fechar' : `ver as ${l.length}`}</button></span></div>
+    ${DICA_ABERTA ? `<div class="dica-lista"><div><h3>✅ Faça</h3><ul>${l.filter(x => x.f).map(x => `<li>${esc(x.t)}</li>`).join('')}</ul></div><div><h3>⛔ Não faça</h3><ul>${l.filter(x => !x.f).map(x => `<li>${esc(x.t)}</li>`).join('')}</ul></div></div>` : ''}`;
+}
+function dicaTroca(){
+  const el = $('#dica'); if (!el || DICA_ABERTA) return;
+  const l = dicasMinhas(); DICA_I = (DICA_I + 1) % l.length; const d = l[DICA_I];
+  el.className = 'dica ' + (d.f ? 'faca' : 'nao'); el.querySelector('.dica-tag').textContent = d.f ? '✅ Faça' : '⛔ Não faça'; $('#dica-t').textContent = d.t;
+}
+setInterval(dicaTroca, 15000);
+// Alerta do cliente na tarefa: ✋ aprova antes (ficha), 🔴 atenção redobrada e o padrão do cliente.
+const APR_TIPO = { 'Vídeo longo': 'Vídeo longo', 'Podcast': 'Vídeo longo', 'Shorts': 'Shorts', 'Carrossel': 'Carrossel' };
+function aprovaAntes(c){ if (!G && !carregarGrade.pedido) { carregarGrade.pedido = 1; carregarGrade(); } const k = ((G && G.clientes) || []).find(x => x.id === c.cliente) || {}; return !!APR_TIPO[c.tipo] && (k.aprova || []).includes(APR_TIPO[c.tipo]); }
+
 // Receitas: o que fazer em cada tipo de tarefa. Sem passo de "decidir": quem decide é a máquina ou a diretoria.
 function linhaReceita(t){
   const c = t.card || {}, cl = t.card ? cli(c) : {}, ar = c.postar ? fmt(c.postar) : 'o dia da grade';
   const abrir = c.link ? `Abra o arquivo: <a href="${esc(c.link)}" target="_blank" rel="noopener">abrir ↗</a>` : 'Abra o arquivo do card (está sem link: aperte Travei)';
   if (t.k === 'postar') return { titulo: 'Programar no canal', cor: 'ok', passos: [
+      ...(aprovaAntes(c) ? [`<b>✋ ${esc(c.clienteNome)} aprova antes de ir ao ar.</b> Confira na Grade que está marcado "Aprovou". Sem isso, aperte Travei.`] : []),
       abrir,
       `Abra o YouTube Studio (ou Instagram) de <b>${esc(c.clienteNome)}</b> e confira que é o canal certo`,
       'Título em CAIXA ALTA, descrição e thumb iguais aos do card',
@@ -924,7 +976,7 @@ function linhaHtml(){
   const prox = fila.slice(1, 6);
   return topo + `<div class="ln-grid"><section class="ln-tarefa ln-${rc.cor || 'x'}">
       <div class="ln-tag"><span>Tarefa 1 de ${fila.length}</span><b>${esc(rc.titulo)}</b>${t.travada ? '<span class="chip red">Você travou nesta. A diretoria já foi chamada.</span>' : ''}</div>
-      ${cab}${ia}
+      ${cab}${c && (aprovaAntes(c) || cli(c).atencao) ? `<div class="ln-alerta">${aprovaAntes(c) ? `<b>⛔ ${esc(c.clienteNome)} : só vai ao ar com a aprovação do cliente.</b>` : ''}${cli(c).atencao ? '<b>🔴 Cliente em atenção redobrada: capricho dobrado, nada sai sem conferir duas vezes.</b>' : ''}</div>` : ''}${ia}
       <ol class="ln-passos ${rc.guia ? 'guia' : ''}">${rc.passos.map((p, i) => rc.guia ? `<li><label><span>${p}</span></label></li>` : `<li><label><input type="checkbox" data-lnchk="${i}" ${chk.includes(i) ? 'checked' : ''}><span>${p}</span></label></li>`).join('')}</ol>
       ${pv}
       <div class="actions ln-bts">${rc.botoes.map(([a, n, k]) => `<button class="btn ${k}" data-ln="${a}" type="button" ${tudo ? '' : 'disabled'}>${n}</button>`).join('')}</div>
@@ -1892,7 +1944,7 @@ function render(){
   if (view === 'pedir' && $('#fpedir')) return;
   // Estação (19/12/2026): não apaga a prova que a pessoa está digitando.
   if (view === 'linha' && document.activeElement && document.activeElement.matches && document.activeElement.matches('#lnprova,#lntrav') && $('#lnprova,#lntrav')) return;
-  $('#main').innerHTML = `<div class="view">${VIEWS[view].html()}</div>`;
+  $('#main').innerHTML = `<div class="view">${linhaLigada() && !diretor() ? dicaFaixa() : ''}${VIEWS[view].html()}</div>`;
   atualizarPedido(); listaAnexos(); listaModelo();
   if (view === 'conversas') cvRolar();
   if ($('#busca-res') && !$('#busca-res').hidden) buscar();
@@ -3345,6 +3397,7 @@ document.addEventListener('dragleave', e => { const d = e.target.closest && e.ta
 document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#pmdrop'); if (d) { e.preventDefault(); d.classList.remove('over'); juntarModelo([...e.dataTransfer.files]); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ocupado) fechar(); });
 document.addEventListener('click', async e => {
+  const dcb = e.target.closest('#main [data-dica]'); if (dcb) { if (dcb.dataset.dica === 'prox') dicaTroca(); else { DICA_ABERTA = !DICA_ABERTA; render(); } return; }
   if (e.target.closest('[data-navmais]')) { NAV_MAIS = !NAV_MAIS; try { localStorage.setItem('painel-nav-mais', NAV_MAIS ? '1' : '0'); } catch (x) {} render(); return; }
   const lnb = e.target.closest('#main [data-ln]'); if (lnb) { linhaAgir(lnb.dataset.ln); return; }
   const lne = e.target.closest('#main [data-lnest]'); if (lne) { linhaEquipeLista(Number(lne.dataset.lnest)); return; }
