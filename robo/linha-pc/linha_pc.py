@@ -753,6 +753,9 @@ class Agente:
 
     def evento(self, e):
         e.setdefault("ts", agora_iso())
+        chave = e.get("id") or (e["ts"], e.get("texto"))
+        if any((x.get("id") or (x.get("ts"), x.get("texto"))) == chave for x in self.eventos[-400:]):
+            return
         self.eventos.append(e)
         self.eventos = self.eventos[-400:]
 
@@ -804,7 +807,7 @@ class Agente:
                 texto = "Robô: " + l
             self.evento({"ts": ts, "fonte": "robo", "estacao": "robo", "cliente": cli, "texto": limpo(texto, 150),
                          "feito": ok, "erro": erro})
-            if ok:
+            if ok and not any(f.get("ts") == ts and f.get("arquivo") == link for f in self.feito):
                 self.feito.append({"ts": ts, "cliente": cli, "peca": "youtube", "arquivo": link})
 
         # estado geral

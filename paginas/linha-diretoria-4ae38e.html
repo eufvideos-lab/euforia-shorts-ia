@@ -376,6 +376,7 @@ function discreto(o){
 }
 function modoDe(m){ m=String(m||'').toLowerCase(); return /\x6fpus|\x66able/.test(m)?'potência máxima':/\x73onnet/.test(m)?'modo turbo':/\x68aiku/.test(m)?'modo leve':''; }
 function nuc(e){ return /^(\x63laude|nucleo|núcleo)$/i.test(e.fonte||''); }
+function unicos(l,k){ if(!Array.isArray(l)) return l; var v={}, r=[]; for(var i=l.length-1;i>=0;i--){ var c=k(l[i]); if(!v[c]){ v[c]=1; r.push(l[i]); } } return r.reverse(); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function hm(ts){ try{ return new Date(ts).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 function dmhm(ts){ try{ var d=new Date(ts); if(isNaN(d)) return String(ts||''); return d.toLocaleDateString('pt-BR',{timeZone:TZ,weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','')+' '+hm(ts); }catch(e){ return ''; } }
@@ -434,6 +435,7 @@ function moverPeca(de, para, rotulo){
 
 function desenhar(d){
   d = discreto(d);
+  if(d.pc){ d.pc.eventos=unicos(d.pc.eventos,function(e){ return e.id || (e.ts+'|'+e.texto); }); d.pc.feito=unicos(d.pc.feito,function(f){ return f.ts+'|'+(f.arquivo||f.peca)+'|'+f.cliente; }); }
   var pc=d.pc||{}, s=pc.sistema||{}, idade=d.idade_s, demo=!!d.demo;
   var st=pc.status||'ocioso';
   if(!d.pc) st='semsinal';

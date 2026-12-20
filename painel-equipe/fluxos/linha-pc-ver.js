@@ -44,9 +44,19 @@ const robo = $('Ler pedidos do robô').all().map(i => i.json).filter(r => r && r
   .filter(r => new Date(r.updatedAt || r.atualizado || 0).getTime() > corte)
   .map(r => ({ id: r.pedido_id, cliente: r.cliente || '', tipo: r.tipo || '', titulo: String(r.titulo || '').slice(0, 110),
     quando: r.quando || r.dia || '', status: r.status || '', link: /^https:\\/\\/(youtu\\.be|www\\.youtube\\.com|studio\\.youtube\\.com)\\//.test(r.link || '') ? r.link : '',
-    erro: limpo(r.erro) ? String(r.erro || '').slice(0, 140) : (r.erro ? 'erro' : ''), por: r.por || '', em: r.updatedAt || r.atualizado || '' }))
+    erro: limpo(r.erro) ? String(r.erro || '').slice(0, 140) : (r.erro ? 'erro' : ''), em: r.updatedAt || r.atualizado || '' }))
   .filter(r => limpo(r.titulo));
-return [{ json: { agora: agora.toISOString(), recebido: row.recebido || null, idade_s: idade, pc, robo } }];
+// tela pública: sem nome de fornecedor, modelo nem ferramenta
+const DISC = [[/\\bclaude[ -]?code\\b/gi, 'Núcleo'], [/\\bclaude\\b/gi, 'Núcleo'], [/\\banthropic\\b/gi, ''], [/\\b(opus|sonnet|haiku|fable)( ?\\d+([.-]\\d+)?)?\\b/gi, 'Núcleo'],
+  [/\\bfaster[-_ ]?whisper\\b|\\bwhisper\\b/gi, 'transcritor'], [/\\bff(mpeg|probe)(\\.exe)?\\b/gi, 'editor'], [/\\bpythonw?(\\.exe)?\\b/gi, 'script'], [/\\bn8n\\b/gi, 'servidor']];
+const disc = o => {
+  if (typeof o === 'string') { if (o.startsWith('data:') || o.length > 400) return o; let t = o; for (const [a, b] of DISC) t = t.replace(a, b); return t.replace(/Núcleo( Núcleo)+/g, 'Núcleo'); }
+  if (Array.isArray(o)) return o.map(disc);
+  if (o && typeof o === 'object') { const r = {}; for (const k of Object.keys(o)) r[k] = disc(o[k]); return r; }
+  return o;
+};
+if (pc) { delete pc.modelo; if (pc.claude_aberto != null) { pc.nucleo_aberto = pc.claude_aberto; delete pc.claude_aberto; } }
+return [{ json: disc({ agora: agora.toISOString(), recebido: row.recebido || null, idade_s: idade, pc, robo }) }];
 ` } }
 });
 
