@@ -520,7 +520,7 @@ footer{grid-column:1/-1;text-align:center;font:500 .75em Inter;color:#5d5852;mar
   </section>
 
   <section class="box" id="robo">
-    <h2><em>●</em> Robô do YouTube <span class="dir" id="roboAberto">—</span></h2>
+    <h2><em>●</em> Automação do YouTube <span class="dir" id="roboAberto">—</span></h2>
     <div class="rtop">
       <div class="rbot"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="14" width="30" height="24" rx="7"/><path d="M24 14V7"/><circle cx="24" cy="6" r="2.2"/><circle cx="18" cy="25" r="2.6"/><circle cx="30" cy="25" r="2.6"/><path d="M18 32h12"/><path d="M5 23v8M43 23v8"/></svg></div>
       <div class="rnum"><div><b class="A" id="rFila">–</b>na fila</div><div><b class="A" id="rProg">–</b>programados (24 h)</div><div><b class="A" id="rErr">–</b>com aviso</div></div>
@@ -576,7 +576,7 @@ var EST = [
   {id:'capa', nome:'Capas e thumbs', em:'🖼️'},
   {id:'carrossel', nome:'Carrossel e IG', em:'🗂️'},
   {id:'juiz', nome:'Juiz', em:'⚖️'},
-  {id:'robo', nome:'Robô do YouTube', em:'🤖'},
+  {id:'robo', nome:'Automação do YouTube', em:'⚙️'},
   {id:'cards', nome:'Cards e grade', em:'📋'}
 ];
 var ENG = '<svg class="eng" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.3-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z"/></svg>';
@@ -587,7 +587,8 @@ function ini(nome){ var p=String(nome||'?').replace(/^(dr|dra)\.?\s+/i,'').split
 // a tela é pública: nunca mostra fornecedor, modelo nem ferramenta
 var DISC=[[/\b\x63laude[ -]?code\b/gi,'Núcleo'],[/\b\x63laude\b/gi,'Núcleo'],[/\b\x61nthropic\b/gi,''],[/\b(\x6fpus|\x73onnet|\x68aiku|\x66able)( ?\d+([.-]\d+)?)?\b/gi,'Núcleo'],
   [/\bfaster[-_ ]?\x77hisper\b|\b\x77hisper\b/gi,'transcritor'],[/\bff(mpeg|probe)(\.exe)?\b/gi,'editor'],[/\b\x70ythonw?(\.exe)?\b/gi,'script'],[/\bn8n\b/gi,'servidor'],
-  [/\bplaywright\b|\bpuppeteer\b/gi,'navegador'],[/\bnode(\.exe|js)?\b/gi,'script'],[/\bnpm\b/gi,'script']];
+  [/\bplaywright\b|\bpuppeteer\b/gi,'navegador'],[/\bnode(\.exe|js)?\b/gi,'script'],[/\bnpm\b/gi,'script'],
+  [/\bao rob[ôo]\b/gi,'às automações'],[/\b(d|n)o rob[ôo]\b/gi,function(m,a){return a+'as automações';}],[/\bo rob[ôo]\b/g,'a automação'],[/\bO rob[ôo]\b/g,'A automação'],[/\brob[ôo]s\b/gi,'automações'],[/\bROB[ÔO]\b/g,'AUTOMAÇÃO'],[/\bRob[ôo]\b/g,'Automação'],[/\brob[ôo]\b/g,'automação']];
 function discreto(o){
   if(typeof o==='string'){ if(o.indexOf('data:')===0||o.length>400) return o; DISC.forEach(function(r){ o=o.replace(r[0],r[1]); }); return o.replace(/Núcleo( Núcleo)+/g,'Núcleo'); }
   if(Array.isArray(o)) return o.map(discreto);
@@ -760,7 +761,7 @@ function desenhar(d){
     var novo = Date.now()-o.ultimo < 5*60e3;
     return '<div class="fcli'+(novo?' novo':'')+'"><div class="cab"><div class="av" style="background:'+cor(c)+'">'+esc(ini(c))+'</div><b>'+esc(c)+'</b><span>'+hm(o.ultimo)+'</span></div><div class="fchips">'+
       chips.map(function(i){ return '<span class="chip '+i.cls+'">'+esc(i.txt)+'</span>'; }).join('')+'</div></div>';
-  }).join('') || '<div class="vazio">Quando o PC terminar uma peça ou o robô programar um vídeo, aparece aqui.</div>';
+  }).join('') || '<div class="vazio">Quando o PC terminar uma peça ou a automação programar um vídeo, aparece aqui.</div>';
 
   // fita
   var fe=evs.slice(-16).reverse();
@@ -798,13 +799,13 @@ function demo(){
     ['legenda','Sônia Jordão','Legendar os 3 shorts no padrão do canal'],
     ['capa','Sônia Jordão','Gerar as capas dos shorts com o rosto centralizado'],
     ['juiz','Sônia Jordão','Passar o checklist do Juiz nos 3 shorts'],
-    ['robo','Sônia Jordão','Pedir ao robô: agendar o longo SEG 21/12 19h'],
+    ['robo','Sônia Jordão','Pedir às automações: agendar o longo SEG 21/12 19h'],
     ['cards','Sônia Jordão','Atualizar o card do pacote e a Grade'],
     ['corte','Leonardo Bueno','Renderizar o longo de 24/12 em 1080p'],
     ['capa','Leonardo Bueno','Montar a thumb do longo de 24/12'],
     ['carrossel','Leonardo Bueno','Montar o carrossel da semana (5 cards)'],
     ['juiz','Leonardo Bueno','Conferir fala do 1º e do último minuto'],
-    ['robo','Leonardo Bueno','Robô enviando: longo QUI 24/12 19h'],
+    ['robo','Leonardo Bueno','Automação enviando: longo QUI 24/12 19h'],
     ['corte','Polyana Forlin','Cortar os shorts do longo de 25/12'],
     ['legenda','Polyana Forlin','Legendar os shorts do longo de 25/12'],
     ['carrossel','Polyana Forlin','Escrever os textos do Instagram da semana'],
@@ -893,7 +894,7 @@ function rotTrab(t){
   var pg=String(t.prog||'').toLowerCase();
   if(pg==='editor') return {corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Separando o áudio',capa:'Tirando a foto do vídeo'}[t.estacao]||'Editando o vídeo';
   if(pg==='transcritor') return 'Transcrevendo o áudio';
-  return {corte:'Editando o vídeo',legenda:'Legendando',transcricao:'Transcrevendo o áudio',capa:'Montando as capas',carrossel:'Montando o carrossel',juiz:'Conferindo no Juiz',cards:'Atualizando cards e grade',robo:'Robô no YouTube'}[t.estacao]||'Rodando uma ferramenta';
+  return {corte:'Editando o vídeo',legenda:'Legendando',transcricao:'Transcrevendo o áudio',capa:'Montando as capas',carrossel:'Montando o carrossel',juiz:'Conferindo no Juiz',cards:'Atualizando cards e grade',robo:'Automação no YouTube'}[t.estacao]||'Rodando uma ferramenta';
 }
 function tituloYT(cli){ var tit=''; (ultimoRobo||[]).some(function(r){ if(cli && sem(r.cliente)===sem(cli) && r.titulo){ tit=r.titulo; return true; } return false; }); return tit; }
 function listaPaineis(pc){
@@ -904,7 +905,7 @@ function listaPaineis(pc){
     L.push({k:'t|'+t.prog+'|'+est+'|'+(t.cliente||''), est:est, em:emo(est), tit:rotTrab(t), cli:t.cliente||'', real:real? d : null, leg: real&&d.fonte? d.fonte : (t.arquivo||t.peca||'')});
   });
   var rb=pc.robo||{};
-  if(rb.fazendo && rb.aberto!==false) L.push({k:'r|'+rb.fazendo.cliente, est:'robo', em:'🤖', tit:'Robô enviando ao YouTube', cli:rb.fazendo.cliente||'', yt:rb.fazendo.titulo||tituloYT(rb.fazendo.cliente), leg:(d&&d.tipo==='robo'&&d.passos&&d.passos.length? d.passos[d.passos.length-1].t : 'Enviando o vídeo')});
+  if(rb.fazendo && rb.aberto!==false) L.push({k:'r|'+rb.fazendo.cliente, est:'robo', em:'⚙️', tit:'Automação enviando ao YouTube', cli:rb.fazendo.cliente||'', yt:rb.fazendo.titulo||tituloYT(rb.fazendo.cliente), leg:(d&&d.tipo==='robo'&&d.passos&&d.passos.length? d.passos[d.passos.length-1].t : 'Enviando o vídeo')});
   var ps=passosNucleo(pc), u=ps[ps.length-1];
   if(u && Date.now()-new Date(u.ts).getTime()<15*60e3){
     var est=u.estacao||classifica(u.texto), yt = est==='robo' || RX_YT.test(u.texto);
@@ -914,7 +915,7 @@ function listaPaineis(pc){
   if(tl){
     var alvo=L.filter(function(p){ return p.yt; })[0];
     if(alvo){ alvo.tela=tl; alvo.leg=tl.titulo||alvo.leg; }
-    else L.unshift({k:'tela|studio', est:'robo', em:'▶️', tit:'Tela do robô no YouTube', cli:(rb.fazendo&&rb.fazendo.cliente)||'', tela:tl, leg:tl.titulo||''});
+    else L.unshift({k:'tela|studio', est:'robo', em:'▶️', tit:'Tela da automação no YouTube', cli:(rb.fazendo&&rb.fazendo.cliente)||'', tela:tl, leg:tl.titulo||''});
     L.sort(function(a,b){ return (b.tela?1:0)-(a.tela?1:0); });
   }
   return L.slice(0,5);
@@ -979,7 +980,7 @@ function desenharCentro(pc,L,forcar){
     dEstado.camK=camK; var en=big? (EST.filter(function(x){return x.id===big.est;})[0]||{nome:'Núcleo'}) : null;
     var ps=passosNucleo(pc), u=ps[ps.length-1];
     $('cxCam').innerHTML = big?
-      '<div class="hud"><span>CAM 01 · '+esc((big.tela?'TELA REAL DO ROBÔ':en.nome||'').toUpperCase())+'</span><span class="rec">AO VIVO</span></div><div class="ctt"><b>'+esc(big.tit)+'</b>'+(big.cli?'<span>'+esc(big.cli)+'</span>':'')+'</div><div class="vis">'+camVisual(big,pc)+'</div><div class="cft"><span id="cxCamLeg"></span><div class="lv"></div><span id="cxCamH"></span></div>'
+      '<div class="hud"><span>CAM 01 · '+esc((big.tela?'TELA REAL DA AUTOMAÇÃO':en.nome||'').toUpperCase())+'</span><span class="rec">AO VIVO</span></div><div class="ctt"><b>'+esc(big.tit)+'</b>'+(big.cli?'<span>'+esc(big.cli)+'</span>':'')+'</div><div class="vis">'+camVisual(big,pc)+'</div><div class="cft"><span id="cxCamLeg"></span><div class="lv"></div><span id="cxCamH"></span></div>'
       : '<div class="hud"><span>CAM 01 · PC</span><span class="rec" style="color:var(--mut)">EM ESPERA</span></div><div class="vis"><div class="vazio2"><b>'+(pc.status==='esperando'?'Parado esperando uma permissão':'Esperando o próximo trabalho')+'</b>'+(u?'último passo: '+esc(humano(u.texto))+' · '+hm(u.ts):'')+'</div></div>';
   }
   if(big){ var lg=$('cxCamLeg'); if(lg) lg.textContent=big.leg||''; var hh=$('cxCamH'); if(hh) hh.textContent=big.tela? 'foto das '+hm(big.tela.em) : hm(new Date());
@@ -1040,7 +1041,7 @@ function montarDet(tipo,d,pc){
       '<div class="tl"><div class="ondas" id="dOnda">'+onda.map(function(v){ return '<i style="height:'+Math.max(3,v)+'%"></i>'; }).join('')+'<div class="trecho" id="dTrecho"></div><div class="phead" id="dCab"></div></div>'+
       '<div class="reg" id="dReg"></div>'+(tipo==='transcricao'?'<div class="pals" id="dPals"></div>':'')+'</div>';
   } else if(tipo==='robo'){
-    c.innerHTML='<div class="studio"><div class="box"><h2><em>●</em> '+(d&&d.sintetico?'Passos no YouTube':'Passos do robô')+'</h2><div class="passos" id="dPassos"></div></div>'+
+    c.innerHTML='<div class="studio"><div class="box"><h2><em>●</em> '+(d&&d.sintetico?'Passos no YouTube':'Passos da automação')+'</h2><div class="passos" id="dPassos"></div></div>'+
       '<div class="form" id="dForm"><div class="tb"><i></i>YouTube Studio · Detalhes</div>'+
       '<div class="f" data-k="arquivo"><small>Arquivo</small><div id="fArq">enviando…</div></div>'+
       '<div class="f" data-k="titulo"><small>Título (obrigatório)</small><div id="fTit"></div></div>'+
