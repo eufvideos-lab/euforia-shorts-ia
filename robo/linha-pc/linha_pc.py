@@ -28,7 +28,7 @@ import unicodedata
 import urllib.request
 from datetime import datetime, timedelta
 
-VERSAO = "1.0.1"
+VERSAO = "1.1.0"
 WIN = os.name == "nt"
 BASE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "EuforiaLinhaPC")
 CONFIG = os.path.join(BASE, "config.json")
@@ -43,6 +43,9 @@ PADRAO = {
     "robo": r"G:\Drives compartilhados\EUFORIA MEDIA\00 - SHORTS IA (MÁQUINA)\ROBO",
     "claude": [os.path.join(os.path.expanduser("~"), ".claude", "projects")],
     "segurar_acordado": True,
+    "detalhe": True,          # visão detalhada: trecho, quadro real (pequeno) e onda do áudio do que está sendo cortado
+    "ffmpeg": "ffmpeg",
+    "ffprobe": "ffprobe",
 }
 
 try:
@@ -188,7 +191,7 @@ def processos():
     if psutil:
         for p in psutil.process_iter(["name", "cmdline"]):
             try:
-                cmd = " ".join(p.info.get("cmdline") or [])
+                cmd = subprocess.list2cmdline(p.info.get("cmdline") or [])
                 out.append((p.info.get("name") or "", cmd))
             except Exception:
                 pass
@@ -312,10 +315,10 @@ def trabalhos(procs, clientes):
             est = "legenda" if ("subtitles=" in cl or ".ass" in cl) else ("capa" if re.search(r"\.(png|jpg|jpeg|webp)$", out, re.I)
                                                                           else "transcricao" if re.search(r"\.(wav|mp3|m4a)$", out, re.I) else "corte")
             lista.append({"prog": "ffmpeg", "estacao": est, "cliente": clientes.achar(c), "peca": tipo_peca(out),
-                          "arquivo": os.path.basename(out)[:80], "_saida": out})
+                          "arquivo": os.path.basename(out)[:80], "_saida": out, "_cmd": c})
         elif "whisper" in n or "whisper" in cl:
             lista.append({"prog": "whisper", "estacao": "transcricao", "cliente": clientes.achar(c), "peca": "transcrição",
-                          "arquivo": ""})
+                          "arquivo": "", "_cmd": c})
         elif n.startswith(("python", "pythonw", "node")):
             m = re.search(r"([\w\-]+)\.(py|js|mjs)\b", c)
             script = m.group(1) if m else ""
@@ -327,12 +330,156 @@ def trabalhos(procs, clientes):
     return lista, robo_aberto, claude_aberto
 
 
+
+# ---------------------------------------------------------------- visão detalhada (o que está sendo cortado)
+
+def segundos(v):
+    try:
+        v = str(v).strip()
+        if ":" in v:
+            p = [float(x) for x in v.split(":")]
+            while len(p) < 3:
+                p.insert(0, 0.0)
+            return p[0] * 3600 + p[1] * 60 + p[2]
+        return float(v)
+    except Exception:
+        return None
+
+
+def args_ffmpeg(cmd):
+    """(entrada, ss, duracao) do primeiro -i de um ffmpeg."""
+    partes = [p.strip('"') for p in re.findall(r'"[^"]*"|\S+', cmd or "")]
+    entrada, ss, t, to = "", None, None, None
+    for i, p in enumerate(partes[:-1]):
+        nx = partes[i + 1]
+        if p == "-i" and not entrada:
+            entrada = nx
+        elif p == "-ss" and ss is None:
+            ss = segundos(nx)
+        elif p == "-t" and t is None:
+            t = segundos(nx)
+        elif p == "-to" and to is None:
+            to = segundos(nx)
+    if t is None and to is not None:
+        t = max(0.0, to - (ss or 0.0))
+    return entrada, ss, t
+
+
+class Detalhe:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.dur = {}
+        self.onda = {}
+        self.quadro = {}
+        self.visto = {}
+
+    def _run(self, args, timeout=20, binario=False):
+        try:
+            r = subprocess.run(args, capture_output=True, timeout=timeout, creationflags=0x08000000 if WIN else 0)
+            return r.stdout if binario else r.stdout.decode("utf-8", "ignore")
+        except Exception:
+            return b"" if binario else ""
+
+    def duracao(self, arq):
+        if arq not in self.dur:
+            out = self._run([self.cfg["ffprobe"], "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", arq])
+            self.dur[arq] = segundos(out.strip().splitlines()[0]) if out.strip() else None
+        return self.dur[arq]
+
+    def envelope(self, arq, ini=None, dur=None, barras=120):
+        """onda do áudio (0-100) em barras; só uma vez por arquivo/trecho."""
+        k = (arq, ini, dur)
+        if k in self.onda:
+            return self.onda[k]
+        args = [self.cfg["ffmpeg"], "-v", "error"]
+        if ini:
+            args += ["-ss", str(ini)]
+        if dur:
+            args += ["-t", str(min(dur, 7200))]
+        args += ["-i", arq, "-vn", "-ac", "1", "-ar", "100", "-f", "s16le", "-"]
+        bruto = self._run(args, timeout=60, binario=True)
+        vals = []
+        try:
+            import array
+            a = array.array("h")
+            a.frombytes(bruto[: len(bruto) // 2 * 2])
+            n = len(a)
+            if n >= barras:
+                passo = n // barras
+                for i in range(barras):
+                    bloco = a[i * passo:(i + 1) * passo]
+                    vals.append(sum(abs(x) for x in bloco) / len(bloco) if bloco else 0)
+                ref = sorted(vals)[int(len(vals) * 0.95)] or 1
+                vals = [min(100, round(v * 100 / ref)) for v in vals]
+        except Exception:
+            vals = []
+        self.onda[k] = vals
+        if len(self.onda) > 30:
+            self.onda.pop(next(iter(self.onda)))
+        return vals
+
+    def foto(self, arq, em):
+        """1 quadro pequeno (JPEG 224 px) do vídeo no segundo 'em', no máximo a cada 15 s por arquivo."""
+        k = arq
+        agora = time.time()
+        if k in self.quadro and agora - self.quadro[k][0] < 15:
+            return self.quadro[k][1]
+        if not re.search(r"\.(mp4|mov|mkv|webm|avi)$", arq, re.I):
+            return ""
+        img = self._run([self.cfg["ffmpeg"], "-v", "error", "-ss", str(max(0, em or 0)), "-i", arq, "-frames:v", "1",
+                         "-vf", "scale=224:-2", "-q:v", "7", "-f", "image2pipe", "-vcodec", "mjpeg", "-"], timeout=15, binario=True)
+        uri = ""
+        if img and len(img) < 60000:
+            import base64
+            uri = "data:image/jpeg;base64," + base64.b64encode(img).decode()
+        self.quadro[k] = (agora, uri)
+        return uri
+
+    def montar(self, trab, robo_passos, robo_fazendo):
+        if not self.cfg.get("detalhe"):
+            return None
+        t = next((x for x in trab if x["prog"] == "ffmpeg" and x["estacao"] in ("corte", "legenda", "transcricao")), None) or \
+            next((x for x in trab if x["prog"] == "whisper"), None)
+        if t:
+            entrada, ss, dur = args_ffmpeg(t.get("_cmd", ""))
+            if t["prog"] == "whisper":
+                m = re.search(r'"([^"]+\.(?:wav|mp3|m4a|mp4|mov))"|(\S+\.(?:wav|mp3|m4a|mp4|mov))', t.get("_cmd", ""), re.I)
+                entrada = (m.group(1) or m.group(2)) if m else ""
+            if not entrada or not os.path.exists(entrada):
+                return {"tipo": t["estacao"], "cliente": t["cliente"], "saida": t.get("arquivo", "")}
+            chave = (t.get("_saida") or entrada)
+            desde = self.visto.setdefault(chave, time.time())
+            if len(self.visto) > 50:
+                self.visto.pop(next(iter(self.visto)))
+            total = self.duracao(entrada)
+            ini = ss or 0.0
+            fim = ini + dur if dur else total
+            mb = None
+            try:
+                if t.get("_saida") and os.path.exists(t["_saida"]):
+                    mb = round(os.path.getsize(t["_saida"]) / 1048576, 1)
+            except Exception:
+                pass
+            decorrido = time.time() - desde
+            # onda do arquivo inteiro só se for curto (até 45 min); senão, só do trecho
+            onda = self.envelope(entrada) if (total or 0) <= 2700 else self.envelope(entrada, ini, (fim or ini + 60) - ini)
+            em = ini + ((decorrido * 2) % max(1.0, (fim or ini + 60) - ini))
+            return {"tipo": t["estacao"], "cliente": t["cliente"], "fonte": os.path.basename(entrada)[:80],
+                    "total": total, "ini": ini, "fim": fim, "onda_trecho": (total or 0) > 2700,
+                    "saida": t.get("arquivo", ""), "mb": mb, "decorrido": round(decorrido), "onda": onda,
+                    "quadro": self.foto(entrada, em), "quadro_em": round(em, 1)}
+        if robo_fazendo or robo_passos:
+            return {"tipo": "robo", "cliente": (robo_fazendo or {}).get("cliente", ""),
+                    "titulo": (robo_fazendo or {}).get("titulo", ""), "passos": robo_passos[-18:]}
+        return None
+
 # ---------------------------------------------------------------- robô do YouTube
 
 class Robo:
     def __init__(self, pasta):
         self.pasta = pasta
         self.pos_log = None
+        self.passos = []  # passos do pedido atual (visão detalhada)
 
     def olhar(self):
         r = {"fila": None, "fazendo": None, "aberto": None}
@@ -376,6 +523,12 @@ class Robo:
                             pass
                         l = l[m.end():]
                     l = l.lstrip("·- ").strip()
+                    if l.startswith("▶"):
+                        self.passos = []
+                    t = limpo(l, 90)
+                    if t:
+                        self.passos.append({"ts": ts, "t": t})
+                        self.passos = self.passos[-18:]
                     ok = l.startswith("✔")
                     erro = l.startswith(("✖", "✘", "❌")) or bool(re.match(r"(erro|falh)", sem_acento(l)))
                     comeco = l.startswith("▶")
@@ -562,6 +715,7 @@ class Agente:
         self.clientes = Clientes(cfg["clientes"])
         self.robo = Robo(cfg["robo"])
         self.sessao = Sessao(cfg["claude"])
+        self.detalhe = Detalhe(cfg)
         st = ler_json(ESTADO, {})
         self.eventos = st.get("eventos", [])[-400:]
         self.feito = st.get("feito", [])[-300:]
@@ -670,12 +824,17 @@ class Agente:
             fz = rob["fazendo"]
             foco = {"estacao": "robo", "cliente": fz["cliente"], "texto": "Robô enviando: " + (fz["titulo"] or fz["tipo"])}
 
+        det = None
+        try:
+            det = self.detalhe.montar(trab, self.robo.passos if (rob.get("fazendo") and robo_aberto) else [], rob.get("fazendo"))
+        except Exception as e:
+            log("detalhe: " + repr(e)[:200])
         retrato = {
             "versao": VERSAO, "enviado": agora_iso(), "pc": os.environ.get("COMPUTERNAME", "PC"), "status": status,
             "esperando_s": round(espera), "sistema": sis, "modelo": nome_modelo(self.sessao.modelo),
             "claude_aberto": claude_aberto or bool(self.sessao.arq), "fala": self.sessao.fala, "fala_ts": self.sessao.fala_ts,
             "agora": foco, "trabalhos": [{k: v for k, v in t.items() if not k.startswith("_")} for t in trab][:8],
-            "robo": rob, "eventos": self.eventos[-90:], "feito": self.feito[-120:],
+            "robo": rob, "detalhe": det, "eventos": self.eventos[-90:], "feito": self.feito[-120:],
             "seg_trabalho": self.seg_trab, "inicio_rodada": self.inicio_rodada,
         }
         gravar_json(ESTADO, {"eventos": self.eventos, "feito": self.feito, "seg_trab": self.seg_trab,
