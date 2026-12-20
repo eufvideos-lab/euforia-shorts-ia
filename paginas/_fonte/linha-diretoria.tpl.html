@@ -891,7 +891,7 @@ function cenaHTML(t,u){
 var PESSOA='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><circle cx="50" cy="40" r="22" fill="#c98f6b"/><path d="M28 34c3-20 41-20 44 0-7-8-37-8-44 0z" fill="#2a1a10"/><path d="M8 120c3-38 22-54 42-54s39 16 42 54z" fill="#1d2b3f"/></svg>');
 function rotTrab(t){
   var pg=String(t.prog||'').toLowerCase();
-  if(pg==='editor'||pg==='ffmpeg') return {corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Separando o áudio',capa:'Tirando a foto do vídeo'}[t.estacao]||'Editando o vídeo';
+  if(pg==='editor') return {corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Separando o áudio',capa:'Tirando a foto do vídeo'}[t.estacao]||'Editando o vídeo';
   if(pg==='transcritor') return 'Transcrevendo o áudio';
   return {corte:'Editando o vídeo',legenda:'Legendando',transcricao:'Transcrevendo o áudio',capa:'Montando as capas',carrossel:'Montando o carrossel',juiz:'Conferindo no Juiz',cards:'Atualizando cards e grade',robo:'Robô no YouTube'}[t.estacao]||'Rodando uma ferramenta';
 }
