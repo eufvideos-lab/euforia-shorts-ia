@@ -468,7 +468,7 @@ function desenhar(d){
 
   $('rodape').textContent = 'Linha da diretoria · Grupo Euforia' + (demo? ' · dados de exemplo (o PC ainda não está mandando sinal)' : d.recebido? ' · último sinal '+hm(d.recebido)+' · atualiza a cada 10 s' : '');
 }
-function rotPeca(p){ return ({short:'🎬 short',longo:'🎞 longo',thumb:'🖼 thumb',capa:'🖼 capa',carrossel:'🗂 carrossel',story:'📱 story',legenda:'💬 legenda',audio:'🎙 áudio',imagem:'🖼 arte'})[p]||'📄 '+(p||'arquivo'); }
+function rotPeca(p){ return ({short:'🎬 short',longo:'🎞 longo',thumb:'🖼 thumb',capa:'🖼 capa',carrossel:'🗂 carrossel',story:'📱 story',legenda:'💬 legenda',audio:'🎙 áudio',imagem:'🖼 arte',youtube:'🤖 no YouTube'})[p]||'📄 '+(p||'arquivo'); }
 function kpi(id,v,pct){ var el=$(id), b=el.querySelector('b'); if(b.textContent!==String(v)){ b.textContent=v; el.classList.add('bate'); setTimeout(function(){el.classList.remove('bate');},1400); } el.querySelector('.bar').style.width=pct+'%'; }
 
 /* ---------- dados ao vivo ---------- */

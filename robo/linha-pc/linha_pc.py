@@ -28,7 +28,7 @@ import unicodedata
 import urllib.request
 from datetime import datetime, timedelta
 
-VERSAO = "1.0.0"
+VERSAO = "1.0.1"
 WIN = os.name == "nt"
 BASE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "EuforiaLinhaPC")
 CONFIG = os.path.join(BASE, "config.json")
@@ -141,7 +141,7 @@ class Clientes:
         try:
             for n in os.listdir(self.pasta):
                 m = re.match(r"^\s*\d+\s*-\s*(.+?)\s*$", n)
-                if m:
+                if m and not re.search(r"euforia|teste|modelo|_antigo|arquivo morto", sem_acento(m.group(1))):
                     nomes.append(m.group(1))
         except Exception:
             pass
@@ -352,22 +352,38 @@ class Robo:
         return r
 
     def novas_linhas(self):
+        """Só o que importa do robo.log: começou (▶), terminou (✔) e erro (✖/erro). [(ts, texto, ok, erro, pedido)]"""
         caminho = os.path.join(self.pasta, "robo.log")
         out = []
         try:
             tam = os.path.getsize(caminho)
             if self.pos_log is None or tam < self.pos_log:
-                self.pos_log = max(0, tam - 4000)
+                self.pos_log = max(0, tam - 6000)
             if tam > self.pos_log:
                 with open(caminho, "rb") as f:
                     f.seek(self.pos_log)
                     bruto = f.read(min(tam - self.pos_log, 200_000))
                 self.pos_log = tam
                 for l in bruto.decode("utf-8", "ignore").splitlines():
-                    l = limpo(re.sub(r"^\S+\s+\S+\s+", "", l.strip()) if re.match(r"^\d{4}-\d\d-\d\d", l) else l.strip(), 150)
-                    l = re.sub(r"^\[?(INFO|DEBUG|WARN(ING)?|ERRO|ERROR|LOG)\]?[:\s-]*", "", l, flags=re.I).strip()
-                    if l:
-                        out.append(l)
+                    l = l.strip()
+                    ts = agora_iso()
+                    m = re.match(r"^(\d{2})/(\d{2})/(\d{4}),?\s+(\d{2}):(\d{2}):(\d{2})\s*", l)
+                    if m:
+                        d, mo, a, h, mi, se = m.groups()
+                        try:
+                            ts = datetime(int(a), int(mo), int(d), int(h), int(mi), int(se)).astimezone().isoformat(timespec="seconds")
+                        except Exception:
+                            pass
+                        l = l[m.end():]
+                    l = l.lstrip("·- ").strip()
+                    ok = l.startswith("✔")
+                    erro = l.startswith(("✖", "✘", "❌")) or bool(re.match(r"(erro|falh)", sem_acento(l)))
+                    comeco = l.startswith("▶")
+                    if not (ok or erro or comeco):
+                        continue
+                    m2 = re.search(r"([a-z0-9]+(?:-[a-z0-9]+){2,})", l)
+                    ped = m2.group(1) if m2 else ""
+                    out.append((ts, l, ok, erro, comeco, ped))
         except Exception:
             pass
         return out[-30:]
@@ -551,6 +567,7 @@ class Agente:
         self.feito = st.get("feito", [])[-300:]
         self.seg_trab = st.get("seg_trab", {})  # dia -> segundos trabalhando
         self.ffmpeg_antes = {}
+        self.pedido_cli = {}
         self.ultimo_envio = 0
         self.ultimo_hash = ""
         self.inicio_rodada = st.get("inicio_rodada")
@@ -594,11 +611,22 @@ class Agente:
         # robô
         rob = self.robo.olhar()
         rob["aberto"] = robo_aberto
-        for l in self.robo.novas_linhas():
-            ok = bool(re.search(r"agendad|publicad|programad|conclu|feito|ok\b", sem_acento(l)))
-            erro = bool(re.search(r"erro|falh|nao consegui|bloquead", sem_acento(l)))
-            self.evento({"fonte": "robo", "estacao": "robo", "cliente": self.clientes.achar(l), "texto": l,
-                         "feito": ok and not erro, "erro": erro})
+        for ts, l, ok, erro, comeco, ped in self.robo.novas_linhas():
+            cli = self.clientes.achar(l)
+            if comeco and ped and cli:
+                self.pedido_cli[ped] = cli
+            cli = cli or self.pedido_cli.get(ped, "")
+            link = (re.search(r"https://youtu\.be/\S+", l) or [None])[0] if re.search(r"https://youtu\.be/\S+", l) else ""
+            if comeco:
+                texto = "Robô começou: " + re.sub(r"^▶\s*", "", l).replace(ped, "").strip(" ·")
+            elif ok:
+                texto = "Robô terminou" + (": " + link if link else "")
+            else:
+                texto = "Robô: " + l
+            self.evento({"ts": ts, "fonte": "robo", "estacao": "robo", "cliente": cli, "texto": limpo(texto, 150),
+                         "feito": ok, "erro": erro})
+            if ok:
+                self.feito.append({"ts": ts, "cliente": cli, "peca": "youtube", "arquivo": link})
 
         # estado geral
         ult = self.eventos[-1] if self.eventos else None
