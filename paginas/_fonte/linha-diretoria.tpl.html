@@ -839,7 +839,7 @@ function demo(){
       agora:{estacao:r[0], cliente:r[1], texto:r[2]}, fala: i%3===0? 'Pacote de '+r[1].split(' ')[0]+' quase fechado, falta só o Juiz.' : '',
       robo:{fila: r[0]==='robo'?1:2, fazendo: r[0]==='robo'? {cliente:r[1],titulo:'LONGO DA SEMANA',visibilidade:'agendar'} : null, aberto:true},
       detalhe: demoDet(r),
-      trabalhos: (r[0]==='corte'||r[0]==='legenda'? [{prog:'ffmpeg',estacao:r[0],cliente:r[1],arquivo:'SHORT 2.mp4'}] : []).concat([{prog:'whisper',estacao:'transcricao',cliente:'Betânia Machado',peca:'transcrição'}]).concat(i%2? [{prog:'capas',estacao:'capa',cliente:'Roberta Almeida'}] : []),
+      trabalhos: (r[0]==='corte'||r[0]==='legenda'? [{prog:'editor',estacao:r[0],cliente:r[1],arquivo:'SHORT 2.mp4'}] : []).concat([{prog:'transcritor',estacao:'transcricao',cliente:'Betânia Machado',peca:'transcrição'}]).concat(i%2? [{prog:'capas',estacao:'capa',cliente:'Roberta Almeida'}] : []),
       eventos:evs, feito:feito, seg_trabalho:sg }});
   }
   passo(); setInterval(passo, 3800);
@@ -892,14 +892,14 @@ var PESSOA='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000
 function rotTrab(t){
   var pg=String(t.prog||'').toLowerCase();
   if(pg==='editor'||pg==='ffmpeg') return {corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Separando o áudio',capa:'Tirando a foto do vídeo'}[t.estacao]||'Editando o vídeo';
-  if(pg==='transcritor'||pg==='whisper') return 'Transcrevendo o áudio';
+  if(pg==='transcritor') return 'Transcrevendo o áudio';
   return {corte:'Editando o vídeo',legenda:'Legendando',transcricao:'Transcrevendo o áudio',capa:'Montando as capas',carrossel:'Montando o carrossel',juiz:'Conferindo no Juiz',cards:'Atualizando cards e grade',robo:'Robô no YouTube'}[t.estacao]||'Rodando uma ferramenta';
 }
 function tituloYT(cli){ var tit=''; (ultimoRobo||[]).some(function(r){ if(cli && sem(r.cliente)===sem(cli) && r.titulo){ tit=r.titulo; return true; } return false; }); return tit; }
 function listaPaineis(pc){
   var L=[], d=pc.detalhe, usouReal=false, emo=function(e){ var x=EST.filter(function(y){return y.id===e;})[0]; return x? x.em : '⚙️'; };
   (pc.trabalhos||[]).slice(0,4).forEach(function(t){
-    var est=t.estacao||'outro', real = !usouReal && d && d.tipo===est && /^(ffmpeg|whisper|editor|transcritor)$/i.test(t.prog||'') && d.quadro;
+    var est=t.estacao||'outro', real = !usouReal && d && d.tipo===est && /^(editor|transcritor)$/i.test(t.prog||'') && d.quadro;
     if(real) usouReal=true;
     L.push({k:'t|'+t.prog+'|'+est+'|'+(t.cliente||''), est:est, em:emo(est), tit:rotTrab(t), cli:t.cliente||'', real:real? d : null, leg: real&&d.fonte? d.fonte : (t.arquivo||t.peca||'')});
   });
