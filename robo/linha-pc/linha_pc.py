@@ -28,7 +28,7 @@ import unicodedata
 import urllib.request
 from datetime import datetime, timedelta
 
-VERSAO = "1.1.0"
+VERSAO = "1.2.0"
 WIN = os.name == "nt"
 BASE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "EuforiaLinhaPC")
 CONFIG = os.path.join(BASE, "config.json")
@@ -43,6 +43,7 @@ PADRAO = {
     "robo": r"G:\Drives compartilhados\EUFORIA MEDIA\00 - SHORTS IA (MÁQUINA)\ROBO",
     "claude": [os.path.join(os.path.expanduser("~"), ".claude", "projects")],
     "segurar_acordado": True,
+    "telas": True,            # tela real: foto pequena da janela do robô no YouTube Studio (nunca a do terminal)
     "detalhe": True,          # visão detalhada: trecho, quadro real (pequeno) e onda do áudio do que está sendo cortado
     "ffmpeg": "ffmpeg",
     "ffprobe": "ffprobe",
@@ -732,6 +733,122 @@ def segurar_acordado(sim):
         pass
 
 
+# ---------------------------------------------------------------- tela real (janela do robô no Studio)
+
+TELA_QUER = re.compile(r"youtube studio|studio\.youtube", re.I)
+TELA_NUNCA = re.compile(r"claude|anthropic|terminal|powershell|cmd\.exe|gmail|senha|password|login|entrar|monetiza|receita|revenue|analytics|ganhos|pagamento|banco|whatsapp|notion|n8n|painel do canal|dashboard|an[aá]lise", re.I)
+
+
+class Telas:
+    """Tira uma foto pequena (JPEG ~640 px) da janela do Chrome que está no YouTube Studio.
+    Usa PrintWindow (não mexe no robô nem no Chrome) e o ffmpeg para comprimir. Só janelas cujo título
+    bate com TELA_QUER e não bate com TELA_NUNCA. Nada é gravado em disco."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.ult = 0
+        self.cache = None
+
+    def _janelas(self):
+        import ctypes
+        from ctypes import wintypes
+        u = ctypes.windll.user32
+        achadas = []
+        CB = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+
+        u.IsWindowVisible.argtypes = u.IsIconic.argtypes = u.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+        u.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+
+        def cb(h, _):
+            if u.IsWindowVisible(h) and not u.IsIconic(h):
+                n = u.GetWindowTextLengthW(h)
+                if n:
+                    buf = ctypes.create_unicode_buffer(n + 1)
+                    u.GetWindowTextW(h, buf, n + 1)
+                    achadas.append((h, buf.value))
+            return True
+        u.EnumWindows(CB(cb), 0)
+        return achadas
+
+    def _foto(self, h):
+        import ctypes
+        from ctypes import wintypes
+        u, g = ctypes.windll.user32, ctypes.windll.gdi32
+        H = ctypes.c_void_p
+        u.GetWindowDC.restype, u.GetWindowDC.argtypes = H, [H]
+        u.ReleaseDC.argtypes = [H, H]
+        u.GetWindowRect.argtypes = [H, ctypes.POINTER(wintypes.RECT)]
+        u.PrintWindow.argtypes = [H, H, wintypes.UINT]
+        g.CreateCompatibleDC.restype, g.CreateCompatibleDC.argtypes = H, [H]
+        g.CreateCompatibleBitmap.restype, g.CreateCompatibleBitmap.argtypes = H, [H, ctypes.c_int, ctypes.c_int]
+        g.SelectObject.restype, g.SelectObject.argtypes = H, [H, H]
+        g.DeleteObject.argtypes = [H]
+        g.DeleteDC.argtypes = [H]
+        g.GetDIBits.argtypes = [H, H, wintypes.UINT, wintypes.UINT, ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT]
+        r = wintypes.RECT()
+        u.GetWindowRect(h, ctypes.byref(r))
+        w, a = r.right - r.left, r.bottom - r.top
+        if w < 200 or a < 150 or w > 8000 or a > 8000:
+            return None
+        hdc = u.GetWindowDC(h)
+        mdc = g.CreateCompatibleDC(hdc)
+        bmp = g.CreateCompatibleBitmap(hdc, w, a)
+        g.SelectObject(mdc, bmp)
+        ok = u.PrintWindow(h, mdc, 2)  # PW_RENDERFULLCONTENT
+
+        class BIH(ctypes.Structure):
+            _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                        ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                        ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG), ("biYPelsPerMeter", wintypes.LONG),
+                        ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
+        bi = BIH()
+        bi.biSize, bi.biWidth, bi.biHeight, bi.biPlanes, bi.biBitCount = ctypes.sizeof(BIH), w, -a, 1, 32
+        buf = ctypes.create_string_buffer(w * a * 4)
+        linhas = g.GetDIBits(mdc, bmp, 0, a, buf, ctypes.byref(bi), 0)
+        g.DeleteObject(bmp)
+        g.DeleteDC(mdc)
+        u.ReleaseDC(h, hdc)
+        if not ok or linhas != a:
+            return None
+        bruto = buf.raw
+        if bruto.count(b"\x00") > len(bruto) * 0.97:  # janela preta (aceleração da placa): desiste
+            return None
+        try:
+            r2 = subprocess.run([self.cfg.get("ffmpeg", "ffmpeg"), "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra",
+                                 "-s", "%dx%d" % (w, a), "-i", "-", "-vf", "scale=640:-2", "-q:v", "7", "-frames:v", "1",
+                                 "-f", "image2pipe", "-vcodec", "mjpeg", "-"], input=bruto, capture_output=True, timeout=20,
+                                creationflags=0x08000000)
+            jpg = r2.stdout
+        except Exception:
+            return None
+        if not jpg or len(jpg) > 95000:
+            return None
+        import base64
+        return "data:image/jpeg;base64," + base64.b64encode(jpg).decode()
+
+    def tirar(self, ativo):
+        if not WIN or not self.cfg.get("telas", True) or not ativo:
+            self.cache = None
+            return None
+        if time.time() - self.ult < 12 and self.cache is not None:
+            return self.cache
+        self.ult = time.time()
+        telas = []
+        try:
+            for h, tit in self._janelas():
+                if TELA_QUER.search(tit) and not TELA_NUNCA.search(tit):
+                    img = self._foto(h)
+                    if img:
+                        nome = re.sub(r"\s*-\s*(Google Chrome|Chromium|Microsoft Edge)\s*$", "", tit)
+                        telas.append({"tipo": "studio", "titulo": limpo(nome, 90), "img": img, "em": agora_iso()})
+                    if len(telas) >= 1:
+                        break
+        except Exception as e:
+            log("telas: " + repr(e)[:200])
+        self.cache = telas
+        return telas
+
+
 # ---------------------------------------------------------------- o agente
 
 class Agente:
@@ -741,6 +858,7 @@ class Agente:
         self.robo = Robo(cfg["robo"])
         self.sessao = Sessao(cfg["claude"])
         self.detalhe = Detalhe(cfg)
+        self.telas = Telas(cfg)
         st = ler_json(ESTADO, {})
         self.eventos = st.get("eventos", [])[-400:]
         self.feito = st.get("feito", [])[-300:]
@@ -857,7 +975,13 @@ class Agente:
             det = self.detalhe.montar(trab, self.robo.passos if (rob.get("fazendo") and robo_aberto) else [], rob.get("fazendo"))
         except Exception as e:
             log("detalhe: " + repr(e)[:200])
+        telas = []
+        try:
+            telas = self.telas.tirar(status in ("trabalhando", "esperando") or bool(rob.get("fazendo"))) or []
+        except Exception as e:
+            log("telas: " + repr(e)[:200])
         retrato = {
+            "telas": telas,
             "versao": VERSAO, "enviado": agora_iso(), "pc": os.environ.get("COMPUTERNAME", "PC"), "status": status,
             "esperando_s": round(espera), "sistema": sis, "modo": nome_modelo(self.sessao.modelo),
             "nucleo_aberto": claude_aberto or bool(self.sessao.arq), "fala": self.sessao.fala, "fala_ts": self.sessao.fala_ts,
