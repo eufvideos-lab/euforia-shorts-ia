@@ -28,7 +28,7 @@ import unicodedata
 import urllib.request
 from datetime import datetime, timedelta
 
-VERSAO = "1.2.0"
+VERSAO = "1.2.1"
 WIN = os.name == "nt"
 BASE = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "EuforiaLinhaPC")
 CONFIG = os.path.join(BASE, "config.json")
@@ -735,7 +735,7 @@ def segurar_acordado(sim):
 
 # ---------------------------------------------------------------- tela real (janela do robô no Studio)
 
-TELA_QUER = re.compile(r"youtube studio|studio\.youtube", re.I)
+TELA_QUER = re.compile(r"youtube[^|]{0,20}studio|studio\.youtube", re.I)
 TELA_NUNCA = re.compile(r"claude|anthropic|terminal|powershell|cmd\.exe|gmail|senha|password|login|entrar|monetiza|receita|revenue|analytics|ganhos|pagamento|banco|whatsapp|notion|n8n|painel do canal|dashboard|an[aá]lise", re.I)
 
 
