@@ -280,6 +280,42 @@ footer{grid-column:1/-1;text-align:center;font:500 .75em Inter;color:#5d5852;mar
 .cena{position:relative;flex:1;min-height:13em;margin:3.2em 0 1.2em;border-radius:1em;overflow:hidden}
 .mcur{position:absolute;left:0;top:0;width:2.1em;height:2.1em;z-index:5;pointer-events:none}
 .cj{position:absolute;inset:0;margin:auto;max-width:34em;max-height:100%;}
+/* mesa de controle: várias telas ao mesmo tempo */
+.mesaw{display:grid;grid-template-columns:minmax(0,3fr) minmax(16em,1fr);gap:1em}
+.mesac{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24em),1fr));gap:1em;align-content:start}
+@media (min-width:901px){.mesaw{height:calc(100vh - 7.5em);min-height:30em}.mesac{grid-auto-rows:minmax(17em,1fr)}.mesaw .trilha{max-height:none;height:100%}}
+@media (max-width:900px){.mesaw{grid-template-columns:minmax(0,1fr)}.pnl .ph2{flex-wrap:wrap}.pnl .ph2 b{flex:1 1 100%;order:2;white-space:normal}.pnl .ph2 i{display:none}.pnl .cena.mstc{min-height:18em}}
+.pnl{position:relative;background:radial-gradient(ellipse at 50% 30%,#1a120c,#0a0908 70%);border:1px solid #2a221b;border-radius:1.1em;padding:.9em 1em;display:flex;flex-direction:column;min-height:17em;overflow:hidden;animation:entra .5s ease-out}
+.pnl.vivo{border-color:#ff651866}
+.pnl .ph2{display:flex;align-items:center;gap:.55em;min-width:0}
+.pnl .ph2 em{font-style:normal;font-size:1.3em}
+.pnl .ph2 b{min-width:0;font:800 1em Archivo;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pnl .ph2 span{font:700 .78em Inter;color:var(--lar);background:#ff651818;border:1px solid #ff651844;border-radius:2em;padding:.15em .6em;white-space:nowrap}
+.pnl .ph2 i{margin-left:auto;font:800 .65em Inter;letter-spacing:.15em;color:#4ade80;font-style:normal;white-space:nowrap}
+.pnl .ph2 i:before{content:"● ";animation:pisca 1.2s steps(1) infinite}
+.pnl .cena{margin:.7em 0 0;min-height:12em}
+.pnl .leg2{font:600 .85em Inter;color:#bdb6ad;margin-top:.6em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* mini studio */
+.mst{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);height:min(100%,19em);background:#f7f7f7;border-radius:.7em;padding:.7em .8em;color:#111;display:flex;flex-direction:column;gap:.4em}
+.mst .tb{display:flex;align-items:center;gap:.5em;font:800 .78em Inter}.mst .tb i{width:1.4em;height:1em;border-radius:.25em;background:#f00}
+.mst .f{border:1px solid #ddd;border-radius:.45em;padding:.3em .55em;background:#fff;font:600 .75em Inter;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:mstf 8s infinite}
+.mst .f small{display:block;font:600 .8em Inter;color:#777}
+.mst .f:nth-child(2){animation-delay:0s}.mst .f:nth-child(3){animation-delay:1.6s}.mst .f:nth-child(4){animation-delay:3.2s}.mst .f:nth-child(5){animation-delay:4.8s}
+@keyframes mstf{0%,18%{border-color:#065fd4;box-shadow:0 0 0 2px #065fd433}20%,100%{border-color:#ddd;box-shadow:none}}
+.mst .bt{align-self:flex-start;margin-top:auto;background:#065fd4;color:#fff;font:800 .75em Inter;border-radius:.4em;padding:.35em .9em;animation:mstb 8s infinite}
+@keyframes mstb{0%,78%{transform:none}82%{transform:scale(.92)}86%,100%{transform:none}}
+.cena.mstc .mcur{animation:cMst 8s infinite}
+@keyframes cMst{0%,15%{left:60%;top:22%}20%,35%{left:55%;top:40%}40%,55%{left:50%;top:57%}60%,75%{left:45%;top:73%}80%,90%{left:12%;top:88%}100%{left:60%;top:22%}}
+/* vídeo real numa telinha */
+.rvid{position:absolute;inset:0;display:flex;flex-direction:column;gap:.5em}
+.rvid .q{position:relative;flex:1;border-radius:.6em;overflow:hidden;background:#000}
+.rvid .q img{width:100%;height:100%;object-fit:cover;display:block}
+.rvid .q b{position:absolute;right:.5em;top:.5em;font:800 .65em Inter;letter-spacing:.12em;color:var(--lar);background:#000a;border-radius:2em;padding:.2em .6em}
+.rvid .q .sc{position:absolute;left:0;right:0;height:30%;background:linear-gradient(180deg,transparent,#ff651822,transparent);animation:scan 2.6s linear infinite}
+@keyframes scan{from{top:-30%}to{top:100%}}
+.rvid .on2{position:relative;height:3.2em;display:flex;align-items:center;gap:1px}
+.rvid .on2 i{flex:1;background:#4a4038;border-radius:1px}.rvid .on2 i.d{background:var(--lar)}
+.rvid .on2 .ph{position:absolute;top:-.2em;bottom:-.2em;width:2px;background:#fff;animation:ph 7s linear infinite}
 /* capa */
 .thumb{position:absolute;left:50%;top:50%;width:min(92%,52em);max-height:96%;aspect-ratio:16/9;transform:translate(-50%,-50%);border-radius:.6em;overflow:hidden;background:#15110d;border:1px solid #2a221b}
 .thumb .l1{position:absolute;inset:0;background:radial-gradient(circle at 70% 40%,#ff6518aa,#3a1608 60%,#120a05);opacity:0;animation:l1 7s infinite}
@@ -511,7 +547,7 @@ function setStatus(st, txt){
 function digita(txt){
   var el=$('agoraTxt');
   if(digitando) clearInterval(digitando);
-  var i=0; el.innerHTML='<span></span><i class="cur"></i>'; var sp=el.firstChild;
+  txt=humano(txt); var i=0; el.innerHTML='<span></span><i class="cur"></i>'; var sp=el.firstChild;
   digitando=setInterval(function(){ i+=Math.max(1,Math.round(txt.length/40)); sp.textContent=txt.slice(0,i); if(i>=txt.length){ clearInterval(digitando); digitando=null; } },28);
 }
 function moverPeca(de, para, rotulo){
@@ -712,6 +748,7 @@ function demo(){
       agora:{estacao:r[0], cliente:r[1], texto:r[2]}, fala: i%3===0? 'Pacote de '+r[1].split(' ')[0]+' quase fechado, falta só o Juiz.' : '',
       robo:{fila: r[0]==='robo'?1:2, fazendo: r[0]==='robo'? {cliente:r[1],titulo:'LONGO DA SEMANA',visibilidade:'agendar'} : null, aberto:true},
       detalhe: demoDet(r),
+      trabalhos: (r[0]==='corte'||r[0]==='legenda'? [{prog:'ffmpeg',estacao:r[0],cliente:r[1],arquivo:'SHORT 2.mp4'}] : []).concat([{prog:'whisper',estacao:'transcricao',cliente:'Betânia Machado',peca:'transcrição'}]).concat(i%2? [{prog:'capas',estacao:'capa',cliente:'Roberta Almeida'}] : []),
       eventos:evs, feito:feito, seg_trabalho:sg }});
   }
   passo(); setInterval(passo, 3800);
@@ -761,9 +798,57 @@ function cenaHTML(t,u){
   return '<div class="mesa"><div class="tb2"><i></i><i></i><i></i></div><div class="bar"><i></i></div><div class="bar"><i></i></div><div class="bar"><i></i></div><div class="bar"><i></i></div><span class="bt">Rodar</span></div>'+CUR;
 }
 var PESSOA='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120"><circle cx="50" cy="40" r="22" fill="#c98f6b"/><path d="M28 34c3-20 41-20 44 0-7-8-37-8-44 0z" fill="#2a1a10"/><path d="M8 120c3-38 22-54 42-54s39 16 42 54z" fill="#1d2b3f"/></svg>');
+function rotTrab(t){
+  var pg=String(t.prog||'').toLowerCase();
+  if(pg==='editor'||pg==='ffmpeg') return {corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Separando o áudio',capa:'Tirando a foto do vídeo'}[t.estacao]||'Editando o vídeo';
+  if(pg==='transcritor'||pg==='whisper') return 'Transcrevendo o áudio';
+  return {corte:'Editando o vídeo',legenda:'Legendando',transcricao:'Transcrevendo o áudio',capa:'Montando as capas',carrossel:'Montando o carrossel',juiz:'Conferindo no Juiz',cards:'Atualizando cards e grade',robo:'Robô no YouTube'}[t.estacao]||'Rodando uma ferramenta';
+}
+function tituloYT(cli){ var tit=''; (ultimoRobo||[]).some(function(r){ if(cli && sem(r.cliente)===sem(cli) && r.titulo){ tit=r.titulo; return true; } return false; }); return tit; }
+function listaPaineis(pc){
+  var L=[], d=pc.detalhe, usouReal=false, emo=function(e){ var x=EST.filter(function(y){return y.id===e;})[0]; return x? x.em : '⚙️'; };
+  (pc.trabalhos||[]).slice(0,4).forEach(function(t){
+    var est=t.estacao||'outro', real = !usouReal && d && d.tipo===est && /^(ffmpeg|whisper|editor|transcritor)$/i.test(t.prog||'') && d.quadro;
+    if(real) usouReal=true;
+    L.push({k:'t|'+t.prog+'|'+est+'|'+(t.cliente||''), est:est, em:emo(est), tit:rotTrab(t), cli:t.cliente||'', real:real? d : null, leg: real&&d.fonte? d.fonte : (t.arquivo||t.peca||'')});
+  });
+  var rb=pc.robo||{};
+  if(rb.fazendo && rb.aberto!==false) L.push({k:'r|'+rb.fazendo.cliente, est:'robo', em:'🤖', tit:'Robô enviando ao YouTube', cli:rb.fazendo.cliente||'', yt:rb.fazendo.titulo||tituloYT(rb.fazendo.cliente), leg:(d&&d.tipo==='robo'&&d.passos&&d.passos.length? d.passos[d.passos.length-1].t : 'Enviando o vídeo')});
+  var ps=passosNucleo(pc), u=ps[ps.length-1];
+  if(u && Date.now()-new Date(u.ts).getTime()<15*60e3){
+    var est=u.estacao||classifica(u.texto), yt = est==='robo' || RX_YT.test(u.texto);
+    L.push({k:'n|'+(yt?'yt':est)+'|'+(u.cliente||''), est:yt?'robo':est, em:yt?'▶️':emo(est), tit:humano(u.texto), cli:u.cliente||'', yt: yt? (tituloYT(u.cliente)||'VÍDEO DA SEMANA') : null, leg:'🧠 Núcleo no comando', nucleo:true});
+  }
+  return L.slice(0,5);
+}
+function cenaPainel(p){
+  if(p.real){ var on=(p.real.onda||[]), n=on.length||60, b='', ini=p.real.ini||0, fim=p.real.fim||p.real.total||1, tot=p.real.onda_trecho? null : (p.real.total||fim);
+    for(var i=0;i<Math.min(n,90);i++){ var v=on.length? on[Math.floor(i*n/Math.min(n,90))] : 30+Math.random()*50, pos = tot? (i+.5)/Math.min(n,90)*tot : 1; b+='<i class="'+(tot&&pos>=ini&&pos<=fim?'d':'')+'" style="height:'+Math.max(6,v)+'%"></i>'; }
+    return '<div class="cena"><div class="rvid"><div class="q"><img class="rq" src="'+p.real.quadro+'" alt=""><div class="sc"></div><b>● '+({corte:'CORTANDO',legenda:'LEGENDANDO',transcricao:'OUVINDO'}[p.est]||'EDITANDO')+'</b></div><div class="on2">'+b+'<div class="ph"></div></div></div></div>'; }
+  if(p.yt) return '<div class="cena mstc"><div class="mst"><div class="tb"><i></i>YouTube Studio</div><div class="f"><small>Título</small>'+esc(p.yt)+'</div><div class="f"><small>Descrição</small>texto e links do canal</div><div class="f"><small>Miniatura</small>capa do vídeo</div><div class="f"><small>Visibilidade</small>Programar</div><span class="bt">Programar</span>'+CUR+'</div></div>';
+  var cl={capa:'capa',cards:'cards',juiz:'juiz',carrossel:'carrossel',corte:'video',legenda:'video',transcricao:'video'}[p.est]||'mesa0';
+  return '<div class="cena '+cl+'">'+cenaHTML(p.est,{cliente:p.cli})+'</div>';
+}
+function desenharMesa(pc,L,forcar){
+  var chave=L.map(function(p){ return p.k+'|'+(p.yt||''); }).join('#');
+  $('dTit').lastChild.textContent = L.length>1? 'Mesa de controle · '+L.length+' coisas ao mesmo tempo' : 'Mesa de controle';
+  if(forcar || dEstado.chave!=='mesa|'+chave){
+    dEstado.chave='mesa|'+chave; det.className='on mesa';
+    $('dCorpo').innerHTML='<div class="mesaw"><div class="mesac">'+L.map(function(p,i){ return '<div class="pnl vivo" data-i="'+i+'"><div class="ph2"><em>'+p.em+'</em><b>'+esc(p.tit)+'</b>'+(p.cli?'<span>'+esc(p.cli)+'</span>':'')+'<i>AO VIVO</i></div>'+cenaPainel(p)+'<div class="leg2"></div></div>'; }).join('')+
+      '</div><div class="trilha"><h3>● ÚLTIMOS PASSOS</h3><div id="oPas"></div></div></div>';
+  }
+  var pn=$('dCorpo').querySelectorAll('.pnl');
+  L.forEach(function(p,i){ var el=pn[i]; if(!el) return; el.querySelector('.leg2').textContent=p.leg||''; if(p.real){ var im=el.querySelector('.rq'); if(im && im.getAttribute('src')!==p.real.quadro) im.src=p.real.quadro; } });
+  var ps=passosNucleo(pc);
+  $('oPas').innerHTML = ps.map(function(e,i){ var ag=i===ps.length-1; return '<div class="passo'+(ag?' ag':'')+(e.erro?' er':'')+'"><b>'+hm(e.ts)+'</b><em>'+(ag?'●':e.erro?'↻':'✓')+'</em><span>'+(e.cliente?'<b style="color:var(--lar);font-size:1em">'+esc(e.cliente)+'</b> · ':'')+esc(humano(e.texto))+(e.erro?' (tentou de novo)':'')+'</span></div>'; }).join('') || '<div class="passo"><span>Esperando o próximo passo</span></div>';
+}
 function desenharDet(forcar){
   if(!det.classList.contains('on')) return;
-  var pc=ultimoPC||{}, d=pc.detalhe||detDoNucleo(pc);
+  var pc=ultimoPC||{};
+  $('dSub').textContent = 'VISÃO DETALHADA'+(pc.status==='trabalhando'?' · AO VIVO':'');
+  var L=listaPaineis(pc);
+  if(L.length){ dEstado.d=null; return desenharMesa(pc,L,forcar); }
+  var d=pc.detalhe||detDoNucleo(pc);
   var tipo = d? d.tipo : 'nucleo';
   var chave = tipo+'|'+(d&&!d.sintetico&&(d.fonte||d.titulo||d.saida)||'');
   $('dSub').textContent = 'VISÃO DETALHADA'+(pc.status==='trabalhando'?' · AO VIVO':'');
