@@ -658,7 +658,7 @@ class Sessao:
                         cli = clientes.achar(texto, extra)
                         est = estacao_de(texto, extra, c.get("name", ""))
                         self.pendentes[c.get("id")] = (ts, texto)
-                        eventos.append({"ts": ts, "fonte": "claude", "estacao": est, "cliente": cli, "texto": texto,
+                        eventos.append({"ts": ts, "fonte": "nucleo", "estacao": est, "cliente": cli, "texto": texto,
                                         "id": c.get("id", "")[-10:]})
                     elif c.get("type") == "text":
                         t = limpo((c.get("text") or "").split("\n")[0], 180)
@@ -670,7 +670,7 @@ class Sessao:
                     if c.get("type") == "tool_result":
                         self.pendentes.pop(c.get("tool_use_id"), None)
                         if c.get("is_error"):
-                            eventos.append({"ts": ts, "fonte": "claude", "estacao": "", "cliente": "", "texto": "",
+                            eventos.append({"ts": ts, "fonte": "nucleo", "estacao": "", "cliente": "", "texto": "",
                                             "erro_de": (c.get("tool_use_id") or "")[-10:]})
         return eventos
 
@@ -686,12 +686,37 @@ class Sessao:
 
 
 def nome_modelo(m):
+    # a tela nunca mostra o nome do modelo: só o "modo" do Núcleo
     m = (m or "").lower()
-    for k, v in (("fable", "Fable"), ("opus", "Opus"), ("sonnet", "Sonnet"), ("haiku", "Haiku")):
+    for k, v in (("fable", "potência máxima"), ("opus", "potência máxima"), ("sonnet", "modo turbo"), ("haiku", "modo leve")):
         if k in m:
-            num = re.search(r"(\d+)[-.](\d+)", m)
-            return v + (" " + num.group(1) + "." + num.group(2) if num else "")
+            return v
     return ""
+
+
+# a tela é pública: nada de nomes de fornecedor, modelo ou ferramenta
+DISCRETO = [
+    (r"(?i)\bclaude[ -]?code\b", "Núcleo"), (r"(?i)\bclaude\b", "Núcleo"), (r"(?i)\banthropic\b", ""),
+    (r"(?i)\b(opus|sonnet|haiku|fable)( ?\d+([.-]\d+)?)?\b", "Núcleo"),
+    (r"(?i)\bfaster[-_ ]?whisper\b|\bwhisper\b", "transcritor"),
+    (r"(?i)\bff(mpeg|probe)(\.exe)?\b", "editor"), (r"(?i)\bpythonw?(\.exe)?\b", "script"),
+    (r"(?i)\bn8n\b", "servidor"), (r"(?i)\bplaywright\b|\bpuppeteer\b", "navegador"),
+    (r"(?i)\bnode(\.exe|js)?\b", "script"), (r"(?i)\bnpm\b", "script"),
+]
+
+
+def discreto(o):
+    if isinstance(o, str):
+        if o.startswith("data:") or len(o) > 400:
+            return o
+        for a, b in DISCRETO:
+            o = re.sub(a, b, o)
+        return re.sub(r"Núcleo( Núcleo)+", "Núcleo", o)
+    if isinstance(o, list):
+        return [discreto(x) for x in o]
+    if isinstance(o, dict):
+        return {k: discreto(v) for k, v in o.items()}
+    return o
 
 
 # ---------------------------------------------------------------- segurar acordado (Windows)
@@ -831,12 +856,13 @@ class Agente:
             log("detalhe: " + repr(e)[:200])
         retrato = {
             "versao": VERSAO, "enviado": agora_iso(), "pc": os.environ.get("COMPUTERNAME", "PC"), "status": status,
-            "esperando_s": round(espera), "sistema": sis, "modelo": nome_modelo(self.sessao.modelo),
-            "claude_aberto": claude_aberto or bool(self.sessao.arq), "fala": self.sessao.fala, "fala_ts": self.sessao.fala_ts,
+            "esperando_s": round(espera), "sistema": sis, "modo": nome_modelo(self.sessao.modelo),
+            "nucleo_aberto": claude_aberto or bool(self.sessao.arq), "fala": self.sessao.fala, "fala_ts": self.sessao.fala_ts,
             "agora": foco, "trabalhos": [{k: v for k, v in t.items() if not k.startswith("_")} for t in trab][:8],
             "robo": rob, "detalhe": det, "eventos": self.eventos[-90:], "feito": self.feito[-120:],
             "seg_trabalho": self.seg_trab, "inicio_rodada": self.inicio_rodada,
         }
+        retrato = discreto(retrato)
         gravar_json(ESTADO, {"eventos": self.eventos, "feito": self.feito, "seg_trab": self.seg_trab,
                              "inicio_rodada": self.inicio_rodada})
         return retrato

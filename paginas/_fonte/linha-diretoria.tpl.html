@@ -6,7 +6,6 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#050505">
 <title>Linha da diretoria · o PC trabalhando</title>
-<meta name="claude:search" content="Painel ao vivo, escuro e animado, que mostra o que um computador está fazendo de madrugada: um núcleo com anéis de CPU, placa de vídeo e memória, a frase do que ele faz agora, uma linha de oito estações (transcrição, corte, legendas, capas, carrossel, juiz, robô do YouTube, cards) com a estação ativa acesa em laranja, placar, peças prontas por cliente, fila do robô do YouTube e uma fita de acontecimentos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -296,7 +295,7 @@ footer{grid-column:1/-1;text-align:center;font:500 .75em Inter;color:#5d5852;mar
     <div class="agcli" id="agCli"></div>
     <div class="fala" id="fala"></div>
     <button class="bDet" id="bDet">🔍 VISÃO DETALHADA</button>
-    <div class="alerta" id="alerta">⏸ O PC parou há <b id="espMin">–</b>. Pode estar esperando uma permissão sua: dê uma olhada na tela do PC ou na conversa do Claude.</div>
+    <div class="alerta" id="alerta">⏸ O PC parou há <b id="espMin">–</b>. Pode estar esperando uma permissão sua: dê uma olhada na tela do PC.</div>
     <div class="alerta2" id="alerta2">📡 Sem sinal do PC há <b id="semMin">–</b>. Ele pode estar desligado, sem internet ou dormindo.</div>
   </section>
 
@@ -365,6 +364,18 @@ var ENG = '<svg class="eng" viewBox="0 0 24 24" fill="currentColor"><path d="M19
 var PAL = ['#FF6518','#FFB020','#3DDC84','#5EC8FF','#C792EA','#FF7AA2','#F2EFEA','#9BE15D','#FFD166','#7AA2FF'];
 function cor(nome){ var h=0; nome=String(nome||''); for(var i=0;i<nome.length;i++) h=(h*31+nome.charCodeAt(i))>>>0; return PAL[h%PAL.length]; }
 function ini(nome){ var p=String(nome||'?').replace(/^(dr|dra)\.?\s+/i,'').split(/\s+/).filter(Boolean); return ((p[0]||'?')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase(); }
+// a tela é pública: nunca mostra fornecedor, modelo nem ferramenta
+var DISC=[[/\b\x63laude[ -]?code\b/gi,'Núcleo'],[/\b\x63laude\b/gi,'Núcleo'],[/\b\x61nthropic\b/gi,''],[/\b(\x6fpus|\x73onnet|\x68aiku|\x66able)( ?\d+([.-]\d+)?)?\b/gi,'Núcleo'],
+  [/\bfaster[-_ ]?\x77hisper\b|\b\x77hisper\b/gi,'transcritor'],[/\bff(mpeg|probe)(\.exe)?\b/gi,'editor'],[/\b\x70ythonw?(\.exe)?\b/gi,'script'],[/\bn8n\b/gi,'servidor'],
+  [/\bplaywright\b|\bpuppeteer\b/gi,'navegador'],[/\bnode(\.exe|js)?\b/gi,'script'],[/\bnpm\b/gi,'script']];
+function discreto(o){
+  if(typeof o==='string'){ if(o.indexOf('data:')===0||o.length>400) return o; DISC.forEach(function(r){ o=o.replace(r[0],r[1]); }); return o.replace(/Núcleo( Núcleo)+/g,'Núcleo'); }
+  if(Array.isArray(o)) return o.map(discreto);
+  if(o && typeof o==='object'){ var r={}; for(var k in o) r[k]=discreto(o[k]); if(r.modelo!=null && r.modo==null){ r.modo=modoDe(o.modelo); delete r.modelo; } var ca='\x63laude_aberto'; if(r[ca]!=null){ r.nucleo_aberto=r[ca]; delete r[ca]; } return r; }
+  return o;
+}
+function modoDe(m){ m=String(m||'').toLowerCase(); return /\x6fpus|\x66able/.test(m)?'potência máxima':/\x73onnet/.test(m)?'modo turbo':/\x68aiku/.test(m)?'modo leve':''; }
+function nuc(e){ return /^(\x63laude|nucleo|núcleo)$/i.test(e.fonte||''); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 function hm(ts){ try{ return new Date(ts).toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 function dmhm(ts){ try{ var d=new Date(ts); if(isNaN(d)) return String(ts||''); return d.toLocaleDateString('pt-BR',{timeZone:TZ,weekday:'short',day:'2-digit',month:'2-digit'}).replace('.','')+' '+hm(ts); }catch(e){ return ''; } }
@@ -373,8 +384,8 @@ function sem(s){ return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/
 function classifica(t){
   t = sem(t);
   var R = [['robo',/robo|studio|youtube|agend|publica|upload|nao listado|programa/],['juiz',/juiz|checklist|conferi|confere|revis|aprova|qualidade/],
-    ['transcricao',/whisper|transcri|audio|fala|voz/],['legenda',/legend|\.ass\b|subtitles/],['capa',/thumb|capa|banner|png|jpg|foto|imagem/],
-    ['carrossel',/carross|story|instagram|\big\b|reels?\b/],['corte',/ffmpeg|render|cort|short|montar|emend|recort|video|longo|edi|bruto|mp4/],['cards',/notion|card|grade|obs|slot/]];
+    ['transcricao',/\x77hisper|transcri|audio|fala|voz/],['legenda',/legend|\.ass\b|subtitles/],['capa',/thumb|capa|banner|png|jpg|foto|imagem/],
+    ['carrossel',/carross|story|instagram|\big\b|reels?\b/],['corte',/\x66fmpeg|render|cort|short|montar|emend|recort|video|longo|edi|bruto|mp4/],['cards',/notion|card|grade|obs|slot/]];
   for(var i=0;i<R.length;i++) if(R[i][1].test(t)) return R[i][0];
   return 'outro';
 }
@@ -422,6 +433,7 @@ function moverPeca(de, para, rotulo){
 }
 
 function desenhar(d){
+  d = discreto(d);
   var pc=d.pc||{}, s=pc.sistema||{}, idade=d.idade_s, demo=!!d.demo;
   var st=pc.status||'ocioso';
   if(!d.pc) st='semsinal';
@@ -439,8 +451,8 @@ function desenhar(d){
   $('lGpu').textContent = s.gpu!=null? s.gpu+'%' + (s.gpu_temp? ' · '+s.gpu_temp+'°':'') : '–';
   $('lRam').textContent = s.ram!=null? s.ram+'%' : '–';
   var inf=[];
-  if(pc.modelo) inf.push('🧠 Claude no comando · <b>'+esc(pc.modelo)+'</b>');
-  else if(pc.claude_aberto) inf.push('🧠 Claude no comando');
+  if(pc.modo) inf.push('🧠 Núcleo no comando · <b>'+esc(pc.modo)+'</b>');
+  else if(pc.nucleo_aberto) inf.push('🧠 Núcleo no comando');
   if(pc.inicio_rodada) inf.push('⏱ rodada desde <b>'+hm(pc.inicio_rodada)+'</b>');
   if(s.bateria!=null) inf.push((s.tomada?'🔌 na tomada · ':'🔋 na bateria · ')+'<b>'+s.bateria+'%</b>');
   if(s.ligado_h!=null) inf.push('💻 ligado há <b>'+dur(s.ligado_h*3600)+'</b>');
@@ -502,7 +514,7 @@ function desenhar(d){
   var hoje=new Date().toLocaleDateString('sv-SE',{timeZone:TZ});
   var seg=(pc.seg_trabalho||{})[hoje]||0;
   var e12=evs.filter(function(e){ return new Date(e.ts).getTime()>corte12; });
-  var passos=e12.filter(function(e){ return e.fonte==='claude' || e.fonte==='pc'; }).length;
+  var passos=e12.filter(function(e){ return nuc(e) || e.fonte==='pc'; }).length;
   var feitos=(pc.feito||[]).filter(function(f){ return new Date(f.ts).getTime()>corte12; });
   var clis={}; e12.concat(feitos).forEach(function(e){ if(e.cliente) clis[e.cliente]=1; });
   kpi('k1', seg? (seg/3600).toFixed(1).replace('.',',')+' h' : '0 h', Math.min(100,seg/36));
@@ -517,7 +529,7 @@ function desenhar(d){
   feitos.forEach(function(f){ add(f.cliente,{t:new Date(f.ts).getTime(),txt:rotPeca(f.peca),cls:''}); });
   prog.forEach(function(r){ add(r.cliente,{t:new Date(r.em).getTime(),txt:'🤖 '+(/short/i.test(r.tipo)?'short':'longo')+' '+(/^\d{4}-/.test(r.quando)?dmhm(r.quando).split(' ').slice(0,2).join(' '):r.quando),cls:'ok'}); });
   avis.forEach(function(r){ add(r.cliente,{t:new Date(r.em).getTime(),txt:'⚠ '+(/short/i.test(r.tipo)?'short':'longo')+' com aviso',cls:'er'}); });
-  e12.forEach(function(e){ if(e.cliente && e.fonte==='claude' && /juiz|aprov|checklist/i.test(sem(e.texto))) add(e.cliente,{t:new Date(e.ts).getTime(),txt:'⚖ passou no Juiz',cls:'ok',uniq:1}); });
+  e12.forEach(function(e){ if(e.cliente && nuc(e) && /juiz|aprov|checklist/i.test(sem(e.texto))) add(e.cliente,{t:new Date(e.ts).getTime(),txt:'⚖ passou no Juiz',cls:'ok',uniq:1}); });
   var cs=Object.keys(porCli).sort(function(a,b){ return porCli[b].ultimo-porCli[a].ultimo; });
   $('feitoN').textContent = cs.length? cs.length+' clientes' : '';
   $('fGrid').innerHTML = cs.slice(0,16).map(function(c){
@@ -558,7 +570,7 @@ var _des=desenhar; desenhar=function(d){ if(!d.demo) ultimoDado=d; _des(d); ulti
 function demo(){
   emDemo=true;
   var ROTEIRO=[
-    ['transcricao','Sônia Jordão','Transcrever o bruto do longo de 21/12 (Whisper)'],
+    ['transcricao','Sônia Jordão','Transcrever o bruto do longo de 21/12 (transcritor)'],
     ['corte','Sônia Jordão','Cortar os 3 shorts do longo de 21/12'],
     ['legenda','Sônia Jordão','Legendar os 3 shorts no padrão do canal'],
     ['capa','Sônia Jordão','Gerar as capas dos shorts com o rosto centralizado'],
@@ -587,19 +599,19 @@ function demo(){
   }
 
   var t0=Date.now()-38*60e3, evs=[], feito=[], i=0, seg=2.6*3600;
-  for(var k=0;k<7;k++){ var r=ROTEIRO[k]; evs.push({ts:new Date(t0+k*4*60e3).toISOString(),fonte:'claude',estacao:r[0],cliente:r[1],texto:r[2],feito:r[0]==='robo'}); if(PECA[r[0]]) feito.push({ts:evs[evs.length-1].ts,cliente:r[1],peca:PECA[r[0]]}); }
+  for(var k=0;k<7;k++){ var r=ROTEIRO[k]; evs.push({ts:new Date(t0+k*4*60e3).toISOString(),fonte:'nucleo',estacao:r[0],cliente:r[1],texto:r[2],feito:r[0]==='robo'}); if(PECA[r[0]]) feito.push({ts:evs[evs.length-1].ts,cliente:r[1],peca:PECA[r[0]]}); }
   i=7;
   var robo=(DEMO_ROBO||[]).map(function(r,j){ var c=Object.assign({},r); c.em=new Date(Date.now()-(j+1)*11*60e3).toISOString(); return c; });
   function passo(){
     var r=ROTEIRO[i%ROTEIRO.length]; i++;
-    var e={ts:new Date().toISOString(),fonte:'claude',estacao:r[0],cliente:r[1],texto:r[2],feito:r[0]==='robo'};
+    var e={ts:new Date().toISOString(),fonte:'nucleo',estacao:r[0],cliente:r[1],texto:r[2],feito:r[0]==='robo'};
     evs.push(e); if(evs.length>90) evs.shift();
     if(PECA[r[0]]) feito.push({ts:e.ts,cliente:r[1],peca:PECA[r[0]]});
     seg+=4;
     var cpu = r[0]==='corte'||r[0]==='legenda'? 70+Math.round(Math.random()*25) : r[0]==='transcricao'? 55+Math.round(Math.random()*20) : 12+Math.round(Math.random()*20);
     var hoje=new Date().toLocaleDateString('sv-SE',{timeZone:TZ}), sg={}; sg[hoje]=seg;
     desenhar({demo:true, recebido:new Date().toISOString(), idade_s:3, robo:robo, pc:{
-      status:'trabalhando', modelo:'Sonnet 5.5', claude_aberto:true, inicio_rodada:new Date(t0-60e3).toISOString(),
+      status:'trabalhando', modo:'modo turbo', nucleo_aberto:true, inicio_rodada:new Date(t0-60e3).toISOString(),
       sistema:{cpu:cpu, gpu: r[0]==='corte'||r[0]==='legenda'? 60+Math.round(Math.random()*30): 4, gpu_temp:62, ram:58+Math.round(Math.random()*8), bateria:100, tomada:true, ligado_h:9.4},
       agora:{estacao:r[0], cliente:r[1], texto:r[2]}, fala: i%3===0? 'Pacote de '+r[1].split(' ')[0]+' quase fechado, falta só o Juiz.' : '',
       robo:{fila: r[0]==='robo'?1:2, fazendo: r[0]==='robo'? {cliente:r[1],titulo:'LONGO DA SEMANA',visibilidade:'agendar'} : null, aberto:true},
@@ -622,11 +634,11 @@ var PASSOS_STUDIO=[['arquivo',/arquivo|envio do canal|ativar o canal/i],['titulo
 function desenharDet(forcar){
   if(!det.classList.contains('on')) return;
   var pc=ultimoPC||{}, d=pc.detalhe||null;
-  var tipo = d? d.tipo : 'claude';
+  var tipo = d? d.tipo : 'nucleo';
   var chave = tipo+'|'+(d&&(d.fonte||d.titulo||d.saida)||'');
   $('dSub').textContent = 'VISÃO DETALHADA'+(pc.status==='trabalhando'?' · AO VIVO':'');
   var cli = d&&d.cliente? d.cliente : (pc.agora&&pc.agora.cliente)||'';
-  var nomes={corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Transcrevendo o áudio',robo:'Robô no YouTube Studio',claude:'O que o Claude está fazendo'};
+  var nomes={corte:'Cortando o vídeo',legenda:'Legendando o vídeo',transcricao:'Transcrevendo o áudio',robo:'Robô no YouTube Studio',nucleo:'O que o Núcleo está fazendo'};
   $('dTit').lastChild.textContent = (nomes[tipo]||'Trabalhando')+(cli?' · '+cli:'');
   if(forcar || chave!==dEstado.chave){ dEstado.chave=chave; montarDet(tipo,d,pc); }
   dEstado.d=d; dEstado.recebido=Date.now(); atualizarDet(tipo,d,pc);
@@ -686,7 +698,7 @@ function atualizarDet(tipo,d,pc){
       $('dCur').style.transform='translate('+x+'px,'+y+'px)';
       var q=$('dClq'); setTimeout(function(){ q.style.left=x+'px'; q.style.top=y+'px'; q.classList.remove('v'); void q.offsetWidth; q.classList.add('v'); },950); }
   } else {
-    var evs=(pc.eventos||[]).filter(function(e){ return e.fonte==='claude'||e.fonte==='pc'; }).slice(-14);
+    var evs=(pc.eventos||[]).filter(function(e){ return nuc(e)||e.fonte==='pc'; }).slice(-14);
     $('dTerm').innerHTML = evs.map(function(e){ return '<div><b>'+hm(e.ts)+'</b> '+(e.cliente?'['+esc(e.cliente)+'] ':'')+esc(e.texto)+(e.erro?' ✖':'')+'</div>'; }).join('')+
       (pc.fala? '<div style="color:#bdb6ad">» '+esc(pc.fala)+'</div>':'')+'<div><span class="cur"></span></div>';
   }
