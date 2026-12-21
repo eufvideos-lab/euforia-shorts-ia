@@ -155,6 +155,13 @@ Se ainda faltar o essencial (nenhuma foto do cliente em lugar nenhum, tema impos
    - **Texto** (copy, bio, SEO, guia, funil, estratégia, pautas): direto no corpo do card, numa seção
      "## 🏢 Entrega do escritório (Máquina do Escritório, dd/mm)". Roteiros e pautas vão no banco 🎬 Pautas e
      Roteiros, ligados ao cliente, Status Em revisão, e o card leva os links.
+     **Roteiros SEMPRE em PDF também (21/12/2026, pedido do Henrique; o Rômulo edita no Notion se precisar ou já manda o
+     PDF ao cliente):** além das páginas no 🎬, monte um .md com todos os roteiros do pedido (capa com a lista, depois
+     um roteiro por seção separada por `===`, mesmo texto do Notion, com as marcações de corte e a Ficha dos cortes) e rode
+     `python3 escritorio/roteiros/gerar.py roteiros.md "<Cliente> - Roteiros NN a NN.pdf" --cor <cor da ficha> --cor2 <cor 2>`.
+     Suba no Drive do cliente com a ponte e ponha o link do PDF em "Link do arquivo" do card (o painel mostra "Baixar
+     PDF" em Meus pedidos). No topo do Obs: `[Escritório dd/MM HH:mm] Feito: N roteiros (PDF no Link do arquivo; Notion: <links>)`.
+     Lote de pautas: o mesmo, PDF "<Cliente> - Lote N de pautas.pdf".
    - **Apresentação de call** (o Rômulo usa na call): slides HTML com notas do apresentador. Padrão das calls
      anteriores do cliente; termina com o slide de feedback "O que vocês estão achando do Grupo Euforia até agora?"
      antes do agradecimento.

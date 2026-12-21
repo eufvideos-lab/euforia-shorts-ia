@@ -2042,7 +2042,8 @@ async function apagarPedido(b){
 }
 
 // Situação completa e cronograma voltam como PDF no Drive: o botão baixa direto (export de download do Drive).
-const docPdf = p => /SITUAÇÃO COMPLETA|CRONOGRAMA/.test(String(p.nome || ''));
+// Roteiros e pautas também saem em PDF desde 21/12/2026: botão Baixar PDF quando o link é um arquivo do Drive.
+const docPdf = p => /SITUAÇÃO COMPLETA|CRONOGRAMA/.test(String(p.nome || '')) || (/ROTEIRO|PAUTA/i.test(String(p.nome || '') + ' ' + String(p.tipo || '')) && /drive\.google\.com\/file\/d\//.test(String(p.link || '')));
 const baixar = l => { const m = String(l).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=download&)?id=)([\w-]{20,})/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : l; };
 const AJTIPOS = ['Palavra cortada', 'Frase repetida', 'B-roll', 'Texto ou legenda', 'Música ou som', 'Corte ou frame solto', 'Cor ou imagem', 'Outro'];
 function linhaAjuste(){
