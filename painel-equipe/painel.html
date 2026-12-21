@@ -695,6 +695,77 @@ const TIPOS = [
  {id:'copy',g:'Página e Instagram',nome:'Copy',maq:'Máquina do Escritório',le:'Oferta e tom do cliente.',volta:'Texto no corpo do card.',link:'Onde vai a copy',ex:'Legenda do lançamento.',mao:'Notion'},
  {id:'outro',g:'Outro',nome:'Outro pedido',maq:'Máquina do Escritório',le:'O que você escrever aqui.',volta:'Depende do pedido.',link:'Link (opcional)',ex:'Descreva o que precisa.',mao:'Outro'}
 ];
+// Previsão de chegada (21/12/2026, pedido do Henrique): quem pede pelo painel vê quando a máquina pega e quando chega.
+// Horários reais das rotinas (Recife, seg a sex), quantos pedidos cada rodada faz e quanto dura. Pedido do painel
+// passa na frente dos cards automáticos (decisão de 21/12), então só os pedidos do painel na fila contam como "na frente".
+const AGENDA_MAQ = {
+  'Máquina do Escritório': { h: ['09:15', '14:15'], n: 3, dur: 60 },
+  'Máquina de Longos': { h: ['08:37', '11:37', '14:37', '17:37'], n: 1, dur: 90 },
+  'Máquina de Shorts': { h: ['08:07', '11:07', '14:07', '17:07'], n: 3, dur: 60 },
+  'máquina que fez o vídeo': { h: ['08:07', '11:07', '14:07', '17:07'], n: 3, dur: 60 },
+  'Máquina de Carrosséis': { h: ['08:47', '11:47', '14:47', '17:47'], n: 2, dur: 45 },
+  'Máquina de Apresentações de call': { h: ['08:05', '10:05', '12:05', '14:05', '16:05', '18:05'], n: 1, dur: 60 },
+  'Máquina de Pautas e roteiros': { h: ['08:35', '12:35', '16:35'], n: 1, dur: 60 },
+  'Máquina de Setup': { h: ['08:45', '12:45', '16:45'], n: 1, dur: 90 }
+};
+const RECIFE = 3 * 3600e3; // Recife = UTC-3 o ano todo; datas abaixo em "hora de Recife" guardada como UTC.
+const agoraRecife = () => new Date(Date.now() - RECIFE);
+const DSEM = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+function previsaoMaq(maq, frente, desde){
+  const a = AGENDA_MAQ[maq] || AGENDA_MAQ['Máquina do Escritório'], t0 = desde || agoraRecife();
+  let pular = Math.floor((frente || 0) / a.n);
+  for (let d = 0; d < 21; d++) {
+    const dia = new Date(Date.UTC(t0.getUTCFullYear(), t0.getUTCMonth(), t0.getUTCDate() + d)), w = dia.getUTCDay();
+    if (w === 0 || w === 6) continue;
+    for (const h of a.h) {
+      const r = new Date(dia.getTime() + (+h.slice(0, 2)) * 3600e3 + (+h.slice(3)) * 60e3);
+      if (r <= t0) continue;
+      if (pular-- > 0) continue;
+      return { rodada: r, chega: new Date(r.getTime() + a.dur * 60e3) };
+    }
+  }
+  return null;
+}
+function quandoTxt(x){
+  const h = agoraRecife(), hoje = Date.UTC(h.getUTCFullYear(), h.getUTCMonth(), h.getUTCDate());
+  const d = Math.round((Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()) - hoje) / 864e5);
+  const hm = String(x.getUTCHours()).padStart(2, '0') + 'h' + String(x.getUTCMinutes()).padStart(2, '0');
+  return (d === 0 ? 'hoje' : d === 1 ? 'amanhã' : d < 7 ? DSEM[x.getUTCDay()] : String(x.getUTCDate()).padStart(2, '0') + '/' + String(x.getUTCMonth() + 1).padStart(2, '0')) + ' ' + hm;
+}
+// Máquina de um pedido já feito, pelo Tipo do card (o painel não guarda o id do tipo pedido).
+function maqDoPedido(p){
+  const t = TIPOS.find(x => x.nome === p.tipo || x.id === p.tipo); if (t && t.maq) return t.maq;
+  const s = String(p.tipo || '') + ' ' + String(p.nome || '');
+  return /longo|podcast/i.test(s) ? 'Máquina de Longos' : /shorts?/i.test(s) ? 'Máquina de Shorts' : /carross/i.test(s) ? 'Máquina de Carrosséis'
+    : /apresenta/i.test(s) ? 'Máquina de Apresentações de call' : /roteiro|pauta/i.test(s) ? 'Máquina de Pautas e roteiros'
+    : /setup|p[áa]gina|funil|estrat[ée]gia/i.test(s) ? 'Máquina de Setup' : 'Máquina do Escritório';
+}
+// "21/12 09:54" (ou "21/12/2026 09:54") → data em hora de Recife; sem data volta null.
+function pedidoEm(p){
+  const m = String(p.quando || '').match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?\s+(\d{2}):(\d{2})/); if (!m) return null;
+  const h = agoraRecife(); let y = m[3] ? +m[3] : h.getUTCFullYear();
+  if (!m[3] && +m[2] > h.getUTCMonth() + 1) y--;
+  return new Date(Date.UTC(y, +m[2] - 1, +m[1], +m[4], +m[5]));
+}
+const naFilaPainel = p => situacao(p).t === 'Na fila do escritório' || situacao(p).t.startsWith('Na máquina');
+// Previsão de um pedido: na fila conta quem do painel pediu antes para a mesma máquina; sendo feito = até a duração da rodada.
+function previsaoPedido(p){
+  const s = situacao(p); if (s.g !== 'andando') return null;
+  const maq = maqDoPedido(p), a = AGENDA_MAQ[maq] || AGENDA_MAQ['Máquina do Escritório'];
+  if (s.t === 'Sendo feito') return { t: 'sendo feito, chega em até ~' + Math.round(a.dur / 60 * 10) / 10 + 'h', c: 'info' };
+  if (!naFilaPainel(p)) return null;
+  const em = pedidoEm(p);
+  const frente = (D.pedidos || []).filter(x => x.id !== p.id && naFilaPainel(x) && maqDoPedido(x) === maq && (pedidoEm(x) || 0) < (em || Infinity)).length;
+  const pr = previsaoMaq(maq, frente); if (!pr) return null;
+  return { t: 'previsão ' + quandoTxt(pr.chega), c: '', pr, frente, maq };
+}
+// Texto do formulário: posição, próxima rodada e hora estimada.
+function previsaoNova(maq){
+  const frente = (D && D.pedidos || []).filter(x => naFilaPainel(x) && maqDoPedido(x) === maq).length;
+  const pr = previsaoMaq(maq, frente); if (!pr) return '';
+  return (frente ? frente + ' pedido' + (frente > 1 ? 's' : '') + ' do painel na frente. ' : 'Nenhum pedido do painel na frente. ')
+    + 'A ' + maq + ' pega ' + quandoTxt(pr.rodada) + ' e entrega até ~' + quandoTxt(pr.chega).replace(/^hoje /, '') + '.';
+}
 // Situação completa e cronograma só aparecem no Pedir ao escritório quando a máquina deles estiver no ar.
 const SITUACAO_NO_AR = true;
 if (!SITUACAO_NO_AR && !DEMO) for (let i = TIPOS.length - 1; i >= 0; i--) if (TIPOS[i].so) TIPOS.splice(i, 1);
@@ -1936,7 +2007,7 @@ function listaPedidos(){
   const l = (D.pedidos || []).filter(p => (MP === 'eu' ? p.por === D.nome : !MP || p.por === MP) && (!q || (p.clienteNome + ' ' + p.nome + ' ' + p.texto).toLowerCase().includes(q)));
   const item = p => { const s = situacao(p), k = diff(p.prazo), abre = D.cards.some(c => c.id === p.id);
     const corpo = `<span class="t">${esc(p.clienteNome)} · ${esc(p.nome)}</span>
-      <span class="meta"><span class="chip ${s.c}">${esc(s.t)}</span><span class="chip">${esc(p.tipo || 'Pedido')}</span><span class="chip">Pedido ${esc(p.quando)}</span>${MP !== 'eu' ? `<span class="chip">por ${esc(p.por)}</span>` : ''}${s.g === 'andando' && p.prazo ? (k < 0 ? `<span class="chip red">Atrasado ${-k}d</span>` : `<span class="chip">Prazo ${fmt(p.prazo)}</span>`) : ''}${/À MÃO/.test(p.modo) ? '<span class="chip">À mão</span>' : ''}</span>
+      <span class="meta"><span class="chip ${s.c}">${esc(s.t)}</span><span class="chip">${esc(p.tipo || 'Pedido')}</span><span class="chip">Pedido ${esc(p.quando)}</span>${MP !== 'eu' ? `<span class="chip">por ${esc(p.por)}</span>` : ''}${s.g === 'andando' && p.prazo ? (k < 0 ? `<span class="chip red">Atrasado ${-k}d</span>` : `<span class="chip">Prazo ${fmt(p.prazo)}</span>`) : ''}${/À MÃO/.test(p.modo) ? '<span class="chip">À mão</span>' : ''}${(() => { const v = previsaoPedido(p); return v ? `<span class="chip ${v.c}" title="Pelos horários da máquina, seg a sex">${esc(v.t)}</span>` : ''; })()}</span>
       ${p.texto ? `<span class="sub" style="font-size:13px">${esc(p.texto)}</span>` : ''}
       ${s.g === 'falta' && p.falta ? `<span class="sub" style="font-size:13px;color:var(--bad)">O escritório precisa: ${esc(p.falta)}</span>` : ''}`;
     const links = [p.quadro ? `<a class="btn" style="text-decoration:none" href="${esc(p.quadro)}" target="_blank" rel="noopener">Ver na máquina</a>` : '', s.g === 'pronto' && p.link ? (docPdf(p) ? `<a class="btn primary" style="text-decoration:none" href="${esc(baixar(p.link))}" target="_blank" rel="noopener">Baixar PDF</a>` : `<a class="btn" style="text-decoration:none" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir arquivo</a>`) : ''].join('');
@@ -2006,8 +2077,9 @@ function atualizarPedido(){
     <dl class="dl"><dt>Quem faz</dt><dd><b>${manual ? 'Escritório, à mão' : t.maq}</b>${manual ? ' em ' + esc(pf.value) : ''}</dd>
     ${manual ? '' : `<dt>O que lê</dt><dd>${t.le}</dd>`}
     <dt>O que volta</dt><dd>${t.volta}</dd>
+    ${manual ? '' : `<dt>Quando chega</dt><dd><b>${esc(previsaoNova(t.maq))}</b></dd>`}
     <dt>Card</dt><dd>Entregas, Responsável = Escritório (Flau + IA), ${manual ? '<span class="chip warn">À mão</span>' : '<span class="chip info">Automático</span>'}</dd></dl>
-    <p class="note">${manual ? 'Pedido à mão cai na fila do escritório com prazo, não na fila da IA.' : 'A máquina pega na próxima rodada. Se faltar algo do cliente, o card volta com o aviso "Falta do cliente".'}</p>`;
+    <p class="note">${manual ? 'Pedido à mão cai na fila do escritório com prazo, não na fila da IA.' : 'Previsão pelos horários da máquina (seg a sex). Precisa antes disso? Avise a diretoria, que pode acelerar a máquina. Se faltar algo do cliente, o card volta com o aviso "Falta do cliente".'}</p>`;
 }
 
 // Busca de demandas (06/11/2026): uma caixa no topo do menu. Procura só nos cards que a pessoa já vê
@@ -3891,9 +3963,10 @@ document.addEventListener('submit', async e => {
     }
     if (modelo.length) texto += '\nModelo para seguir: ' + modelo.join(' ');
     $('#plinks').value.split('\n').map(x => x.trim()).filter(x => /^https:\/\//.test(x)).slice(0, 10).forEach(l => anexos.push({ nome: 'Link', link: l }));
+    const prev = manual && !t.so ? '' : previsaoNova(t.maq);
     const r = await api('euforia-painel-pedido-v2', { cliente: $('#pc').value, tipo: t.id, modo: manual && !t.so ? 'mao' : 'auto', ferramenta: manual && !t.so ? $('#pf').value : '', prazo: $('#pz').value, link: t.so ? '' : $('#pl').value.trim(), texto, anexos });
     if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
-    toast('Pedido feito: ' + t.nome + ' → ' + (r.quem === 'Máquina do Escritório' && t.maq ? t.maq : r.quem) + '. Card criado no Entregas' + (anexos.length ? ' com ' + anexos.length + ' anexo' + (anexos.length > 1 ? 's' : '') : '') + '.');
+    toast('Pedido feito: ' + t.nome + ' → ' + (r.quem === 'Máquina do Escritório' && t.maq ? t.maq : r.quem) + '. Card criado no Entregas' + (anexos.length ? ' com ' + anexos.length + ' anexo' + (anexos.length > 1 ? 's' : '') : '') + '.' + (prev ? ' ' + prev : ''));
     e.target.reset(); $('#pajl').innerHTML = ''; delete $('#pf').dataset.mexeu; PANEXOS = []; PMODELO = []; listaAnexos(); listaModelo(); $('#up').hidden = true; atualizarPedido();
   } catch (err) { toast(MOTIVO[err.message] || ERRO); }
   ocupado = false; b.disabled = false;
