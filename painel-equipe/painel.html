@@ -922,26 +922,41 @@ const jaConferiu = c => /conferiu texto e ortografia/.test(c.obs || '');
 // ═══ Regras da casa (19/12/2026, Henrique: "dicas bem aparentes no painel de cada um, coisas para fazer e para não fazer") ═══
 // Uma faixa fixa no topo de todas as abas da equipe, que troca sozinha a cada 15 s, e a lista completa ao clicar.
 // quem: papéis que veem a dica ('*' = todos). Para mudar uma regra, mude só esta lista.
+// Dicas da faixa Faça / Não faça (Henrique 21/12/2026: "usa situações que aconteceram"; faça isso para evitar aquilo). Números do mapa das saídas de 18/12 (11 saídas e ameaças).
 const DICAS = [
+  { quem: ['calls', 'teste'], f: 1, t: 'Responda em até 15 minutos. Cliente sem resposta apareceu em 7 das 11 saídas e ameaças de cancelamento deste ano.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Não espere o cliente chamar: puxe conversa. Quem pediu para sair tinha ficado dias sem ouvir a gente.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Pergunte como ele está e se precisa de ajuda. Cliente que se sente acompanhado não pede reembolso.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Pergunte se ele já gravou e se teve alguma dificuldade. Bruto atrasado vira semana sem vídeo, e a culpa cai na gente.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Abra o YouTube Studio e mande uma vitória: "o vídeo X passou de 1.000 views, tantas pessoas novas assistiram". Mostre resultado antes de ele perguntar.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Dê uma dica do canal dele (o título que mais funcionou, o melhor horário, o público que mais assiste). Cliente que vê estratégia renova.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Dê atualização sem ele pedir: o que sai esta semana e o que já está pronto. Cliente que não sabe o que vai ao ar acha que nada anda.' },
   { quem: ['calls', 'teste'], f: 1, t: 'Responda o cliente sempre pelo painel (Conversas). Nunca direto no WhatsApp.' },
   { quem: ['calls', 'teste'], f: 1, t: 'Antes de responder, abra a Sugestão do painel para ver o contexto do cliente.' },
   { quem: ['calls', 'teste'], f: 1, t: 'Confira a apresentação antes da call. Não fazemos reunião sem a apresentação pronta.' },
-  { quem: ['calls', 'teste'], f: 0, t: 'Não prometa data, entrega ou peça fora do contrato. Promessa com data vira card sozinha e é cobrada.' },
+  { quem: ['calls', 'teste'], f: 1, t: 'Mensagem no fim do expediente: responda na hora "estamos averiguando, voltamos no próximo dia útil".' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não deixe mensagem em "visto". Cliente que fica sem resposta é o que mais pede para sair.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não prometa data, entrega ou peça fora do contrato. Promessa sem cumprir apareceu em 5 das saídas.' },
+  { quem: ['calls', 'teste'], f: 0, t: 'Não feche a tarefa de responder sem ter mandado a mensagem. O sistema vê, e o cliente também.' },
   { quem: ['calls', 'teste'], f: 0, t: 'Não escreva "você tem razão" nem admita falha nossa. Explique o processo e o próximo passo.' },
   { quem: ['calls', 'teste'], f: 0, t: 'Dinheiro, contrato ou jurídico: não responda. Passe para a diretoria.' },
-  { quem: ['calls', 'teste'], f: 1, t: 'Mensagem no fim do expediente: responda na hora "estamos averiguando, voltamos no próximo dia útil".' },
-  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira os shorts dos clientes, não só o longo. Todo cliente tem dia de shorts na grade.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Todo cliente tem shorts toda semana, não só o longo. Uma cliente pediu reembolso porque só o longo ia para o canal.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Peça pronta vai ao ar no mesmo dia. Peça pronta parada esperando alguém foi motivo em 7 das 11 saídas e ameaças.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Viu vídeo bruto novo no grupo ou no Drive? Mande para a máquina na hora. Semana sem vídeo é o que faz o cliente reclamar.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Confira no YouTube Studio as programações que as máquinas fizeram: data, hora, título e thumb.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Assista o 1º e o último minuto inteiros de todo vídeo antes de aprovar. Fala cortada no começo é o erro que o cliente mais vê.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não pause dia na Grade por falta de material: aperte Travei. Grade pausada escondeu o buraco em 4 saídas.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não marque Postado, Programado ou Feito sem o link. Card fechado sem prova esteve em 4 saídas.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não mude nada no canal sem o cliente aprovar. Mudança sem aprovação apareceu em 5 das saídas.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente que o robô posta: não suba o vídeo você. Confira no Studio e ajuste o que estiver errado.' },
-  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente com ✋ aprova antes: não programe nada sem o "Aprovou" dele na Grade. Ex.: Regina.' },
-  { quem: ['revisor', 'conferente', 'teste'], f: 1, t: 'Assista o 1º e o último minuto inteiros de todo vídeo antes de aprovar.' },
-  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não marque Postado ou Programado sem o link do vídeo. Sem prova, o card não fecha.' },
+  { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Cliente com ✋ aprova antes: não programe nada sem o "Aprovou" dele na Grade.' },
   { quem: ['revisor', 'conferente', 'teste'], f: 0, t: 'Não responda cliente no grupo. Resposta é do Rômulo, pelo painel.' },
+  { quem: ['*'], f: 1, t: 'Cliente 🔴 primeiro, sempre. Um 🔴 esquecido vira pedido de cancelamento.' },
+  { quem: ['*'], f: 1, t: 'Travou? Aperte Travei na sua estação. Card parado sem aviso é como o cliente descobre o atraso antes da gente.' },
   { quem: ['*'], f: 1, t: 'Título de vídeo e de thumb sempre em CAIXA ALTA.' },
   { quem: ['*'], f: 0, t: 'Nada de palavrão em corte, legenda, título ou carrossel.' },
   { quem: ['*'], f: 0, t: 'Nunca diga ao cliente que é IA. O padrão é: "o software de edição gera a legenda".' },
   { quem: ['*'], f: 0, t: 'Não trabalhamos com LinkedIn. Nunca inclua em peça ou apresentação.' },
-  { quem: ['*'], f: 1, t: 'Travou? Aperte Travei na sua estação. Não deixe o card parado esperando.' },
   { quem: ['*'], f: 0, t: 'Não prometa entrega em domingo.' }
 ];
 const dicasMinhas = () => DICAS.filter(d => d.quem.includes('*') || d.quem.includes(papel()));
