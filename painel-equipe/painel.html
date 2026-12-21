@@ -679,7 +679,7 @@ const TIPOS = [
 const SITUACAO_NO_AR = true;
 if (!SITUACAO_NO_AR && !DEMO) for (let i = TIPOS.length - 1; i >= 0; i--) if (TIPOS[i].so) TIPOS.splice(i, 1);
 // Erros que a pessoa consegue resolver sozinha; o resto vira o aviso padrão.
-const MOTIVO = {prova:'Sem a prova o card não fecha: cole o link do YouTube/Instagram/TikTok (postagem) ou do arquivo (feito).', cancelar:'Só a diretoria cancela card. Aperte Travei e explique.', bruto_novo:'O vigia viu vídeo novo deste cliente no Drive nos últimos dias: ele já gravou. Confira a pasta de brutos ou o card BRUTO NOVO antes de parar o card.', acesso:'Seu acesso mudou. Entre de novo com o PIN.', permissao:'Esse card não está no seu nome.', etapa:'Esse card mudou de etapa. A fila foi atualizada.',
+const MOTIVO = {espelho:'Espelho: aqui você só vê. Nenhum botão mexe em card, cliente ou mensagem.', prova:'Sem a prova o card não fecha: cole o link do YouTube/Instagram/TikTok (postagem) ou do arquivo (feito).', cancelar:'Só a diretoria cancela card. Aperte Travei e explique.', bruto_novo:'O vigia viu vídeo novo deste cliente no Drive nos últimos dias: ele já gravou. Confira a pasta de brutos ou o card BRUTO NOVO antes de parar o card.', acesso:'Seu acesso mudou. Entre de novo com o PIN.', permissao:'Esse card não está no seu nome.', etapa:'Esse card mudou de etapa. A fila foi atualizada.',
   link:'Cole o link antes de mandar.', texto:'Escreva o que precisa antes de mandar.', prazo:'Escolha um prazo de hoje em diante.', cliente:'Escolha um cliente ativo.',
   maquina:'Não achei esse vídeo nas máquinas. Cole o link que a máquina entregou (do card ou do aviso) ou escolha À mão.', tema:'Escreva o tema da thumb ou cole o link do vídeo (a máquina tira o texto do roteiro).', pessoa:'Esse card já está com essa pessoa. Escolha outra.', bloqueio:'Essa pessoa não atende esse cliente. Escolha outra.', fim:'Escolha o que aconteceu.', nada:'Esse já é o prazo do card.', conferido:'Esse card já estava conferido.', postar:'O prazo não pode passar do dia de ir ao ar. Mude primeiro o Vai ao ar com a diretoria.', pego:'Alguém pegou esse card antes. A fila foi atualizada.', limite:'Você já está com 8 cards em produção. Termine um para pegar outro.', direcao:'Esse assunto é da diretoria. Não responda por aqui.', grupo:'Esse grupo não é de cliente do suporte.', whatsapp:'O WhatsApp não mandou. Tente de novo ou responda direto no grupo.', tamanho:'Arquivo vazio ou maior que 20 GB.', 'sem-pasta':'A pasta do cliente no Drive não foi achada. Cole o link do arquivo no lugar.'};
 const ERRO = 'Deu erro, a diretoria está resolvendo.';
@@ -710,6 +710,8 @@ let CL = null, CLQ = '', CLF = '', CLO = 'atencao';
 let EV = null, EVJ = '', EVP = '1', EVT = '';
 let DD = null, MM = null, PF = 'abertos', PQ = '', TQ = '', TS = '', TP = '', TT = '', MQ = '', MW = '';
 try { PIN = localStorage.getItem(KEY) || ''; view = localStorage.getItem('painel-view') || ''; } catch (e) {}
+// Link de um clique (21/12/2026, pedido do Henrique para o espelho): ?u=token#pin=1234 já entra com o PIN e tira o PIN da barra de endereço.
+{ const hp = (location.hash.match(/pin=(\d{4,6})/) || [])[1]; if (hp && U && !DEMO) { PIN = hp; try { localStorage.setItem(KEY, hp); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
 if (DEMO) PIN = '0000';
 let TEMA = ''; try { TEMA = localStorage.getItem('painel-tema') || ''; } catch (e) {}
 const TEMA_SO = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -719,7 +721,12 @@ aplicarTema(); if (TEMA_SO && TEMA_SO.addEventListener) TEMA_SO.addEventListener
 function toast(t){ const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, 3600); }
 function tela(id){ ['tela-pin','tela-aviso','tela-carregando','app'].forEach(x => document.getElementById(x).hidden = x !== id); }
 
+// Espelho (21/12/2026, Henrique): login "Ismael (espelho)" / "Rômulo (espelho)" vê exatamente a tela da pessoa, mas nada que grava sai daqui.
+const ESPELHO = () => !!D && /espelho/i.test(D.nome || '');
+const ESP_LEITURA = ['euforia-painel-fila', 'euforia-painel-calls', 'euforia-painel-respostas', 'euforia-painel-entregas', 'euforia-painel-saude', 'euforia-cerebro', 'euforia-painel-clientes', 'euforia-painel-busca', 'euforia-painel-formularios', 'euforia-painel-notion', 'euforia-painel-revisora', 'euforia-ajustes-dados'];
+const ESP_ACAO = ['lista', 'listar', 'status', 'ver', 'abrir', 'midia', 'metricas', 'visao', 'clientes', 'mensagens'];
 async function api(path, body){
+  if (ESPELHO() && !(body && body.acao ? ESP_ACAO.includes(body.acao) : ESP_LEITURA.includes(path))) { toast(MOTIVO.espelho); return { ok: false, motivo: 'espelho' }; }
   if (DEMO) return demoApi(path, body);
   const r = await fetch(BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ u: U, pin: PIN }, body || {})) });
   return r.json();
@@ -747,6 +754,7 @@ async function carregar(silencioso){
       PIN = ''; D = null; tela('tela-pin'); $('#pin-err').textContent = 'PIN errado ou acesso desligado.'; $('#pin').value = ''; $('#pin').focus(); return;
     }
     D = d; render(); tela('app');
+    if (ESPELHO() && !$('#esp-faixa')) { const f = document.createElement('div'); f.id = 'esp-faixa'; f.textContent = '👁 Espelho de ' + primeiro() + ': é exatamente a tela dele. Só ver, nenhum botão grava.'; f.style.cssText = 'position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:60;background:#FF6518;color:#050505;font-weight:700;padding:8px 16px;border-radius:999px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:none'; document.body.appendChild(f); }
     if (linhaLigada() && !diretor()) carregarPainelCliente();
     if (linhaLigada()) carregarCerebro();
     if (VIEWS.responder.pode()) { carregarRespostas(); if (!W && !diretor()) carregarWhats(); }
