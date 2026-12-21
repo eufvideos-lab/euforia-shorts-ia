@@ -890,6 +890,8 @@ const LSAIDA = {}; // saída escolhida na revisão
 let LATEND = {}; try { LATEND = JSON.parse(sessionStorage.getItem('linha-atendidas') || '{}'); } catch (e) {}
 const atendida = id => LATEND[id] && Date.now() - LATEND[id] < 3 * 3600e3;
 const atender = id => { LATEND[id] = Date.now(); LFEITAS++; try { sessionStorage.setItem('linha-atendidas', JSON.stringify(LATEND)); sessionStorage.setItem('linha-feitas-' + new Date().toDateString(), String(LFEITAS)); } catch (e) {} };
+// 21/12/2026 (Henrique: "sempre tem demanda que já foi feita e não foi conferida"): vídeo com o dia de ir ao ar vencido primeiro pergunta "Já foi ao ar?". Não está no ar → segue a tarefa normal.
+let NAOAR = []; try { NAOAR = JSON.parse(localStorage.getItem('linha-naoar') || '[]'); } catch (e) {}
 let LPULA = []; try { LPULA = JSON.parse(sessionStorage.getItem('linha-travadas') || '[]'); } catch (e) {}
 let LFEITAS = 0; try { LFEITAS = Number(sessionStorage.getItem('linha-feitas-' + new Date().toDateString()) || 0); } catch (e) {}
 const ehPost = l => /^https:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com)\//i.test(l || '');
@@ -964,6 +966,13 @@ function linhaReceita(t){
       'Copie o link do vídeo ou do post programado'],
     prova: { tipo: 'post', rotulo: 'Link do YouTube, Instagram ou TikTok', ph: 'https://youtu.be/…' },
     botoes: [['agendei', 'Programei', 'primary'], ['postei', 'Já está no ar', 'ok']] };
+  if (t.k === 'noar') return { titulo: 'Já foi ao ar?', cor: 'warn', passos: [
+      `Este ${esc((c.tipo || 'vídeo').toLowerCase())} de <b>${esc(c.clienteNome)}</b> era para ir ao ar em <b>${ar}</b> e o card ainda está aberto`,
+      `Abra o YouTube Studio de <b>${esc(c.clienteNome)}</b> (aba Conteúdo) e procure o vídeo desse dia`,
+      'Achou? Copie o link do vídeo e cole abaixo: o card fecha como Postado',
+      'Não achou? Aperte "Não está no ar" e a tarefa normal do card aparece'],
+    prova: { tipo: 'post', rotulo: 'Link do vídeo no YouTube', ph: 'https://youtu.be/…' },
+    botoes: [['noar-sim', '✔ Está no ar: fechar o card', 'ok'], ['noar-nao', 'Não está no ar', '']] };
   if (t.k === 'revisar') {
     const p = tbParecer(c);
     // Revisão com saída fechada (21/12/2026, Henrique): revisei e está certo / revisei e a máquina ajusta / revisei e ajustei à mão (segue o arquivo) / revisei, ajustei e já subi no canal.
@@ -1017,6 +1026,7 @@ function linhaFila(){
   const add = (k, card, peso, extra) => { const id = k + ':' + (card ? card.id : extra.id); if (vistos.has(id)) return; vistos.add(id); out.push(Object.assign({ id, k, card, peso }, extra || {})); };
   const urg = c => cbPeso(c.cliente) + (c.promessa ? 400 : 0) + (cli(c).foco ? 120 : 0) + (cli(c).atencao ? 80 : 0) + ({ A: 30, B: 15 }[cli(c).faixa] || 0) + (c.prioridade === 'Urgente' ? 60 : 0) - Math.max(-30, Math.min(30, diff(c.prazo))) * 4;
   for (const c of D.cards) {
+    if (VIDEO_MAQ.includes(c.tipo) && c.postar && diff(c.postar) < 0 && !['Postado', 'Feito', 'Cancelado'].includes(c.status) && !NAOAR.includes(c.id) && (revisor() || c.meu)) { add('noar', c, 800 + urg(c)); continue; }
     if (falta(c)) { add('falta', c, 500 + urg(c)); continue; }
     if (revisor() && ['Aprovado', 'Agendado'].includes(c.status) && !naoPosta(c) && c.postar && diff(c.postar) <= 1 && !(c.status === 'Agendado' && ehPost(c.linkPost))) add('postar', c, (diff(c.postar) <= 0 ? 900 : 300) + urg(c));
     else if (revisor() && c.status === 'Em revisão' && (!['Daniel', 'Ismael'].includes(eu) || revisorDe(c) === eu)) add('revisar', c, 350 + urg(c) + (diff(c.postar) <= 1 ? 300 : 0));
@@ -1046,7 +1056,7 @@ function linhaFila(){
 function linhaHtml(){
   const fila = linhaFila(), t = fila[0];
   const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
-  const NOME = { promessa: 'promessa', acompanhar: 'falar com cliente', painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
+  const NOME = { promessa: 'promessa', acompanhar: 'falar com cliente', painelcli: 'painel do cliente', etapa: 'etapa atrasada', noar: 'já foi ao ar?', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
   const topo = `<div class="head"><div><p class="eyebrow">Minha estação · ${esc(D.hojeTexto || '')}</p><h1>${saud()}, ${esc(primeiro())}</h1></div>
     <p class="sub">A linha escolhe a ordem. Faça a tarefa da vez, marque os passos e aperte o botão. Se travar, aperte Travei: a diretoria resolve e a linha segue.</p></div>
     <div class="ln-placar"><div><span class="v">${fila.length}</span><span>na sua linha</span></div><div><span class="v">${LFEITAS}</span><span>feitas hoje aqui</span></div>
@@ -1087,6 +1097,7 @@ async function linhaAgir(a, extra){
   const t = linhaFila()[0]; if (!t || ocupado) return;
   if (a === 'ir-responder') { view = 'responder'; try { localStorage.setItem('painel-view', view); } catch (e) {} render(); return; }
   if (a === 'ir-calls') { view = 'calls'; render(); return; }
+  if (a === 'noar-nao') { NAOAR.push(t.card.id); try { localStorage.setItem('linha-naoar', JSON.stringify(NAOAR.slice(-300))); } catch (e) {} render(); return; }
   if (a === 'ir-pedir') { if (t.k === 'promessa') atender(t.id); view = 'pedir'; render(); return; }
   if (a === 'abrir-card') { atender(t.id); const b = document.createElement('button'); b.dataset.open = t.cardId; b.hidden = true; $('#main').appendChild(b); b.click(); b.remove(); return; }
   if (a === 'ir-conversa') {
@@ -1119,7 +1130,8 @@ async function linhaAgir(a, extra){
   else if (rc.prova && rc.prova.tipo === 'link') { if (!/^https:\/\/\S+$/.test(v)) { el.focus(); toast('Cole o link do arquivo. Sem a prova o card não anda.'); return; } link = v; }
   else if (rc.prova && rc.prova.tipo === 'texto') { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina pediu.'); return; } texto = v; }
   if (a === 'ajustemaq' && !extra) { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina deve corrigir.'); return; } texto = v; }
-  let post = '';
+  let post = '', fim = '';
+  if (a === 'noar-sim') { a = 'jafeito'; fim = 'Postado'; texto = 'Conferido na estação: o vídeo já estava no ar'; }
   if (extra) { texto = extra.texto || texto; link = extra.link || link; post = extra.post || ''; }
   if (a === 'feito' && !/^https:\/\//.test(c.link || '')) { toast('Card sem link do arquivo: aperte Travei.'); return; }
   ocupado = true; document.querySelectorAll('[data-ln]').forEach(b => b.disabled = true);
@@ -1133,7 +1145,7 @@ async function linhaAgir(a, extra){
     if (a === 'feito') link = c.link;
     // Produzir: o card precisa estar em Fazendo antes de ir para revisão.
     if (a === 'revisao' && c.status === 'A fazer') { const r0 = await api('euforia-painel-acao', { card: c.id, acao: 'comecar' }); if (!r0 || !r0.ok) throw new Error((r0 && r0.motivo) || 'erro'); }
-    const r = await api('euforia-painel-acao', { card: c.id, acao: a, texto, link, post, anexos: [] });
+    const r = await api('euforia-painel-acao', { card: c.id, acao: a, texto, link, post, fim, anexos: [] });
     if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
     if (a === 'travei') { LPULA.push(t.id); try { sessionStorage.setItem('linha-travadas', JSON.stringify(LPULA.slice(-200))); } catch (e) {} toast('Diretoria chamada. Próxima tarefa.'); }
     else { LFEITAS++; try { sessionStorage.setItem('linha-feitas-' + new Date().toDateString(), String(LFEITAS)); } catch (e) {} toast('Feito. Próxima tarefa.'); }

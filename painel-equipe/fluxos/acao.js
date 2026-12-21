@@ -106,7 +106,7 @@ const REGRA = {
   agendei: { pode: posta, de: ['Aprovado'], para: 'Agendado', verbo: 'agendou', precisaLink: true },
   postei: { pode: posta, de: ['Aprovado', 'Agendado'], para: 'Postado', verbo: 'postou', precisaLink: true },
   naoemeu: { pode: meu, de: ['A fazer', 'Fazendo', 'Ajustes', 'Em revisão', 'Aguardando cliente', 'Aprovado', 'Agendado'], para: '', verbo: 'disse que não é com ele(a)', precisaTexto: true },
-  jafeito: { pode: meu, de: ['A fazer', 'Fazendo', 'Ajustes', 'Em revisão', 'Aguardando cliente', 'Aprovado', 'Agendado'], para: p.fim, verbo: 'marcou como já feito (' + (p.fim === 'Cancelado' ? 'cancelado' : p.fim === 'Feito' ? 'feito, não vai ao ar' : 'postado') + ')', precisaTexto: true },
+  jafeito: { pode: meu || (posta && p.fim === 'Postado'), de: ['A fazer', 'Fazendo', 'Ajustes', 'Em revisão', 'Aguardando cliente', 'Aprovado', 'Agendado'], para: p.fim, verbo: 'marcou como já feito (' + (p.fim === 'Cancelado' ? 'cancelado' : p.fim === 'Feito' ? 'feito, não vai ao ar' : 'postado') + ')', precisaTexto: true },
   // Feito (05/11/2026): fim de quem não vai ao ar (roteiro, página, apresentação, relatório...). Conta como entregue, sai da fila e dos alertas.
   feito: { pode: posta || meu, de: ['Em revisão', 'Aguardando cliente', 'Aprovado'], para: 'Feito', verbo: 'marcou como feito (não vai ao ar)' },
   // Completar pedido: a Máquina do Escritório devolveu o card a quem pediu com "Falta informação"; a pessoa completa e o card volta para a fila da máquina.
