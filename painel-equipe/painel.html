@@ -555,6 +555,8 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 .ln-passos input{width:20px;height:20px;margin:0;accent-color:var(--ok);flex:none;order:2;margin-left:auto}
 .ln-passos input:checked+span{color:var(--muted);text-decoration:line-through}
 .ln-prova{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ln-foco{border-radius:12px;padding:10px 14px;margin:10px 0;background:#fff4e6;border:1px solid #ffc58a;font-size:14px}.ln-foco.n4{background:#ffe9e6;border-color:#ff8a7a}.ln-foco.n3{background:#fff1e0}.ln-foco b{display:block;font-size:15px;margin-bottom:2px}.ln-foco ul{margin:4px 0 0 18px;padding:0}
+.ln-saidas{border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 14px;margin:12px 0;display:flex;flex-direction:column;gap:8px}.ln-saidas legend{font-weight:600;padding:0 4px}.ln-saida{display:flex;gap:8px;align-items:center;font-size:15px;cursor:pointer}.ln-saida input{width:18px;height:18px}
 .ln-bts .btn{font-size:16px;padding:12px 18px}
 .ln-bts .btn:disabled{opacity:.45;cursor:not-allowed}
 .ln-travei summary{cursor:pointer;color:var(--warn);font-weight:600;font-size:14px}
@@ -746,6 +748,7 @@ async function carregar(silencioso){
     }
     D = d; render(); tela('app');
     if (linhaLigada() && !diretor()) carregarPainelCliente();
+    if (linhaLigada()) carregarCerebro();
     if (VIEWS.responder.pode()) { carregarRespostas(); if (!W && !diretor()) carregarWhats(); }
     if (VIEWS.calls.pode() && !CC) carregarCalls();
     if (VIEWS.conversas.pode() && !CV) carregarConversas(true);
@@ -854,8 +857,30 @@ async function carregarPainelCliente(){
   try { const r = await api('euforia-painel-conversa-equipe', { acao: 'lista' }); if (r && r.ok !== false && (r.lista || r.atrasadas_euforia)) { PC = r; if (view === 'linha' && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
   carregarPainelCliente.indo = false;
 }
+// ═══ Cérebro da operação (21/12/2026, Henrique: "calcular o risco e entender em quem focar acima da urgência") ═══
+// Fluxo euforia-cerebro: nota e nível por cliente (sensível, reclamou, contrato, renovação, parcela, valor, promessas, grupo, canal).
+// A equipe recebe só nota, nível e motivos sem valores. Pesos editáveis na tabela "Cérebro · como priorizar" do n8n.
+let CB = null, CBM = {};
+const CB_NIVEL = { 4: '🔥 Acima do urgente', 3: '⚡ Urgente', 2: '👀 Atenção' };
+async function carregarCerebro(){
+  if (carregarCerebro.indo) return; carregarCerebro.indo = true;
+  try { const r = await api('euforia-cerebro'); if (r && r.ok) { CB = r; CBM = {}; (r.clientes || []).forEach(k => { CBM[String(k.id).replace(/-/g, '')] = k; }); if (['linha', 'linhaeq'].includes(view) && !ocupado && !$('#layer').innerHTML) render(); } } catch (e) {}
+  carregarCerebro.indo = false;
+}
+setInterval(() => { if (D && linhaLigada() && !document.hidden) carregarCerebro(); }, 600000);
+const cbDe = id => CBM[String(id || '').replace(/-/g, '')] || null;
+// Peso do cérebro na ordem da linha: acima do urgente passa na frente de quase tudo (só perde para o que vai ao ar hoje).
+const cbPeso = id => { const k = cbDe(id); return k ? ({ 4: 500, 3: 250, 2: 90 }[k.nivel] || 0) + Math.min(200, k.nota) : 0; };
+// Rômulo sem call no resto do dia recebe revisão e ajuste, como o Ismael (Henrique 21/12). Divide pelo id do card para não pegarem o mesmo.
+const semCallHoje = () => !!CC && !CC.erro && !CC.calls.some(k => k.dia === CC.hoje && (!k.fimHora || k.fimHora > CC.agora));
+const metadeRomulo = c => { let h = 0; for (const ch of String(c.id)) h += ch.charCodeAt(0); return h % 2 === 1; };
 let NAV_MAIS = false; try { NAV_MAIS = localStorage.getItem('painel-nav-mais') === '1'; } catch (e) {}
 const LCHK = {}; // passos marcados por tarefa (só nesta aba do navegador)
+const LSAIDA = {}; // saída escolhida na revisão
+// Tarefas do cérebro já atendidas nesta sessão (acompanhar/promessa): saem da linha por 3 h; depois o cérebro recalcula.
+let LATEND = {}; try { LATEND = JSON.parse(sessionStorage.getItem('linha-atendidas') || '{}'); } catch (e) {}
+const atendida = id => LATEND[id] && Date.now() - LATEND[id] < 3 * 3600e3;
+const atender = id => { LATEND[id] = Date.now(); LFEITAS++; try { sessionStorage.setItem('linha-atendidas', JSON.stringify(LATEND)); sessionStorage.setItem('linha-feitas-' + new Date().toDateString(), String(LFEITAS)); } catch (e) {} };
 let LPULA = []; try { LPULA = JSON.parse(sessionStorage.getItem('linha-travadas') || '[]'); } catch (e) {}
 let LFEITAS = 0; try { LFEITAS = Number(sessionStorage.getItem('linha-feitas-' + new Date().toDateString()) || 0); } catch (e) {}
 const ehPost = l => /^https:\/\/([\w-]+\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com)\//i.test(l || '');
@@ -912,7 +937,7 @@ function linhaReceita(t){
   const abrir = c.link ? `Abra o arquivo: <a href="${esc(c.link)}" target="_blank" rel="noopener">abrir ↗</a>` : 'Abra o arquivo do card (está sem link: aperte Travei)';
   // Cliente com canal liberado no robô (19/12, Henrique: "o Ismael para de postar e só confere e ajusta"): o robô programa sozinho; a tarefa vira conferir no Studio.
   if (t.k === 'postar') aprovaAntes(c); // garante a Grade carregada (ela traz a lista do robô)
-  if (t.k === 'postar' && c.tipo !== 'Carrossel' && roboLiberado(c.cliente)) return { titulo: 'Conferir o que o robô programou', cor: 'ok', robo: true, passos: [
+  if (t.k === 'postar' && VIDEO_MAQ.includes(c.tipo) && roboLiberado(c.cliente)) return { titulo: 'Conferir o que o robô programou', cor: 'ok', robo: true, passos: [
       ...(aprovaAntes(c) ? [`<b>✋ ${esc(c.clienteNome)} aprova antes de ir ao ar.</b> Confira na Grade que está marcado "Aprovou". Sem isso, aperte Travei.`] : []),
       `Abra o YouTube Studio de <b>${esc(c.clienteNome)}</b> e ache o vídeo que o robô programou para <b>${ar}</b>. Não está lá? Aperte Travei (não suba você)`,
       'Título em CAIXA ALTA e igual ao do card. Errado? Corrija ali mesmo no Studio',
@@ -932,14 +957,19 @@ function linhaReceita(t){
     botoes: [['agendei', 'Programei', 'primary'], ['postei', 'Já está no ar', 'ok']] };
   if (t.k === 'revisar') {
     const p = tbParecer(c);
+    // Revisão com saída fechada (21/12/2026, Henrique): revisei e está certo / revisei e a máquina ajusta / revisei e ajustei à mão (segue o arquivo) / revisei, ajustei e já subi no canal.
     return { titulo: 'Revisar peça', cor: 'info', ia: p, passos: [
       abrir,
       p ? (p.aprovou ? 'Leia o parecer da Revisão IA (aprovou)' : `Confira os ${p.itens.length} pontos que a Revisão IA achou`) : 'A Revisão IA ainda não olhou: assista inteiro',
       'Assista o 1º e o último minuto inteiros (fala cortada, pausa, tela final)',
       `Legenda e nome de <b>${esc(c.clienteNome)}</b> sem erro de português, sem palavrão`,
       cl.padroes ? `Padrão do cliente: <i>${esc(cl.padroes)}</i>` : 'Cores, logo e capa no modelo do cliente'],
-      prova: { tipo: 'texto-se-ajuste', rotulo: 'Se tiver algo errado, escreva o que a máquina deve corrigir', ph: 'Ex.: legenda do minuto 2 cobre o rosto' },
-      botoes: naoPosta(c) ? [['aprovar', '✔ Está certo', 'ok'], ['feito', 'Certo · interno (não vai ao cliente)', ''], ['ajustemaq', 'Máquina corrige', 'warn']] : [['aprovar', '✔ Está certo (vai para o cliente)', 'ok'], ['ajustemaq', 'Máquina corrige', 'warn']] };
+      saidas: [
+        { a: naoPosta(c) ? 'feito' : 'aprovar', n: naoPosta(c) ? '✔ Revisei: está certo (interno, não vai ao cliente)' : '✔ Revisei: está certo', campos: [] },
+        { a: 'ajustemaq', n: '🤖 Revisei: a máquina ajusta', campos: ['texto'] },
+        { a: 'revmanual', n: '✋ Revisei e ajustei à mão: segue o arquivo novo', campos: ['arquivo'] },
+        ...(naoPosta(c) ? [] : [{ a: 'revsubi', n: '🚀 Revisei, ajustei à mão e já subi no canal', campos: ['arquivo', 'post'] }])],
+      botoes: [['revisar-fim', 'Concluir a revisão', 'primary']] };
   }
   if (t.k === 'conferir') return { titulo: 'Conferir antes do cliente ver', cor: 'warn', passos: [abrir, 'Título, legenda e descrição sem erro de português', 'CTA do canal no fim da legenda', 'Nome e @ do cliente certos'],
     botoes: [['conferido', '✔ Conferido', 'ok']] };
@@ -955,6 +985,17 @@ function linhaReceita(t){
     prova: { tipo: 'texto', rotulo: 'Sua resposta (vai para o painel do cliente)', ph: 'Ex.: Recebemos! O vídeo desta semana entra na revisão hoje e fica pronto para você aprovar até quinta.' }, botoes: [['pc-responder', 'Responder no painel do cliente', 'primary']] };
   if (t.k === 'etapa') return { titulo: 'Etapa do cliente atrasada (é nossa)', cor: 'bad', passos: [`Etapa: <b>${esc(t.et.titulo || t.et.etapa || '')}</b>${t.et.prazo ? ' · prazo ' + fmt(t.et.prazo) : ''}`, 'Se é peça ou entrega: peça ao escritório agora', 'Se depende de decisão: avise a diretoria no #avisos-operação'],
     guia: true, botoes: [['ir-pedir', 'Pedir ao escritório', 'primary']] };
+  if (t.k === 'acompanhar') return { titulo: 'Falar com o cliente agora', cor: 'warn', passos: [
+      `${esc(t.tf.porque)} O cérebro da operação marcou ${esc(t.cb.nome)} para acompanhamento.`,
+      'Leia as últimas mensagens do grupo na aba Conversas (o botão abaixo já abre a conversa certa)',
+      'Mande a mensagem de acompanhamento (já vem escrita na caixa; ajuste se quiser, sem prometer data nova)',
+      'Se o cliente reclamar de dinheiro, contrato ou cancelamento: não responda, aperte Travei'],
+    guia: true, botoes: [['ir-conversa', 'Abrir a conversa com a mensagem pronta', 'primary']] };
+  if (t.k === 'promessa') return { titulo: 'Resolver promessa ao cliente', cor: 'bad', passos: [
+      `Prometido a <b>${esc(t.cb.nome)}</b>: <b>${esc(t.tf.marco || 'entrega combinada')}</b>${t.tf.dias ? ` · atrasada há ${t.tf.dias} dia${t.tf.dias > 1 ? 's' : ''}` : ''}`,
+      `O que fazer: ${esc(t.tf.acao || 'abrir o card e entregar o que foi prometido')}`,
+      'Resolva pelo card (botão abaixo). Ele fecha a promessa sozinho quando o card chega ao fim'],
+    guia: true, botoes: t.cardId ? [['abrir-card', 'Abrir o card da promessa', 'primary']] : [['ir-pedir', 'Pedir ao escritório', 'primary']] };
   if (t.k === 'call') return { titulo: 'Call de hoje', cor: 'info', passos: ['Abra a apresentação pronta (está em Próximas calls)', 'Entre 5 minutos antes', 'Depois da call, aperte o botão de call feita em Próximas calls'],
     guia: true, botoes: [['ir-calls', 'Abrir Próximas calls', 'primary']] };
   return { titulo: 'Tarefa', passos: [], botoes: [] };
@@ -965,17 +1006,28 @@ function linhaFila(){
   if (!D) return [];
   const eu = primeiro(), out = [], vistos = new Set();
   const add = (k, card, peso, extra) => { const id = k + ':' + (card ? card.id : extra.id); if (vistos.has(id)) return; vistos.add(id); out.push(Object.assign({ id, k, card, peso }, extra || {})); };
-  const urg = c => (c.promessa ? 400 : 0) + (cli(c).foco ? 120 : 0) + (cli(c).atencao ? 80 : 0) + ({ A: 30, B: 15 }[cli(c).faixa] || 0) + (c.prioridade === 'Urgente' ? 60 : 0) - Math.max(-30, Math.min(30, diff(c.prazo))) * 4;
+  const urg = c => cbPeso(c.cliente) + (c.promessa ? 400 : 0) + (cli(c).foco ? 120 : 0) + (cli(c).atencao ? 80 : 0) + ({ A: 30, B: 15 }[cli(c).faixa] || 0) + (c.prioridade === 'Urgente' ? 60 : 0) - Math.max(-30, Math.min(30, diff(c.prazo))) * 4;
   for (const c of D.cards) {
     if (falta(c)) { add('falta', c, 500 + urg(c)); continue; }
     if (revisor() && ['Aprovado', 'Agendado'].includes(c.status) && !naoPosta(c) && c.postar && diff(c.postar) <= 1 && !(c.status === 'Agendado' && ehPost(c.linkPost))) add('postar', c, (diff(c.postar) <= 0 ? 900 : 300) + urg(c));
     else if (revisor() && c.status === 'Em revisão' && (!['Daniel', 'Ismael'].includes(eu) || revisorDe(c) === eu)) add('revisar', c, 350 + urg(c) + (diff(c.postar) <= 1 ? 300 : 0));
+    else if (papel() === 'calls' && semCallHoje() && c.status === 'Em revisão' && metadeRomulo(c)) add('revisar', c, 120 + urg(c) + (diff(c.postar) <= 1 ? 300 : 0));
     else if (['revisor', 'conferente', 'teste'].includes(papel()) && c.status === 'Aguardando cliente' && !naoGravou(c) && !jaConferiu(c) && !c.meu) add('conferir', c, 150 + urg(c));
     else if (c.meu && ABERTO.includes(c.status) && !c.livre) add('fazer', c, (c.status === 'Ajustes' ? 450 : 200) + urg(c));
   }
   if (R && R.itens && ['calls', 'teste'].includes(papel())) for (const r of R.itens) if (!r.direcao) add('responder', null, (r.sensivel ? 950 : 0) + Math.min(800, r.espera * 4) + (r.atencao ? 80 : 0), { id: r.msg, r });
   if (PC && PC.lista && ['calls', 'teste'].includes(papel())) for (const x of PC.lista) if (x.esperando && !x.diretoria) add('painelcli', null, 900 + Math.min(800, (Number(x.espera_min) || 0) * 4), { id: 'pc' + x.cliente_id, pc: x });
   if (PC && PC.atrasadas_euforia && ['calls', 'teste'].includes(papel())) for (const x of PC.atrasadas_euforia) add('etapa', null, 600, { id: 'et' + x.cliente_id + (x.etapa || x.titulo), et: x });
+  // Tarefas do cérebro: acompanhar cliente esfriando (guardião) e promessa atrasada (dono). Promessa cujo card já está na linha não duplica.
+  const naLinha = new Set(out.filter(x => x.card).map(x => x.card.id));
+  const souEu = n => String(n || '').split(' ')[0] === eu || (papel() === 'teste');
+  if (CB && CB.clientes) for (const k of CB.clientes) for (const tf of (k.tarefas || [])) {
+    if (!souEu(tf.para)) continue;
+    if (atendida(tf.tipo === 'acompanhar' ? 'ac' + k.id : 'pr' + k.id + (tf.marco || ''))) continue;
+    if (tf.tipo === 'acompanhar' && ['calls', 'teste'].includes(papel())) add('acompanhar', null, 300 + cbPeso(k.id), { id: 'ac' + k.id, cb: k, tf });
+    if (tf.tipo === 'promessa') { const cid = (String(tf.card || '').replace(/-/g, '').match(/[0-9a-f]{32}/) || [])[0] || ''; if (cid && naLinha.has(cid)) continue;
+      add('promessa', null, 650 + Math.min(300, (tf.dias || 0) * 40) + cbPeso(k.id), { id: 'pr' + k.id + (tf.marco || ''), cb: k, tf, cardId: cid && D.cards.some(c => c.id === cid) ? cid : '' }); }
+  }
   if (CC && CC.calls && ['calls', 'teste'].includes(papel())) for (const k of CC.calls.filter(k => k.dia === CC.hoje && (!k.fimHora || k.fimHora > CC.agora))) add('call', null, 700, { id: 'call' + (k.id || k.cliente + k.hora), call: k });
   out.sort((a, b) => b.peso - a.peso);
   // Travadas nesta sessão vão para o fim (a diretoria já foi chamada).
@@ -985,7 +1037,7 @@ function linhaFila(){
 function linhaHtml(){
   const fila = linhaFila(), t = fila[0];
   const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
-  const NOME = { painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
+  const NOME = { promessa: 'promessa', acompanhar: 'falar com cliente', painelcli: 'painel do cliente', etapa: 'etapa atrasada', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
   const topo = `<div class="head"><div><p class="eyebrow">Minha estação · ${esc(D.hojeTexto || '')}</p><h1>${saud()}, ${esc(primeiro())}</h1></div>
     <p class="sub">A linha escolhe a ordem. Faça a tarefa da vez, marque os passos e aperte o botão. Se travar, aperte Travei: a diretoria resolve e a linha segue.</p></div>
     <div class="ln-placar"><div><span class="v">${fila.length}</span><span>na sua linha</span></div><div><span class="v">${LFEITAS}</span><span>feitas hoje aqui</span></div>
@@ -996,31 +1048,53 @@ function linhaHtml(){
   const cab = c ? `<p class="eyebrow">${esc(c.clienteNome || '')}${cli(c).atencao ? ' · 🔴' : ''}${cli(c).faixa ? ' · faixa ' + esc(cli(c).faixa) : ''}${c.promessa ? ' · 🗓️ prometido ao cliente' : ''}</p>
       <h2>${esc(c.nome || c.titulo || '')}</h2><p class="ln-meta">${esc(c.tipo || '')}${c.qtd > 1 ? ' ×' + c.qtd : ''} · prazo ${fmt(c.prazo)}${c.postar ? ' · vai ao ar ' + fmt(c.postar) : ''} · <button class="linkbtn" data-open="${c.id}" type="button">ver card</button></p>`
     : t.pc ? `<p class="eyebrow">${esc(t.pc.cliente || '')} · esperando há ${(Number(t.pc.espera_min) || 0) >= 60 ? Math.floor(t.pc.espera_min / 60) + 'h' : (Number(t.pc.espera_min) || 0) + ' min'}</p><h2>Mensagem no painel do cliente</h2><p class="ln-meta">${esc(String(t.pc.ultima_msg || '').slice(0, 400))}</p>`
+    : t.cb ? `<p class="eyebrow">${esc(t.cb.nome || '')}${t.cb.guardiao ? ' · guardião ' + esc(t.cb.guardiao) : ''}</p><h2>${t.k === 'promessa' ? esc(t.tf.marco || 'Promessa atrasada') : 'Acompanhar o cliente'}</h2>`
     : t.et ? `<p class="eyebrow">${esc(t.et.cliente || '')} · cronograma do cliente</p><h2>${esc(t.et.titulo || t.et.etapa || 'Etapa atrasada')}</h2>`
     : t.r ? `<p class="eyebrow">${esc(t.r.cliente || t.r.grupo || '')}${t.r.atencao ? ' · 🔴' : ''} · esperando há ${t.r.espera >= 60 ? Math.floor(t.r.espera / 60) + 'h' : t.r.espera + ' min'}</p><h2>${esc(t.r.resumo || 'Mensagem no grupo')}</h2><p class="ln-meta">${esc(t.r.autor || '')}: ${esc(String(t.r.texto || '').slice(0, 280))}</p>`
     : `<p class="eyebrow">${esc(t.call.cliente || '')}</p><h2>${esc(t.call.tipo || t.call.titulo || 'Call')}</h2><p class="ln-meta">hoje às ${esc(t.call.hora || '')}</p>`;
+  const kcb = c ? cbDe(c.cliente) : t.cb || null;
+  const foco = kcb && kcb.nivel >= 2 ? `<div class="ln-foco n${kcb.nivel}"><b>${CB_NIVEL[kcb.nivel]}</b><span>Por que ${esc(kcb.nome)} vem primeiro:</span><ul>${(kcb.motivos || []).slice(0, 5).map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '';
   const ia = rc.ia && !rc.ia.aprovou ? `<div class="tb-ia" style="margin-top:4px"><b>⚠ A Revisão IA achou ${rc.ia.itens.length} ${rc.ia.itens.length === 1 ? 'ponto' : 'pontos'}</b><ul>${rc.ia.itens.map(x => `<li>${tbMinutos(x)}</li>`).join('')}</ul></div>` : '';
   const pv = rc.prova ? `<label class="ln-prova" for="lnprova">${esc(rc.prova.rotulo)}${rc.prova.tipo === 'texto-se-ajuste' ? '' : ' <b>(prova obrigatória)</b>'}
       ${rc.prova.tipo.startsWith('texto') ? `<textarea id="lnprova" rows="2" maxlength="1000" placeholder="${esc(rc.prova.ph)}">${rc.prova.tipo === 'texto-se-ajuste' && rc.ia && !rc.ia.aprovou ? esc(rc.ia.itens.join('; ')) : ''}</textarea>` : `<input id="lnprova" type="url" placeholder="${esc(rc.prova.ph)}" value="${esc(t.k === 'fazer' ? (c.link || '') : (c.linkPost || ''))}">`}</label>` : '';
   const prox = fila.slice(1, 6);
   return topo + `<div class="ln-grid"><section class="ln-tarefa ln-${rc.cor || 'x'}">
       <div class="ln-tag"><span>Tarefa 1 de ${fila.length}</span><b>${esc(rc.titulo)}</b>${t.travada ? '<span class="chip red">Você travou nesta. A diretoria já foi chamada.</span>' : ''}</div>
-      ${cab}${c && (aprovaAntes(c) || cli(c).atencao) ? `<div class="ln-alerta">${aprovaAntes(c) ? `<b>⛔ ${esc(c.clienteNome)} : só vai ao ar com a aprovação do cliente.</b>` : ''}${cli(c).atencao ? '<b>🔴 Cliente em atenção redobrada: capricho dobrado, nada sai sem conferir duas vezes.</b>' : ''}</div>` : ''}${ia}
+      ${cab}${foco}${c && (aprovaAntes(c) || cli(c).atencao) ? `<div class="ln-alerta">${aprovaAntes(c) ? `<b>⛔ ${esc(c.clienteNome)} : só vai ao ar com a aprovação do cliente.</b>` : ''}${cli(c).atencao ? '<b>🔴 Cliente em atenção redobrada: capricho dobrado, nada sai sem conferir duas vezes.</b>' : ''}</div>` : ''}${ia}
       <ol class="ln-passos ${rc.guia ? 'guia' : ''}">${rc.passos.map((p, i) => rc.guia ? `<li><label><span>${p}</span></label></li>` : `<li><label><input type="checkbox" data-lnchk="${i}" ${chk.includes(i) ? 'checked' : ''}><span>${p}</span></label></li>`).join('')}</ol>
-      ${pv}
+      ${pv}${rc.saidas ? `<fieldset class="ln-saidas"><legend>Como terminou a revisão? <b>(escolha uma)</b></legend>${rc.saidas.map((o, i) => `<label class="ln-saida"><input type="radio" name="lnsaida" value="${i}" ${LSAIDA[t.id] === i ? 'checked' : ''}><span>${o.n}</span></label>`).join('')}
+        ${(() => { const o = rc.saidas[LSAIDA[t.id]]; if (!o) return ''; return (o.campos.includes('texto') ? `<label class="ln-prova" for="lntexto">O que a máquina deve corrigir <b>(obrigatório)</b><textarea id="lntexto" rows="2" maxlength="1000" placeholder="Ex.: legenda do minuto 2 cobre o rosto">${rc.ia && !rc.ia.aprovou ? esc(rc.ia.itens.join('; ')) : ''}</textarea></label>` : '')
+          + (o.campos.includes('arquivo') ? `<label class="ln-prova" for="lnarq">Link do arquivo novo, já ajustado <b>(prova obrigatória)</b><input id="lnarq" type="url" placeholder="https://drive.google.com/…"></label>` : '')
+          + (o.campos.includes('post') ? `<label class="ln-prova" for="lnpost">Link do vídeo no canal (YouTube, Instagram ou TikTok) <b>(prova obrigatória)</b><input id="lnpost" type="url" placeholder="https://youtu.be/…"></label>` : ''); })()}</fieldset>` : ''}
       <div class="actions ln-bts">${rc.botoes.map(([a, n, k]) => `<button class="btn ${k}" data-ln="${a}" type="button" ${tudo ? '' : 'disabled'}>${n}</button>`).join('')}</div>
       <p class="note" id="lnfalta" ${tudo ? 'hidden' : ''}>Marque os ${rc.passos.length} passos para liberar o botão.</p>
       ${c ? `<details class="ln-travei"><summary>🚧 Travei, preciso da diretoria</summary><label for="lntrav">O que travou (obrigatório)<textarea id="lntrav" rows="2" maxlength="600" placeholder="Ex.: o card está sem o arquivo; o canal pede senha"></textarea></label><div class="actions"><button class="btn warn" data-ln="travei" type="button">Chamar a diretoria e seguir a linha</button></div></details>` : ''}
     </section>
-    <aside class="ln-prox"><h2>Depois desta</h2>${prox.length ? `<ol>${prox.map(x => `<li><b>${esc(NOME[x.k])}</b> · ${esc(x.card ? x.card.clienteNome + ' · ' + x.card.nome : x.r ? x.r.cliente || x.r.grupo : x.pc ? x.pc.cliente : x.et ? x.et.cliente : x.call.cliente)}${x.travada ? ' <span class="chip red">travada</span>' : ''}</li>`).join('')}</ol>${fila.length > 6 ? `<p class="note">+ ${fila.length - 6} na linha</p>` : ''}` : '<p class="note">Só esta.</p>'}
-      <p class="note">Não dá para escolher outra: a ordem segue a regra da diretoria (promessa ao cliente, o que vai ao ar, cliente 🔴, faixa A, prazo).</p></aside></div>`;
+    <aside class="ln-prox"><h2>Depois desta</h2>${prox.length ? `<ol>${prox.map(x => `<li><b>${esc(NOME[x.k])}</b> · ${esc(x.card ? x.card.clienteNome + ' · ' + x.card.nome : x.cb ? x.cb.nome : x.r ? x.r.cliente || x.r.grupo : x.pc ? x.pc.cliente : x.et ? x.et.cliente : x.call.cliente)}${(() => { const k = x.card ? cbDe(x.card.cliente) : x.cb; return k && k.nivel >= 3 ? ` <span class="chip ${k.nivel === 4 ? 'red' : 'org'}">${CB_NIVEL[k.nivel]}</span>` : ''; })()}${x.travada ? ' <span class="chip red">travada</span>' : ''}</li>`).join('')}</ol>${fila.length > 6 ? `<p class="note">+ ${fila.length - 6} na linha</p>` : ''}` : '<p class="note">Só esta.</p>'}
+      <p class="note">Não dá para escolher outra: a ordem é do cérebro da operação (o que vai ao ar, cliente acima do urgente, promessa ao cliente, 🔴, faixa A, prazo).</p></aside></div>`;
 }
 
-async function linhaAgir(a){
+async function linhaAgir(a, extra){
   const t = linhaFila()[0]; if (!t || ocupado) return;
   if (a === 'ir-responder') { view = 'responder'; try { localStorage.setItem('painel-view', view); } catch (e) {} render(); return; }
   if (a === 'ir-calls') { view = 'calls'; render(); return; }
-  if (a === 'ir-pedir') { view = 'pedir'; render(); return; }
+  if (a === 'ir-pedir') { if (t.k === 'promessa') atender(t.id); view = 'pedir'; render(); return; }
+  if (a === 'abrir-card') { atender(t.id); const b = document.createElement('button'); b.dataset.open = t.cardId; b.hidden = true; $('#main').appendChild(b); b.click(); b.remove(); return; }
+  if (a === 'ir-conversa') {
+    const abre = () => { const x = CV && CV.conversas && CV.conversas.find(q => cvClienteId(q.nome) === String(t.cb.id).replace(/-/g, ''));
+      if (!x) { toast('Não achei o grupo desse cliente nas Conversas. Aperte Travei.'); return; }
+      atender(t.id); CVA = x.chat; if (!CVRASC[x.chat]) CVRASC[x.chat] = t.tf.sugestao || ''; CVM = null; view = 'conversas'; try { localStorage.setItem('painel-view', view); } catch (e) {} render(); cvRolar(true); abrirConversa(CVA); };
+    if (!CV || CV.erro) { carregarConversas(true).then(abre); } else abre();
+    return;
+  }
+  if (a === 'revisar-fim') {
+    const o = (rc0 => rc0.saidas[LSAIDA[t.id]])(linhaReceita(t)); if (!o) { toast('Escolha como terminou a revisão.'); return; }
+    const tx = (($('#lntexto') || {}).value || '').trim(), arq = (($('#lnarq') || {}).value || '').trim(), post = (($('#lnpost') || {}).value || '').trim();
+    if (o.campos.includes('texto') && tx.length < 3) { $('#lntexto').focus(); toast('Escreva o que a máquina deve corrigir.'); return; }
+    if (o.campos.includes('arquivo') && !/^https:\/\/\S+$/.test(arq)) { $('#lnarq').focus(); toast('Cole o link do arquivo novo. Sem a prova a revisão não fecha.'); return; }
+    if (o.campos.includes('post') && !ehPost(post)) { $('#lnpost').focus(); toast('Cole o link do vídeo no canal. Sem a prova a revisão não fecha.'); return; }
+    return linhaAgir(o.a, { texto: tx, link: arq, post });
+  }
   if (a === 'pc-responder') {
     const v0 = ($('#lnprova') || {}).value || ''; if (v0.trim().length < 3) { $('#lnprova').focus(); toast('Escreva a resposta.'); return; }
     ocupado = true; document.querySelectorAll('[data-ln]').forEach(b => b.disabled = true);
@@ -1035,7 +1109,9 @@ async function linhaAgir(a){
   else if (rc.prova && rc.prova.tipo === 'post') { if (!ehPost(v)) { el.focus(); toast('Cole o link do YouTube, Instagram ou TikTok. Sem a prova o card não fecha.'); return; } link = v; }
   else if (rc.prova && rc.prova.tipo === 'link') { if (!/^https:\/\/\S+$/.test(v)) { el.focus(); toast('Cole o link do arquivo. Sem a prova o card não anda.'); return; } link = v; }
   else if (rc.prova && rc.prova.tipo === 'texto') { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina pediu.'); return; } texto = v; }
-  if (a === 'ajustemaq') { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina deve corrigir.'); return; } texto = v; }
+  if (a === 'ajustemaq' && !extra) { if (v.length < 3) { el.focus(); toast('Escreva o que a máquina deve corrigir.'); return; } texto = v; }
+  let post = '';
+  if (extra) { texto = extra.texto || texto; link = extra.link || link; post = extra.post || ''; }
   if (a === 'feito' && !/^https:\/\//.test(c.link || '')) { toast('Card sem link do arquivo: aperte Travei.'); return; }
   ocupado = true; document.querySelectorAll('[data-ln]').forEach(b => b.disabled = true);
   try {
@@ -1048,13 +1124,13 @@ async function linhaAgir(a){
     if (a === 'feito') link = c.link;
     // Produzir: o card precisa estar em Fazendo antes de ir para revisão.
     if (a === 'revisao' && c.status === 'A fazer') { const r0 = await api('euforia-painel-acao', { card: c.id, acao: 'comecar' }); if (!r0 || !r0.ok) throw new Error((r0 && r0.motivo) || 'erro'); }
-    const r = await api('euforia-painel-acao', { card: c.id, acao: a, texto, link, anexos: [] });
+    const r = await api('euforia-painel-acao', { card: c.id, acao: a, texto, link, post, anexos: [] });
     if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
     if (a === 'travei') { LPULA.push(t.id); try { sessionStorage.setItem('linha-travadas', JSON.stringify(LPULA.slice(-200))); } catch (e) {} toast('Diretoria chamada. Próxima tarefa.'); }
     else { LFEITAS++; try { sessionStorage.setItem('linha-feitas-' + new Date().toDateString(), String(LFEITAS)); } catch (e) {} toast('Feito. Próxima tarefa.'); }
     delete LCHK[t.id];
     // Na demonstração o card muda aqui mesmo, para a linha andar.
-    if (DEMO && a !== 'travei') c.status = { agendei: 'Agendado', postei: 'Postado', aprovar: 'Aguardando cliente', ajustemaq: 'Ajustes', feito: 'Feito', revisao: 'Em revisão', completar: 'A fazer', conferido: c.status }[a] || c.status;
+    if (DEMO && a !== 'travei') c.status = { revmanual: 'Aguardando cliente', revsubi: 'Agendado', agendei: 'Agendado', postei: 'Postado', aprovar: 'Aguardando cliente', ajustemaq: 'Ajustes', feito: 'Feito', revisao: 'Em revisão', completar: 'A fazer', conferido: c.status }[a] || c.status;
     if (DEMO && a === 'agendei') c.linkPost = link;
     if (DEMO && a === 'conferido') c.obs = '[Painel] conferiu texto e ortografia\n' + (c.obs || '');
     if (DEMO && a === 'completar') c.escritorio = 'Na fila';
@@ -2291,6 +2367,7 @@ document.addEventListener('keydown', e => {
   if (k === 'ignorar' && !document.querySelector('[data-tb=ignorar]')) return;
   e.preventDefault(); tbAcao(k);
 });
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[name="lnsaida"]')) { const t = linhaFila()[0]; if (t) { LSAIDA[t.id] = Number(e.target.value); render(); } return; } });
 document.addEventListener('change', e => { if (!e.target.matches || !e.target.matches('[data-lnchk]')) return; const t = linhaFila()[0]; if (!t) return; const l = LCHK[t.id] || (LCHK[t.id] = []), i = Number(e.target.dataset.lnchk);
   if (e.target.checked) { if (!l.includes(i)) l.push(i); } else l.splice(l.indexOf(i), 1);
   const rc = linhaReceita(t), tudo = rc.passos.every((_, j) => l.includes(j)); document.querySelectorAll('#main [data-ln]').forEach(b => { if (b.dataset.ln !== 'travei') b.disabled = !tudo; }); if ($('#lnfalta')) $('#lnfalta').hidden = tudo; });
@@ -4474,6 +4551,10 @@ function demoApi(path, b){
   if (path === 'euforia-painel-calls') return wait(b && b.antigas ? DEMO_CA : DEMO_C);
   if (path === 'euforia-painel-call-link') { const c = DEMO_C.calls.find(x => x.id === b.evento); if (c) c.apresentacao = b.link; return wait({ ok: true }); }
   if (path === 'euforia-painel-clientes') return wait(DEMO_CE);
+  if (path === 'euforia-cerebro') { const ks = (DEMO_D.cards || []).map(c => ({ id: c.cliente, nome: c.clienteNome })).filter((k, i, a) => k.id && a.findIndex(x => x.id === k.id) === i);
+    return wait({ ok: true, hoje: DEMO_D.hoje, agora: '09:10', clientes: ks.map((k, i) => ({ id: k.id, nome: k.nome, guardiao: 'Rômulo', nota: [130, 70, 30, 10][i % 4], nivel: [4, 3, 2, 1][i % 4],
+      motivos: [['Cliente cobrou ou reclamou no grupo nos últimos dias', 'Fase decisiva do contrato: entregue antes', 'Plano anual: capricho no detalhe'], ['Renovação chegando', '1 promessa atrasada'], ['Cliente sensível'], []][i % 4],
+      tarefas: i % 4 === 0 ? [{ tipo: 'acompanhar', para: 'Rômulo', porque: 'O grupo está parado há 12 dias.', sugestao: 'Oi! Passando para saber como você está e como está sendo acompanhar o canal nesta semana. Tem alguma coisa que você queira ver diferente? Estamos por aqui.' }] : i % 4 === 1 ? [{ tipo: 'promessa', para: 'Ismael', marco: 'Short da semana no ar', dias: 2, acao: 'Já aprovado. Agendar no canal e marcar no card.', card: '' }] : [] })) }); }
   if (path === 'euforia-painel-saude') return wait({ ok: true, hoje: '2026-12-04', agora: '09:12', auditor: '04/12 07:30', promessas_ok: true,
     numeros: { clientes: 4, vermelho: 2, amarelo: 1, verde: 1, impl45: 1, sem_video: 1, sem_canal: 1, mudo: 1, devendo: 1, promessas: 1 }, donos: { 'Ismael': 2, 'Cliente': 1 },
     clientes: [
@@ -4638,6 +4719,7 @@ const DEMO_G = {"ok":true,"podeMudar":true,"podeMarcar":true,
 
 // Demonstração da diretoria (?demo=1&papel=diretor).
 if (DEMO && Q.get('papel') === 'diretor') { DEMO_D.papel = 'diretor'; DEMO_D.nome = 'Flau (exemplo)'; DEMO_D.cards.forEach(c => c.meu = false); }
+if (DEMO && Q.get('papel') === 'calls') { DEMO_D.papel = 'calls'; DEMO_D.nome = 'Rômulo (exemplo)'; DEMO_D.cards.forEach(c => c.meu = false); }
 const DEMO_DD = {"ok":true,"nome":"Flau (exemplo)","hoje":"2026-10-26","hojeTexto":"segunda-feira, 26 de outubro","agora":"15:12",
  "equipe":[{"id":"p1","nome":"Victor","papel":"Edição"},{"id":"p3","nome":"Daniel","papel":"Edição"},{"id":"p4","nome":"Ismael","papel":"Revisão e postagem"},{"id":"p5","nome":"Rômulo","papel":"Calls e canal"},{"id":"p6","nome":"Escritório","papel":"Flau + IA"}],
  "clientes":[{"id":"c1","nome":"Dra. Helena (exemplo)","faixa":"A","atencao":true},{"id":"c2","nome":"Instituto Aurora (exemplo)","faixa":"A","atencao":false},{"id":"c3","nome":"Marcos Lima (exemplo)","faixa":"B","atencao":false},{"id":"c4","nome":"Paula Reis (exemplo)","faixa":"B","atencao":true},{"id":"c5","nome":"Clínica Vida (exemplo)","faixa":"C","atencao":false}],

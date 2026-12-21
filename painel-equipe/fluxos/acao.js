@@ -13,7 +13,7 @@ const pedir = trigger({ type: 'n8n-nodes-base.webhook', version: 2.1, config: { 
 const ler = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Ler pedido', parameters: { jsCode: `const b = ($input.first().json.body) || {};
 const u = String(b.u || '').toLowerCase();
 const card = String(b.card || '').replace(/-/g, '').toLowerCase();
-const ACOES = ['comecar', 'revisao', 'aprovar', 'ajuste', 'agendei', 'postei', 'passar', 'naoemeu', 'jafeito', 'pegar', 'completar', 'apagar', 'naogravou', 'gravou', 'travei', 'criar', 'feito', 'prazo', 'conferido', 'ajustemaq'];
+const ACOES = ['comecar', 'revisao', 'aprovar', 'ajuste', 'agendei', 'postei', 'passar', 'naoemeu', 'jafeito', 'pegar', 'completar', 'apagar', 'naogravou', 'gravou', 'travei', 'criar', 'feito', 'prazo', 'conferido', 'ajustemaq', 'revmanual', 'revsubi'];
 const PARA = ['victor', 'daniel', 'ismael', 'romulo', 'escritorio', 'eu'];
 const TIPOS = ['Vídeo longo', 'Shorts', 'Podcast', 'Carrossel', 'Thumbnail', 'Arte', 'Banner', 'ID visual', 'Limpeza de canal', 'Página', 'Funil', 'Blog', 'Roteiro', 'Copy', 'Apresentação', 'Relatório', 'Estratégia', 'Insta-Blindado', 'Outro'];
 const cli = String(b.cliente || '').replace(/-/g, '').toLowerCase();
@@ -22,6 +22,8 @@ return [{ json: { u: /^[0-9a-f]{24}$/.test(u) ? u : 'x', pin: String(b.pin || ''
   card: /^[0-9a-f]{32}$/.test(card) ? card : '00000000000000000000000000000000',
   acao: ACOES.includes(b.acao) ? b.acao : '', para: PARA.includes(b.para) ? b.para : '', fim: ['Postado', 'Feito', 'Cancelado'].includes(b.fim) ? b.fim : '', texto: String(b.texto || '').trim().slice(0, 1200),
   link: /^https:\\/\\/[^\\s]+$/.test(link) ? link : '',
+  // Revisei, ajustei e já subi (21/12/2026): link do arquivo novo em link e link do vídeo no canal em post.
+  post: /^https:\\/\\/[^\\s]+$/.test(String(b.post || '').trim()) ? String(b.post).trim().slice(0, 500) : '',
   // Nova demanda (04/11/2026): qualquer pessoa da equipe cria um card para si ou para outra pessoa.
   cliente: /^[0-9a-f]{32}$/.test(cli) ? cli : '', nome: String(b.nome || '').replace(/[\\r\\n|]+/g, ' ').trim().slice(0, 80), tipo: TIPOS.includes(b.tipo) ? b.tipo : '',
   prazo: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(b.prazo || '')) ? b.prazo : '', urgente: b.urgente === true,
@@ -70,7 +72,8 @@ const doEntregas = sem((card.parent || {}).database_id) === '74b3076a325749e3bac
 const teste = r.papel === 'teste';
 const resp = ((cp['Responsável'] || {}).relation || []).map(x => sem(x.id));
 const meu = teste ? /TESTE PAINEL/.test(titulo) : resp.includes(r.ficha);
-const revisor = teste ? /TESTE PAINEL/.test(titulo) : ['revisor', 'conferente', 'diretor'].includes(r.papel);
+// Linha de montagem 21/12/2026 (Henrique): o Rômulo faz o mesmo que o Ismael (revisa e ajusta) quando não tem call.
+const revisor = teste ? /TESTE PAINEL/.test(titulo) : ['revisor', 'conferente', 'diretor', 'calls'].includes(r.papel);
 const posta = revisor || (!teste && ['calls', 'producao'].includes(r.papel));
 // Passar para: Ismael, Rômulo e diretoria mudam o Responsável. O Escritório cai na fila da máquina.
 const QUEM = { victor: ['3ea98c0cdde08182a952f3d9a5b73575', 'Victor', '1142062975071551528'],
@@ -97,6 +100,9 @@ const REGRA = {
   ajuste: { pode: revisor, de: ['Em revisão'], para: 'Ajustes', verbo: 'pediu ajuste à mão', precisaTexto: true },
   // Ajuste pela máquina (10/11/2026): o card volta para o Escritório (fila da máquina). Vídeo de máquina: o painel já mandou o ajuste ao pedido original no quadro de Longos/Shorts.
   ajustemaq: { pode: revisor, de: ['Em revisão'], para: 'Ajustes', verbo: 'pediu ajuste à máquina', precisaTexto: true },
+  // Saídas fechadas da revisão (21/12/2026): revisei e ajustei à mão (segue o arquivo novo) / revisei, ajustei e já subi no canal.
+  revmanual: { pode: revisor, de: ['Em revisão'], para: 'Aguardando cliente', verbo: 'revisou, ajustou à mão e mandou o arquivo novo', precisaLink: true },
+  revsubi: { pode: revisor, de: ['Em revisão', 'Aguardando cliente', 'Aprovado'], para: 'Agendado', verbo: 'revisou, ajustou à mão e já subiu no canal', precisaLink: true },
   agendei: { pode: posta, de: ['Aprovado'], para: 'Agendado', verbo: 'agendou', precisaLink: true },
   postei: { pode: posta, de: ['Aprovado', 'Agendado'], para: 'Postado', verbo: 'postou', precisaLink: true },
   naoemeu: { pode: meu, de: ['A fazer', 'Fazendo', 'Ajustes', 'Em revisão', 'Aguardando cliente', 'Aprovado', 'Agendado'], para: '', verbo: 'disse que não é com ele(a)', precisaTexto: true },
@@ -155,6 +161,7 @@ else if (p.acao === 'jafeito' && !p.fim) erro = 'fim';
 else if ((['agendei', 'postei'].includes(p.acao) || (p.acao === 'jafeito' && p.fim === 'Postado')) && !ehPost(p.link)) erro = 'prova';
 else if ((p.acao === 'feito' || (p.acao === 'jafeito' && p.fim === 'Feito')) && !/^https:\\/\\//.test(p.link || linkArq)) erro = 'prova';
 else if (p.acao === 'jafeito' && p.fim === 'Cancelado' && r.papel !== 'diretor' && !teste) erro = 'cancelar';
+else if (p.acao === 'revsubi' && !ehPost(p.post)) erro = 'prova';
 else if (p.acao === 'prazo' && (!p.prazo || p.prazo < DateTime.now().setZone(Z).toISODate())) erro = 'prazo';
 else if (p.acao === 'prazo' && p.prazo === prazoAntes) erro = 'nada';
 else if (p.acao === 'conferido' && jaConferido) erro = 'conferido';
@@ -169,14 +176,15 @@ else if (p.acao === 'passar' && (!alvo || (!teste && resp.length === 1 && resp[0
 else if (!['naoemeu', 'travei'].includes(p.acao) && (BLOQUEIO[r.ficha] || []).includes(cid)) erro = 'bloqueio';
 else if (p.acao === 'passar' && alvo && (BLOQUEIO[alvo[0]] || []).includes(cid)) erro = 'bloqueio';
 const agora = DateTime.now().setZone(Z);
-const linha = '[Painel ' + agora.toFormat('dd/MM HH:mm') + '] ' + (r.nome || '') + ' ' + (g ? g.verbo : '') + (p.texto ? ': ' + p.texto : '') + (p.link && ['revisao', 'completar'].includes(p.acao) ? ' (' + p.link + ')' : '')
+const linha = '[Painel ' + agora.toFormat('dd/MM HH:mm') + '] ' + (r.nome || '') + ' ' + (g ? g.verbo : '') + (p.texto ? ': ' + p.texto : '') + (p.link && ['revisao', 'completar', 'revmanual', 'revsubi'].includes(p.acao) ? ' (arquivo: ' + p.link + ')' : '') + (p.post && p.acao === 'revsubi' ? ' (no canal: ' + p.post + ')' : '')
   + (p.acao === 'completar' && p.anexos.length ? '\\nAnexos:\\n' + p.anexos.map(a => '- ' + a.nome + ': ' + a.link).join('\\n') : '');
 // Notion aceita até 2000 caracteres por pedaço de texto: a Obs vai em pedaços.
 const pedacos = s => (String(s).match(/[\\s\\S]{1,1990}/g) || ['']).slice(0, 10).map(x => ({ type: 'text', text: { content: x } }));
 const obsAntiga = txt(cp['Obs']);
 const quadroId = p.acao === 'apagar' ? ((obsAntigaQ => (obsAntigaQ.match(/Pedido criado no quadro[^:]*: *\\S*?([0-9a-f]{32})/) || [])[1] || '')(txt(cp['Obs']))) : '';
 const props = g ? { 'Status': { select: { name: g.para || status } }, 'Obs': { rich_text: pedacos(linha + (obsAntiga ? '\\n' + obsAntiga : '')) } } : {};
-if (p.acao === 'revisao') props['Link do arquivo'] = { url: p.link };
+if (['revisao', 'revmanual', 'revsubi'].includes(p.acao)) props['Link do arquivo'] = { url: p.link };
+if (p.acao === 'revsubi') props['Link da postagem'] = { url: p.post };
 if ((p.acao === 'feito' || (p.acao === 'jafeito' && p.fim === 'Feito')) && p.link && !linkArq) props['Link do arquivo'] = { url: p.link };
 if (p.acao === 'agendei' || p.acao === 'postei') props['Link da postagem'] = { url: p.link };
 if ((p.acao === 'postei' && !confere) || (p.acao === 'jafeito' && p.fim === 'Postado')) props['Postado em'] = { date: { start: agora.toISODate() } };
@@ -191,7 +199,7 @@ if (p.acao === 'passar' && alvo && !teste) {
   props['🏢 Escritório IA'] = p.para === 'escritorio' ? { select: { name: 'Na fila' } } : { select: null };
 }
 if (p.acao === 'prazo') props['Prazo'] = { date: { start: p.prazo } };
-if (p.acao === 'conferido' || p.acao === 'aprovar') props['✔️ Conferido pela equipe'] = { checkbox: true };
+if (['conferido', 'aprovar', 'revmanual', 'revsubi'].includes(p.acao)) props['✔️ Conferido pela equipe'] = { checkbox: true };
 const VIDEO = ['Vídeo longo', 'Shorts', 'Podcast'].includes(txt(cp['Tipo']));
 if (p.acao === 'ajustemaq' && !teste) {
   props['Responsável'] = { relation: [{ id: QUEM.escritorio[0] }] };
@@ -313,7 +321,7 @@ const confirmarSemAviso = node({ type: 'n8n-nodes-base.respondToWebhook', versio
 const recusar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Recusar', parameters: {
   respondWith: 'json', responseBody: '={{ JSON.stringify($json.resposta) }}', options: {} } } });
 
-const nota = sticky('## Painel da equipe · botões (V1)\nComecei (A fazer → Fazendo), Mandar para revisão (link obrigatório → Em revisão + Link do arquivo + aviso a quem revisa: Daniel ou Ismael pela regra do card, desde 04/12/2026), Revisado (botão Aprovar; Em revisão → Aguardando cliente + ✔️ Conferido, a peça aparece para o cliente no portal), Pedir ajuste à mão (→ Ajustes com quem fez) ou à máquina (acao ajustemaq: → Ajustes, Responsável Escritório, 🏢 Na fila; vídeo de máquina fica \'Foi para outra máquina\' porque o painel já mandou o ajuste ao quadro de Longos/Shorts), Pedir ajuste (texto obrigatório → Ajustes), Agendei / Postei (link obrigatório → Agendado / Postado + Link da postagem), Passar para (Ismael, Rômulo e diretoria trocam o Responsável para Victor, Daniel, Ismael, Rômulo ou Escritório; aviso no #dia-a-dia marcando a pessoa), Não é comigo (quem é Responsável sai do card, motivo obrigatório, aviso ao Ismael e Rômulo), Já foi feito (Responsável marca Postado, Feito ou Cancelado, motivo obrigatório), Feito (05/11/2026: o que não vai ao ar, como roteiro, página e apresentação; de Em revisão, Aguardando cliente ou Aprovado → Feito, grava Concluído em; quem posta ou o Responsável), Pegar (Fila de demandas: card sem Responsável de edição vira da pessoa; limite de 8 em produção), Apagar (quem pediu pelo painel ou a diretoria: card vai para a lixeira do Notion com a linha no histórico; o pedido no quadro da máquina também), Completar pedido (card que a Máquina do Escritório devolveu com 🏢 Escritório IA = Falta informação: texto obrigatório, links e anexos na Obs, volta para Escritório + Na fila), Cliente ainda não gravou (A fazer, Fazendo ou Ajustes → Aguardando cliente; desde 23/11 recusado com motivo bruto_novo se o Vigia de brutos viu vídeo novo do cliente no Drive nos últimos 10 dias; o Responsável fica no card; aviso no #dia-a-dia) Cliente mandou o material (volta para A fazer e marca os editores do card) Nova demanda (acao criar, 04/11/2026: qualquer pessoa com ficha cria card A fazer para si ou para Victor, Daniel, Ismael ou Rômulo; cliente, nome, tipo e prazo obrigatórios; grava ✍️ Criada por + Responsável; avisa no #dia-a-dia só quando é para outra pessoa) e Mudar prazo (05/11/2026: Ismael, Daniel, Rômulo e diretoria, papéis revisor, conferente, calls e diretor; qualquer card aberto; data de hoje em diante e nunca depois do Vai ao ar; motivo opcional; avisa no #dia-a-dia quem está no card, se não for quem mudou) e Conferido (05/11/2026: só Ismael e Daniel, card em Aguardando cliente; marca ✔️ Conferido pela equipe e a peça passa a aparecer para o cliente aprovar no portal; sem aviso no Discord) e Travei (texto obrigatório, status não muda, chama no #dia-a-dia o guardião do cliente, campo 🛡️ Guardião da ficha; vazio = Rômulo).\nSó o Responsável mexe no próprio card; revisão é do Daniel e do Ismael desde 04/12/2026: quem fez não revisa; pacote e página = Ismael; vídeo e arte = Daniel; o resto divide por cliente; postagem de revisor, calls e produção (Victor e Daniel). O que o Victor agenda ou posta fica em Agendado e avisa o Daniel e o Ismael; um dos dois confere e marca Postado. Victor não pega nem recebe card da Ana Mangia nem da Além do CNPJ (BLOQUEIO). Toda ação vira uma linha [Painel dd/mm] no topo da Obs. Teste só mexe em cards "TESTE PAINEL" e não avisa no Discord.', [], { color: 4 });
+const nota = sticky('## Painel da equipe · botões (V1)\nComecei (A fazer → Fazendo), Mandar para revisão (link obrigatório → Em revisão + Link do arquivo + aviso a quem revisa), Revisado (Aprovar; Em revisão → Aguardando cliente + ✔️ Conferido), Pedir ajuste à mão ou à máquina (ajustemaq), Revisei e ajustei à mão (revmanual, 21/12/2026: link do arquivo novo → Aguardando cliente) e Revisei, ajustei e já subi (revsubi: link do arquivo + link do vídeo no canal → Agendado), Agendei / Postei (prova = link YouTube/IG/TikTok), Passar para, Não é comigo, Já foi feito, Feito (prova = link do arquivo), Pegar, Apagar, Completar pedido, Cliente ainda não gravou / mandou o material, Nova demanda, Mudar prazo, Conferido e Travei.\nRevisão: Ismael e, desde 21/12/2026, também o Rômulo (papel calls) quando não tem call. Toda ação vira uma linha [Painel dd/mm] no topo da Obs. Teste só mexe em cards "TESTE PAINEL" e não avisa no Discord. Fonte: painel-equipe/fluxos/acao.js no repositório.', [], { color: 4 });
 
 export default workflow('painel-acao', 'Painel | Botões da equipe (V1)')
   .add(pedir).to(ler).to(acesso).to(cardNode).to(abertosNode).to(fichaNode).to(brutosNode).to(validar)
