@@ -541,6 +541,22 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 .ln-placar span:not(.v){font-size:12px;color:var(--muted)}
 .ln-placar .mini-n{background:transparent;border:1px solid var(--line)}
 .ln-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+/* Estação versão A "uma coisa só" (Henrique 21/12/2026): uma tarefa, uma pergunta, um campo, um botão; passos escondidos em "Como fazer". */
+.lnA-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.lnA-top b{font-family:var(--f-display);font-weight:800;letter-spacing:.04em;color:var(--ink)}
+.lnA-bar{height:6px;background:var(--line);border-radius:3px;margin:10px 0 26px;overflow:hidden}.lnA-bar i{display:block;height:6px;background:var(--accent);border-radius:3px}
+.lnA{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding:8px 0 40px}
+.lnA-chip{align-self:flex-start;font-size:13px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--surface-2);color:var(--ink)}
+.lnA-chip.warn,.lnA-chip.bad{background:#ffe2cc;color:#8a2e08}:root[data-theme="dark"] .lnA-chip.warn,:root[data-theme="dark"] .lnA-chip.bad{background:#3a2412;color:#ffe2cc}
+.lnA h1{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,50px);line-height:1.05}
+.lnA .lnA-quem{margin:0;font-size:18px;line-height:1.5}
+.lnA .lnA-porque{font-size:14px;color:var(--muted);margin:-6px 0 0}
+.lnA .ln-prova input,.lnA .ln-prova textarea{font-size:17px;min-height:52px;border:2px solid var(--ink);border-radius:12px}
+.lnA .ln-bts .btn{min-height:54px;font-size:17px;padding:0 24px;border-radius:12px}
+.lnA-como summary,.lnA-travei summary{cursor:pointer;font-size:15px;color:var(--muted)}
+.lnA-como ol{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.45}
+.lnA-pe{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
+.lnA-travei[open]{flex-basis:100%}
 @media (max-width:900px){.ln-grid{grid-template-columns:1fr}}
 .ln-tarefa{background:var(--surface);border:2px solid var(--line);border-left:8px solid var(--accent);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
 .ln-tarefa.ln-ok{border-left-color:var(--ok)}.ln-tarefa.ln-info{border-left-color:var(--info)}.ln-tarefa.ln-warn{border-left-color:var(--warn)}.ln-tarefa.ln-bad{border-left-color:var(--bad)}
@@ -1057,13 +1073,11 @@ function linhaHtml(){
   const fila = linhaFila(), t = fila[0];
   const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
   const NOME = { promessa: 'promessa', acompanhar: 'falar com cliente', painelcli: 'painel do cliente', etapa: 'etapa atrasada', noar: 'já foi ao ar?', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
-  const topo = `<div class="head"><div><p class="eyebrow">Minha estação · ${esc(D.hojeTexto || '')}</p><h1>${saud()}, ${esc(primeiro())}</h1></div>
-    <p class="sub">A linha escolhe a ordem. Faça a tarefa da vez, marque os passos e aperte o botão. Se travar, aperte Travei: a diretoria resolve e a linha segue.</p></div>
-    <div class="ln-placar"><div><span class="v">${fila.length}</span><span>na sua linha</span></div><div><span class="v">${LFEITAS}</span><span>feitas hoje aqui</span></div>
-      ${Object.keys(NOME).filter(k => cont[k]).map(k => `<div class="mini-n"><span class="v">${cont[k]}</span><span>${NOME[k]}</span></div>`).join('')}</div>`;
+  const total = fila.length + LFEITAS, pct = total ? Math.round(LFEITAS * 100 / total) : 0;
+  const topo = `<div class="lnA-top"><span><b>MINHA ESTAÇÃO</b> · ${esc(D.hojeTexto || '')}</span><span>${fila.length ? 'Tarefa 1 de ' + fila.length : 'Linha zerada'} · ${LFEITAS} feita${LFEITAS === 1 ? '' : 's'} hoje</span></div><div class="lnA-bar"><i style="width:${pct}%"></i></div>`;
   if (!t) return topo + `<div class="ln-vazia"><b>Linha zerada 🎉</b><span>Nada esperando por você agora. A linha atualiza sozinha a cada poucos minutos.</span></div>`;
   const rc = linhaReceita(t), chk = LCHK[t.id] || (LCHK[t.id] = []), c = t.card;
-  const tudo = rc.guia || rc.passos.every((_, i) => chk.includes(i));
+  const tudo = true; // versão A: os passos são guia; a trava é a prova (e a escolha da revisão)
   const cab = c ? `<p class="eyebrow">${esc(c.clienteNome || '')}${cli(c).atencao ? ' · 🔴' : ''}${cli(c).faixa ? ' · faixa ' + esc(cli(c).faixa) : ''}${c.promessa ? ' · 🗓️ prometido ao cliente' : ''}</p>
       <h2>${esc(c.nome || c.titulo || '')}</h2><p class="ln-meta">${esc(c.tipo || '')}${c.qtd > 1 ? ' ×' + c.qtd : ''} · prazo ${fmt(c.prazo)}${c.postar ? ' · vai ao ar ' + fmt(c.postar) : ''} · <button class="linkbtn" data-open="${c.id}" type="button">ver card</button></p>`
     : t.pc ? `<p class="eyebrow">${esc(t.pc.cliente || '')} · esperando há ${(Number(t.pc.espera_min) || 0) >= 60 ? Math.floor(t.pc.espera_min / 60) + 'h' : (Number(t.pc.espera_min) || 0) + ' min'}</p><h2>Mensagem no painel do cliente</h2><p class="ln-meta">${esc(String(t.pc.ultima_msg || '').slice(0, 400))}</p>`
@@ -1076,21 +1090,27 @@ function linhaHtml(){
   const ia = rc.ia && !rc.ia.aprovou ? `<div class="tb-ia" style="margin-top:4px"><b>⚠ A Revisão IA achou ${rc.ia.itens.length} ${rc.ia.itens.length === 1 ? 'ponto' : 'pontos'}</b><ul>${rc.ia.itens.map(x => `<li>${tbMinutos(x)}</li>`).join('')}</ul></div>` : '';
   const pv = rc.prova ? `<label class="ln-prova" for="lnprova">${esc(rc.prova.rotulo)}${rc.prova.tipo === 'texto-se-ajuste' ? '' : ' <b>(prova obrigatória)</b>'}
       ${rc.prova.tipo.startsWith('texto') ? `<textarea id="lnprova" rows="2" maxlength="1000" placeholder="${esc(rc.prova.ph)}">${rc.prova.tipo === 'texto-se-ajuste' && rc.ia && !rc.ia.aprovou ? esc(rc.ia.itens.join('; ')) : ''}</textarea>` : `<input id="lnprova" type="url" placeholder="${esc(rc.prova.ph)}" value="${esc(t.k === 'fazer' ? (c.link || '') : (c.linkPost || ''))}">`}</label>` : '';
-  const prox = fila.slice(1, 6);
-  return topo + `<div class="ln-grid"><section class="ln-tarefa ln-${rc.cor || 'x'}">
-      <div class="ln-tag"><span>Tarefa 1 de ${fila.length}</span><b>${esc(rc.titulo)}</b>${t.travada ? '<span class="chip red">Você travou nesta. A diretoria já foi chamada.</span>' : ''}</div>
-      ${cab}${foco}${c && (aprovaAntes(c) || cli(c).atencao) ? `<div class="ln-alerta">${aprovaAntes(c) ? `<b>⛔ ${esc(c.clienteNome)} : só vai ao ar com a aprovação do cliente.</b>` : ''}${cli(c).atencao ? '<b>🔴 Cliente em atenção redobrada: capricho dobrado, nada sai sem conferir duas vezes.</b>' : ''}</div>` : ''}${ia}
-      <ol class="ln-passos ${rc.guia ? 'guia' : ''}">${rc.passos.map((p, i) => rc.guia ? `<li><label><span>${p}</span></label></li>` : `<li><label><input type="checkbox" data-lnchk="${i}" ${chk.includes(i) ? 'checked' : ''}><span>${p}</span></label></li>`).join('')}</ol>
+  const quem = c ? `<b>${esc(c.clienteNome || '')}</b> · ${esc(c.nome || c.titulo || '')}${c.postar ? ' · vai ao ar ' + fmt(c.postar) : ''} · <button class="linkbtn" data-open="${c.id}" type="button">ver card</button>`
+    : t.pc ? `<b>${esc(t.pc.cliente || '')}</b>: ${esc(String(t.pc.ultima_msg || '').slice(0, 300))}`
+    : t.cb ? `<b>${esc(t.cb.nome || '')}</b>${t.k === 'promessa' ? ': ' + esc(t.tf.marco || 'promessa atrasada') : ''}`
+    : t.et ? `<b>${esc(t.et.cliente || '')}</b>: ${esc(t.et.titulo || t.et.etapa || 'etapa atrasada')}`
+    : t.r ? `<b>${esc(t.r.cliente || t.r.grupo || '')}</b> · ${esc(t.r.autor || '')}: ${esc(String(t.r.texto || '').slice(0, 240))}`
+    : t.call ? `<b>${esc(t.call.cliente || '')}</b> · ${esc(t.call.tipo || t.call.titulo || 'call')} hoje às ${esc(t.call.hora || '')}` : '';
+  const chipTx = t.travada ? 'Você travou nesta. A diretoria já foi chamada.' : c && c.postar && diff(c.postar) === 0 ? 'Vai ao ar hoje' : c && c.postar && diff(c.postar) < 0 ? 'Data de ir ao ar já passou' : c && c.promessa ? 'Prometido ao cliente' : kcb && kcb.nivel >= 3 ? CB_NIVEL[kcb.nivel] : '';
+  const porque = kcb && kcb.nivel >= 2 && (kcb.motivos || []).length ? `<p class="lnA-porque">${chipTx === CB_NIVEL[kcb.nivel] ? 'Por quê' : esc(CB_NIVEL[kcb.nivel])}: ${esc(kcb.motivos[0])}</p>` : '';
+  return topo + `<section class="lnA">
+      ${chipTx ? `<span class="lnA-chip ${t.travada ? 'bad' : rc.cor || ''}">${esc(chipTx)}</span>` : ''}
+      <h1>${esc(rc.titulo)}</h1>
+      <p class="lnA-quem">${quem}</p>${porque}
+      ${c && (aprovaAntes(c) || cli(c).atencao) ? `<div class="ln-alerta">${aprovaAntes(c) ? `<b>⛔ ${esc(c.clienteNome)} só vai ao ar com a aprovação do cliente.</b>` : ''}${cli(c).atencao ? '<b>🔴 Cliente em atenção redobrada: confira duas vezes.</b>' : ''}</div>` : ''}${ia}
       ${pv}${rc.saidas ? `<fieldset class="ln-saidas"><legend>Como terminou a revisão? <b>(escolha uma)</b></legend>${rc.saidas.map((o, i) => `<label class="ln-saida"><input type="radio" name="lnsaida" value="${i}" ${LSAIDA[t.id] === i ? 'checked' : ''}><span>${o.n}</span></label>`).join('')}
         ${(() => { const o = rc.saidas[LSAIDA[t.id]]; if (!o) return ''; return (o.campos.includes('texto') ? `<label class="ln-prova" for="lntexto">O que a máquina deve corrigir <b>(obrigatório)</b><textarea id="lntexto" rows="2" maxlength="1000" placeholder="Ex.: legenda do minuto 2 cobre o rosto">${rc.ia && !rc.ia.aprovou ? esc(rc.ia.itens.join('; ')) : ''}</textarea></label>` : '')
           + (o.campos.includes('arquivo') ? `<label class="ln-prova" for="lnarq">Link do arquivo novo, já ajustado <b>(prova obrigatória)</b><input id="lnarq" type="url" placeholder="https://drive.google.com/…"></label>` : '')
           + (o.campos.includes('post') ? `<label class="ln-prova" for="lnpost">Link do vídeo no canal (YouTube, Instagram ou TikTok) <b>(prova obrigatória)</b><input id="lnpost" type="url" placeholder="https://youtu.be/…"></label>` : ''); })()}</fieldset>` : ''}
-      <div class="actions ln-bts">${rc.botoes.map(([a, n, k]) => `<button class="btn ${k}" data-ln="${a}" type="button" ${tudo ? '' : 'disabled'}>${n}</button>`).join('')}</div>
-      <p class="note" id="lnfalta" ${tudo ? 'hidden' : ''}>Marque os ${rc.passos.length} passos para liberar o botão.</p>
-      ${c ? `<details class="ln-travei"><summary>🚧 Travei, preciso da diretoria</summary><label for="lntrav">O que travou (obrigatório)<textarea id="lntrav" rows="2" maxlength="600" placeholder="Ex.: o card está sem o arquivo; o canal pede senha"></textarea></label><div class="actions"><button class="btn warn" data-ln="travei" type="button">Chamar a diretoria e seguir a linha</button></div></details>` : ''}
-    </section>
-    <aside class="ln-prox"><h2>Depois desta</h2>${prox.length ? `<ol>${prox.map(x => `<li><b>${esc(NOME[x.k])}</b> · ${esc(x.card ? x.card.clienteNome + ' · ' + x.card.nome : x.cb ? x.cb.nome : x.r ? x.r.cliente || x.r.grupo : x.pc ? x.pc.cliente : x.et ? x.et.cliente : x.call.cliente)}${(() => { const k = x.card ? cbDe(x.card.cliente) : x.cb; return k && k.nivel >= 3 ? ` <span class="chip ${k.nivel === 4 ? 'red' : 'org'}">${CB_NIVEL[k.nivel]}</span>` : ''; })()}${x.travada ? ' <span class="chip red">travada</span>' : ''}</li>`).join('')}</ol>${fila.length > 6 ? `<p class="note">+ ${fila.length - 6} na linha</p>` : ''}` : '<p class="note">Só esta.</p>'}
-      <p class="note">Não dá para escolher outra: a ordem é do cérebro da operação (o que vai ao ar, cliente acima do urgente, promessa ao cliente, 🔴, faixa A, prazo).</p></aside></div>`;
+      <div class="actions ln-bts">${rc.botoes.map(([a, n, k]) => `<button class="btn ${k}" data-ln="${a}" type="button">${n}</button>`).join('')}</div>
+      <div class="lnA-pe">${rc.passos.length ? `<details class="lnA-como"><summary>Como fazer (${rc.passos.length} passo${rc.passos.length > 1 ? 's' : ''})</summary><ol>${rc.passos.map(p => `<li>${p}</li>`).join('')}</ol></details>` : '<span></span>'}
+      ${c ? `<details class="lnA-travei"><summary>🚧 Travei</summary><label for="lntrav">O que travou (obrigatório)<textarea id="lntrav" rows="2" maxlength="600" placeholder="Ex.: o card está sem o arquivo; o canal pede senha"></textarea></label><div class="actions"><button class="btn warn" data-ln="travei" type="button">Chamar a diretoria e seguir a linha</button></div></details>` : ''}</div>
+    </section>`;
 }
 
 async function linhaAgir(a, extra){
