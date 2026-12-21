@@ -109,6 +109,10 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
    c. Português: releia slide por slide e a legenda com as regras de `prompts/roteiro_carrossel.md` (seção Português).
    d. Último slide: CTA para o canal do cliente no YouTube (e para o método ou oferta dele, se houver).
    e. Legenda: termina com CTA para o canal e para o método ou oferta.
+   f. **Margem de segurança (21/12/2026):** nada importante fora do quadrado central y 135–1215 nem a menos de 96 px das laterais
+      (o `gerar.py` já respeita; fotos e capas conferidas com linhas-guia). Veja `carrossel/prompts/regras_aprovadas.md`.
+   g. **Logo idêntica (21/12/2026, urgente):** só o arquivo original, nunca refeita. Abra `saida/conferencia-logo.jpg`, compare
+      com o original e escreva no log "Logo conferida (original)". Diferença = refaça.
 7. **Entregar.** Pasta de entrega: a do pedido ou, sem ela, crie com o Google Drive uma pasta
    "CARROSSEIS IA - <AAAA-MM-DD>" dentro da pasta do cliente (campo "Drive"). Dentro dela, uma subpasta por
    carrossel ("01 - <título>") com os `slide-NN.png` e a `legenda.txt`, mais as `visao-geral-NN.jpg` (e a
