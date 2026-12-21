@@ -557,6 +557,9 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 .lnA-como ol{margin:10px 0 0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:16px;line-height:1.45}
 .lnA-pe{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:14px;margin-top:6px}
 .lnA-travei[open]{flex-basis:100%}
+.lnA-tut{max-width:680px;margin:0 auto 28px;background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:22px 26px;font-size:16px;line-height:1.5}
+.lnA-tut h2{margin:0 0 10px;font-family:var(--f-display);font-size:24px}.lnA-tut h3{margin:16px 0 6px;font-size:16px}
+.lnA-tut ol,.lnA-tut ul{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 @media (max-width:900px){.ln-grid{grid-template-columns:1fr}}
 .ln-tarefa{background:var(--surface);border:2px solid var(--line);border-left:8px solid var(--accent);border-radius:16px;padding:22px 24px;display:flex;flex-direction:column;gap:12px}
 .ln-tarefa.ln-ok{border-left-color:var(--ok)}.ln-tarefa.ln-info{border-left-color:var(--info)}.ln-tarefa.ln-warn{border-left-color:var(--warn)}.ln-tarefa.ln-bad{border-left-color:var(--bad)}
@@ -907,6 +910,8 @@ let LATEND = {}; try { LATEND = JSON.parse(sessionStorage.getItem('linha-atendid
 const atendida = id => LATEND[id] && Date.now() - LATEND[id] < 3 * 3600e3;
 const atender = id => { LATEND[id] = Date.now(); LFEITAS++; try { sessionStorage.setItem('linha-atendidas', JSON.stringify(LATEND)); sessionStorage.setItem('linha-feitas-' + new Date().toDateString(), String(LFEITAS)); } catch (e) {} };
 // 21/12/2026 (Henrique: "sempre tem demanda que já foi feita e não foi conferida"): vídeo com o dia de ir ao ar vencido primeiro pergunta "Já foi ao ar?". Não está no ar → segue a tarefa normal.
+// Tutorial da estação (21/12/2026): abre sozinho na 1ª vez de cada pessoa; depois pelo link "Como funciona".
+let LTUT = false; try { LTUT = !localStorage.getItem('linha-tutorial-v1'); } catch (e) {}
 let NAOAR = []; try { NAOAR = JSON.parse(localStorage.getItem('linha-naoar') || '[]'); } catch (e) {}
 let LPULA = []; try { LPULA = JSON.parse(sessionStorage.getItem('linha-travadas') || '[]'); } catch (e) {}
 let LFEITAS = 0; try { LFEITAS = Number(sessionStorage.getItem('linha-feitas-' + new Date().toDateString()) || 0); } catch (e) {}
@@ -1069,12 +1074,32 @@ function linhaFila(){
   return out.filter(t => !LPULA.includes(t.id)).concat(out.filter(t => LPULA.includes(t.id)).map(t => Object.assign(t, { travada: true })));
 }
 
+function linhaTutorial(){
+  const calls = ['calls', 'teste'].includes(papel());
+  const tipos = [['Já foi ao ar?', 'o vídeo era para ter saído e o card está aberto. Procure no canal: achou, cole o link; não achou, aperte "Não está no ar".'],
+    ['Conferir o que o robô programou / Programar no canal', 'confira título, capa, data e visibilidade no YouTube Studio e cole o link do vídeo.'],
+    ['Revisar', 'assista, leia os pontos da revisão automática e escolha como terminou (está certo, a máquina ajusta, ajustei à mão, já subi no canal).'],
+    ['A máquina precisa de informação', 'ache a resposta no grupo, no Drive ou na ficha e escreva exatamente o que ela pediu.'],
+    ['Produzir / Fazer o ajuste', 'faça a peça, suba no Drive e cole o link do arquivo.']]
+    .concat(calls ? [['Responder / Falar com o cliente', 'a mensagem já vem pronta: leia a conversa, ajuste se precisar e mande pelo painel. Nunca prometa data nova.'], ['Call de hoje', 'abra a apresentação pronta e entre 5 minutos antes.']] : []);
+  return `<section class="lnA-tut" aria-label="Como funciona a estação"><h2>Como funciona a sua estação</h2>
+    <ol><li><b>Uma tarefa por vez.</b> A linha escolhe a ordem (o que vai ao ar, cliente que precisa de mais atenção, promessa ao cliente, prazo). Não dá para pular.</li>
+    <li><b>Leia a pergunta grande</b> e o cliente logo abaixo. Ficou em dúvida? Abra <b>Como fazer</b>: estão ali os passos.</li>
+    <li><b>Faça a tarefa</b> no YouTube Studio, no Drive ou no próprio painel.</li>
+    <li><b>Cole a prova</b> no campo: o link do vídeo no canal ou o link do arquivo. Sem prova, o card não fecha.</li>
+    <li><b>Aperte o botão.</b> A próxima tarefa aparece sozinha.</li>
+    <li><b>Travou?</b> Abra <b>🚧 Travei</b> e escreva o que aconteceu. A diretoria resolve e a linha segue.</li></ol>
+    <h3>As tarefas que podem aparecer</h3><ul>${tipos.map(([a, b]) => `<li><b>${a}:</b> ${b}</li>`).join('')}</ul>
+    <p class="note">Nunca aperte o botão sem ter feito. Cliente com ⛔ só vai ao ar com a aprovação dele. Cliente 🔴: confira duas vezes.</p>
+    <div class="actions"><button class="btn primary" type="button" data-lntut="fechar">Entendi, começar</button></div></section>`;
+}
+
 function linhaHtml(){
   const fila = linhaFila(), t = fila[0];
   const cont = {}; fila.forEach(x => cont[x.k] = (cont[x.k] || 0) + 1);
   const NOME = { promessa: 'promessa', acompanhar: 'falar com cliente', painelcli: 'painel do cliente', etapa: 'etapa atrasada', noar: 'já foi ao ar?', postar: 'programar/conferir', revisar: 'revisar', conferir: 'conferir', falta: 'completar', fazer: 'produzir', responder: 'responder', call: 'call' };
   const total = fila.length + LFEITAS, pct = total ? Math.round(LFEITAS * 100 / total) : 0;
-  const topo = `<div class="lnA-top"><span><b>MINHA ESTAÇÃO</b> · ${esc(D.hojeTexto || '')}</span><span>${fila.length ? 'Tarefa 1 de ' + fila.length : 'Linha zerada'} · ${LFEITAS} feita${LFEITAS === 1 ? '' : 's'} hoje</span></div><div class="lnA-bar"><i style="width:${pct}%"></i></div>`;
+  const topo = `<div class="lnA-top"><span><b>MINHA ESTAÇÃO</b> · ${esc(D.hojeTexto || '')}</span><span>${fila.length ? 'Tarefa 1 de ' + fila.length : 'Linha zerada'} · ${LFEITAS} feita${LFEITAS === 1 ? '' : 's'} hoje · <button class="linkbtn" type="button" data-lntut="abrir">Como funciona</button></span></div><div class="lnA-bar"><i style="width:${pct}%"></i></div>${LTUT ? linhaTutorial() : ''}`;
   if (!t) return topo + `<div class="ln-vazia"><b>Linha zerada 🎉</b><span>Nada esperando por você agora. A linha atualiza sozinha a cada poucos minutos.</span></div>`;
   const rc = linhaReceita(t), chk = LCHK[t.id] || (LCHK[t.id] = []), c = t.card;
   const tudo = true; // versão A: os passos são guia; a trava é a prova (e a escolha da revisão)
@@ -3555,6 +3580,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ocupado) 
 document.addEventListener('click', async e => {
   const dcb = e.target.closest('#main [data-dica]'); if (dcb) { if (dcb.dataset.dica === 'prox') dicaTroca(); else { DICA_ABERTA = !DICA_ABERTA; render(); } return; }
   if (e.target.closest('[data-navmais]')) { NAV_MAIS = !NAV_MAIS; try { localStorage.setItem('painel-nav-mais', NAV_MAIS ? '1' : '0'); } catch (x) {} render(); return; }
+  const ltu = e.target.closest('#main [data-lntut]'); if (ltu) { LTUT = ltu.dataset.lntut === 'abrir'; if (!LTUT) { try { localStorage.setItem('linha-tutorial-v1', '1'); } catch (x) {} } render(); return; }
   const lnb = e.target.closest('#main [data-ln]'); if (lnb) { linhaAgir(lnb.dataset.ln); return; }
   const lne = e.target.closest('#main [data-lnest]'); if (lne) { linhaEquipeLista(Number(lne.dataset.lnest)); return; }
   const v = e.target.closest('[data-view]'); if (v) { view = v.dataset.view; try { localStorage.setItem('painel-view', view); } catch (x) {} $('#main').innerHTML = ''; if (view === 'formularios' && FO && FO.formularios && Date.now() - (carregarFormularios.em || 0) > 1800000) carregarFormularios(); render(); window.scrollTo({ top: 0 }); return; }
