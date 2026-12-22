@@ -2884,7 +2884,7 @@ async function carregarCarteira(){
 // dias sem vídeo no canal real do YouTube (auditor 7h30/16h30), grupo mudo e quem deve resposta, promessas atrasadas com dono.
 // Só leitura (fluxo euforia-painel-saude). Sem valores nem jurídico. "Contratos e entregas" continua sendo a tela antiga.
 let SV = null, SVQ = '', SVF = '', SVM = 'vivo', SVA = '';
-const svSeg = () => `<div class="svseg" role="tablist"><button data-svm="vivo" aria-selected="${SVM === 'vivo'}">Situação ao vivo</button><button data-svm="contratos" aria-selected="${SVM !== 'vivo'}">Contratos e entregas</button></div>`;
+const svSeg = () => `<div class="svseg" role="tablist"><button data-svm="vivo" aria-selected="${SVM === 'vivo'}">Situação ao vivo</button><button data-svm="contratos" aria-selected="${SVM === 'contratos'}">Contratos e entregas</button>${diretor() ? `<button data-svm="saldo" aria-selected="${SVM === 'saldo'}">Saldo do contrato</button>` : ''}</div>`;
 async function carregarSaude(){
   if (carregarSaude.indo) return; carregarSaude.indo = true;
   try { const r = await api('euforia-painel-saude'); SV = r && r.ok ? r : (SV && SV.clientes ? SV : { erro: true }); } catch (e) { SV = SV && SV.clientes ? SV : { erro: true }; }
@@ -2946,7 +2946,7 @@ function saudeHtml(){
     <div id="svres">${svLista()}</div>
     <p class="note">Vídeo: data do último longo ou short publicado no canal (conferido às 7h30 e 16h30). Grupo: última mensagem no WhatsApp; respostas automáticas não contam. Promessas: as mesmas do telão, ao vivo.</p>`;
 }
-for (const v of ['carteira', 'clientes']) { const h = VIEWS[v].html; VIEWS[v].html = function(){ return SVM === 'vivo' ? saudeHtml() : svSeg() + h.call(this); }; }
+for (const v of ['carteira', 'clientes']) { const h = VIEWS[v].html; VIEWS[v].html = function(){ return SVM === 'vivo' ? saudeHtml() : SVM === 'saldo' && diretor() ? saldoHtml() : svSeg() + h.call(this); }; }
 document.addEventListener('click', e => {
   const m = e.target.closest('#main [data-svm]'); if (m) { SVM = m.dataset.svm; try { localStorage.setItem('painel-svm', SVM); } catch (x) {} render(); return; }
   const f = e.target.closest('#main [data-svf]'); if (f) { SVF = SVF === f.dataset.svf ? '' : f.dataset.svf; render(); return; }
@@ -2956,6 +2956,66 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { if (e.target.id === 'svq') { SVQ = e.target.value; $('#svres').innerHTML = svLista(); } });
 try { SVM = localStorage.getItem('painel-svm') || 'vivo'; } catch (e) {}
 setInterval(() => { if (D && ['carteira', 'clientes'].includes(view) && SVM === 'vivo' && !document.hidden) carregarSaude(); }, 120000);
+// Saldo do contrato (22/12/2026, Henrique): quanto cada cliente ainda tem a receber até o fim do contrato e quantas semanas já estão programadas.
+// Só diretoria. Tabela contrato_saldo, recalculada todo dia 6h40 (fluxo "Contrato | Saldo do contrato"); leitura pelo fluxo euforia-painel-saldo.
+// Fechamento nunca é automático: esta tela só mostra; encerrar e renovar passam pelo Henrique.
+let SC = null, SCQ = '', SCT = '', SCS = '';
+const SC_TRILHAS = { '1A': 'Fechar o saldo', '1B': 'Encerrar', '2': 'Renovação com o Henrique', '3': 'Implementação', '4': 'Assessoria', '5': 'Só diretoria' };
+const scTr = k => String(k.trilha || '').split(' ')[0];
+async function carregarSaldo(){
+  if (carregarSaldo.indo) return; carregarSaldo.indo = true;
+  try { const r = await api('euforia-painel-saldo'); SC = r && r.ok ? r : { erro: true }; } catch (e) { SC = { erro: true }; }
+  carregarSaldo.indo = false;
+  if (!ocupado && ['carteira', 'clientes'].includes(view) && SVM === 'saldo') render();
+}
+const scAno = s => { const a = dia(s); return a ? a.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '—'; };
+const scNum = v => v === null || v === undefined || v === '' ? null : Number(v);
+const scSit = s => /venceu/.test(s || '') ? 'warn' : /nada/.test(s || '') ? 'red' : /sem data/.test(s || '') ? '' : /4 semanas|adiantado/.test(s || '') ? 'ok' : '';
+function scSaldo(k, tipo, rotulo){
+  const c = scNum(k[tipo + '_contratados']), e = scNum(k[tipo + '_entregues']) || 0, s = scNum(k['saldo_' + tipo]);
+  if (c === null) return `<span class="sub">${rotulo}: sem número no contrato</span>`;
+  return `<span class="chip ${s > 0 ? 'warn' : 'ok'}">${rotulo}: faltam ${Math.max(s || 0, 0)}</span><span class="sub">${e} de ${c} entregues</span>`;
+}
+function scItem(k){
+  const fr = scNum(k.semanas_a_frente) || 0, rest = scNum(k.semanas_restantes);
+  return `<li class="item ${/nada/.test(k.situacao || '') ? 'late' : /venceu/.test(k.situacao || '') ? 'adj' : ''}"><span class="stripe"></span>
+    <div class="main">
+      <span class="t">${esc(k.cliente)}</span>
+      <span class="meta"><span class="chip org">Trilha ${esc(k.trilha || '?')}</span>${k.plano ? `<span class="chip">${esc(k.plano)}</span>` : ''}${k.faixa ? `<span class="chip">Faixa ${esc(k.faixa)}</span>` : ''}<span class="chip ${scSit(k.situacao)}">${esc(k.situacao || '')}</span></span>
+      <div class="svcels">
+        <div class="svcel"><span class="svl">Contrato</span>${k.fim ? `<span class="sub">${scAno(k.inicio)} a ${scAno(k.fim)}</span>${rest !== null ? `<span class="sub"><b>${rest > 0 ? rest + ' semana' + (rest === 1 ? '' : 's') + ' até o fim' : 'Venceu'}</b></span>` : ''}` : '<span class="sub">Sem data na ficha</span>'}</div>
+        <div class="svcel"><span class="svl">Programado à frente</span><span class="chip ${fr >= 4 ? 'ok' : fr >= 2 ? 'warn' : 'red'}">${fr} de 4 semanas</span>${k.ultimo_longo_pronto ? `<span class="sub">Último longo pronto: ${svData(k.ultimo_longo_pronto)}</span>` : ''}</div>
+        <div class="svcel"><span class="svl">Longos</span>${scSaldo(k, 'longos', 'Longos')}</div>
+        <div class="svcel"><span class="svl">Shorts e carrosséis</span>${scSaldo(k, 'shorts', 'Shorts')}${scSaldo(k, 'carrosseis', 'Carrosséis')}</div>
+      </div>
+      ${k.obs ? `<p class="sub" style="margin:6px 0 0">${esc(k.obs)}</p>` : ''}
+    </div><span class="act"></span></li>`;
+}
+function scLista(){
+  const q = SCQ.trim().toLowerCase();
+  const l = SC.clientes.filter(k => (!q || String(k.cliente || '').toLowerCase().includes(q)) && (!SCT || scTr(k) === SCT) && (!SCS || ((k.situacao || '').includes(SCS) && (SCS !== 'nada' || scTr(k) === '4'))));
+  return l.length ? `<ul class="rows">${l.map(scItem).join('')}</ul>` : '<p class="empty">Nenhum cliente com esse filtro.</p>';
+}
+function saldoHtml(){
+  const topo = `<div class="head"><div><p class="eyebrow">Só diretoria${SC && SC.atualizado ? ' · calculado em ' + esc(SC.atualizado) : ''}</p><h1>Clientes</h1></div><p class="sub">Saldo de cada contrato: o que falta entregar até o fim e quantas semanas já estão programadas no YouTube. Meta da assessoria: 4 semanas à frente. Encerrar e renovar passam sempre pelo Henrique.</p></div>${svSeg()}`;
+  if (!SC) { carregarSaldo(); return topo + '<p class="sub">Carregando o saldo dos contratos…</p>'; }
+  if (SC.erro) return topo + '<p class="empty">Não consegui ler o saldo agora. Tente de novo em alguns minutos.</p>';
+  const N = SC.numeros || {};
+  const st = [['4 semanas', N.frente4, 'com 4 semanas à frente'], ['nada', N.nada, 'assessorias sem nada programado'], ['venceu', N.venceu, 'contrato vencido'], ['sem data', N.sem_data, 'ficha sem data de contrato']];
+  const trilhas = ['1A', '1B', '2', '3', '4', '5'].map(t => [t, SC.clientes.filter(k => scTr(k) === t).length]);
+  return topo + `<div class="stats">${st.map(([f, v, t]) => `<button class="stat ${v && f === 'nada' ? 'hot' : ''}" data-scs="${f}" style="text-align:left;background:${SCS === f ? 'var(--accent-soft)' : 'var(--surface)'}"><span class="v">${v || 0}</span><span>${t}</span></button>`).join('')}</div>
+    <p class="sub" style="margin:8px 0 0">Assessoria (trilha 4): faltam <b>${N.semanas_restantes_t4 || 0}</b> semanas de entrega somando todos os contratos.</p>
+    <div class="svseg" style="margin-top:12px;flex-wrap:wrap;border-radius:14px"><button data-sct="" aria-selected="${!SCT}">Todas · ${SC.clientes.length}</button>${trilhas.map(([t, n]) => `<button data-sct="${t}" aria-selected="${SCT === t}" title="${esc(SC_TRILHAS[t])}">${t} · ${esc(SC_TRILHAS[t])} · ${n}</button>`).join('')}</div>
+    <div class="filtros"><label for="scq">Buscar<input type="text" id="scq" placeholder="Nome do cliente" value="${esc(SCQ)}"></label>${SCS || SCT ? '<button class="btn" data-scl="1" style="align-self:flex-end">Limpar filtro</button>' : ''}</div>
+    <div id="scres">${scLista()}</div>
+    <p class="note">Entregue = o maior entre o que o canal mostra, os cards feitos ou postados e os pedidos agendados no robô. Programado à frente = semanas dos próximos 35 dias com longo agendado. O canal só é contado desde 16/11. O que o PC agenda direto no YouTube Studio ainda não entra nessa conta, então "nada programado" pode estar menor do que a realidade.</p>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('#main [data-sct]'); if (t) { SCT = t.dataset.sct; render(); return; }
+  const f = e.target.closest('#main [data-scs]'); if (f) { SCS = SCS === f.dataset.scs ? '' : f.dataset.scs; render(); return; }
+  if (e.target.closest('#main [data-scl]')) { SCS = ''; SCT = ''; render(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'scq') { SCQ = e.target.value; $('#scres').innerHTML = scLista(); } });
 // Formulários de onboarding (banco 📝 Onboarding · Respostas). Só leitura; os links dos arquivos do Notion valem 1 hora, então a aba pede de novo a cada abertura.
 // A aba fica escondida até a diretoria aprovar a prévia (na demonstração ela aparece).
 const FORMULARIOS_NO_AR = true;
@@ -4779,6 +4839,13 @@ setInterval(() => { if (D && view === 'conversas' && CVA && !document.hidden && 
 // Demonstração (?demo=1): dados de exemplo, nada é enviado.
 function demoApi(path, b){
   const wait = v => new Promise(r => setTimeout(() => r(v), 350));
+  if (path === 'euforia-painel-saldo') { const L = (cliente, trilha, plano, inicio, fim, sr, lc, le, sc, se, fr, situacao, obs) => ({ cliente, trilha, plano, faixa: 'B', inicio, fim, semanas_restantes: sr, longos_contratados: lc, longos_entregues: le, saldo_longos: lc === null ? null : lc - le, shorts_contratados: sc, shorts_entregues: se, saldo_shorts: sc === null ? null : sc - se, carrosseis_contratados: lc, carrosseis_entregues: 0, saldo_carrosseis: lc, semanas_a_frente: fr, ultimo_longo_pronto: fr ? '2026-12-24' : null, situacao, obs: obs || '' });
+    return wait({ ok: true, atualizado: '22/12 06:40', numeros: { clientes: 5, frente4: 1, nada: 1, sem_data: 1, venceu: 1, semanas_restantes_t4: 61 }, clientes: [
+      L('Cliente Exemplo A', '1A Fechar o saldo', 'Semestral', '2026-03-12', '2026-09-12', 0, 72, 28, 216, 35, 0, 'venceu'),
+      L('Cliente Exemplo B', '3 Terminar a Implementação', 'Implementação', null, null, null, null, 0, null, 0, 0, 'sem data na ficha', 'preencher início e fim do contrato na ficha'),
+      L('Cliente Exemplo C', '4 Assessoria 4 semanas à frente', 'Anual', '2026-05-07', '2027-05-07', 20, 40, 7, 120, 3, 4, '4 semanas à frente'),
+      L('Cliente Exemplo D', '4 Assessoria 4 semanas à frente', 'Semestral', '2026-09-24', '2027-03-24', 14, 20, 6, 60, 1, 1, 'adiantado 1 sem.'),
+      L('Cliente Exemplo E', '4 Assessoria 4 semanas à frente', 'Anual', '2026-06-05', '2027-06-05', 24, 40, 0, 120, 0, 0, 'nada programado')] }); }
   if (path === 'euforia-painel-fila') return wait(DEMO_D);
   if (path === 'euforia-ajustes-dados') return wait(b.acao === 'lista' ? { ok: true, todos: [
       { cliente: 'Ana Exemplo', peca: 'COMO COMEÇAR NO YOUTUBE', tipo: 'Vídeo longo', por: 'Rômulo', origem: 'painel', resumo: 'trocar a imagem do minuto 3', previsao: DEMO_D.hoje, criado: DEMO_D.hoje + ' 09:10', pronto: false },
