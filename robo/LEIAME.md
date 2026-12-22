@@ -36,6 +36,19 @@ npx electron-builder --win zip --x64 --publish never -c.win.signAndEditExecutabl
 ```
 Sai `dist/Euforia Robô-<versão>-win.zip`: descompactar e abrir `Euforia Robô.exe`.
 
+Como o pacote sai com `signAndEditExecutable=false`, o `.exe` fica com o nome "Electron" e o ícone de átomo.
+Depois de gerar, passe a marca no `.exe` (nome "Euforia Robô" e ícone Euforia Play de `build/icon.ico`):
+```
+node ferramentas/marca-exe.js "dist/win-unpacked/Euforia Robô.exe" "Euforia Robô.exe" build/icon.ico <versão>
+```
+
+## Ícone e nome no PC (22/12/2026)
+O app instalado em `%LOCALAPPDATA%\EuforiaRobo\app` usa o `.exe` da 0.1.2, que ainda mostra "Electron" e o átomo.
+Para trocar sem parar o robô: gerar o `.exe` novo com `marca-exe.js` a partir do que está lá, renomear o
+`Euforia Robô.exe` em uso para `Euforia Robô.exe.bak-electron` (o Windows deixa renomear com o app aberto) e
+pôr o novo no lugar. Vale na próxima vez que o robô abrir. Se o atalho seguir com o átomo, rodar `ie4uinit.exe -show`.
+Nunca finalizar à força o Chrome do robô para isso.
+
 ## Falta
 - Primeiro teste real assistido (conferir 1 canal, publicar 1 vídeo privado) para acertar seletores do Studio de verdade.
 - Ligar a fila à grade (n8n grava o pedido quando o card fica "Aprovado" com vídeo, thumb e SEO prontos).
