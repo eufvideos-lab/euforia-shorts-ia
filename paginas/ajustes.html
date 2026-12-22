@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Pedir ajuste · Grupo Euforia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--cinza:#8a8580;--linha:#24211f;--card:#111010}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--preto);color:var(--off);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 80px}
+.marca{font-family:Archivo,sans-serif;font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--laranja);text-transform:uppercase}
+h1{font-family:Archivo,sans-serif;font-weight:800;font-size:32px;line-height:1.1;margin:10px 0 8px}
+h2{font-family:Archivo,sans-serif;font-weight:800;font-size:19px;margin:30px 0 12px}
+.sub{color:#c9c4bd}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--laranja);color:var(--preto);font-size:14px;margin-right:8px;vertical-align:2px}
+.pecas{display:grid;gap:10px}
+.peca{display:flex;gap:12px;align-items:center;background:var(--card);border:1.5px solid var(--linha);border-radius:14px;padding:14px;cursor:pointer;transition:border-color .15s}
+.peca:hover{border-color:#3a3530}
+.peca.sel{border-color:var(--laranja);background:#1a100a}
+.peca input{accent-color:var(--laranja);width:20px;height:20px;flex:none}
+.peca .t{flex:1;min-width:0}
+.peca .nome{font-weight:600;overflow-wrap:anywhere}
+.peca .meta{font-size:13px;color:var(--cinza);margin-top:2px}
+.peca a{color:var(--laranja);font-size:14px;font-weight:600;text-decoration:none;flex:none}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#221d19;color:#d9d3cb;margin-right:6px}
+label.campo{display:block;font-weight:600;margin:18px 0 6px}
+.dica{font-size:13px;color:var(--cinza);font-weight:400}
+textarea,input[type=text],select{width:100%;background:var(--card);border:1.5px solid var(--linha);border-radius:12px;color:var(--off);font:inherit;padding:12px 14px}
+textarea{min-height:120px;resize:vertical}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--laranja)}
+.linha{display:flex;gap:10px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1.5px solid var(--linha);background:var(--card);color:var(--off);font:600 15px Inter,sans-serif;padding:12px 16px;border-radius:12px;cursor:pointer}
+.btn:hover{border-color:#3a3530}
+.btn.grava{border-color:var(--laranja);color:var(--laranja)}
+.btn.gravando{background:var(--brasa);border-color:var(--brasa);color:#fff}
+.btn.enviar{width:100%;background:var(--laranja);border-color:var(--laranja);color:var(--preto);font-family:Archivo,sans-serif;font-weight:800;font-size:18px;padding:16px;margin-top:26px}
+.btn.enviar:disabled{opacity:.5;cursor:wait}
+.bola{width:10px;height:10px;border-radius:50%;background:currentColor}
+.gravando .bola{animation:pisca 1s infinite}
+@keyframes pisca{50%{opacity:.2}}
+.audio{display:flex;align-items:center;gap:10px;margin-top:10px;background:var(--card);border:1.5px solid var(--linha);border-radius:12px;padding:8px 10px}
+.audio audio{flex:1;height:36px;min-width:0}
+.x{background:none;border:none;color:var(--cinza);font-size:22px;cursor:pointer;padding:0 6px}
+.arqs{display:grid;gap:6px;margin-top:10px}
+.arq{display:flex;align-items:center;gap:8px;font-size:14px;background:var(--card);border-radius:10px;padding:8px 10px}
+.arq span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{margin-top:14px;font-size:14px;color:#d9d3cb;min-height:20px}
+.erro{color:#ff8a5c}
+.ok{background:linear-gradient(160deg,#1d0f06,#0b0908);border:1.5px solid var(--laranja);border-radius:18px;padding:24px;margin-top:22px}
+.ok h3{font-family:Archivo,sans-serif;font-weight:800;font-size:24px;margin-bottom:8px}
+.ok .prev{font-family:Archivo,sans-serif;font-weight:800;font-size:28px;color:var(--laranja);margin:6px 0 10px}
+.pedido{border-bottom:1px solid var(--linha);padding:12px 0}
+.pedido .topo{display:flex;justify-content:space-between;gap:10px;font-weight:600}
+.pedido .r{font-size:14px;color:#c9c4bd;margin-top:2px}
+.selo{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;align-self:flex-start}
+.selo.pronto{background:#123d22;color:#8fe0a8}
+.selo.andamento{background:#3a1d0b;color:#ffb184}
+.vazio{color:var(--cinza);font-size:14px}
+.esconde{display:none!important}
+.carregando{color:var(--cinza);padding:30px 0}
+footer{margin-top:40px;font-size:12px;color:#5d5852;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="marca">Grupo Euforia</div>
+  <h1 id="ola">Pedir ajuste</h1>
+  <p class="sub" id="intro">Escolha a peça, diga o que mudar (por texto, áudio, print ou arquivo) e já te mostramos a previsão de retorno.</p>
+
+  <div id="carregando" class="carregando">Carregando suas peças…</div>
+  <div id="semlink" class="ok esconde"><h3>Link não encontrado</h3><p>Este link não está ativo. Fale com o suporte no grupo do seu canal.</p></div>
+
+  <form id="form" class="esconde" autocomplete="off">
+    <h2><span class="num">1</span>Qual peça?</h2>
+    <div class="pecas" id="pecas"></div>
+    <div id="outroBox" class="esconde">
+      <label class="campo" for="tipo">Que tipo de peça?</label>
+      <select id="tipo">
+        <option>Vídeo longo</option><option>Shorts</option><option>Carrossel</option><option>Thumbnail</option>
+        <option>Arte</option><option>Banner</option><option>Página</option><option>Roteiro</option><option>Outro</option>
+      </select>
+    </div>
+
+    <h2><span class="num">2</span>O que ajustar?</h2>
+    <div id="minutoBox" class="esconde">
+      <label class="campo" for="minuto">Em que minuto do vídeo? <span class="dica">(opcional, ex.: 2:15)</span></label>
+      <input type="text" id="minuto" inputmode="numeric" placeholder="0:00" maxlength="8">
+    </div>
+    <label class="campo" for="texto">Escreva o que mudar <span class="dica">(ou grave um áudio abaixo)</span></label>
+    <textarea id="texto" maxlength="2000" placeholder="Ex.: trocar a frase da legenda no começo, a imagem no minuto 3 não tem a ver com o assunto…"></textarea>
+
+    <label class="campo">Áudio, print ou arquivo <span class="dica">(opcional)</span></label>
+    <div class="linha">
+      <button type="button" class="btn grava" id="btnGrava"><span class="bola"></span><span id="txtGrava">Gravar áudio</span></button>
+      <button type="button" class="btn" id="btnArq">📎 Anexar print ou arquivo</button>
+      <input type="file" id="arquivos" multiple class="esconde" accept="image/*,video/*,audio/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip">
+    </div>
+    <div id="audioBox" class="audio esconde"><audio id="audioPlay" controls></audio><button type="button" class="x" id="tiraAudio" aria-label="Apagar áudio">×</button></div>
+    <div class="arqs" id="listaArq"></div>
+
+    <button type="submit" class="btn enviar" id="btnEnviar">Enviar pedido de ajuste</button>
+    <div class="status" id="status"></div>
+  </form>
+
+  <div id="pronto" class="ok esconde">
+    <h3>Pedido recebido ✓</h3>
+    <p id="prontoPeca"></p>
+    <p style="margin-top:12px">Previsão de retorno:</p>
+    <div class="prev" id="prontoPrev"></div>
+    <p class="sub">A previsão considera a fila de entregas de hoje. Avisamos no seu grupo quando ficar pronto.</p>
+    <button type="button" class="btn" style="margin-top:16px" id="outroPedido">Pedir outro ajuste</button>
+  </div>
+
+  <h2 id="tituloPedidos" class="esconde">Seus pedidos</h2>
+  <div id="pedidos"></div>
+
+  <footer>Grupo Euforia · este link é só seu, não compartilhe</footer>
+</div>
+<script>
+(function(){
+  var BASE = 'https://n8n.grupoeuforia.tech/webhook/';
+  var C = (new URLSearchParams(location.search).get('c') || '').replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+  var VIDEO = ['Vídeo longo', 'Shorts', 'Podcast'];
+  var $ = function(id){ return document.getElementById(id); };
+  var estado = { card: '', tipo: '', audio: null, arquivos: [] };
+
+  function post(rota, corpo){
+    return fetch(BASE + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
+      .then(function(r){ return r.json(); });
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
+  function dataBR(iso){ if (!iso) return ''; var p = iso.slice(0,10).split('-'); return p[2] + '/' + p[1]; }
+  function status(msg, erro){ var s = $('status'); s.textContent = msg || ''; s.className = 'status' + (erro ? ' erro' : ''); }
+
+  function carregar(){
+    if (!/^[0-9a-f]{32}$/.test(C)) { $('carregando').classList.add('esconde'); $('semlink').classList.remove('esconde'); return; }
+    post('euforia-ajustes-dados', { c: C }).then(function(d){
+      $('carregando').classList.add('esconde');
+      if (!d || !d.ok) { $('semlink').classList.remove('esconde'); return; }
+      if (d.nome) $('ola').textContent = 'Oi, ' + d.nome + '! O que vamos ajustar?';
+      montarPecas(d.pecas || []);
+      montarPedidos(d.pedidos || []);
+      $('form').classList.remove('esconde');
+    }).catch(function(){
+      $('carregando').textContent = 'Não conseguimos carregar agora. Tente de novo em alguns minutos.';
+    });
+  }
+
+  function montarPecas(lista){
+    var h = '';
+    lista.forEach(function(p){
+      var meta = '<span class="tag">' + esc(p.tipo) + '</span>';
+      if (p.postar) meta += 'postagem ' + dataBR(p.postar);
+      if (p.voltas) meta += (p.postar ? ' · ' : '') + 'já ajustado ' + p.voltas + (p.voltas > 1 ? ' vezes' : ' vez');
+      h += '<label class="peca" data-id="' + esc(p.id) + '" data-tipo="' + esc(p.tipo) + '"><input type="radio" name="peca" value="' + esc(p.id) + '">' +
+        '<div class="t"><div class="nome">' + esc(p.titulo) + '</div><div class="meta">' + meta + '</div></div>' +
+        (p.link ? '<a href="' + esc(p.link) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">ver</a>' : '') + '</label>';
+    });
+    h += '<label class="peca" data-id="outro" data-tipo=""><input type="radio" name="peca" value="outro"><div class="t"><div class="nome">Outra coisa</div><div class="meta">' +
+      (lista.length ? 'Não está na lista acima' : 'Diga qual peça e o que mudar') + '</div></div></label>';
+    $('pecas').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('.peca'), function(el){
+      el.addEventListener('change', function(){
+        Array.prototype.forEach.call(document.querySelectorAll('.peca'), function(x){ x.classList.remove('sel'); });
+        el.classList.add('sel');
+        estado.card = el.getAttribute('data-id');
+        estado.tipo = el.getAttribute('data-tipo');
+        $('outroBox').classList.toggle('esconde', estado.card !== 'outro');
+        mostrarMinuto();
+      });
+    });
+  }
+  function mostrarMinuto(){
+    var tipo = estado.card === 'outro' ? $('tipo').value : estado.tipo;
+    $('minutoBox').classList.toggle('esconde', VIDEO.indexOf(tipo) < 0);
+  }
+  $('tipo').addEventListener('change', mostrarMinuto);
+
+  function montarPedidos(lista){
+    if (!lista.length) return;
+    $('tituloPedidos').classList.remove('esconde');
+    $('pedidos').innerHTML = lista.map(function(p){
+      return '<div class="pedido"><div class="topo"><span>' + esc(p.peca) + '</span>' +
+        (p.pronto ? '<span class="selo pronto">Pronto</span>' : '<span class="selo andamento">Em andamento' + (p.previsao ? ' · previsão ' + dataBR(p.previsao) : '') + '</span>') +
+        '</div><div class="r">' + esc(dataBR(p.criado)) + (p.resumo ? ' · ' + esc(p.resumo) : '') + '</div></div>';
+    }).join('');
+  }
+
+  // Áudio
+  var rec = null, pedacos = [], inicio = 0, relogio = null;
+  $('btnGrava').addEventListener('click', function(){
+    if (rec && rec.state === 'recording') { rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { status('Este navegador não grava áudio. Escreva o pedido ou anexe um áudio.', true); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+      pedacos = [];
+      var tipos = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+      var mime = tipos.filter(function(t){ return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); })[0];
+      rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      rec.ondataavailable = function(e){ if (e.data && e.data.size) pedacos.push(e.data); };
+      rec.onstop = function(){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        clearInterval(relogio);
+        $('btnGrava').classList.remove('gravando'); $('txtGrava').textContent = 'Gravar de novo';
+        var tipo = (rec.mimeType || 'audio/webm').split(';')[0];
+        var blob = new Blob(pedacos, { type: tipo });
+        if (blob.size < 1000) return;
+        var ext = /mp4/.test(tipo) ? 'm4a' : /ogg/.test(tipo) ? 'ogg' : 'webm';
+        estado.audio = new File([blob], 'audio.' + ext, { type: tipo });
+        $('audioPlay').src = URL.createObjectURL(blob);
+        $('audioBox').classList.remove('esconde');
+      };
+      rec.start();
+      inicio = Date.now();
+      $('btnGrava').classList.add('gravando');
+      relogio = setInterval(function(){
+        var s = Math.floor((Date.now() - inicio) / 1000);
+        $('txtGrava').textContent = 'Gravando ' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) + ' · toque para parar';
+        if (s >= 600) rec.stop();
+      }, 250);
+    }).catch(function(){ status('Libere o microfone no navegador para gravar.', true); });
+  });
+  $('tiraAudio').addEventListener('click', function(){ estado.audio = null; $('audioBox').classList.add('esconde'); $('txtGrava').textContent = 'Gravar áudio'; });
+
+  // Anexos
+  $('btnArq').addEventListener('click', function(){ $('arquivos').click(); });
+  $('arquivos').addEventListener('change', function(){
+    Array.prototype.forEach.call(this.files, function(f){
+      if (estado.arquivos.length >= 10) return;
+      if (f.size > 2 * 1024 * 1024 * 1024) { status(f.name + ' passa de 2 GB.', true); return; }
+      estado.arquivos.push(f);
+    });
+    this.value = '';
+    listarArquivos();
+  });
+  function listarArquivos(){
+    $('listaArq').innerHTML = estado.arquivos.map(function(f, i){
+      return '<div class="arq">📄 <span>' + esc(f.name) + '</span><button type="button" class="x" data-i="' + i + '" aria-label="Tirar">×</button></div>';
+    }).join('');
+    Array.prototype.forEach.call($('listaArq').querySelectorAll('.x'), function(b){
+      b.addEventListener('click', function(){ estado.arquivos.splice(+b.getAttribute('data-i'), 1); listarArquivos(); });
+    });
+  }
+
+  function subir(arquivo, papel, rotulo){
+    status('Enviando ' + rotulo + '…');
+    return post('euforia-ajustes-arquivo', { c: C, nome: arquivo.name, tipo: arquivo.type || 'application/octet-stream', tamanho: arquivo.size, papel: papel })
+      .then(function(r){
+        if (!r || !r.ok || !r.url) throw new Error('abrir');
+        return fetch(r.url, { method: 'PUT', headers: { 'Content-Type': arquivo.type || 'application/octet-stream' }, body: arquivo });
+      })
+      .then(function(r){ if (!r.ok) throw new Error('enviar'); return r.json(); })
+      .then(function(j){ if (!j.id) throw new Error('id'); return j.id; });
+  }
+
+  var MOTIVO = {
+    link: 'Este link não está ativo. Fale com o suporte no grupo do seu canal.',
+    peca: 'Não achamos essa peça. Escolha outra ou use "Outra coisa".',
+    vazio: 'Escreva o que mudar, grave um áudio ou anexe um print.',
+    audio: 'Não conseguimos entender o áudio. Escreva o pedido ou grave de novo.'
+  };
+
+  $('form').addEventListener('submit', function(e){
+    e.preventDefault();
+    if (!estado.card) { status('Escolha a peça no passo 1.', true); return; }
+    var texto = $('texto').value.trim();
+    if (texto.length < 3 && !estado.audio && !estado.arquivos.length) { status(MOTIVO.vazio, true); return; }
+    $('btnEnviar').disabled = true;
+    var corpo = { c: C, card: estado.card, tipo: $('tipo').value, minuto: $('minuto').value.trim(), texto: texto, anexos: [] };
+    var fila = Promise.resolve();
+    if (estado.audio) fila = fila.then(function(){ return subir(estado.audio, 'audio', 'o áudio').then(function(id){ corpo.audio = id; }); });
+    estado.arquivos.forEach(function(f, i){
+      fila = fila.then(function(){
+        var papel = /^image\//.test(f.type) ? 'print' : 'anexo';
+        return subir(f, papel, 'arquivo ' + (i + 1) + ' de ' + estado.arquivos.length).then(function(id){ corpo.anexos.push(id); });
+      });
+    });
+    fila.then(function(){
+      status(corpo.audio ? 'Registrando o pedido e ouvindo o áudio…' : 'Registrando o pedido…');
+      return post('euforia-ajustes-pedido', corpo);
+    }).then(function(r){
+      if (!r || !r.ok) { status(MOTIVO[(r || {}).motivo] || 'Não deu certo agora. Tente de novo em alguns minutos.', true); $('btnEnviar').disabled = false; return; }
+      $('form').classList.add('esconde');
+      $('prontoPeca').textContent = r.peca ? 'Peça: ' + r.peca : '';
+      $('prontoPrev').textContent = r.previsaoTexto || '';
+      $('pronto').classList.remove('esconde');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      post('euforia-ajustes-dados', { c: C }).then(function(d){ if (d && d.ok) montarPedidos(d.pedidos || []); }).catch(function(){});
+    }).catch(function(){
+      status('Não conseguimos enviar agora. Confira a internet e tente de novo.', true);
+      $('btnEnviar').disabled = false;
+    });
+  });
+
+  $('outroPedido').addEventListener('click', function(){
+    estado = { card: '', tipo: '', audio: null, arquivos: [] };
+    $('texto').value = ''; $('minuto').value = ''; listarArquivos();
+    $('audioBox').classList.add('esconde'); $('txtGrava').textContent = 'Gravar áudio';
+    Array.prototype.forEach.call(document.querySelectorAll('.peca'), function(x){ x.classList.remove('sel'); x.querySelector('input').checked = false; });
+    $('outroBox').classList.add('esconde'); $('minutoBox').classList.add('esconde'); status('');
+    $('pronto').classList.add('esconde'); $('form').classList.remove('esconde'); $('btnEnviar').disabled = false;
+  });
+
+  carregar();
+})();
+</script>
+</body>
+</html>

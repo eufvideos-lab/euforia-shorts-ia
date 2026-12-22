@@ -19,6 +19,7 @@ import difflib, json, os, re, subprocess, sys, unicodedata
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import palavroes
+import voz_solta
 
 CURTAS = {'a', 'o', 'e', 'de', 'do', 'da', 'que', 'um', 'uma', 'é', 'eu', 'se', 'em', 'no', 'na', 'os', 'as', 'pra',
           'para', 'com', 'não', 'nao', 'ele', 'ela', 'tá', 'ta', 'né', 'ne', 'aí', 'ai', 'só', 'so', 'mas', 'por'}
@@ -110,6 +111,17 @@ def longo(pasta):
                                                '-vn', '-ac', '1', '-ar', '16000', '-b:a', '48k', audio]
 
 
+def origem(pasta, t, fim):
+    """Tempo da ilha no bruto (para tirar do plano): ' (no bruto: 12:03.4 a 12:03.9)'."""
+    try:
+        for x in json.load(open(os.path.join(pasta, 'segmentos.json'))):
+            if x['saida'] <= t < x['saida'] + x['dur']:
+                return f" (no bruto: {fmt(x['s'] + t - x['saida'])} a {fmt(x['s'] + fim - x['saida'])})"
+    except Exception:
+        pass
+    return ''
+
+
 def short(pasta, props_arq, video=None):
     P = json.load(open(props_arq if os.path.isabs(props_arq) else os.path.join(pasta, props_arq)))
     W = json.load(open(os.path.join(pasta, 'transcricao.json')))['words']
@@ -151,6 +163,15 @@ def main():
         json.dump(ouvido_w, open(cache, 'w'), ensure_ascii=False)
     ouvido = [{'w': w['word'], 't': w['start']} for w in ouvido_w]
     probs = comparar(esperado, ouvido, emendas, curtos)
+    # voz que a transcrição não escreveu (palavra repetida, gaguejo, tomada abandonada): a conta é pelo som (11/12/2026)
+    if os.path.exists(audio) and '--sem-voz-solta' not in sys.argv:
+        for o in voz_solta.achar(audio, ouvido_w):
+            onde = origem(pasta, o['t'], o['fim']) if modo == 'longo' else ''
+            probs.append({'tipo': 'voz sem palavra', 't': o['t'], 'fim': o['fim'],
+                          'texto': f"{o['fim'] - o['t']:.2f} s de voz que a transcrição não escreveu, entre \"{o['antes']}\" e "
+                                   f"\"{o['depois']}\": palavra repetida, gaguejo ou começo de frase abandonado. Tire esse "
+                                   f"pedaço do plano{onde}"})
+        probs.sort(key=lambda p: p['t'])
     json.dump({'problemas': probs, 'emendas': len(emendas)}, open(os.path.join(pasta, base + '.json'), 'w'),
               ensure_ascii=False, indent=1)
     linhas = [f'# Conferência da fala ({len(emendas)} emendas ouvidas)', '']

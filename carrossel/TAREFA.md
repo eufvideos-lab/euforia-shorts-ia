@@ -25,7 +25,9 @@ carrosséis de Instagram e entrega no Drive. Tudo em português do Brasil.
   - #ia-status (1559987978774777998): diretoria. Todo detalhe técnico de erro vai aqui.
 
 ## 1. Ver se há trabalho
-Consulte o quadro: Status "Criar" ou "Ajustar". Se não houver, encerre. Use só o modo view (a visão acima), nunca SQL: a cota do Notion
+**Nosso banco primeiro (12/12/2026):** leia `maquinas/BANCO.md`. Fila = consulta "Fila de pedidos" de lá com `pedidos_carrosseis` e
+`'Criar','Ajustar'` (cliente em foco já vem na frente). Se não houver, encerre. Só se a cópia estiver parada (`fresco` falso)
+ou a consulta falhar, consulte o quadro no Notion só no modo view (a visão acima), nunca SQL: a cota do Notion
 é dividida com todas as máquinas. Atenda 2 pedidos por rodada, os mais antigos; enquanto a rodada estiver abaixo de
 45 minutos e houver fila, pegue o próximo (no máximo 5 por rodada).
 Cliente em foco primeiro (regra da diretoria, 04/11/2026): se houver mais pedidos do que esta rodada atende, abra a ficha
@@ -65,6 +67,11 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
       o cliente tiver modelo padrão (chave `modelo` na "Identidade carrossel (IA)" ou arquivo `PADRÃO ...` em
       MODELOS DE CARROSSEL), siga `prompts/seguir_modelo.md`: o carrossel sai com a estrutura e o jeito do modelo,
       nas cores do cliente. Isso vale mesmo quando a identidade já está salva.
+3a. **Memória (11/12/2026).** Leia primeiro no nosso banco (consulta "Memória do Juiz" de `maquinas/BANCO.md`); só se
+   `fresco` vier falso, no Notion "Memória do Juiz (máquina de edição)"
+   (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a, modo `rows`): `Ativa` marcada E (`Cliente` contém o nome do
+   cliente OU "TODOS"). Obedeça às regras de "Carrossel:" e às do cliente: são erros que a revisão já pegou. No log:
+   "Memória: N regras lidas".
 4. **Conteúdo.** Leia os roteiros (ligados ao pedido ou, sem eles, os mais recentes do cliente que ainda não viraram
    carrossel), as "Observações para a máquina" e a "Direção criativa" do cliente. Escreva
    `pedidos/<id-curto>/carrosseis.json` seguindo `carrossel/prompts/roteiro_carrossel.md`, com a quantidade do
@@ -95,8 +102,8 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
    tiver: texto cortado, palavra sozinha numa linha, rosto cortado, logo ilegível, cor fora da identidade,
    erro de português, informação que não está no roteiro.
    **Trava de conferência (07/12/2026, caso Roberta Almeida). Só entrega se passar nos 5 itens; anote no log "Trava OK":**
-   a. Letra: corpo do texto com pelo menos 44 px no slide de 1080 px (o `gerar.py` já parte de 48 px e não reduz
-      abaixo de 86%). Se sair em ALERTAS, encurte o texto; nunca diminua a letra à mão.
+   a. Letra: todo texto de leitura (corpo, itens, caixas) com pelo menos 44 px no slide de 1080 px (desde 11/12 o
+      `gerar.py` não deixa corpo nem itens abaixo de 44 px). Se sair em ALERTAS, encurte o texto; nunca diminua a letra à mão.
    b. Logo: só o arquivo ORIGINAL do cliente (LOGO E MANUAL, site ou manual da marca), com a proporção dele. Nunca
       redesenhar, vetorizar, gerar por IA nem esticar. Sem logo original: nome do cliente no rodapé e avise no log.
    c. Português: releia slide por slide e a legenda com as regras de `prompts/roteiro_carrossel.md` (seção Português).
@@ -113,9 +120,9 @@ O Chrome já vem no ambiente (/opt/pw-browsers). Se não achar, use `CHROME=<cam
 8. Atualize o pedido: "Carrosséis prontos" (link da pasta), "Entregue em" (agora), Status "Pronto para revisão" e
    um resumo curto no log (quantos carrosséis, de quais roteiros, se a identidade foi criada agora, qual modelo
    foi seguido, dúvidas).
-   **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta de entrega, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
-9. Avise no #carrosel-automático, assinando como Érica (quem revisa é o Daniel, desde 04/12/2026):
-   "🖼️ Carrosséis prontos: <Cliente> (<n> carrosséis). Para revisão do Daniel <@1470387767337816128>: <link>. — Érica, time de suporte, Grupo Euforia"
+   **Card do Entregas** (quem revisa é o Ismael, depois da Revisão IA): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta de entrega, "Revisor" = Ismael (ficha 3ea98c0cdde0812d9cb4c41ce70df4ae), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Ismael: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
+9. Avise no #carrosel-automático, assinando como Érica (quem revisa é o Ismael, depois da Revisão IA, desde 04/12/2026):
+   "🖼️ Carrosséis prontos: <Cliente> (<n> carrosséis). Para revisão do Ismael <@1410287139169763471>: <link>. — Érica, time de suporte, Grupo Euforia"
 
 ## identidade.json (pasta do pedido)
 ```json

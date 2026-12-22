@@ -338,6 +338,16 @@ for n, sh in enumerate(plano['shorts']):
         passo(f'short {n + 1}: render falhou: {r.stderr[-400:]}')
         resultado['shorts'].append({'n': n + 1, 'titulo': sh.get('titulo'), 'erro': r.stderr[-400:]})
         continue
+    # Trava de volume (11/12/2026, Revisão IA achou shorts em -20 a -25 LUFS): todo short sai em -14 LUFS, o padrão do
+    # YouTube/Instagram, sem mexer no vídeo. Se o ffmpeg falhar, fica o original e o aviso no log.
+    nivelado = destino[:-4] + '.nivel.mp4'
+    rn = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', destino, '-c:v', 'copy', '-af',
+                         'loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000', '-c:a', 'aac', '-b:a', '192k',
+                         '-movflags', '+faststart', nivelado], capture_output=True, text=True)
+    if rn.returncode == 0 and os.path.getsize(nivelado) > 0:
+        os.replace(nivelado, destino)
+    else:
+        passo(f'short {n + 1}: não consegui nivelar o volume ({rn.stderr[-200:]}); segue o original')
     item = {'n': n + 1, 'titulo': sh.get('titulo'), 'arquivo': destino, 'duracao': P['duration']}
     if not a.so_render:
         up = ponte.subir(destino, a.pasta_drive, nome)

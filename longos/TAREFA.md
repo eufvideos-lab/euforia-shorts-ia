@@ -40,7 +40,9 @@ passo 11, "Vídeo pronto" = link da pasta em EDITOR. No passo 12 o aviso é
 (sem @everyone; quem mandou o corte já vê no Studio). Em erro, além do de sempre:
 `python3 pipeline/studio_status.py <id> 99 "Deu um erro. A diretoria já está vendo." --erro`.
 
-Consulte o quadro com notion-query-data-sources em modo view, SEM filtro (view://1f712af7-3e70-44b6-9dbc-d3a5f34134d3),
+**Nosso banco primeiro (12/12/2026):** leia `maquinas/BANCO.md`. Fila = consulta "Fila de pedidos" de lá com `pedidos_longos` e
+`'Editar','Ajustar'` (cliente em foco já vem na frente). Só se a cópia estiver parada (`fresco` falso) ou a consulta falhar:
+consulte o quadro com notion-query-data-sources em modo view, SEM filtro (view://1f712af7-3e70-44b6-9dbc-d3a5f34134d3),
 e escolha você as linhas com Status "Editar" ou "Ajustar". Atenção: Status é um campo de seleção (select), não do tipo
 "status"; um filtro "status_is" volta vazio. Se não houver pedido, encerre. Atenda 1 pedido por rodada, o mais antigo.
 Cliente em foco primeiro (regra da diretoria, 04/11/2026): se houver mais pedidos do que esta rodada atende, abra a ficha
@@ -58,6 +60,14 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
 1. Status "Em edição"; no "Log da máquina": "iniciado <data hora>".
 2. Pegue o ID do arquivo no link "Vídeo bruto" (depois de /d/ ou id=). Se for pasta, liste e use o vídeo mais recente.
    Sem vídeo: trate como erro.
+2a. **Memória do Juiz (10/12/2026): leia antes de editar.** Primeiro no nosso banco (consulta "Memória do Juiz" de
+   `maquinas/BANCO.md`). Só se `fresco` vier falso: no Notion, banco "Memória do Juiz (máquina de edição)"
+   (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a), com `query_data_sources` em modo `rows` (não gasta cota):
+   filtro `Ativa` marcada E (`Cliente` contém o nome do cliente OU `Cliente` = "TODOS"). Grave
+   `pedidos/<id-curto>/memoria.json` como lista de `{"regra", "tipo", "criterio", "cliente", "exemplo"}` (lista vazia
+   se não vier nada ou o Notion falhar). **Essas regras valem para você também, não só para o Juiz:** monte o plano
+   já obedecendo (gosto do cliente, o que reprova sempre) para o vídeo passar de primeira. No resumo do log, uma linha
+   "Memória: N regras lidas (X do cliente)".
 3. Antes de transcrever (texto certo e "corta", 07/11/2026):
    - **Roteiro:** se o pedido tem roteiro (título "Vídeo N (Roteiro M)", campo ou observação), abra o roteiro no banco
      🎬 Pautas e Roteiros e salve só o texto falado em `pedidos/<id-curto>/roteiro.txt` (marcações como
@@ -93,9 +103,23 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    Ela transcreve de novo o áudio JÁ CORTADO e compara com o plano. Código 2 = achou palavra comida numa emenda, frase
    repetida (1ª tomada que ficou) ou frame solto; o `conferencia.md` diz o minuto e o texto. Corrija o plano (trecho
    começa/termina uma palavra antes ou depois; tire a 1ª tomada) e rode `cortar.py` de novo; depois a conferência de
-   novo. Até 2 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
-   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status. Para os outros problemas: se ainda acusar, siga, ponha "🔎 Revisão obrigatória (Daniel): conferência da fala" na 1ª linha
-   do log e cole o `conferencia.md`. Cole a conferência no log sempre (mesmo "Nenhum problema").
+   novo. Até 3 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
+   do plano e corte de novo; se não der, pare o pedido e avise no #ia-status.
+   **"voz sem palavra" (11/12/2026):** a transcrição apaga palavra repetida e começo de frase abandonado ("com segurança,
+   segurança, o curso" vira "com segurança o curso"), então a conferência agora também mede o SOM
+   (`pipeline/voz_solta.py`): pedaço de voz de 0,3 s ou mais, com silêncio dos dois lados, sem nenhuma palavra da
+   transcrição. O item diz o tempo no bruto: tire esse pedaço do plano (o trecho termina na palavra de antes e o
+   seguinte começa na palavra de depois) e corte de novo. Riso ou interjeição que faz parte da fala pode ficar: anote
+   no log "voz sem palavra em <minuto>: <o que é>, mantido".
+   **A conferência é TRAVA, não aviso (09/12/2026; 15 de 53 vídeos tinham ido ao revisor com ela acusando):** não entra
+   imagem (passo 6b em diante) enquanto houver item aberto. Se depois de 3 voltas ainda acusar, tire a dúvida de cada
+   item que sobrou: corte 6 s de áudio em volta do minuto acusado
+   (`ffmpeg -ss <t-3> -t 6 -i pedidos/<id-curto>/conferencia.mp3 duvida.mp3`), transcreva só esse pedaço
+   (`python3 -c "import sys; sys.path.insert(0,'pipeline'); import ponte; print(ponte.transcrever('duvida.mp3')['text'])"`)
+   e compare com o que o plano manda falar ali. Bateu = alarme falso: anote no log "conferência: <minuto> conferido à
+   parte, fala inteira" e siga. Não bateu = o corte está errado mesmo: mude o trecho no plano (uma palavra antes ou
+   depois, ou tire a frase) e corte de novo. Só siga com TODOS os itens resolvidos ou conferidos à parte. Cole a
+   conferência no log sempre (mesmo "Nenhum problema").
 6b. (No modelo Podcast o olhar não se aplica; o comando só grava um olhar.json vazio.)
    `python3 longos/olhar.py pedidos/<id-curto>`: lista os trechos em que a pessoa não olha para a câmera. Cubra
    TODOS no plano (B-roll, foto ou cartão; regra em plano_longo.md) antes de seguir. O `montar.py` para se faltar.
@@ -109,7 +133,63 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    `python3 longos/montar.py pedidos/<id-curto> --sem-gfx` para o final (~15 min para 8 min de vídeo).
    IMPORTANTE: nunca encerre a sua vez esperando um comando em segundo plano. Rode em primeiro plano com timeout
    longo, ou fique conferindo com `sleep 120` em loop até terminar.
-9. Confira o final: 12 quadros espalhados (cartões, textos, B-rolls, tela final) e a duração.
+9. **O JUIZ (09/12/2026, obrigatório; é a única porta de saída do vídeo).** Confira a duração e rode
+   `python3 longos/juiz.py examinar pedidos/<id-curto>/final.mp4 pedidos/<id-curto>/juiz --cliente pedidos/<id-curto>/cliente.json --memoria pedidos/<id-curto>/memoria.json`
+   (no modelo Podcast acrescente `--modelo podcast`; ~3 min). Ele reassiste o vídeo PRONTO: transcreve o áudio final,
+   mede o som, separa um quadro de cada inserção e do cliente ao longo do vídeo e levanta as suspeitas.
+   **O parecer é de quem NÃO editou.** Abra um agente novo (ferramenta Agent/Task) só com este texto: "Você é o Juiz da
+   máquina de edição. Leia longos/prompts/juiz.md e dê o parecer da pasta pedidos/<id-curto>/juiz. Não leia mais nada
+   do pedido." Não passe o plano nem o que você decidiu. Sem ferramenta de agente, dê você o parecer seguindo
+   `longos/prompts/juiz.md` à risca, olhando folha por folha como se o vídeo fosse de outra pessoa.
+   Depois `python3 longos/juiz.py fechar pedidos/<id-curto>/juiz`:
+   - **código 0 = APROVADO:** siga para o 9a. A 1ª linha do log do pedido é "⚖️ Juiz: APROVADO na volta N (fala X ·
+     imagem X · marca X · som X)".
+   - **código 2 = REPROVADO:** o `veredito.md` diz o minuto, o motivo e a estação que conserta. Conserte SÓ o que ele
+     listou, como num "Ajustar" (cirúrgico: mexa naquele ponto do plano, o resto volta igual): "corte" = passos 6 e 6a
+     de novo; "imagem" = troque ou tire aquele B-roll/foto, ou acerte o enquadramento (`"reenquadrar"`,
+     `centro_zoom`), e monte de novo; "som" = `volume_trilha_db`/`reduzir_ruido` e monte de novo. Renderize e rode o
+     Juiz outra vez numa pasta nova (`juiz2`, `juiz3`), com parecer de um agente novo. **Até 3 voltas.**
+     Juiz outra vez numa pasta nova (`juiz2`, `juiz3`), com parecer de um agente novo. **Até 3 voltas.**
+     **Regras de 10/12/2026 (o Juiz estava segurando vídeo demais):**
+     - Nas voltas 2 e 3 feche com `--anterior`: `python3 longos/juiz.py fechar pedidos/<id>/juiz2 --anterior pedidos/<id>/juiz`.
+       Achado de gosto (B-roll, olhar, centro, pausa, cores) que só aparece numa volta nova vira aviso para o revisor;
+       defeito objetivo (palavra cortada, tomada errada, fala repetida, texto errado, cabeça cortada, som) reprova
+       sempre. Nota baixa sozinha só reprova na 1ª volta.
+     - **B-roll reprovado: TIRE** e deixe o rosto (ou um cartão com a frase, se o cliente olha para fora ali). Só troque
+       por outro se achar uma imagem que mostre ao pé da letra o que a fala diz. Não gaste volta procurando.
+     - **O que a máquina não tem como mudar** (encerramento ou vinheta fixos do cliente, lower/logo/@ já gravado no
+       bruto, slide da palestra, cliente na beirada do quadro no bruto além do zoom 1,6x, fala que é assim no bruto):
+       não gaste volta. Grave `pedidos/<id>/juizN/fixos.json` antes de fechar, por exemplo
+       `[{"de": "7:30", "ate": "7:52", "o_que": "encerramento fixo da Acrópole Play"}, {"criterio": "elemento_desproporcional", "o_que": "lower queimado no bruto"}]`.
+       Esses achados viram aviso e NÃO reprovam, mas cada um vai no log do pedido numa linha "🛠 Fora da máquina: ..."
+       e, se for defeito de arquivo fixo (encerramento, vinheta), também no #ia-status. Só entra em `fixos.json` o que
+       você conferiu no bruto ou no arquivo fixo; nunca um erro da sua montagem.
+     - Suspeita de número ou texto em cartão ANIMADO (contador de preço): confira o último quadro parado do cartão
+       antes de aceitar a reprova; quadro no meio da animação é alarme falso (entra em `fixos.json`).
+   - **Reprovado na 3ª volta:** o vídeo NÃO ganha o selo. Entregue mesmo assim para uma pessoa terminar (passos 9a em
+     diante), mas a 1ª linha do log é "⛔ Juiz: REPROVADO depois de 3 voltas" seguida do `veredito.md` inteiro, vale
+     "🔎 Revisão obrigatória (Ismael): reprovado pelo Juiz", e o aviso do passo 12 diz "precisa de ajuste à mão: ver o
+     log". Mande também uma linha no #ia-status com o link do pedido e os critérios que reprovaram.
+   - **código 3:** o parecer ficou incompleto (folha não olhada ou suspeita sem resposta). Complete e feche de novo.
+   **Todo ajuste vira regra (10/12/2026).** Antes de fechar o pedido, grave no banco "Memória do Juiz" (create_pages
+   com data_source_id 43298c0c-dde0-8103-a3e5-000b47c3f59a; `Ativa` = "__YES__", `date:Criada em:start` = hoje) uma
+   linha para cada coisa que serve para os PRÓXIMOS vídeos. Três origens:
+   - **"Ajuste da revisão" / "Pedido do cliente":** pedido com Status "Ajustar". Cada item que a revisão ou o cliente
+     pediu e que o Juiz tinha deixado passar vira regra ("Reprovar sempre" se é defeito, "Gosto do cliente" se é
+     preferência). É assim que o Juiz passa a pegar o que o revisor pega.
+   - **"Alarme falso do Juiz":** tudo o que entrou em `fixos.json` ou que o Juiz reprovou e você conferiu no bruto que
+     não era erro ("Não reprovar (alarme falso)" ou "Fora da máquina").
+   Como escrever: a regra é geral e curta, serve para outro vídeo ("B-roll só de objetos e mãos, sem gente de banco
+   estrangeiro"), nunca o conserto deste vídeo ("tirar o B-roll de 1:26"); o caso concreto vai em `Exemplo` (pedido,
+   minuto). `Cliente` = nome como na ficha, ou "TODOS" só quando vale para qualquer cliente. `Critério` = nome do
+   critério do Juiz. Não repita regra que já está no `memoria.json`; no máximo 3 regras novas por pedido; na dúvida
+   se é geral, não grave. Nunca grave regra "Não reprovar" para defeito objetivo (palavra cortada, texto errado da
+   máquina, cabeça cortada) só para o vídeo passar. No log: "🧠 Regras novas: ..." (ou "nenhuma").
+   **Placar (toda volta, aprovada ou não):** grave uma linha na tabela n8n "Máquina de edição · placar do Juiz"
+   (conector do n8n, add_data_table_rows): `dia` (AAAA-MM-DD, Recife), `pedido` (link), `cliente`, `volta` (1 a 3),
+   `aprovado` (true/false), `notas` ("fala 8 · imagem 6 · marca 9 · som 9"), `reprovas` (critério@minuto separados
+   por vírgula, ou vazio) e `duracao_s`. É com ela que se mede o Juiz contra a revisão. Se a tabela falhar, siga e
+   conte no #ia-status.
 9a. **Título, descrição e SEO** (16/11/2026; substitui o Gemini que a equipe usava): leia `prompts/publicacao.md` e
    escreva `pedidos/<id-curto>/publicacao.json` só com `longo`, COM `capitulos` (índices de palavra do `palavras.txt`
    em trechos mantidos; o script põe os minutos do vídeo final). Use a transcrição, o roteiro e a ficha do cliente.
@@ -118,7 +198,7 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    mandou espera abrir lá: `python3 longos/montar.py pedidos/<id-curto> --sem-gfx --studio pedidos/<id-curto>/studio --cliente "<nome>" --titulo "<título>"`,
    pasta "<Cliente> - <id-curto>" em EDITOR (1Je4ZPgF6m3ocRinFlMNewtyljHD7unLX) e
    `python3 pipeline/studio_drive.py pedidos/<id-curto>/studio <id da pasta>`.
-   **Revisão obrigatória do Daniel** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
+   **Revisão obrigatória do Ismael** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
    cliente com "🔴 Atenção redobrada" marcado na ficha; cliente com "📄 Contrato início" há menos de 30 dias.
    O motivo é curto: "cliente 🔴", "cliente novo". O resto a equipe revisa por amostragem.
    Se falhar, não trava a entrega: siga e conte no #ia-status.
@@ -135,17 +215,17 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
     `plano-longo-<id-curto>.json` (é o que permite um "Ajustar" depois).
 11. Atualize o pedido: "Vídeo pronto" (link), "Entregue em" (agora), Status "Pronto para revisão" e um resumo
     curto no log (duração, quantos cortes, B-rolls, dúvidas). Com revisão obrigatória, a 1ª linha do log é
-    "🔎 Revisão obrigatória (Daniel): <motivo>". Cole no log também as seções "Comandos de corte" e
+    "🔎 Revisão obrigatória (Ismael): <motivo>". Cole no log também as seções "Comandos de corte" e
     "Palavras corrigidas" do `relatorio.md` (o revisor confere em 10 s) e as frases do roteiro não achadas.
     Palavra errada que a equipe achar na revisão vira uma linha em `correcoes` na ficha do cliente.
-    **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = o link do vídeo pronto, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
+    **Card do Entregas** (quem revisa é o Ismael, depois da Revisão IA): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = o link do vídeo pronto, "Revisor" = Ismael (ficha 3ea98c0cdde0812d9cb4c41ce70df4ae), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Ismael: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
 11b. **Thumb automática no Canva** (20/11/2026): crie no banco Entregas o card
     `<CLIENTE> | EDITÁVEIS NO CANVA · THUMB AUTOMÁTICA`, Cliente ligado, Responsável "Escritório (Flau + IA)", Status
     "A fazer", Prazo = hoje, e no Obs (uma linha cada): `Pedido: <link do pedido>`, `Card do vídeo: <link>` (se houver),
     `Texto da thumb: <texto_thumb do publicacao.json>` e `Pasta do vídeo: <link>`. A "Máquina de Editáveis no Canva"
     faz a thumb (`escritorio/editaveis/AUTOMATICO.md`) e põe o link em "🎨 Thumb no Canva" e na Grade. Não espere.
 12. Avise no #longos-automáticos, marcando todos (@everyone), assinando como Érica:
-    "@everyone 🎞️ Vídeo longo pronto: <Cliente> (<duração>). Para revisão do Daniel <@1470387767337816128>: <link>. Título, descrição e capítulos na mesma pasta. — Érica, time de suporte, Grupo Euforia"
+    "@everyone 🎞️ Vídeo longo pronto: <Cliente> (<duração>). Para revisão do Ismael <@1410287139169763471>: <link>. Título, descrição e capítulos na mesma pasta. — Érica, time de suporte, Grupo Euforia"
     Com revisão obrigatória, acrescente "🔎 Revisão obrigatória (<motivo>)".
 
 ## Regras

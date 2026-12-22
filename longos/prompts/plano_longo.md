@@ -7,6 +7,21 @@ Você recebe `palavras.txt` (cada palavra como `índice:palavra[tempo]`, uma fra
 - **Cortes:** tire conversa paralela, comandos de gravação ("vou gravar o gancho", "corta"), repetições, takes ruins
   e respiros longos. Do bruto de 30 a 40 min sai um vídeo de 8 a 10 min (ou o que a fala render, sem encher).
   Abra com o **gancho** (a frase mais forte da história), depois a apresentação. Corte nunca no meio de palavra.
+- **Abertura e final limpos (diretoria, 14/12/2026):** os erros se concentravam antes do título/vinheta e antes da
+  tela final. O gancho é uma frase inteira, dita olhando para a câmera, que não se repete logo em seguida no corpo.
+  Nada entra por cima do gancho (sem B-roll, cartão, texto-chave ou lower); o `titulo` aponta para a primeira palavra
+  DEPOIS do gancho e dura até 4,5 s; o primeiro cartão ou B-roll só 3 s depois do título. O último trecho termina numa
+  frase fechada (conclusão ou despedida), nunca numa frase no ar, e nos últimos 8 s não há B-roll, cartão nem
+  texto-chave. A montagem tira sozinha o que cair nessas zonas (sai como AJUSTE no log), menos a inserção que cobre
+  trecho em que a pessoa lê: nesse caso escolha outro gancho ou outra despedida em que ela olhe para a câmera.
+- **Fala do 1º e do último minuto (Ismael, 15/12/2026: "os primeiros e os últimos 1 minuto se equivocam nos cortes"):**
+  no 1º minuto e no último, toda emenda cai entre frases inteiras (começo de frase e fim de frase, com pausa ou
+  pontuação). Nada de pular de meio de frase para meio de frase logo depois do gancho nem antes da tela final. O
+  `cortar.py` trava quando: o gancho ou o trecho seguinte começa/termina no meio da frase, uma emenda das pontas cai
+  no meio da frase, o vídeo termina numa frase no ar, ou o gancho se repete no corpo antes de 1min30. Corrija os
+  trechos (mova a borda para o início/fim da frase vizinha). Só se a repetição for proposital, `"pontas_ok": true`.
+- **Pausa pelo som (15/12/2026):** além da `pausa_max` (pela transcrição), todo silêncio de mais de 0,8 s dentro de
+  um trecho sai sozinho, sobrando 0,2 s de respiro de cada lado (`pausa_som`; podcast e palestra só se o plano pedir).
 - **Gancho simples (Flau, 23/10/2026):** o gancho é UM trecho contínuo do bruto (uma ou duas frases seguidas),
   nunca vários pedaços colados. A máquina deixa a pessoa respirar no gancho (`"gancho": 1` = quantos trechos do
   início contam como gancho). Depois do gancho, os cortes seguem normais.

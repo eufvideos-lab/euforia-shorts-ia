@@ -18,11 +18,13 @@ no quadro 🎬 Pedidos de Shorts IA do Notion. Responda e registre tudo em portu
     (mensagem exata, arquivo, tamanho, passo que falhou, sugestão de correção).
 
 ## 1. Ver se há trabalho (rápido, gasta pouco)
-Leia a visão "🤖 Fila da máquina" com notion-query-data-sources em modo view (nunca SQL nem filtro: a cota do
+**Nosso banco primeiro (12/12/2026):** leia `maquinas/BANCO.md`. Fila = consulta "Fila de pedidos" de lá com `pedidos_shorts`
+e `'Editar','Ajustar'` (já vem com cliente em foco na frente). Só se a cópia estiver parada (`fresco` falso) ou a consulta
+falhar, leia a visão "🤖 Fila da máquina" com notion-query-data-sources em modo view (nunca SQL nem filtro: a cota do
 Notion é dividida com todas as máquinas e o painel, e quando acaba tudo para). Se vier vazia, encerre sem fazer mais nada.
 Atenda 3 pedidos por rodada, mais antigo primeiro. Enquanto a rodada estiver abaixo de 45 minutos e ainda
 houver fila, pegue mais 1 (no máximo 6 por rodada). O resto fica para a próxima.
-Cliente em foco primeiro (regra da diretoria, 04/11/2026): se houver mais pedidos do que esta rodada atende, abra a ficha
+Cliente em foco primeiro (regra da diretoria, 04/11/2026; a consulta do banco já ordena): na contingência pelo Notion, se houver mais pedidos do que esta rodada atende, abra a ficha
 do cliente de cada pedido (campo Cliente) e veja "⭐ Foco até". Data igual ou depois de hoje (Recife) = cliente em foco,
 vai na frente. Entre eles, e depois entre os outros, vale a ordem de sempre.
 
@@ -65,6 +67,12 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    com o Google Drive e ponha em `"file_ids"`. Confira cada foto em `brolls_banco.png` (desenho, ilustração,
    produto de loja ou paisagem que não pareça Brasil sai do plano).
    Vídeo antigo com legenda/site gravados embaixo: em vez de marcar Erro, use `--cortar-baixo 0.22`.
+5a. **Memória (11/12/2026): leia antes de montar o plano.** Primeiro no nosso banco (consulta "Memória do Juiz" de
+   `maquinas/BANCO.md`); só se `fresco` vier falso, no Notion: banco "Memória do Juiz (máquina de edição)"
+   (collection://43298c0c-dde0-8103-a3e5-000b47c3f59a), `query_data_sources` em modo `rows`: `Ativa` marcada E
+   (`Cliente` contém o nome do cliente OU "TODOS"). Grave `pedidos/<id-curto>/memoria.json` (lista de
+   `{"regra", "tipo", "criterio", "cliente", "exemplo"}`; vazia se falhar). Obedeça às regras de "Shorts:" e às do
+   cliente ao montar plano, cartões e capas: são erros que a revisão já pegou. No log: "Memória: N regras lidas".
 6. Identidade (só Institucional): leia "Identidade shorts (IA)" do cliente. Se estiver vazio, procure no Drive do
    cliente seguindo `PASTAS.md` (04 - IDENTIDADE VISUAL/LOGO E MANUAL e CAPAS DE SHORTS; reserva: MATERIAIS VISUAIS,
    tela final, carrosséis), tire as cores (fundo claro, texto escuro, destaque) e
@@ -88,12 +96,20 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
      e compara com o plano). Código 2 = achou palavra cortada na emenda, frase repetida ou frame solto: o
      `conferencia_props_<n>.md` diz o minuto. Corrija o plano (comece/termine uma palavra antes ou depois, tire a 1ª
      tomada repetida) e rode `produzir.py ... --shorts <n>` só daquele short. Até 2 tentativas; se ainda acusar, entregue
-     com "🔎 Revisão obrigatória (Daniel): conferência da fala" no log e o problema escrito.
+     com "🔎 Revisão obrigatória (Ismael): conferência da fala" no log e o problema escrito.
      **Palavrão (30/11/2026) nunca vai para entrega**, nem com revisão: se a conferência acusar "palavrão", tire a frase
      inteira em `remover` (ou troque o trecho) e refaça. Se não der, não entregue aquele short: escreva no log e no
      #ia-status, e o pedido volta para a diretoria.
    - Tire 6 quadros (ffmpeg) de cada arquivo em `saida/` e olhe. Legenda errada, legenda dupla, B-roll sem relação ou
      tela preta = refaça aquele short antes de entregar.
+   - **Trava de saída (11/12/2026, erros que a Revisão IA mais pegou).** Para cada short rode
+     `python3 longos/juiz.py examinar "<arquivo em saida/>" pedidos/<id-curto>/juiz_<n> --modelo short --memoria pedidos/<id-curto>/memoria.json --sem-transcrever`
+     e leia `juiz_<n>/evidencias.json`. Refaça aquele short (até 2 vezes) se tiver: item "reprova", `trilha_alta`,
+     `audio_ruim` (o `produzir.py` já nivela em -14 LUFS; se ainda acusar, baixe a música) ou `tela_preta`. Olhe também
+     nos quadros: cartão ou legenda cortada na borda, legenda clara em cima de fundo claro, cartões/capa fora das
+     cores da "Identidade shorts (IA)" (com identidade preenchida, nunca a paleta padrão), B-roll em desenho,
+     ilustração ou imagem de IA (sai do plano), e o CTA do cliente no fim quando a memória pedir. No log: "Trava de
+     saída OK" ou o que foi refeito.
 9a. **Título, descrição e SEO** (16/11/2026; substitui o Gemini que a equipe usava): leia `prompts/publicacao.md` e
    escreva `pedidos/<id-curto>/publicacao.json` com o pacote de cada short (mesma ordem do plano) e o do vídeo longo
    (`longo`, com `topicos`, sem capítulos: o longo é editado à mão a partir deste bruto). Use a transcrição, o roteiro
@@ -105,14 +121,14 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    e rode de novo; avisos não param).
    O projeto do Euforia Studio NÃO é mais gerado (decisão do Henrique, 19/11/2026: a equipe ajusta no CapCut e os
    ajustes voltam para a máquina pelo painel). Não rode projeto_editor.py nem studio_drive.py.
-   **Revisão obrigatória do Daniel** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
+   **Revisão obrigatória do Ismael** (decisão do Henrique, 16/11/2026). Vale se QUALQUER um for verdade:
    cliente com "🔴 Atenção redobrada" marcado na ficha; algum short com `nota_confianca` abaixo de 0,6; cliente com "📄 Contrato início" há menos de 30 dias.
    O motivo é curto: "cliente 🔴", "confiança baixa (55%)", "cliente novo". O resto a equipe revisa por amostragem.
    Se falhar, não trava a entrega: siga e conte no #ia-status.
 10. Atualize o pedido: "Shorts prontos" (um link por linha com o título recomendado do publicacao), "Pasta dos shorts", "Entregue em" (agora),
     Status "Pronto para revisão" e um resumo curto no log (tempo, B-rolls usados, dúvidas). Com revisão obrigatória,
-    a 1ª linha do log é "🔎 Revisão obrigatória (Daniel): <motivo>".
-    **Card do Entregas** (quem revisa é o Daniel): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Daniel (ficha 3ea98c0cdde0817e87aee637a96d4fd1), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Daniel: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
+    a 1ª linha do log é "🔎 Revisão obrigatória (Ismael): <motivo>".
+    **Card do Entregas** (quem revisa é o Ismael, depois da Revisão IA): se as Observações do pedido têm o link do card ("Card no Entregas: <link>" ou "Card: <link>"), atualize esse card: Status "Em revisão", "Link do arquivo" = a pasta dos shorts, "Revisor" = Ismael (ficha 3ea98c0cdde0812d9cb4c41ce70df4ae), "🏢 Escritório IA" = "Feito pela IA" e uma linha no topo do Obs `[Máquina dd/MM HH:mm] Pronto para revisão do Ismael: <link do pedido>`. É assim que a peça entra na fila de revisão dele no Painel da Equipe. Sem link de card, siga sem isso.
 11. Registre cada short na tabela de medição (Caminho "B - Próprio (Claude + Remotion)", Status "Gerado",
     Tempo de máquina, Corte no meio de frase = não, Link do short).
 11b. **Capas automáticas no Canva** (20/11/2026): crie no banco Entregas o card
@@ -121,8 +137,8 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
     uma linha `Short N: <título recomendado>` por short e `Pasta do vídeo: <pasta dos shorts>`. A "Máquina de
     Editáveis no Canva" faz as capas (`escritorio/editaveis/AUTOMATICO.md`) e põe o link em "🎨 Capas no Canva".
 12. Avise no Discord, assinando como Érica, curto:
-    "🎬 Shorts prontos: <Cliente> (<n> shorts, <estilo>). Para revisão do Daniel <@1470387767337816128>: <link da pasta>. Título e descrição de cada vídeo (e do longo) já estão na pasta. — Érica, time de suporte, Grupo Euforia"
-    Com revisão obrigatória, troque "Para revisão do Daniel" por "🔎 Revisão obrigatória do Daniel <@1470387767337816128> (<motivo>)".
+    "🎬 Shorts prontos: <Cliente> (<n> shorts, <estilo>). Para revisão do Ismael <@1410287139169763471>: <link da pasta>. Título e descrição de cada vídeo (e do longo) já estão na pasta. — Érica, time de suporte, Grupo Euforia"
+    Com revisão obrigatória, troque "Para revisão do Ismael" por "🔎 Revisão obrigatória do Ismael <@1410287139169763471> (<motivo>)".
 
 ## Regras
 - Nunca mande nada para cliente. A entrega é interna (Drive + Notion + Discord).

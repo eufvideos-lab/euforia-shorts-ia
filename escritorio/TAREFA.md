@@ -6,7 +6,8 @@ entrega, guarda no Notion/Drive, põe o card em revisão e avisa a equipe. Tudo 
 **Nunca envia nada para cliente.** Quem manda para o cliente é a equipe, depois de revisar.
 
 ## Endereços fixos
-- Fila (Notion, modo view, não gasta cota): `view://40298c0c-dde0-81b9-87ef-000c2ef016f3` ("🏢 Fila do escritório")
+- Fila: **primeiro no nosso banco (12/12/2026)**, consulta "Fila do Escritório" de `maquinas/BANCO.md`. Só se `fresco`
+  vier falso ou a consulta falhar, pelo Notion (modo view): `view://40298c0c-dde0-81b9-87ef-000c2ef016f3` ("🏢 Fila do escritório")
   no banco Entregas `collection://932e6b5a-0cef-49f2-a7f5-57052239f8d0`. A visão já filtra Responsável = Escritório
   e Status A fazer / Fazendo / Ajustes, ordenado por Prazo.
   - Campo da máquina: **"🏢 Escritório IA"** = Na fila · Fazendo (IA) · Feito pela IA · Precisa da Direção ·
@@ -61,13 +62,17 @@ card tenha sido editado depois da última anotação da máquina (a equipe respo
 Cards para atender: os com "🏢 Escritório IA" **vazio**, **Na fila** ou **Fazendo (IA)**, mais os ignorados acima que
 foram editados depois. Um card **Na fila** é para fazer mesmo que o Obs tenha uma pergunta antiga da máquina:
 alguém o recolocou na fila de propósito. Leia o Obs inteiro e siga a instrução mais recente.
-Ordem (desde 28/10, pedido do Henrique: **sempre o que vence primeiro**; desde 04/11 o cliente em foco passa na frente):
+Ordem (desde 28/10, pedido do Henrique: **sempre o que vence primeiro**; desde 04/11 o cliente em foco passa na frente;
+**desde 21/12 o pedido da equipe pelo painel passa na frente de tudo**, porque o painel mostra a quem pediu a previsão
+"chega na próxima rodada"):
+P. **Pedidos do painel** (Obs começa com "[Painel", título termina em "(painel)"), do mais antigo para o mais novo, antes
+   de qualquer card criado por máquina (maestro do pacote, alarmes do COO, voltas, ISA sem número). Só passa na
+   frente deles um card com Prioridade Urgente.
 0. Cliente em foco da diretoria: ficha do cliente com "⭐ Foco até" igual ou depois de hoje (Recife). Dentro dele, a ordem abaixo.
    Só abra a ficha quando houver mais cards do que a rodada atende.
 1. Atrasados e os que vencem hoje (Prazo ≤ hoje), do prazo mais antigo para o mais novo. Apresentação de call da
    agenda conta pela data da call.
-2. Pedidos do painel (Obs começa com "[Painel", título termina em "(painel)") e cards de promessa feita ao cliente
-   (Obs com uma linha "[Promessas"), do prazo mais próximo.
+2. Cards de promessa feita ao cliente (Obs com uma linha "[Promessas"), do prazo mais próximo.
 3. Apresentações de call da agenda (título termina em "APRESENTAÇÃO DE CALL (agenda)"), a call mais próxima primeiro.
 4. Prioridade Urgente, depois cliente com 🔴 atenção redobrada.
 5. O resto pelo prazo mais próximo.
@@ -150,6 +155,13 @@ Se ainda faltar o essencial (nenhuma foto do cliente em lugar nenhum, tema impos
    - **Texto** (copy, bio, SEO, guia, funil, estratégia, pautas): direto no corpo do card, numa seção
      "## 🏢 Entrega do escritório (Máquina do Escritório, dd/mm)". Roteiros e pautas vão no banco 🎬 Pautas e
      Roteiros, ligados ao cliente, Status Em revisão, e o card leva os links.
+     **Roteiros SEMPRE em PDF também (21/12/2026, pedido do Henrique; o Rômulo edita no Notion se precisar ou já manda o
+     PDF ao cliente):** além das páginas no 🎬, monte um .md com todos os roteiros do pedido (capa com a lista, depois
+     um roteiro por seção separada por `===`, mesmo texto do Notion, com as marcações de corte e a Ficha dos cortes) e rode
+     `python3 escritorio/roteiros/gerar.py roteiros.md "<Cliente> - Roteiros NN a NN.pdf" --cor <cor da ficha> --cor2 <cor 2>`.
+     Suba no Drive do cliente com a ponte e ponha o link do PDF em "Link do arquivo" do card (o painel mostra "Baixar
+     PDF" em Meus pedidos). No topo do Obs: `[Escritório dd/MM HH:mm] Feito: N roteiros (PDF no Link do arquivo; Notion: <links>)`.
+     Lote de pautas: o mesmo, PDF "<Cliente> - Lote N de pautas.pdf".
    - **Apresentação de call** (o Rômulo usa na call): slides HTML com notas do apresentador. Padrão das calls
      anteriores do cliente; termina com o slide de feedback "O que vocês estão achando do Grupo Euforia até agora?"
      antes do agradecimento.

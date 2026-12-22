@@ -73,6 +73,7 @@ if FT.get('cliente') and not FONTES['titulo']:
     raise SystemExit(f"fonte do cliente ({FT['cliente']}) não carregou: ponha em plano.fontes.titulo o file_id do .ttf/.otf "
                      "(pasta de fontes do cliente no Drive) ou uma parecida do Google Fonts, e rode de novo")
 G.configurar(O, plano.get('paleta'), FONTES, sombra=bool(plano.get('sombra')))
+import zonas as Z
 B = os.path.join(pasta, 'broll')
 TOTAL = segs[-1]['saida'] + segs[-1]['dur']
 KWD, END = 2.8, 8.0
@@ -197,6 +198,25 @@ for k, kw in enumerate(plano.get('keywords', [])):
     EV.append(('kw', f'{O}/kw{k}.mov', t_saida(kw['palavra']) - 0.1, KWD))
 avisos = []
 
+# Abertura e final limpos (14/12/2026, diretoria: "as máquinas erram sempre antes da vinheta e antes da tela final").
+# Nos vídeos que ficaram bons o gancho é só o rosto, o título vem depois dele e os últimos segundos são a pessoa se
+# despedindo. Nos que erraram havia B-roll e cartão em cima do gancho, 1 s de rosto espremido entre o título e outro
+# cartão, e B-roll, cartão e lower nos segundos antes da tela final. Agora isso não depende do plano:
+#  - até o fim do gancho: nada por cima (sem B-roll, cartão, texto-chave nem lower); o título começa quando o gancho acaba
+#  - título de no máximo 4,5 s e o próximo cartão/B-roll só 3 s depois dele
+#  - últimos 8 s antes da tela final: só o rosto (sem B-roll, cartão nem texto-chave); lower termina 10 s antes do fim
+# Exceção: inserção que cobre um trecho em que a pessoa lê ou olha para fora (olhar.json) fica, porque rosto lendo é pior.
+# "zonas_limpas": false no plano desliga (uso raro: vídeo sem gancho falado). O que mudou sai como AJUSTE no log.
+_gs = [x for x in segs if x.get('gancho')]
+GFIM = (_gs[-1]['saida'] + _gs[-1]['dur']) if _gs and len(_gs) < len(segs) else 0.0
+LOWER_FIM = Z.LOWER_FIM
+ZONAS = (not NA) and plano.get('zonas_limpas', True) and TOTAL > 60
+T_TIT, ajustes = GFIM, []  # T_TIT = fim da abertura (gancho + título)
+if ZONAS:
+    _olh = os.path.join(pasta, 'olhar.json')
+    _lendo = [(x['ini'], x['fim']) for x in json.load(open(_olh))['trechos']] if os.path.exists(_olh) else []
+    EV, T_TIT, ajustes = Z.limpar(EV, f'{O}/titulo.mp4', GFIM, TOTAL, _lendo)
+
 
 def t_lower(lw):
     return lw['ini'] if 'ini' in lw else t_saida(lw['palavra'])
@@ -209,7 +229,7 @@ def livre(t0, d, camadas=('kw', 'lw', 'png', 'full')):
 def encaixar(t0, d):
     """Primeiro horário livre a partir de t0 (anda de 1 em 1 s até 25 s), para o lower não cobrir outro texto."""
     for k in range(26):
-        if t0 + k + d < TOTAL - 1 and livre(t0 + k, d):
+        if t0 + k + d < TOTAL - (LOWER_FIM if ZONAS else 1) and livre(t0 + k, d):
             return t0 + k
     return None
 
@@ -256,6 +276,11 @@ for k, lw in enumerate(sorted(LOWERS, key=lambda x: (x.get('auto', False), t_low
     else:
         avisos.append(f'lower de tipo desconhecido ({tipo}): pulei'); continue
     t0 = t_lower(lw)
+    if ZONAS and not lw.get('auto') and (t0 < T_TIT + 2.0 or t0 + d > TOTAL - LOWER_FIM):
+        t1 = encaixar(max(t0, T_TIT + 2.0), d) if t0 < T_TIT + 2.0 else None
+        if t1 is None:
+            ajustes.append(f'lower ({tipo}) de {t0:.1f} s ficou de fora: caía na abertura ou nos últimos {LOWER_FIM:.0f} s'); continue
+        ajustes.append(f'lower ({tipo}) passou de {t0:.1f} s para {t1:.1f} s (abertura limpa)'); t0 = t1
     if lw.get('auto'):
         t0 = encaixar(t0, d)
         if t0 is None:
@@ -294,6 +319,8 @@ if not NA and not PODCAST and os.path.exists(OL):
         if livre > 0.5:
             avisos.append(f"rosto sem olhar para a câmera descoberto: {x['ini']:.1f}s a {x['fim']:.1f}s ({livre:.1f}s livres), "
                           f"palavra {x['palavra']}: {x['texto'][:60]}")
+for m in ajustes:
+    print('AJUSTE', m)
 for m in avisos:
     print('AVISO', m)
 if avisos and '--forcar' not in sys.argv:
