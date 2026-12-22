@@ -16,6 +16,9 @@ import argparse, json, os, re, sys
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import palavroes
+import temas_recusados
+
+CLIENTE = None  # preenchido no main (--cliente), para a trava de temas recusados
 
 LIM_TIT = {'longo': 70, 'short': 60}
 
@@ -138,6 +141,14 @@ def montar(item, tipo, t_final, erros, avisos, nome):
     ruins = palavroes.nos_textos({k: p.get(k) for k in ('titulos', 'descricao_final', 'tags', 'hashtags', 'palavras_chave')})
     if ruins:
         erros.append(f'{nome}: palavrão no texto de publicação (' + ', '.join(f'{c}: "{w}"' for c, w in ruins) + ')')
+    # tema que o cliente recusou não vai ao ar (Henrique, 22/12/2026; caso Priscilia, vendas)
+    temas = temas_recusados.carregar(CLIENTE)
+    if temas and not item.get('temas_ok'):
+        blo, conf = temas_recusados.nos_textos({k: p.get(k) for k in ('titulos', 'descricao_final', 'tags', 'hashtags', 'palavras_chave', 'texto_thumb')}, temas)
+        if blo:
+            erros.append(f'{nome}: toca tema que o cliente recusou (' + '; '.join(f'{c}: "{w}" → {t.split(" (")[0]}' for c, t, w in blo) + '). Troque o tema ou, se for falso positivo, ponha "temas_ok": true com o motivo')
+        for c, t, w in conf:
+            avisos.append(f'{nome}: conferir se "{w}" ({c}) não puxa o tema recusado "{t.split(" (")[0]}"')
     return p
 
 
@@ -169,6 +180,8 @@ def main():
     ap.add_argument('--pasta-drive', default=None); ap.add_argument('--studio', default=None)
     ap.add_argument('--cliente-id', default=None); ap.add_argument('--pedido', default='')
     a = ap.parse_args()
+    global CLIENTE
+    CLIENTE = a.cliente
     pasta = os.path.abspath(a.pasta)
     pub = json.load(open(os.path.join(pasta, 'publicacao.json')))
     t_final = tempo_final(pasta)

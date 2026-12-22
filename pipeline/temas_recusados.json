@@ -1,0 +1,13 @@
+{
+  "_como_usar": "Um cliente por chave (nome como na ficha). Cada tema: 'bloquear' trava a peça, 'conferir' só levanta suspeita para o revisor. Termos comparados sem acento, por começo de palavra. Ver pipeline/temas_recusados.py.",
+  "Priscilia Queiroz": {
+    "temas": [
+      {
+        "tema": "vendas (ela recusou em 10/11/2026: 'não falo mais de vendas'; manifesto 2027: 'chega de falar de vendas')",
+        "desde": "2026-11-10",
+        "bloquear": ["prospec", "vendedor", "vendedores", "vendedora", "tecnica de venda", "tecnicas de venda", "tecnica de vendas", "tecnicas de vendas", "fechar venda", "fechamento de venda", "funil de venda", "funil de vendas", "time comercial", "equipe comercial", "equipe de vendas", "time de vendas", "metas de venda", "meta de vendas", "gera suas vendas", "aprendi a vender", "vender e encantar", "objecoes", "cliente nao responde"],
+        "conferir": ["venda", "vendas", "vender", "vende", "comercial"]
+      }
+    ]
+  }
+}

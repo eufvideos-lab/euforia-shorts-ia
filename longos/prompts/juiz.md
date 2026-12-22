@@ -39,6 +39,11 @@ plano deste vídeo, pare e passe o parecer para um agente novo, entregando só a
    (`tomada_errada`), palavra ou frase dita duas vezes sem ser ênfase (`fala_repetida`), frase que termina no ar ou
    começa sem começo (`palavra_cortada`), trecho que não conversa com o resto, como comando de gravação ou fala solta
    antes da vinheta (`fala_desconexa`). Ênfase de propósito ("muito, muito importante") não é erro.
+4c. **Tema recusado pelo cliente** (suspeitas `tema_recusado` e `tema_conferir`, 22/12/2026, caso Priscilia): o
+   cliente pode ter recusado um assunto (lista em `pipeline/temas_recusados.json`). `tema_recusado` já reprova sozinho.
+   Em `tema_conferir`, leia o trecho: se o vídeo É sobre o tema recusado (ex.: técnica de vendas para a Priscilia),
+   confirme e reprove com "trocar o vídeo, tema recusado pelo cliente". Se a palavra só aparece de passagem num vídeo
+   de outro assunto, não confirme.
 4a. **Voz que a transcrição não escreveu** (suspeita `fala_repetida` com esse texto): a transcrição apaga palavra
    repetida e tomada abandonada, mas o som fica. Olhe os quadros desse instante: se ali entra texto animado, transição,
    cartão ou B-roll, é efeito sonoro, não confirma. Se a imagem é a pessoa falando sem nenhuma troca, ou há corte seco
