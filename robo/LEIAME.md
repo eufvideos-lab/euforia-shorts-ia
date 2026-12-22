@@ -5,13 +5,30 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
 
 ## Como funciona
 - **Chrome de verdade, perfil só do robô** (`%LOCALAPPDATA%\EuforiaRobo\chrome-perfil`). Não mistura com o Chrome do dia a dia.
-- **Sem senha guardada.** O Henrique clica em "Logar conta", entra UMA vez com a conta Editor (a que já é Editora nos
-  canais dos clientes), fecha esse Chrome e clica em "Ligar". O robô usa a sessão salva. Se o Google deslogar, o robô
-  pausa e mostra "precisa logar de novo".
+- **Sem senha guardada.** O Henrique clica em "Logar conta": abre o Studio numa janela do MESMO Chrome do robô. Ele entra
+  com a conta e pronto: com o Studio aberto por 1 min o robô volta sozinho (pode fechar a janela no X ou deixar).
+  Se o Google deslogar, o robô pausa, mostra "a conta saiu" e testa de novo a cada 15 min; voltou, religa sozinho.
 - **Fila pela pasta do Drive** `EUFORIA MEDIA\00 - SHORTS IA (MÁQUINA)\ROBO`: quem pede grava um `.json` em `fila/`;
   o robô pega um por vez, move para `fazendo/`, executa e grava o resultado em `feito/` (com link do vídeo ou o erro e
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
+
+## Robustez (0.5.0, 22/12/2026)
+- **Um Chrome só, sempre com a porta de controle.** Antes o login abria um Chrome sem porta que, fechado no X, ficava
+  escondido e prendia o perfil: o robô não abria o dele e era preciso fechar tudo. Agora o login usa o mesmo Chrome.
+- **Chrome preso de versão antiga:** o robô pede para ele fechar (sem forçar); só força se o último login tiver mais de
+  3 min (o Chrome grava os cookies a cada ~30 s). Matar o Chrome logo depois do login derrubou as 5 contas em 22/12.
+- "Continuar em segundo plano" desligado no perfil do robô (Local State), então fechar no X fecha de verdade.
+- **Tempo máximo por tarefa** (publicar 75 min, canal 30, convites 20, conferir/ocultar 10, varredura 10 + 5 por canal).
+  Estourou: vira erro `TEMPO` com o passo em que parou, a aba fecha e a fila segue. Canal que passa de 4 min na varredura
+  encerra a varredura com `PRESO`. Depois de `TEMPO`/`PRESO` o robô testa o login na hora.
+- Conexão de controle reaproveitada entre tarefas (antes abria uma nova a cada pedido, sem fechar).
+- **`ROBO\estado.json`** a cada minuto: versão, ligado, login (ok/caiu/esperando), tarefa atual e há quantos minutos,
+  último ok, último erro, batida. Quem vigia (linha da diretoria, n8n) vê se o robô está vivo sem abrir o app.
+- Limpeza diária: prints com mais de 15 dias e `robo.log` acima de 5 MB (vira `robo.log.1`).
+- "Fechar de vez" espera a tarefa atual (até 2 min) e fecha o Chrome pelo próprio Chrome. Erro solto vai para o log.
+- `ROBO_LOGIN_SEM_PORTA=1` volta ao login antigo, se o Google recusar o login com a porta aberta.
+- Teste: `node teste-robusto.js` (Chrome preso, tarefa travada, conexão única, login caído e volta, estado, fechar).
 
 ## Pedidos (`fila/<id>.json`)
 ```json

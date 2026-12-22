@@ -311,6 +311,15 @@ class Studio {
     return { ok: true, canal_nome: info.nome, papel: info.papel || '', print: await this.print(`${t.id}-conferir`) };
   }
 
+  /** 22/12: canal que demora mais de `min` minutos encerra a varredura (era sinal de login caído: Roberta ficou 50 min).
+   *  Encerra em vez de pular para o próximo: a aba presa seguiria mexendo no Studio junto com o próximo canal. */
+  async comLimite(promessa, min, c) {
+    let timer;
+    const limite = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(`PRESO: passou de ${min} min no canal ${c.cliente || c.canal}; varredura interrompida (conferir o login)`)), min * 60e3); });
+    try { return await Promise.race([promessa, limite]); }
+    finally { clearTimeout(timer); promessa.catch(() => {}); }
+  }
+
   /** Varredura de acesso: quais canais as contas do robô abrem no Studio e quais faltam.
    *  t.lista = [{ canal: 'UC…', cliente: 'Nome' }] (vem das fichas ativas). */
   async canais(t) {
@@ -319,13 +328,13 @@ class Studio {
     // 1ª passada: só acesso direto (canal pessoal ativo); 2ª: troca para conta de marca, voltando ao pessoal no fim de cada uma.
     for (const c of (t.lista || [])) {
       this.passo = `direto ${c.cliente || c.canal}`;
-      try { acesso.push({ ...c, como: await this.ativarCanal(c.canal, c.cliente, true) }); }
-      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; resto.push(c); }
+      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente, true), 4, c) }); }
+      catch (e) { if (/SEM_LOGIN|PRESO/.test(e.message)) throw e; resto.push(c); }
     }
     for (const c of resto) {
       this.passo = `troca ${c.cliente || c.canal}`;
-      try { acesso.push({ ...c, como: await this.ativarCanal(c.canal, c.cliente) }); }
-      catch (e) { if (/SEM_LOGIN/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente), 4, c) }); }
+      catch (e) { if (/SEM_LOGIN|PRESO/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
       try { await this.garantirBase(0); } catch {}
     }
     return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };

@@ -1,0 +1,66 @@
+// Testes da 0.5.0 (robustez), sem tocar no YouTube: node teste-robusto.js
+// 1) Chrome do perfil aberto SEM porta (o que prendia o robô) → o robô libera e abre o dele.
+// 2) Tarefa travada → vira erro TEMPO e a fila segue.  3) Conexão reaproveitada entre tarefas (um Chrome só).
+// 4) Login caído → pausa; login de volta → religa sozinho.  5) estado.json gravado.  6) Fechar de vez sem matar o Chrome.
+const fs = require('node:fs'); const os = require('node:os'); const path = require('node:path'); const { spawn } = require('node:child_process');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'robo-r-'));
+process.env.ROBO_PASTA = path.join(tmp, 'ROBO'); fs.mkdirSync(process.env.ROBO_PASTA);
+process.env.ROBO_PERFIL = path.join(tmp, 'perfil'); process.env.ROBO_HEADLESS = '1';
+process.env.ROBO_STUDIO = 'http://127.0.0.1:9445'; process.env.ROBO_PORTA = '9335';
+const { srv } = require('./teste/studio-falso');
+const falhas = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); if (!c) falhas.push(m); };
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+srv.listen(9445, async () => {
+  const chrome = require('./chrome'); const { Robo } = require('./robo'); const { Studio } = require('./studio');
+  const exe = '/opt/pw-browsers/chromium';
+  // 1) Chrome "de login" sem porta, como o que ficava escondido depois do X.
+  fs.mkdirSync(process.env.ROBO_PERFIL, { recursive: true });
+  const solto = spawn(exe, ['--user-data-dir=' + process.env.ROBO_PERFIL, '--headless=new', '--no-sandbox', 'about:blank'], { stdio: 'ignore' });
+  await espera(2500);
+  ok((await chrome.processosDoPerfil()).length >= 1, 'achei o Chrome do perfil rodando sem porta');
+  const r = new Robo(() => {});
+  const canal = 'UC' + 'a'.repeat(22);
+  r.pedir({ tipo: 'conferir', canal, cliente: 'Primeiro' });
+  await r.rodada();
+  let feitos = () => fs.readdirSync(path.join(process.env.ROBO_PASTA, 'feito')).sort().map((n) => JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'feito', n))));
+  ok(feitos()[0]?.ok === true, 'com o Chrome preso, o robô liberou o perfil e fez a tarefa: ' + (feitos()[0]?.erro || feitos()[0]?.canal_nome));
+  ok(solto.exitCode !== null || solto.signalCode !== null, 'o Chrome preso foi fechado (pedido normal, sem forçar)');
+  // 3) reaproveita a conexão
+  const c1 = await chrome.conectar();
+  r.pedir({ tipo: 'conferir', canal, cliente: 'Segundo' }); await r.rodada();
+  const c2 = await chrome.conectar();
+  ok(c1 === c2, 'a conexão com o Chrome foi reaproveitada entre tarefas');
+  ok((await chrome.processosDoPerfil()).length === 1, 'um Chrome só para o robô');
+  // 2) tarefa travada
+  const orig = Studio.prototype.conferir;
+  Studio.prototype.conferir = async function (t) { this.passo = 'esperar para sempre'; if (t.cliente === 'Trava') await new Promise(() => {}); return orig.call(this, t); };
+  process.env.ROBO_LIMITE_MIN = String(4 / 60); // 4 s
+  r.pedir({ tipo: 'conferir', canal, cliente: 'Trava' }); r.pedir({ tipo: 'conferir', canal, cliente: 'Depois da trava' });
+  const t0 = Date.now(); await r.rodada(); await r.rodada();
+  delete process.env.ROBO_LIMITE_MIN; Studio.prototype.conferir = orig;
+  const fs3 = feitos().slice(-2);
+  ok(/^TEMPO/.test(fs3[0].erro || '') && /esperar para sempre/.test(fs3[0].erro), 'tarefa travada virou erro TEMPO com o passo: ' + fs3[0].erro);
+  ok(fs3[1].ok === true, 'a fila seguiu depois da trava');
+  ok(Date.now() - t0 < 60000 && !r.ocupado, 'o robô não ficou preso em "Trabalhando"');
+  // 4) login caído e volta sozinho
+  r.loginCaiu(); ok(!r.ligado && r.login === 'caiu', 'login caído pausa o robô');
+  r.ultimoTeste = 0; await r.vigiarLogin();
+  ok(r.ligado && r.login === 'ok', 'login de volta: religou sozinho');
+  // Henrique clicou em Logar conta e o Studio abriu: religa depois de 1 min com o Studio aberto
+  r.ligado = false; r.login = 'esperando';
+  const orgTela = chrome.loginNaTela; chrome.loginNaTela = async () => ({ studio: false, tela: true, abas: 1 });
+  await r.vigiarLogin(); ok(!r.ligado, 'ainda na tela de login do Google: segue esperando');
+  chrome.loginNaTela = async () => ({ studio: true, tela: false, abas: 1 });
+  await r.vigiarLogin(); ok(!r.ligado, 'Studio aberto: espera 1 min antes de religar');
+  r.okDesde = Date.now() - 61000; await r.vigiarLogin(); ok(r.ligado && r.login === 'ok', 'depois de 1 min com o Studio aberto: religou sozinho');
+  chrome.loginNaTela = orgTela;
+  // 5) estado.json
+  r.gravarEstado(); const est = JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'estado.json'), 'utf8'));
+  ok(est.versao === require('./package.json').version && est.ultimo_ok && est.ultimo_erro && est.batida, 'estado.json com versão, último ok, último erro e batida');
+  // 6) fechar de vez
+  await chrome.fecharGracioso(); await espera(1500);
+  ok(!(await chrome.portaViva()) && (await chrome.processosDoPerfil()).length === 0, 'Fechar de vez fechou o Chrome pelo próprio Chrome');
+  r.parar(); srv.close();
+  console.log(falhas.length ? `TESTE FALHOU (${falhas.length})` : 'TESTE OK');
+  process.exit(falhas.length ? 1 : 0);
+});
