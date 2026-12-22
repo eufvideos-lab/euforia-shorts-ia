@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sala da Diretoria</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#050505">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Diretoria">
+<link rel="apple-touch-icon" href="%%ICONE%%">
+<link rel="icon" href="%%ICONE%%">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>%%CSS%%
+/* Ao vivo */
+.vivo{display:flex;align-items:center;gap:.6rem;font-size:.9rem;color:var(--cz);font-weight:500;white-space:nowrap}
+.vivo i{width:.7rem;height:.7rem;border-radius:50%;background:var(--lj);animation:bate 2s infinite}
+.vivo.off i{background:var(--c2);animation:none}
+@keyframes bate{50%{opacity:.25}}
+.tag.novo{background:var(--lj);border-color:var(--lj);color:var(--pt)}
+.vazio{color:var(--c2);font-size:1.05rem;padding:.8rem 0}
+.foco .prev{border-top:1px solid var(--pt);margin-top:.8rem;padding-top:.7rem;font-size:1.02rem}
+.it p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.lin .q{flex:none}
+
+/* Entrada */
+#entrar{position:fixed;inset:0;z-index:20;background:var(--pt);display:grid;place-items:center;padding:24px}
+#entrar form{width:min(360px,100%);display:grid;gap:16px;font-size:16px}
+#entrar h2{font-size:26px}#entrar h2 i{font-style:normal;color:var(--lj)}
+#entrar label{display:grid;gap:6px;color:var(--cz);font-size:15px}
+#entrar input{font:600 18px Inter,sans-serif;color:var(--ow);background:var(--gf);border:1px solid #3a3a3a;border-radius:10px;padding:14px;width:100%}
+#entrar input:focus{outline:2px solid var(--lj);border-color:var(--lj)}
+#entrar button{background:var(--lj);color:var(--pt);font-weight:700;font-size:17px;border-radius:10px;padding:15px}
+#entrar .er{color:var(--lj);font-weight:600;font-size:15px;min-height:1.4em}
+[hidden]{display:none!important}
+
+/* Mesa (computador) */
+#mesa{display:none;padding:1.4rem 1.8rem 4rem;max-width:112rem;margin:0 auto}
+body.mesa #mesa{display:block}body.mesa #tv{display:none}
+#mesa section{margin-bottom:3rem}
+#mesa h2{font-size:1.7rem;margin-bottom:.5rem}
+.sub{color:var(--cz);font-size:1rem;margin-bottom:1rem;max-width:70rem}
+.placar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:.9rem;overflow:hidden;margin-bottom:2.4rem}
+.placar div{background:var(--gf);padding:1rem 1.2rem;font-size:.95rem;color:var(--cz)}
+.placar b{display:block;font-family:Archivo,'Arial Black',sans-serif;font-weight:800;font-stretch:125%;font-size:2.1rem;line-height:1.1;color:var(--ow);font-variant-numeric:tabular-nums}
+.placar .q b{color:var(--lj)}
+.fil{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.fil button{border:1px solid #3a3a3a;border-radius:99px;padding:.5rem 1rem;font-size:.95rem;font-weight:600;color:var(--cz);white-space:nowrap}
+.fil button.on{background:var(--ow);border-color:var(--ow);color:var(--pt)}
+.busca{font:500 1rem Inter,sans-serif;color:var(--ow);background:var(--gf);border:1px solid #3a3a3a;border-radius:99px;padding:.5rem 1.1rem;min-width:16rem}
+.busca::placeholder{color:var(--c2)}.busca:focus{outline:2px solid var(--lj)}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(24rem,1fr));gap:.9rem;align-items:start}
+.ct{background:var(--gf);border:1px solid var(--ln);border-radius:.9rem;padding:1.1rem 1.2rem;display:flex;flex-direction:column;gap:.5rem}
+.ct .cab{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;font-size:.9rem;color:var(--c2)}
+.ct .cab .at{margin-left:auto;color:var(--lj);font-weight:600}
+.ct h3{font-size:1.15rem}
+.ct p{font-size:1rem;color:var(--cz)}.ct p b{color:var(--ow)}
+.quem{font-weight:700;color:var(--ow)}
+.ac{display:flex;gap:.45rem;flex-wrap:wrap;padding-top:.4rem}
+.ac button{border:1px solid #3a3a3a;border-radius:.55rem;padding:.5rem .85rem;font-size:.92rem;font-weight:600}
+.ac .p{background:var(--ow);border-color:var(--ow);color:var(--pt)}
+.ac button:hover{border-color:var(--lj)}
+.mais{display:block;margin:1rem auto 0;border:1px solid #3a3a3a;border-radius:.6rem;padding:.7rem 1.4rem;font-weight:600}
+.cl{background:var(--gf);border:1px solid var(--ln);border-radius:.9rem}
+.cl summary{list-style:none;cursor:pointer;padding:1rem 1.2rem;display:grid;gap:.4rem}
+.cl summary::-webkit-details-marker{display:none}
+.cl summary:focus-visible{outline:2px solid var(--lj);border-radius:.9rem}
+.cl .l1{display:flex;gap:.6rem;align-items:center}
+.cl .l1 h3{font-size:1.12rem;flex:1;min-width:0}
+.clima{font-size:.82rem;font-weight:700;border-radius:99px;padding:.2rem .7rem;white-space:nowrap;border:1px solid transparent}
+.c-euforico,.c-satisfeito{background:var(--ow);color:var(--pt)}.c-neutro{background:var(--c2);color:var(--pt)}.c-sensivel{background:var(--lj);color:var(--pt)}.c-critico{background:var(--br);color:#fff}.c-sem_leitura,.c-sem_conversa{border-color:#3a3a3a;color:var(--cz)}
+.cl .sn{color:var(--cz);font-size:.95rem}
+.cl .corpo{padding:0 1.2rem 1.2rem;display:grid;gap:.9rem;font-size:1rem;color:var(--cz)}
+.cl .corpo h4{font:700 .92rem Inter,sans-serif;color:var(--ow);margin-bottom:.25rem}
+.cl .corpo ul{list-style:none;display:grid;gap:.35rem}
+.cl blockquote{color:var(--ow);font-weight:500}
+.cl blockquote small{display:block;color:var(--c2);font-weight:400}
+.dias{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pc{display:flex;flex-wrap:wrap;gap:.45rem}
+.pc span{font-size:.9rem;font-weight:500;border-radius:.45rem;padding:.35rem .7rem;border:1px solid transparent}
+.pc .ok{background:var(--ow);color:var(--pt)}.pc .af{background:var(--lj);color:var(--pt)}.pc .rv{background:var(--cz);color:var(--pt)}.pc .cl2{border-color:var(--c2);color:var(--ow)}
+.feitos{border-top:1px solid var(--ln)}
+.feitos li{list-style:none;display:flex;gap:1rem;align-items:baseline;padding:.6rem 0;border-bottom:1px solid var(--ln);font-size:1rem}
+.feitos li span{margin-left:auto;color:var(--c2);white-space:nowrap;font-size:.92rem}
+.feitos button{color:var(--lj);font-weight:600;font-size:.92rem;white-space:nowrap}
+.aviso{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ow);color:var(--pt);font-weight:600;font-size:15px;border-radius:10px;padding:12px 18px;z-index:9;display:flex;gap:14px;max-width:92vw}
+.aviso button{color:var(--br);font-weight:700}
+#abas{display:none}
+
+/* iPhone: versão própria, com abas embaixo */
+@media (max-width:900px){
+  html{font-size:16px}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  body,body:not(.mesa){display:block}
+  #tv{display:none!important}
+  #mesa{display:block;padding:16px 16px 24px}
+  .topo{position:sticky;top:0;z-index:5;background:var(--pt);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;gap:12px}
+  .topo .logo{display:none}.topo h1{font-size:17px;padding:0;border:0}.topo .bts,.topo .rel{display:none}
+  .topo .vivo{margin-left:auto;font-size:13px;gap:7px}
+  #mesa section{display:none;margin:0}
+  body[data-aba=agora] #s-agora,body[data-aba=clientes] #s-clientes,body[data-aba=dia] #s-dia,body[data-aba=dia] #s-feito,body[data-aba=caixa] #s-caixa{display:block}
+  body:not([data-aba=agora]) .placar,body:not([data-aba=agora]) #cfoco{display:none}
+  #mesa h2{font-size:22px;margin-bottom:6px}
+  #s-feito{margin-top:28px!important}
+  .sub{font-size:14px;margin-bottom:14px}
+  .placar{grid-template-columns:repeat(4,1fr);margin-bottom:16px;border-radius:12px}
+  .placar div{padding:10px 8px;font-size:12px;line-height:1.25}.placar b{font-size:22px}
+  .cartoes,.dias{grid-template-columns:minmax(0,1fr);gap:10px}
+  .ct,.cl{border-radius:12px}.ct{padding:14px}
+  .ct h3,.cl .l1 h3{font-size:16px;line-height:1.15}
+  .ac{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ac button{min-height:44px;font-size:15px;border-radius:10px}
+  .fil{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}.fil::-webkit-scrollbar{display:none}
+  .fil button{min-height:40px;font-size:15px}
+  .busca{width:100%;min-height:44px;font-size:16px;margin-bottom:12px}
+  .foco .ac button{border-color:var(--pt)}.foco{padding:16px;border-radius:12px;margin-bottom:22px}.foco .nome{font-size:23px}.foco .sy,.foco .dep{display:none}.foco .tt{margin-bottom:8px}.foco .por,.foco ol,.foco .prev{font-size:15px;margin-top:8px;margin-bottom:8px}.foco .prev{margin-top:0;border:0;padding:0}.kp .x{font-size:20px}.gr .g{font-size:40px}.foco .tt h2{font-size:14px;margin:0}
+  .feitos li{flex-wrap:wrap;gap:2px 12px;font-size:15px}.feitos li span{margin-left:0;width:100%}
+  .aviso{bottom:calc(76px + env(safe-area-inset-bottom))}
+  #abas{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--gf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+  #abas button{height:62px;font-size:13px;font-weight:600;color:var(--c2);position:relative}
+  #abas button.on{color:var(--ow)}
+  #abas button.on::before{content:"";position:absolute;top:-1px;left:28%;right:28%;height:3px;background:var(--lj)}
+  #abas b{display:block;font-family:Archivo,'Arial Black',sans-serif;font-weight:800;font-stretch:125%;font-size:17px;line-height:1.2;font-variant-numeric:tabular-nums}
+}
+@media (min-width:901px){#cfoco,#s-caixa{display:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-aba="agora">
+<div id="entrar" hidden><form>
+  %%LOGO%%
+  <h2>Sala da <i>Diretoria</i></h2>
+  <label id="lLink">Cole aqui o link do seu painel<input id="iLink" type="url" autocomplete="off" autocapitalize="off" placeholder="https://"></label>
+  <label>PIN<input id="iPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></label>
+  <button>Entrar</button><div class="er" id="er" role="alert"></div>
+</form></div>
+
+<header class="topo">
+  %%LOGO%%
+  <h1>Sala da <i>Diretoria</i></h1>
+  <div class="vivo" id="vivo"><i></i><span>Carregando</span></div>
+  <div class="bts">
+    <button class="bt" id="bTv">TV</button><button class="bt" id="bMesa">Mesa</button>
+    <button class="bt" id="bOlho">Esconder valores</button><button class="bt" id="bCheia">Tela cheia</button>
+  </div>
+  <div class="rel"><div class="h" id="hora"></div><div class="d" id="dia"></div></div>
+</header>
+
+<main id="tv">
+  <div class="cols">
+    <section class="col"><div class="bl pd cresce">
+      <div class="tt"><h2>Pede você <i>agora</i></h2><span class="n">só a diretoria resolve</span></div>
+      <div class="pede" id="tPede"></div><div class="rodape" id="tRod"></div>
+    </div></section>
+    <section class="col">
+      <div class="bl foco" id="tFoco"></div>
+      <div class="bl cresce"><div class="tt"><h2>Fale com o Rômulo</h2><span class="n" id="tRomN"></span></div><div class="lins" id="tRom"></div></div>
+      <div class="bl"><div class="tt"><h2>Clima</h2><span class="n" id="tClN"></span></div><div class="barra" id="tClB"></div><div class="leg" id="tClL"></div><div class="obs" id="tClO"></div></div>
+    </section>
+    <section class="col">
+      <div class="bl" id="tHoje"></div><div class="bl" id="tAman"></div>
+      <div class="bl" id="tCaixa"></div><div class="bl cresce" id="tAl"></div>
+    </section>
+  </div>
+  <div class="tic">%%SY%%<span class="r">O que os clientes disseram</span><span class="f" id="fala"></span></div>
+</main>
+
+<main id="mesa">
+  <div class="placar" id="placar"></div>
+  <div class="bl foco" id="cfoco"></div>
+  <section id="s-agora"><h2>O que fazer agora</h2><p class="sub">Some daqui sozinho quando é resolvido. Os botões só organizam a sua tela, não avisam ninguém.</p>
+    <div class="fil" id="fQuem"></div><div class="cartoes" id="fazer"></div><button class="mais" id="maisF" hidden>Mostrar mais</button></section>
+  <section id="s-clientes"><h2>Clientes</h2><p class="sub">Quem precisa de mais atenção vem primeiro. Toque no nome para ver a previsão, o que está atrasado e o que fazer.</p>
+    <div class="fil" id="fCl"></div><input class="busca" id="busca" type="search" placeholder="Buscar cliente" aria-label="Buscar cliente" style="margin-bottom:1rem"><div class="cartoes" id="clientes"></div></section>
+  <section id="s-dia"><h2>Postagens e pacotes</h2><p class="sub">Claro está pronto ou no ar, cinza em revisão, contorno com o cliente, laranja falta fazer.</p><div class="dias" id="dias"></div></section>
+  <section id="s-caixa"><h2>Caixa do mês</h2><div class="bl" id="cCaixa"></div><div class="ac" style="margin-top:14px"><button id="cOlho">Esconder valores</button></div></section>
+  <section id="s-feito"><h2>Já resolvido hoje</h2><ul class="feitos" id="feitos"></ul></section>
+</main>
+<nav id="abas" aria-label="Seções"><button data-aba="agora"></button><button data-aba="clientes"></button><button data-aba="dia"></button><button data-aba="caixa"></button></nav>
+<div id="toast"></div>
+
+<script>
+(() => {
+const URLB = 'https://n8n.grupoeuforia.tech/webhook/euforia-sala-diretoria', CADA = 60e3;
+const $ = i => document.getElementById(i), H = (i, h) => { const e = $(i); if (e.dataset.h !== h) { e.innerHTML = h; e.dataset.h = h; return true; } };
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const guarda = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} } };
+const token = s => (String(s).match(/[?&]u=([0-9a-f]{24})\b/i) || String(s).match(/^\s*([0-9a-f]{24})\s*$/i) || [])[1] || '';
+let U = token(location.search) || guarda.get('sala-u'), PIN = U ? guarda.get('painel-pin-' + U) : '';
+let D = null, em = 0, falha = 0, quem = 'Henrique', filtro = 'todos', ver = 24, primeira = true;
+const vistos = {}, abertos = new Set();
+const cel = matchMedia('(max-width:900px)');
+const R$ = n => 'R$ ' + Math.round(n || 0).toLocaleString('pt-BR');
+const pl = (n, s, p) => n + ' ' + (n === 1 ? s : p || s + 's');
+const CL = { euforico: 'eufórico', satisfeito: 'satisfeito', neutro: 'neutro', sensivel: 'sensível', critico: 'crítico', sem_conversa: 'sem conversa', sem_leitura: 'sem leitura' };
+const SY = '%%SYJS%%';
+
+// Entrada: mesmo link e PIN do painel, só papel de diretor
+const pedir = msg => { $('entrar').hidden = false; $('lLink').hidden = !!U; $('er').textContent = msg || ''; $(U ? 'iPin' : 'iLink').focus(); };
+$('entrar').querySelector('form').onsubmit = async e => { e.preventDefault();
+  if (!U) U = token($('iLink').value).toLowerCase(); PIN = $('iPin').value.replace(/\D/g, '');
+  if (!U) return pedir('Esse link não parece o do painel. Copie o endereço inteiro.');
+  $('er').textContent = 'Entrando…'; await buscar(); };
+
+let andando = false, fila = null;
+async function buscar(marca) {
+  if (!U || !PIN) return pedir();
+  if (andando) { if (marca) fila = marca; return; } andando = true;
+  try {
+    const r = await fetch(URLB, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: U, pin: PIN, marca }), signal: AbortSignal.timeout ? AbortSignal.timeout(30e3) : undefined });
+    if (!r.ok) throw 0; const j = await r.json();
+    if (!j.ok) { guarda.set('painel-pin-' + U); PIN = ''; const era = U; if (!token(location.search)) { U = ''; guarda.set('sala-u'); } pedir('Link ou PIN não confere, ou não é acesso de diretoria.'); }
+    else { guarda.set('sala-u', U); guarda.set('painel-pin-' + U, PIN); $('entrar').hidden = true; D = j; em = Date.now(); falha = 0; const um = primeira; desenhar(); if (um) fala(); }
+  } catch (e) { falha = falha || Date.now(); if (marca) { fila = marca; } if (!D && !$('entrar').hidden) $('er').textContent = 'Sem conexão. Tente de novo.'; }
+  andando = false; pulso(); if (fila && !falha) { const m = fila; fila = null; buscar(m); }
+}
+const pulso = () => { const v = $('vivo'), s = Math.round((Date.now() - em) / 1000); if (!em) return;
+  const off = falha || s > 200; v.classList.toggle('off', !!off);
+  v.lastElementChild.textContent = off ? 'Sem conexão, dados das ' + new Date(em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : s < 60 ? 'Ao vivo' : 'Ao vivo, há ' + Math.floor(s / 60) + ' min'; };
+
+const marcar = (chave, acao, texto, cid) => { const antes = D; if (acao !== 'desfeito') { D = { ...D, fazer: D.fazer.filter(i => i.chave !== chave), pede: D.pede.filter(i => i.chave !== chave), foco: D.foco && D.foco.chave === chave ? null : D.foco }; desenhar();
+    $('toast').innerHTML = `<div class="aviso">${acao === 'resolvi' ? 'Marcado como resolvido' : 'Volta amanhã cedo'}<button data-marca="desfeito" data-k="${E(chave)}">Desfazer</button></div>`; clearTimeout(marcar.t); marcar.t = setTimeout(() => $('toast').innerHTML = '', 6000); } else $('toast').innerHTML = '';
+  buscar({ chave, acao, texto, cid }); };
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.marca) marcar(d.k, d.marca, d.t, d.c); else if (d.quem) { quem = d.quem; ver = 24; desenhar(); } else if (d.fl) { filtro = d.fl; desenhar(); }
+  else if (d.aba) { document.body.dataset.aba = d.aba; desenhar(); scrollTo(0, 0); } });
+document.addEventListener('toggle', e => { const c = e.target.dataset && e.target.dataset.c; if (c) e.target.open ? abertos.add(c) : abertos.delete(c); }, true);
+const botoes = i => `<div class="ac"><button class="p" data-marca="resolvi" data-k="${E(i.chave)}" data-t="${E(i.nome + ': ' + i.t)}" data-c="${E(i.cid || '')}">Resolvi</button><button data-marca="amanha" data-k="${E(i.chave)}" data-t="${E(i.nome + ': ' + i.t)}" data-c="${E(i.cid || '')}">Lembrar amanhã</button></div>`;
+const novo = k => vistos[k] && Date.now() - vistos[k] < 10 * 60e3 ? '<span class="tag novo">novo</span>' : '';
+const barra = p => p.filter(x => x[1]).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('');
+const leg = p => p.filter(x => x[1]).map(x => `<span><i class="${x[0]}"></i>${x[1]} ${x[2]}</span>`).join('');
+
+function dia(t, d, rot) {
+  const p = [['f-ok', d.ok, 'prontas'], ['f-rv', d.rv, 'em revisão'], ['f-n', d.cl, 'com o cliente'], ['f-lj', d.af, 'a fazer']];
+  const pr = d.pacotes.filter(x => !/Feito|Aprovado|Agendado|Postado/.test(x.status)), par = pr.filter(x => x.status === 'A fazer');
+  const pac = d.pacotes.length ? `<div class="obs"><b>${pl(d.pacotes.length, 'pacote')}:</b> ${pr.length ? (par.length ? par.slice(0, 3).map(x => E(x.nome) + (x.gravacao ? ' (sem gravação)' : '')).join(', ') + (par.length > 3 ? ' e mais ' + (par.length - 3) : '') + ' sem começar' : 'todos em produção') : 'todos prontos'}.</div>` : '';
+  return `<div class="tt"><h2>${t}</h2><span class="n">${rot}</span></div>` + (d.total ? `<div class="gr"><div class="g">${d.ok}<small>/${d.total}</small></div><div class="t">${t === 'Hoje' ? 'postagens no ar ou prontas' : 'postagens prontas'}</div></div><div class="barra">${barra(p)}</div><div class="leg">${leg(p)}</div>` : '<div class="vazio">Nenhuma postagem na grade.</div>') + pac;
+}
+function caixa() { const c = D.caixa, m = c.meta, fecha = c.entrou + c.previsto, falta = m ? m - fecha : 0;
+  return `<div class="tt"><h2>Caixa</h2><span class="n">${new Date(D.hoje + 'T12:00').toLocaleDateString('pt-BR', { month: 'long' })}</span></div><div class="dois">${[['Entrou no mês', c.entrou], ['Ainda a receber', c.previsto], ['Hoje', c.hoje], ['Ontem', c.ontem]].map(k => `<div class="kp"><div class="k">${k[0]}</div><div class="x v">${R$(k[1])}</div></div>`).join('')}</div>` +
+    (m ? `<div class="barra v" style="margin-top:.9rem">${barra([['f-ok', c.entrou], ['f-n', c.previsto], ['f-lj', Math.max(0, falta)]])}</div><div class="obs v"><b>${Math.round(c.entrou / m * 100)}% da meta de ${R$(m)}.</b> ${falta > 0 ? `Se entrar tudo o que está previsto, fecha em ${R$(fecha)} e <b style="color:var(--lj)">faltam ${R$(falta)}</b>.` : `Se entrar tudo o que está previsto, passa da meta.`}${c.vencido ? ` Dos previstos, ${R$(c.vencido)} já venceram.` : ''}</div>` : '<div class="obs">Falta definir a meta deste mês.</div>'); }
+function foco(f, bt) { return f ? `<div class="tt"><h2>Sua 1 hora de hoje</h2>${SY}</div><div class="nome">${E(f.nome)}</div><p class="por">${E(f.por)}.</p><ol>${f.passos.map(p => `<li>${E(p)}</li>`).join('')}</ol>${f.previsao ? `<div class="prev"><b>Previsão:</b> ${E(f.previsao)}</div>` : ''}${f.depois.length ? `<div class="dep">Depois: <b>${f.depois.map(E).join('</b> e <b>')}</b></div>` : ''}` : `<div class="tt"><h2>Sua 1 hora de hoje</h2>${SY}</div><p class="por">Nenhum cliente pedindo a sua hora agora.</p>`; }
+
+function desenhar() {
+  if (!D) return; const agora = Date.now();
+  for (const i of [...D.fazer, ...D.pede]) if (!(i.chave in vistos)) vistos[i.chave] = primeira ? 0 : agora; primeira = false;
+  // TV
+  H('tPede', D.pede.slice(0, 5).map((p, i) => `<div class="it"><div class="num">${i + 1}</div><div><h3>${E(p.nome)}<span class="tag ${p.grave ? 'jur' : ''}">${E(p.tag)}</span>${novo(p.chave)}</h3><p>${E(p.t)}</p>${p.s ? `<p class="sg">${E(p.s)}</p>` : ''}</div></div>`).join('') || '<div class="vazio">Nada esperando você agora.</div>');
+  const mp = D.pede.length - 5; H('tRod', [mp > 0 ? `Mais ${mp} na Mesa.` : '', D.pedidos.n ? `${pl(D.pedidos.n, 'pedido')} do Núcleo ${D.pedidos.n === 1 ? 'espera' : 'esperam'} o seu "faz" desde ${E(D.pedidos.desde)}.` : ''].filter(Boolean).join(' '));
+  H('tFoco', foco(D.foco));
+  const ro = D.fazer.filter(i => i.quem === 'Rômulo'), gr = ro.filter(i => i.tag === 'responder no grupo'), pro = ro.filter(i => i.tag === 'promessa'), out = ro.filter(i => i.tag === 'hoje');
+  H('tRomN', pl(D.atrasados.grupos, 'grupo') + ' esperando');
+  H('tRom', [...gr.slice(0, 4).map(i => `<div class="lin"><b>${E(i.nome)}</b><span>${E(i.t)}</span><span class="q">${E(i.atraso)}</span></div>`), ...out.slice(0, 4 - Math.min(4, gr.length)).map(i => `<div class="lin"><b>${E(i.nome)}</b><span>${E(i.t)}</span></div>`), pro.length ? `<div class="lin"><b>Promessas dele</b><span>${pl(pro.length, 'atrasada')}, a mais antiga com ${E(pro.reduce((a, b) => parseInt(b.atraso) > parseInt(a.atraso) ? b : a).atraso)}</span></div>` : ''].filter(Boolean).join('') || '<div class="vazio">Nenhum grupo esperando.</div>');
+  const k = D.clima.conta, pc = [['f-ok', (k.euforico || 0) + (k.satisfeito || 0), 'bem'], ['f-n', k.neutro, 'neutros'], ['f-lj', k.sensivel, 'sensíveis'], ['f-br', k.critico, 'críticos'], ['f-v', (k.sem_conversa || 0) + (k.sem_leitura || 0), 'sem leitura']];
+  H('tClN', D.clima.total + ' clientes ativos'); H('tClB', barra(pc)); H('tClL', leg(pc));
+  H('tClO', D.clima.alto.length ? `<b>Risco alto de sair:</b> ${D.clima.alto.slice(0, 4).map(E).join(', ')}${D.clima.alto.length > 4 ? ' e mais ' + (D.clima.alto.length - 4) : ''}.` : '');
+  const rot = d => new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
+  H('tHoje', dia('Hoje', D.dias.hoje, rot(D.hoje))); H('tAman', dia('Amanhã', D.dias.amanha, rot(D.amanha)));
+  H('tCaixa', caixa()); H('cCaixa', caixa());
+  H('tAl', `<div class="tt"><h2>Alarmes</h2><span class="n">hoje</span></div><div class="dois"><div class="kp"><div class="k">Graves</div><div class="x gd lj">${D.alarmes.graves}</div></div><div class="kp"><div class="k">Atenção</div><div class="x gd">${D.alarmes.atencao}</div></div></div><div class="obs">${D.alarmes.tipos.slice(0, 3).map(t => t[1] + ' de ' + E(t[0])).join(', ')}</div>`);
+  // Mesa e celular
+  const a = D.atrasados;
+  H('placar', [[D.pede.length, 'pedem você', 1], [a.grupos, a.grupos === 1 ? 'grupo esperando' : 'grupos esperando', a.grupos], [a.promessas, 'promessas atrasadas', a.promessas], [D.feitos_n, 'resolvidos hoje', 0]].map(x => `<div class="${x[2] ? 'q' : ''}"><b>${x[0]}</b>${x[1]}</div>`).join(''));
+  H('cfoco', foco(D.foco) + (D.foco ? `<div class="ac"><button data-marca="amanha" data-k="${E(D.foco.chave)}" data-t="${E('1 hora: ' + D.foco.nome)}">Feito por hoje</button></div>` : ''));
+  const meu = q => i => q === 'Todos' || (q === 'Atrasado' ? i.velho : i.quem === q), n = q => D.fazer.filter(meu(q)).length;
+  H('fQuem', ['Henrique', 'Atrasado', 'Rômulo', 'Ismael', 'Escritório', 'Todos'].map(q => `<button data-quem="${q}" class="${q === quem ? 'on' : ''}">${q === 'Henrique' ? 'Você' : q} ${n(q)}</button>`).join(''));
+  const l = D.fazer.filter(meu(quem));
+  H('fazer', l.slice(0, ver).map(i => `<div class="ct"><div class="cab"><span class="quem">${i.quem === 'Henrique' ? 'Você' : E(i.quem)}</span><span class="tag ${i.grave ? 'jur' : ''}">${E(i.tag)}</span>${novo(i.chave)}<span class="at">${E(i.atraso)}</span></div><h3>${E(i.nome)}</h3><p>${E(i.t)}</p>${i.s ? `<p class="sg">${E(i.s)}</p>` : ''}${botoes(i)}</div>`).join('') || '<div class="vazio">Nada pendente aqui.</div>');
+  $('maisF').hidden = l.length <= ver; $('maisF').textContent = 'Mostrar mais ' + Math.max(0, l.length - ver);
+  const FL = { todos: ['Todos', () => 1], risco: ['Risco alto', c => c.risco === 'alto'], ruim: ['Sensíveis e críticos', c => /sensivel|critico/.test(c.clima)], atraso: ['Com atraso nosso', c => c.promessas.some(p => p.dono !== 'Cliente')], bem: ['Bem', c => /euforico|satisfeito/.test(c.clima)], fim: ['Contrato acabando', c => c.faltam != null && c.faltam >= 0 && c.faltam <= 45] };
+  H('fCl', Object.entries(FL).map(([id, f]) => `<button data-fl="${id}" class="${id === filtro ? 'on' : ''}">${f[0]} ${D.clientes.filter(f[1]).length}</button>`).join(''));
+  const nz = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), q = nz($('busca').value.trim());
+  H('clientes', D.clientes.filter(FL[filtro][1]).filter(c => !q || nz(c.nome).includes(q)).map(c => {
+    const li = x => `<li class="sg">${x}</li>`, atr = [...c.atrasado.map(E), ...(c.atrasado.length ? [] : c.promessas.slice(0, 4).map(p => `${E(p.marco)} <b style="color:var(--lj)">${pl(p.dias, 'dia')}</b>, ${E(p.dono)}`))];
+    return `<details class="cl" data-c="${E(c.id)}" ${abertos.has(c.id) ? 'open' : ''}><summary><div class="l1"><h3>${E(c.nome)}</h3><span class="clima c-${E(c.clima)}">${CL[c.clima] || ''}</span></div><div class="sn">${E(c.sinais.join(', ') || c.motivo || 'Sem sinal de alerta.')}</div></summary><div class="corpo">
+      ${c.previsao ? `<div><h4>O que pode acontecer</h4>${E(c.previsao)}</div>` : ''}${c.fazer.length ? `<div><h4>O que fazer</h4><ul>${c.fazer.map(f => li(`<b style="color:var(--ow)">${f.quem === 'Henrique' ? 'Você' : E(f.quem)}:</b> ${E(f.acao)}`)).join('')}</ul></div>` : ''}
+      ${atr.length ? `<div><h4>O que está atrasado</h4><ul>${atr.map(li).join('')}</ul></div>` : ''}${c.esperando ? `<div><h4>Grupo esperando desde ${E(c.esperando.desde)}</h4>${E(c.esperando.texto)}</div>` : ''}
+      ${c.frase ? `<blockquote>"${E(c.frase)}"<small>${E(c.frase_quando)}</small></blockquote>` : c.fala ? `<div><h4>O que disse por último</h4>${E(c.fala)}</div>` : ''}${c.motivo ? `<div><h4>Por que esse clima</h4>${E(c.motivo)}${c.confianca === 'baixa' ? ' Pouca conversa para ter certeza.' : ''}</div>` : ''}
+      <div>${[c.plano, c.faltam != null ? (c.faltam < 0 ? 'contrato vencido' : 'faltam ' + pl(c.faltam, 'dia')) : 'sem data de fim na ficha', c.dias_sem_postar != null ? pl(c.dias_sem_postar, 'dia') + ' sem postar' : '', c.gravacao ? 'esperando gravação' : '', c.saldo ? `deve ${c.saldo[0] || 0} longos, ${c.saldo[1] || 0} shorts e ${c.saldo[2] || 0} carrosséis` : ''].filter(Boolean).map(E).join(' · ')}${c.lido ? `<br>Lido ${E(c.lido)}` : ''}</div></div></details>`; }).join('') || '<div class="vazio">Nenhum cliente neste filtro.</div>');
+  H('dias', [['Hoje', D.dias.hoje, D.hoje], ['Amanhã', D.dias.amanha, D.amanha]].map(([t, d, x]) => `<div class="ct">${dia(t, d, rot(x))}<div class="pc">${d.pecas.map(p => `<span class="${p.st === 'cl' ? 'cl2' : p.st}">${E(p.nome)}, ${E(p.tipo.toLowerCase())}</span>`).join('')}</div></div>`).join(''));
+  H('feitos', [...D.depois.map(i => `<li>${E(i.nome)}: ${E(i.t)}<span>volta amanhã cedo</span><button data-marca="desfeito" data-k="${E(i.chave)}">Trazer de volta</button></li>`), ...D.feitos.map(f => `<li>${E(f.t)}<span>${E(f.como)}</span>${f.chave ? `<button data-marca="desfeito" data-k="${E(f.chave)}">Desfazer</button>` : ''}</li>`)].join('') || '<li>Nada ainda.</li>');
+  const ab = { agora: [n('Henrique'), 'Agora'], clientes: [D.clientes.length, 'Clientes'], dia: [D.dias.hoje.ok + '/' + D.dias.hoje.total, 'Hoje'], caixa: [D.caixa.meta ? Math.round(D.caixa.entrou / D.caixa.meta * 100) + '%' : 'R$', 'Caixa'] };
+  document.querySelectorAll('#abas button').forEach(b => { const x = ab[b.dataset.aba]; b.innerHTML = `<b>${x[0]}</b>${x[1]}`; b.classList.toggle('on', b.dataset.aba === document.body.dataset.aba); });
+  pulso(); cabe();
+}
+$('maisF').onclick = () => { ver += 48; desenhar(); }; $('busca').oninput = desenhar;
+let fi = 0; const fala = () => { const l = D ? D.falas : []; const el = $('fala'); if (!l.length) { el.textContent = 'As falas aparecem depois da primeira leitura dos grupos.'; return; } const f = l[fi++ % l.length]; el.style.opacity = 0; setTimeout(() => { el.innerHTML = `<b>${E(f.nome)}</b> · ${E(f.t)}`; el.style.opacity = 1; }, 400); };
+const modo = m => { document.body.classList.toggle('mesa', m); $('bMesa').classList.toggle('on', m); $('bTv').classList.toggle('on', !m); guarda.set('sala-modo', m ? 'mesa' : 'tv'); cabe(); scrollTo(0, 0); };
+$('bTv').onclick = () => modo(false); $('bMesa').onclick = () => modo(true);
+const olho = () => { const o = document.body.classList.toggle('oculto'); $('bOlho').textContent = $('cOlho').textContent = o ? 'Mostrar valores' : 'Esconder valores'; guarda.set('sala-oculto', o ? '1' : ''); };
+$('bOlho').onclick = $('cOlho').onclick = olho;
+$('bCheia').onclick = () => { try { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch (e) {} };
+addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName)) return; if (e.key === 'm' || e.key === 'M') modo(!document.body.classList.contains('mesa')); if (e.key === 'v' || e.key === 'V') olho(); });
+const rel = () => { const Z = { timeZone: 'America/Recife' }, d = new Date(); $('hora').textContent = d.toLocaleTimeString('pt-BR', { ...Z, hour: '2-digit', minute: '2-digit' }); $('dia').textContent = d.toLocaleDateString('pt-BR', { ...Z, weekday: 'short' }).slice(0, 3).toUpperCase() + ' ' + d.toLocaleDateString('pt-BR', { ...Z, day: '2-digit', month: '2-digit' }); };
+// TV: encolhe a letra até caber em uma tela só
+const cabe = () => { const h = document.documentElement; h.style.fontSize = ''; if (cel.matches) return; if (document.body.classList.contains('mesa')) { h.style.fontSize = Math.min(Math.max(innerWidth / 110, 14), 20) + 'px'; return; } let f = parseFloat(getComputedStyle(h).fontSize); while (f > 8 && (h.scrollHeight > innerHeight || h.scrollWidth > innerWidth)) { f -= .25; h.style.fontSize = f + 'px'; } };
+// A tela não apaga enquanto a sala está aberta
+let trava; const acordada = async () => { try { if (!cel.matches && document.visibilityState === 'visible') trava = await navigator.wakeLock.request('screen'); } catch (e) {} };
+modo(guarda.get('sala-modo') === 'mesa'); if (guarda.get('sala-oculto')) olho();
+rel(); setInterval(rel, 5e3); setInterval(pulso, 5e3); fala(); setInterval(fala, 9e3); addEventListener('resize', cabe); if (document.fonts) document.fonts.ready.then(cabe);
+buscar(); setInterval(() => { if (document.visibilityState === 'visible' && $('entrar').hidden) buscar(); }, CADA);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { acordada(); if ($('entrar').hidden) buscar(); } }); acordada(); addEventListener('online', () => $('entrar').hidden && buscar());
+// Recarrega a página de madrugada para pegar versão nova
+setInterval(() => { const d = new Date(); if (d.getHours() === 4 && d.getMinutes() === 7 && !falha) location.reload(); }, 60e3);
+})();
+</script>
+</body>
+</html>
