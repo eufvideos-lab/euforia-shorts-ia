@@ -11,10 +11,14 @@ button.s{background:#1c1c1c;color:#F2EFEA}input{background:#111;border:1px solid
 ul{list-style:none;padding:0;margin:14px 0 0;max-height:250px;overflow:auto}li{padding:7px 0;border-bottom:1px solid #1c1c1c;font-size:13px}
 .ok{color:#2ecc71}.err{color:#ff6b6b}.log{opacity:.6;font-size:12px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
-<h1>Euforia <b>Robô</b> <span id="ver" style="font:400 12px Inter,Segoe UI;opacity:.5"></span></h1><div class="sub">Publica e confere vídeos no YouTube Studio. Pode minimizar: ele segue trabalhando.</div>
+<h1>Euforia <b>Robô</b> <span id="ver" style="font:400 12px Inter,Segoe UI;opacity:.5"></span></h1><div class="sub">YouTube, TikTok, Instagram e LinkedIn dos clientes. Pode minimizar: ele segue trabalhando.</div>
 <div id="st" class="st"><span class="dot"></span><span id="txt">carregando…</span></div>
 <button id="ligar">Ligar</button><button class="s" id="logar">Logar conta</button><button class="s" id="pasta">Abrir pasta da fila</button><button class="s" id="sair">Fechar de vez</button>
 <div style="margin-top:10px"><input id="canal" placeholder="ID do canal (UC…) para testar acesso"><button class="s" id="conf">Testar canal</button></div>
+<h3 style="font:800 16px Archivo,Segoe UI,sans-serif;margin:16px 0 6px">Redes dos clientes</h3>
+<div><select id="rede" style="background:#111;color:#F2EFEA;border:1px solid #333;border-radius:8px;padding:8px"><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option></select>
+<input id="conta" placeholder="@conta do cliente" style="width:200px"><button class="s" id="logarRede">Logar conta da rede</button><button class="s" id="confRede">Conferir</button></div>
+<ul id="redes" style="max-height:140px"></ul>
 <ul id="hist"></ul><div class="log" id="log"></div>
 <script>
 const $=(i)=>document.getElementById(i);let est={};
@@ -27,11 +31,15 @@ $('txt').textContent=e.ocupado?`Trabalhando · ${e.atual?.tipo||''} ${e.atual?.c
 $('ver').textContent=e.versao?'v'+e.versao:'';
 $('ligar').textContent=e.ligado?'Pausar':'Ligar';
 $('hist').innerHTML=(e.historico||[]).map(h=>`<li><span class="${h.ok?'ok':'err'}">${h.ok?'✔':'✖'}</span> ${h.tipo} · ${h.cliente} — ${String(h.detalhe||'').replace(/</g,'&lt;')}</li>`).join('')||'<li>Nada feito ainda.</li>';
+const nomes={tiktok:'TikTok',instagram:'Instagram',linkedin:'LinkedIn'},sit={logado:['ok','logada'],esperando_login:['','esperando o login na janela'],caiu:['err','saiu: logar de novo'],conta_errada:['err','entrou com a conta errada'],janela_fechada:['err','janela fechada antes do login'],nunca_logou:['','nunca logou']};
+$('redes').innerHTML=(e.redes||[]).map(r=>{const x=sit[r.situacao]||['',r.situacao];return `<li><span class="${x[0]}">●</span> ${nomes[r.rede]||r.rede} · ${String(r.conta).replace(/</g,'&lt;')} — ${x[1]}${r.ultimo_post?' · último post '+new Date(r.ultimo_post).toLocaleString('pt-BR'):''}</li>`}).join('')||'<li>Nenhuma conta de rede ainda.</li>';
 if(e.ultima)$('log').textContent=e.ultima;}
 robo.aoMudar(pinta);robo.estado().then(pinta);
 $('ligar').onclick=async()=>pinta(await robo.ligar(!est.ligado));
 $('logar').onclick=async()=>pinta(await robo.logar());
 $('pasta').onclick=()=>robo.pasta();$('sair').onclick=()=>robo.sair();
+$('logarRede').onclick=async()=>{const c=$('conta').value.trim();if(c)await robo.rede($('rede').value,'logar',c);};
+$('confRede').onclick=async()=>{const c=$('conta').value.trim();if(c)await robo.rede($('rede').value,'conferir',c);};
 $('conf').onclick=async()=>{await robo.conferir($('canal').value);$('canal').value='';};
 setInterval(()=>robo.estado().then(pinta),5000);
 </script></body></html>

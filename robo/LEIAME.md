@@ -1,4 +1,4 @@
-# Euforia Robô (YouTube Studio)
+# Euforia Robô (YouTube, TikTok, Instagram e LinkedIn)
 
 Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equipe e vão para um robô que roda no PC
 (por enquanto o do Henrique; depois um PC dedicado). A equipe só revisa.
@@ -66,7 +66,52 @@ Para trocar sem parar o robô: gerar o `.exe` novo com `marca-exe.js` a partir d
 pôr o novo no lugar. Vale na próxima vez que o robô abrir. Se o atalho seguir com o átomo, rodar `ie4uinit.exe -show`.
 Nunca finalizar à força o Chrome do robô para isso.
 
+## Redes dos clientes: TikTok, Instagram e LinkedIn (0.6.0, 23/12/2026)
+Ideia do Henrique: "o nosso próprio navegador, que fica logado até deslogar", sem depender de plataforma paga.
+
+**Navegador Euforia** (`navegador.js`): o Chrome de verdade do PC, com **um perfil só para cada conta de cada rede**
+(`%LOCALAPPDATA%\EuforiaRobo\redes\<rede>\<conta>`), cada um com a sua porta de controle (9340 a 9399).
+- A pessoa loga **uma vez** na janela da conta (cliente lê o QR do TikTok ou digita a senha DELE). O robô nunca vê nem
+  guarda senha. O perfil guarda o login e reabre já logado; o robô abre a conta só na hora da tarefa e fecha depois.
+- Mesmas regras da 0.5.0: Chrome de conta sempre com porta (inclusive no login), **nunca finaliza à força** (fecha pelo
+  próprio Chrome, que grava os cookies), "segundo plano" desligado em cada perfil. Janela aberta fora do robô prendendo
+  o perfil: pede para fechar com calma; se não fechar, a tarefa volta com `PERFIL_OCUPADO`.
+- Depois do login, o robô vê sozinho que saiu da tela de login, confere QUEM entrou, espera 1 min e fecha a janela.
+  Conta diferente da pedida = `conta_errada` (nunca posta no perfil errado).
+- Conta que caiu só marca a conta (`caiu`); **não pausa o YouTube**.
+- `ROBO\redes-contas.json`: rede, conta, situação (logado, caiu, esperando_login, conta_errada, nunca_logou), último
+  post. Sem porta, perfil nem nada sigiloso. Também vai no `estado.json` e na janela do robô ("Redes dos clientes").
+
+**Por que no PC e não num servidor na nuvem:** as redes e o Google desconfiam de login vindo de IP de servidor
+(datacenter) e pedem verificação ou bloqueiam a conta; para a nuvem funcionar seria preciso pagar proxy residencial,
+que é depender de fornecedor. No PC a internet é de casa, igual a uma pessoa. O mesmo código roda num PC dedicado.
+
+### Pedidos
+`<rede>` = `tiktok`, `instagram` ou `linkedin`.
+```json
+{"tipo":"<rede>_logar","conta":"@usuario"}
+{"tipo":"<rede>_conferir","conta":"@usuario"}
+{"tipo":"tiktok_publicar","conta":"@usuario","cliente":"Nome","video":"@drive:EUFORIA MEDIA/...mp4","legenda":"texto #tag",
+ "visibilidade":"publico|amigos|privado","quando":"2026-12-26T18:00:00-03:00","comentarios":true,"dueto":false,"costura":false}
+{"tipo":"instagram_publicar","conta":"@usuario","video":"@drive:...mp4","legenda":"..."}              reels
+{"tipo":"instagram_publicar","conta":"@usuario","midias":["@drive:...1.png","@drive:...2.png"],"legenda":"..."}  carrossel (até 10)
+{"tipo":"linkedin_publicar","conta":"@maria-silva","legenda":"texto","midias":["@drive:...png"]}       texto, fotos ou 1 vídeo
+```
+- Hora: sem `quando` = agora. **TikTok** agenda sozinho de 16 min a 10 dias (o PC pode desligar). **Instagram e LinkedIn**
+  (o site não agenda) ou `"segurar":true`: o pedido espera na fila e o robô publica na hora (PC ligado).
+- `simular:true` faz tudo e para antes de Publicar/Compartilhar.
+- Limite por conta por dia (TikTok 6, Instagram 5, LinkedIn 3); passou, o pedido espera e sai depois. `forcar:true` ignora.
+- Tempo máximo: 30 min por post, 5 min para conferir/logar.
+- LinkedIn: `conta` é o fim do endereço `linkedin.com/in/<conta>`. Página de empresa ainda não.
+- Instagram: é o plano B da API oficial da Meta (fluxos n8n de 06/11 parados na análise do app).
+
+Teste: `node teste-redes.js` (TikTok, Instagram e LinkedIn falsos em `teste/redes-falso.js`): login pela janela, login
+que continua depois de fechar e reabrir, conta errada, conta caída sem pausar o YouTube, publicar/agendar/simular no
+TikTok, reels e carrossel no Instagram, post com foto no LinkedIn, limite do dia, nenhum Chrome sobrando.
+
 ## Falta
+- **Redes:** 1º teste real assistido em contas de teste (TikTok, Instagram, LinkedIn) para acertar os seletores de verdade;
+  decidir quais clientes entram e logar as contas deles (na call ou por QR); ligar a grade/n8n aos pedidos `<rede>_publicar`.
 - Primeiro teste real assistido (conferir 1 canal, publicar 1 vídeo privado) para acertar seletores do Studio de verdade.
 - Ligar a fila à grade (n8n grava o pedido quando o card fica "Aprovado" com vídeo, thumb e SEO prontos).
 - Limpeza completa de canal (playlists, banner, descrição) e PC dedicado.

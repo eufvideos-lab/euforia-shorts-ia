@@ -33,12 +33,18 @@ ipcMain.handle('robo:ligar', (_e, on) => {
 });
 ipcMain.handle('robo:logar', async () => { await robo.abrirLogin(); return robo.estado(); });
 ipcMain.handle('robo:conferir', (_e, canal) => robo.pedir({ tipo: 'conferir', canal: String(canal || '').trim(), cliente: 'teste manual' }));
+// Redes (TikTok, Instagram, LinkedIn): "Logar conta da rede" e "Conferir" viram pedidos na fila como os do n8n.
+ipcMain.handle('robo:rede', (_e, rede, acao, conta) => {
+  if (!['tiktok', 'instagram', 'linkedin'].includes(rede) || !['logar', 'conferir'].includes(acao)) return null;
+  return robo.pedir({ tipo: `${rede}_${acao}`, conta: String(conta || '').trim(), cliente: 'pedido pela janela' });
+});
 ipcMain.handle('robo:pasta', () => shell.openPath(robo.raiz));
 // "Fechar de vez": espera a tarefa em andamento (até 2 min) e fecha o Chrome do robô do jeito certo, sem matar processo.
 ipcMain.handle('robo:sair', async () => {
   app.sair = true; robo.ligado = false; robo.parar();
   for (let i = 0; i < 120 && robo.ocupado; i++) await new Promise((r) => setTimeout(r, 1000));
   try { await chrome.fecharGracioso(); } catch {}
+  try { await require('./navegador').fecharTodos(); } catch {} // Chrome das contas de rede, também pelo próprio Chrome
   app.quit();
 });
 

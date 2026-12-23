@@ -11,6 +11,8 @@ const path = require('node:path');
 const fila = require('./fila');
 const chrome = require('./chrome');
 const { Studio } = require('./studio');
+const redes = require('./redes');
+const nav = require('./navegador');
 
 const VERSAO = (() => { try { return require('./package.json').version; } catch { return '?'; } })();
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -18,6 +20,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Tempo máximo de cada tipo de tarefa (min). Canais: 5 min por canal da lista. */
 function limiteMin(t) {
   if (process.env.ROBO_LIMITE_MIN) return Number(process.env.ROBO_LIMITE_MIN);
+  if (redes.eh(t.tipo)) return /_publicar$/.test(t.tipo) ? 30 : 5; // redes: envio + processamento do vídeo
   if (t.tipo === 'publicar') return 75;           // envio de até 40 min + detalhes, thumb e agendamento
   if (t.tipo === 'canais') return 10 + 5 * ((t.lista || []).length || 1);
   if (t.tipo === 'canal') return 30;
@@ -37,6 +40,7 @@ class Robo {
     this.onEstado = onEstado || (() => {});
     this.arqLog = path.join(this.raiz, 'robo.log');
     chrome.aoLogar((m) => this.log(m));
+    nav.aoLogar((m) => this.log(m)); nav.espelharEm(this.raiz);
     fila.recuperar(this.raiz);
   }
 
@@ -50,7 +54,8 @@ class Robo {
   estado(ultima) {
     const pend = (() => { try { return fs.readdirSync(path.join(this.raiz, 'fila')).filter((n) => n.endsWith('.json')).length; } catch { return 0; } })();
     return { versao: VERSAO, ligado: this.ligado, ocupado: this.ocupado, login: this.login, atual: this.atual, pasta: this.raiz, perfil: chrome.PERFIL,
-      pendentes: pend, historico: this.historico.slice(0, 15), ultima };
+      pendentes: pend, historico: this.historico.slice(0, 15), ultima,
+      redes: nav.listar().map(({ rede, conta, situacao, usuario, ultimo_post, conferido_em }) => ({ rede, conta, situacao, usuario, ultimo_post, conferido_em })) };
   }
 
   /** ROBO\estado.json: batimento para quem vigia o robô (linha da diretoria, n8n). */
@@ -58,7 +63,7 @@ class Robo {
     const e = this.estado();
     const s = { versao: e.versao, ligado: e.ligado, ocupado: e.ocupado, login: e.login, pendentes: e.pendentes,
       atual: this.atual ? { ...this.atual, minutos: Math.round((Date.now() - this.atual.desde) / 60000) } : null,
-      ultimo_ok: this.ultimoOk, ultimo_erro: this.ultimoErro, batida: new Date().toISOString() };
+      ultimo_ok: this.ultimoOk, ultimo_erro: this.ultimoErro, redes: e.redes, batida: new Date().toISOString() };
     try { fs.writeFileSync(path.join(this.raiz, 'estado.json'), JSON.stringify(s, null, 2)); } catch {}
   }
 
@@ -74,8 +79,11 @@ class Robo {
     try {
       t.video = fila.resolver(t.video); t.thumb = fila.resolver(t.thumb);
       if (fila.aindaSincronizando(t)) { this.log(`  … ${t.id}: vídeo ainda sincronizando no Drive, tento de novo em 3 min`); fila.adiar(this.raiz, t); return; }
+      // Rede sem agendamento (ou além do que ela agenda): o pedido espera na fila até 3 min antes da hora.
+      if (redes.aindaNaoEHora(t)) { const falta = (new Date(t.quando) - Date.now()) / 60e3; fila.adiar(this.raiz, t, Math.max(1, Math.min(60, Math.floor(falta - 3)))); return; }
       const problemas = fila.validar(t);
       res = problemas.length ? { ok: false, erro: 'pedido inválido: ' + problemas.join('; ') } : await this.executar(t);
+      if (res.adiar) { this.log(`  … ${t.id}: ${res.erro}`); fila.adiar(this.raiz, t, 60); res = null; return; } // limite do dia da conta
       fila.concluir(this.raiz, t, res);
       await this.depois(t, res);
     } catch (e) {
@@ -92,7 +100,10 @@ class Robo {
   async executar(t) {
     let page, st, estourou = false;
     const lim = limiteMin(t);
-    const trabalho = (async () => {
+    const trabalho = redes.eh(t.tipo)
+      // Redes: Chrome próprio da conta (Navegador Euforia), abre, faz e fecha pelo próprio Chrome.
+      ? (async () => { const aoPasso = (p, sess) => { if (sess) st = sess; if (this.atual) this.atual.passo = p; }; return redes.executar(t, path.join(this.raiz, 'prints'), (m) => this.log(m), aoPasso); })()
+      : (async () => {
       const { ctx } = await chrome.conectar();
       page = await ctx.newPage();
       await page.setViewportSize({ width: 1600, height: 1000 }).catch(() => {});
@@ -121,8 +132,9 @@ class Robo {
       }
     } finally {
       clearTimeout(timer);
-      try { await Promise.race([page?.close(), espera(10000)]); } catch {}
-      if (estourou) await chrome.desconectar(); // conexão pode ter ficado presa; a próxima tarefa abre uma nova
+      try { await Promise.race([(page || st?.page)?.close(), espera(10000)]); } catch {}
+      if (estourou && redes.eh(t.tipo)) await nav.fechar(redes.partes(t.tipo).rede, t.conta).catch(() => {});
+      else if (estourou) await chrome.desconectar(); // conexão pode ter ficado presa; a próxima tarefa abre uma nova
     }
     return res;
   }
@@ -134,6 +146,10 @@ class Robo {
       try { const lista = JSON.parse(fs.readFileSync(path.join(this.raiz, 'canais-lista.json'), 'utf8')); this.pedir({ tipo: 'canais', lista, origem: 'convites' }); }
       catch { this.log('  ! aceitei convite, mas não achei a lista de canais para conferir de novo'); }
     }
+    if (redes.eh(t.tipo)) { // conta de rede caída só marca a conta (ROBO\redes-contas.json); não pausa o YouTube
+      if (/SEM_LOGIN_REDE/.test(res.erro || '')) this.log(`  ! ${t.conta} saiu do ${redes.partes(t.tipo).R.nome}: pedir ${redes.partes(t.tipo).rede}_logar`);
+      return;
+    }
     if (/SEM_LOGIN/.test(res.erro || '')) this.loginCaiu();
     // Tarefa presa ou estourada costuma ser login caído sem a tela de login aparecer: testa já.
     else if (/^(TEMPO|PRESO)/.test(res.erro || '') && !(await this.testarLogin())) this.loginCaiu();
@@ -142,7 +158,7 @@ class Robo {
   registrar(t, res) {
     const quando = new Date().toISOString();
     if (res.ok) this.ultimoOk = { id: t.id, tipo: t.tipo, quando }; else this.ultimoErro = { id: t.id, tipo: t.tipo, erro: String(res.erro || '').slice(0, 300), quando };
-    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal, ok: res.ok, detalhe: res.ok ? (res.aceitos ? `${res.simulacao ? 'simulação · ' : ''}${res.achados.length} convites, ${res.aceitos.length} aceitos` : res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : res.feito ? `${res.simulacao ? 'simulação · ' : ''}${res.feito.length} itens` : (res.link || res.canal_nome || res.visibilidade || '')) : res.erro, hora: quando });
+    this.historico.unshift({ id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal || t.conta, ok: res.ok, detalhe: res.ok ? (res.aceitos ? `${res.simulacao ? 'simulação · ' : ''}${res.achados.length} convites, ${res.aceitos.length} aceitos` : res.acesso ? `${res.acesso.length} com acesso, ${res.falta.length} sem` : res.feito ? `${res.simulacao ? 'simulação · ' : ''}${res.feito.length} itens` : (res.link || res.canal_nome || res.visibilidade || (res.conta ? `${res.conta}${res.modo ? ' · ' + res.modo : ''}${res.aviso ? ' · ' + res.aviso : ''}` : res.aviso || ''))) : res.erro, hora: quando });
     this.historico = this.historico.slice(0, 50);
     this.log(res.ok ? `✔ ${t.id} ${res.link || res.canal_nome || ''}` : `✖ ${t.id} ${res.erro}`);
   }
@@ -223,6 +239,9 @@ class Robo {
   iniciar(intervaloMs = 20000) {
     this.timer = setInterval(() => this.rodada().catch((e) => { this.ocupado = false; this.atual = null; this.log('erro na rodada: ' + e.message); }), intervaloMs);
     this.timerLogin = setInterval(() => this.vigiarLogin().catch(() => {}), 30000);
+    // Janelas de login das redes: confere quem entrou e fecha do jeito certo; Chrome de conta parado fecha sozinho.
+    this.timerRedes = setInterval(() => { if (this.vigiandoRedes) return; this.vigiandoRedes = true;
+      redes.vigiarLogins((m) => this.log(m)).then(() => (this.ocupado ? null : nav.fecharParados())).catch(() => {}).finally(() => { this.vigiandoRedes = false; this.onEstado(this.estado()); }); }, Number(process.env.ROBO_VIGIA_REDES_MS || 30000));
     this.timerEstado = setInterval(() => this.gravarEstado(), 60000);
     this.limpar(); this.timerLimpeza = setInterval(() => this.limpar(), 24 * 3600e3);
     // 12/12 (Henrique): confere o Gmail da conta do robô e aceita convites de canal UMA vez por dia (não a cada 2 h).
@@ -242,7 +261,7 @@ class Robo {
     this.log(`robô ${VERSAO} no ar · pasta ${this.raiz}`);
   }
 
-  parar() { for (const k of ['timer', 'timerLogin', 'timerEstado', 'timerLimpeza', 'timerConvites']) clearInterval(this[k]); }
+  parar() { for (const k of ['timer', 'timerLogin', 'timerRedes', 'timerEstado', 'timerLimpeza', 'timerConvites']) clearInterval(this[k]); }
 
   /** Pedido manual pela janela (ex.: conferir um canal). */
   pedir(t) {
