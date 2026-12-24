@@ -10,6 +10,7 @@ import { MODELOS } from './arte/modelos';
 import EditorArte from './arte/EditorArte';
 import { Aviso, registrarAviso, recarregarCoresMarca, escolherArquivos, avisar, Icone, prepararFoto } from './ui';
 import { tirarFundoPessoa, pngSemFundo } from './arte/recorte';
+import { desempacotarVideos } from './arte/video-card';
 import JSZip from 'jszip';
 
 const EditorVideo = lazy(() => import('./video/EditorVideo'));
@@ -21,7 +22,8 @@ function projetoEmbutido(): any | null {
   const el = document.getElementById('euforia-projeto');
   if (!el) return null;
   try {
-    return JSON.parse(el.textContent || '').projeto || null;
+    const j = JSON.parse(el.textContent || '');
+    return j.projeto ? { ...j.projeto, videosJunto: j.videos } : null;
   } catch {
     return null;
   }
@@ -30,11 +32,12 @@ function projetoEmbutido(): any | null {
 function App() {
   const [tela, setTela] = useState<Tela>({ t: 'inicio' });
   useEffect(() => {
-    const p = projetoEmbutido();
-    if (!p?.tipo) return;
+    const { videosJunto, ...p } = projetoEmbutido() || ({} as any);
+    if (!p.tipo) return;
     // se o cliente já editou neste PC, abre a versão dele; senão, a que veio no arquivo
     ler<any>('projetos', p.id).then(async (salvo) => {
       const doc = salvo && salvo.atualizado >= p.atualizado ? salvo : p;
+      await desempacotarVideos(videosJunto);
       if (doc === p) await guardar('projetos', p.id, p);
       setTela(doc.tipo === 'video' ? { t: 'video', doc } : { t: 'arte', doc });
     });
@@ -105,6 +108,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
       if (!p?.tipo) throw new Error();
       p.id = novoId(p.tipo === 'video' ? 'v' : 'a');
       p.atualizado = Date.now();
+      await desempacotarVideos(j.videos);
       await guardar('projetos', p.id, p);
       avisar('Projeto importado.');
       recarregar();

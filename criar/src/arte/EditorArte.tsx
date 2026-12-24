@@ -14,6 +14,9 @@ import { Num, Deslizar, Cor, Alternar, Icone, avisar, escolherArquivos, preparar
 import { pdfDeCanvases } from '../pdf';
 import { BLOCOS, encaixarBloco, textoPara } from './blocos';
 import { ELEMENTOS, CATEGORIAS, svgDoElemento, svgParaSrc, miniatura } from './elementos';
+import { DUR_MIN, desenharPaginaEm, duracaoDe, paginaAnimada, tempoDoVideo } from './animacao';
+import { empacotarVideos, gravarPaginas, prepararVideo, tocadores } from './video-card';
+import { AnimacaoEl, PainelAnimar, VideoEl } from './PainelAnimar';
 import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
 
 type Arrasto =
@@ -30,6 +33,7 @@ const ABAS = [
   { id: 'texto', nome: 'Texto', ic: 'texto' },
   { id: 'fotos', nome: 'Fotos', ic: 'fotos' },
   { id: 'elementos', nome: 'Elementos', ic: 'elementos' },
+  { id: 'animar', nome: 'Animar', ic: 'play' },
   { id: 'formas', nome: 'Formas', ic: 'formas' },
   { id: 'marca', nome: 'Marca', ic: 'marca' },
   { id: 'camadas', nome: 'Camadas', ic: 'camadas' },
@@ -52,6 +56,9 @@ function nomeFormato(w: number, h: number) {
   const f = FORMATOS.find((x) => x.w === w && x.h === h);
   return f ? f.nome : `${w}×${h}`;
 }
+
+// o que está tocando na tela agora
+type Tocando = { inicio: number; uma: boolean; videos: Map<string, HTMLVideoElement> };
 
 export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair: () => void }) {
   useIconeDaAba('elfig');
@@ -171,6 +178,48 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     );
   };
 
+  // ---------- tocar a animação na tela ----------
+  const [tocando, setTocando] = useState(false);
+  const tocaRef = useRef<Tocando | null>(null);
+  const pedidoToque = useRef(0);
+  const [segundo, setSegundo] = useState(0);
+  const parar = useCallback(() => {
+    pedidoToque.current++;
+    tocaRef.current?.videos.forEach((v) => {
+      v.pause();
+      v.removeAttribute('src');
+      v.load();
+    });
+    tocaRef.current = null;
+    setTocando(false);
+  }, []);
+  // uma = passa uma vez e para (prévia ao escolher uma animação)
+  const tocar = useCallback(async (uma = false) => {
+    parar();
+    const n = pedidoToque.current;
+    await new Promise((ok) => setTimeout(ok)); // espera a mudança que acabou de ser feita
+    const d = docRef.current;
+    const p = d.paginas[Math.min(piRef.current, d.paginas.length - 1)];
+    if (!paginaAnimada(p)) {
+      if (!uma) avisar('Esta página ainda não tem animação. Escolha um estilo na aba Animar.', 4000);
+      return;
+    }
+    let videos = new Map<string, HTMLVideoElement>();
+    try {
+      videos = await tocadores(p);
+    } catch (e: any) {
+      avisar(e.message, 5000);
+    }
+    if (n !== pedidoToque.current) return;
+    setEditandoTexto(null);
+    setModo('normal');
+    tocaRef.current = { inicio: performance.now(), uma, videos };
+    setTocando(true);
+  }, [parar]);
+  const piRef = useRef(pi);
+  piRef.current = pi;
+  useEffect(() => parar, [pi, parar]);
+
   // ---------- desenho ----------
   const desenhar = useCallback(() => {
     const c = canvasRef.current;
@@ -187,8 +236,33 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.scale(zoom * dpr, zoom * dpr);
-    desenharPagina(ctx, p, d.largura, d.altura, { rascunho: true, pular: editandoTexto || undefined });
-  }, [pi, zoom, editandoTexto]);
+    const toca = tocaRef.current;
+    if (!toca) return desenharPagina(ctx, p, d.largura, d.altura, { rascunho: true, pular: editandoTexto || undefined });
+    const dur = duracaoDe(p);
+    const passou = (performance.now() - toca.inicio) / 1000;
+    if (toca.uma && passou >= dur) return parar();
+    const t = passou % dur;
+    for (const e of p.elementos) {
+      const v = toca.videos.get(e.id);
+      if (!v || e.tipo !== 'imagem' || !e.video) continue;
+      const alvo = tempoDoVideo(e, t);
+      if (Math.abs(v.currentTime - alvo) > 0.35 && !v.seeking) v.currentTime = alvo;
+      if (v.paused) v.play().catch(() => null);
+    }
+    desenharPaginaEm(ctx, p, d.largura, d.altura, t, toca.videos, true);
+    setSegundo(Math.floor(t * 10) / 10);
+  }, [pi, zoom, editandoTexto, parar]);
+
+  useEffect(() => {
+    if (!tocando) return desenhar();
+    let q = 0;
+    const roda = () => {
+      desenhar();
+      if (tocaRef.current) q = requestAnimationFrame(roda);
+    };
+    q = requestAnimationFrame(roda);
+    return () => cancelAnimationFrame(q);
+  }, [tocando, desenhar]);
 
   useEffect(() => {
     quandoCarregarImagem(() => requestAnimationFrame(desenhar));
@@ -508,7 +582,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
       const d = docRef.current;
       const alvo = emCima ? d.paginas[pi].elementos.find((e) => e.id === emCima) : null;
       if (alvo && alvo.tipo === 'imagem') {
-        const n = { ...alvo, src: f.src, natW: f.w, natH: f.h, mascara: null } as Imagem;
+        const n = { ...alvo, src: f.src, natW: f.w, natH: f.h, mascara: null, video: null } as Imagem;
         encaixarCobrir(n, alvo.w, alvo.h);
         n.x = alvo.x;
         n.y = alvo.y;
@@ -525,6 +599,36 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
       forcar((n) => n + 1);
     } catch (e: any) {
       avisar(e.message, 5000);
+    } finally {
+      setOcupado(null);
+    }
+  };
+  const colocarVideo = async (arquivo: Blob, nome: string, emCima?: string, jaGuardado?: string) => {
+    parar();
+    setOcupado('Abrindo o vídeo…');
+    try {
+      const v = await prepararVideo(arquivo, nome, jaGuardado);
+      const d = docRef.current;
+      const p = d.paginas[pi];
+      const alvo = p.elementos.find((e) => e.id === (emCima || sel));
+      let novo: Imagem;
+      if (alvo && alvo.tipo === 'imagem' && !alvo.vetor) {
+        novo = { ...alvo, src: v.src, natW: v.w, natH: v.h, mascara: null, afinar: 0, video: v.video };
+        encaixarCobrir(novo, alvo.w, alvo.h);
+        novo.x = alvo.x;
+        novo.y = alvo.y;
+      } else {
+        const s = Math.min((d.largura * 0.8) / v.w, (d.altura * 0.6) / v.h);
+        novo = novaImagem(v.src, v.w, v.h, { w: v.w * s, h: v.h * s, nome: 'Vídeo', video: v.video });
+        novo.x = (d.largura - novo.w) / 2;
+        novo.y = (d.altura - novo.h) / 2;
+      }
+      const existe = p.elementos.some((e) => e.id === novo.id);
+      setDoc(comPagina(d, (q) => ({ ...q, dur: Math.max(duracaoDe(q), Math.ceil(v.video.dur)), elementos: existe ? q.elementos.map((e) => (e.id === novo.id ? novo : e)) : [...q.elementos, novo] })));
+      setSel(novo.id);
+      avisar(v.video.total > v.video.dur + 1 ? `Vídeo no card, com ${Math.round(v.video.dur)} s. Mude o trecho no painel da direita.` : 'Vídeo no card. Clique em Tocar para ver.', 5000);
+    } catch (e: any) {
+      avisar('Vídeo: ' + e.message, 7000);
     } finally {
       setOcupado(null);
     }
@@ -626,6 +730,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     const alvo = acertar(pt);
     for (const f of fs) {
       if (f.type.startsWith('image/')) await colocarFoto(f, alvo?.tipo === 'imagem' ? alvo.id : undefined);
+      else if (f.type.startsWith('video/')) await colocarVideo(f, f.name, alvo?.tipo === 'imagem' ? alvo.id : undefined);
       else if (/\.(ttf|otf|woff2?)$/i.test(f.name)) {
         const n = await adicionarFonte(f);
         avisar('Fonte "' + n + '" adicionada.');
@@ -677,6 +782,55 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     }
   };
 
+  // Card animado: um MP4 por página animada (e PNG nas paradas), na ordem de postar; ou tudo num vídeo só.
+  const pararGravacao = useRef(false);
+  const [gravando, setGravando] = useState<number | null>(null);
+  const baixarVideo = async (oque: 'pagina' | 'carrossel' | 'unico') => {
+    setMenuBaixar(false);
+    parar();
+    const d = docRef.current;
+    if (oque !== 'pagina' && !d.paginas.some(paginaAnimada)) return avisar('Nenhuma página tem animação ainda. Escolha um estilo na aba Animar.', 5000);
+    if (oque === 'pagina' && !paginaAnimada(d.paginas[pi])) return avisar('Esta página ainda não tem animação. Escolha um estilo na aba Animar.', 5000);
+    pararGravacao.current = false;
+    setGravando(0);
+    setOcupado('Preparando o vídeo…');
+    const nome = nomeArquivo(nomeDaArte(d));
+    let semMp4 = false, semSom = false, somOpus = false;
+    try {
+      if (oque === 'carrossel') {
+        const z = new JSZip();
+        const n = d.paginas.length;
+        for (let i = 0; i < n; i++) {
+          const p = d.paginas[i], arq = `${nome}-${String(i + 1).padStart(2, '0')}`;
+          if (paginaAnimada(p)) {
+            const v = await gravarPaginas(d, [p], (f, t) => { setGravando((i + f) / n); setOcupado(`Card ${i + 1} de ${n}. ${t}`); }, () => pararGravacao.current);
+            semMp4 = semMp4 || v.ext !== 'mp4';
+            semSom = semSom || v.semAudio;
+            somOpus = somOpus || v.somOpus;
+            z.file(`${arq}.${v.ext}`, v.blob);
+          } else {
+            await carregarFontesDe([p]);
+            const c = await renderizarPagina(p, d.largura, d.altura);
+            z.file(`${arq}.png`, await new Promise<Blob>((ok) => c.toBlob((x) => ok(x!), 'image/png')));
+          }
+        }
+        baixar(await z.generateAsync({ type: 'blob' }), `${nome}-animado.zip`);
+      } else {
+        const v = await gravarPaginas(d, oque === 'pagina' ? [d.paginas[pi]] : d.paginas, (f, t) => { setGravando(f); setOcupado(t); }, () => pararGravacao.current);
+        semMp4 = v.ext !== 'mp4';
+        semSom = v.semAudio;
+        somOpus = v.somOpus;
+        baixar(v.blob, `${nome}${oque === 'pagina' && d.paginas.length > 1 ? '-' + (pi + 1) : ''}.${v.ext}`);
+      }
+      avisar(semMp4 ? 'Baixado em WebM, porque este navegador não grava MP4. Para postar no Instagram, use o Google Chrome.' : semSom ? 'Baixado, mas sem som: este navegador não grava áudio.' : somOpus ? 'Baixado. Este navegador gravou o som num formato que o Instagram pode recusar: para postar com som, use o Google Chrome no Windows ou no Mac.' : 'Vídeo baixado.', semMp4 || semSom || somOpus ? 8000 : 2600);
+    } catch (e: any) {
+      avisar(pararGravacao.current ? 'Gravação cancelada.' : 'Erro ao gravar: ' + e.message, 6000);
+    } finally {
+      setGravando(null);
+      setOcupado(null);
+    }
+  };
+
   // Um único arquivo .html com o Elfig inteiro e esta arte dentro: o cliente abre com dois cliques,
   // edita, baixa PNG/PDF e tira fundo, sem conta e sem instalar nada. As mudanças ficam salvas no PC dele.
   const editavelCliente = async () => {
@@ -687,7 +841,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
       const html = (window as any).__EUFORIA_HTML__ || (await (await fetch(location.href.split('#')[0], { cache: 'force-cache' })).text());
       const ID = 'euforia-' + 'projeto'; // montado aqui para o próprio código não conter a marca
       const limpo = html.replace(new RegExp('<head><script id="' + ID + '"[^<]*</script>'), '<head>');
-      const dados = JSON.stringify({ euforiaCriar: 1, cliente: true, projeto: d }).replace(/</g, '\\u003c');
+      const dados = JSON.stringify({ euforiaCriar: 1, cliente: true, projeto: d, videos: await empacotarVideos(d) }).replace(/</g, '\\u003c');
       const final = limpo.replace(/<head>/i, () => '<head><script id="' + ID + '" type="application/json">' + dados + '</' + 'script>');
       baixar(new Blob([final], { type: 'text/html' }), `${nomeArquivo(nomeDaArte(d))}-editavel.html`);
       avisar('Baixado. Mande esse arquivo ao cliente: ele abre com dois cliques no Chrome e edita no Elfig.', 9000);
@@ -698,9 +852,9 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     }
   };
 
-  const exportarProjeto = () => {
+  const exportarProjeto = async () => {
     const d = docRef.current;
-    baixar(new Blob([JSON.stringify({ euforiaCriar: 1, projeto: d })], { type: 'application/json' }), `${nomeArquivo(nomeDaArte(d))}.euforia`);
+    baixar(new Blob([JSON.stringify({ euforiaCriar: 1, projeto: d, videos: await empacotarVideos(d) })], { type: 'application/json' }), `${nomeArquivo(nomeDaArte(d))}.euforia`);
   };
 
   const salvarComoModelo = async () => {
@@ -873,6 +1027,9 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
           {doc.largura} × {doc.altura}
         </span>
         <div className="flex1" />
+        <button className={'btn tocar' + (tocando ? ' on' : '')} onClick={() => (tocando ? parar() : tocar())} title="Ver a animação desta página">
+          <Icone n={tocando ? 'pausa' : 'play'} /> {tocando ? `${segundo.toFixed(1).replace('.', ',')} s` : 'Tocar'}
+        </button>
         <button className="btn" onClick={salvarComoModelo}>Salvar como modelo</button>
         <button className="btn" onClick={exportarProjeto} title="Arquivo .euforia para abrir em outro PC">Enviar projeto</button>
         <div className="menu-baixar">
@@ -885,6 +1042,13 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
               <button onClick={() => baixarArte('jpg')}>JPG (esta página, mais leve)</button>
               <button onClick={() => baixarArte('png-transp')}>PNG sem fundo da página</button>
               {doc.paginas.length > 1 && <button onClick={() => baixarArte('zip')}>Todas as páginas (ZIP de PNG)</button>}
+              {doc.paginas.some(paginaAnimada) && (
+                <>
+                  {doc.paginas.length > 1 && <button className="forte" onClick={() => baixarVideo('carrossel')}>Carrossel animado (ZIP: um arquivo por card)</button>}
+                  <button onClick={() => baixarVideo('pagina')}>Vídeo desta página (MP4)</button>
+                  {doc.paginas.length > 1 && <button onClick={() => baixarVideo('unico')}>Todas as páginas num vídeo só (MP4)</button>}
+                </>
+              )}
               <button onClick={() => baixarArte('pdf')}>PDF (todas as páginas)</button>
               <button onClick={() => baixarArte('pptx')}>Editável para o Canva (.pptx)</button>
               <button onClick={editavelCliente}>Editável para o cliente (abre no navegador)</button>
@@ -904,7 +1068,12 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
           ))}
         </nav>
         <aside className="painel-esq">
-          <PainelEsquerdo
+          {aba === 'animar' ? (
+            <PainelAnimar doc={doc} pagina={pagina} pi={pi} tocar={() => tocar()} colocarVideo={(b, nome, chave) => colocarVideo(b, nome, undefined, chave)}
+              mudarDoc={(d) => setDoc(d)}
+              mudarPagina={(f, chave = '') => setDoc(comPagina(docRef.current, (p) => ({ ...p, ...f })), chave)}
+            />
+          ) : <PainelEsquerdo
             aba={aba}
             doc={doc}
             pagina={pagina}
@@ -932,7 +1101,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
               else avisar('Selecione um texto para trocar a fonte.');
             }}
             forcar={() => forcar((n) => n + 1)}
-          />
+          />}
         </aside>
 
         <main
@@ -971,7 +1140,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             className={'palco modo-' + modo}
             ref={palcoRef}
             style={{ width: doc.largura * zoom, height: doc.altura * zoom }}
-            onPointerDown={aoApertar}
+            onPointerDown={(e) => (tocando ? parar() : aoApertar(e))}
             onPointerMove={aoMover}
             onPointerUp={aoSoltar}
             onPointerLeave={() => setCursorPincel(null)}
@@ -985,7 +1154,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             {guias.h.map((y, i) => (
               <div key={'h' + i} className="guia h" style={{ top: y * zoom }} />
             ))}
-            {caixa}
+            {!tocando && caixa}
             {editorTexto}
             {modo === 'pincel' && cursorPincel && (
               <div className="cursor-pincel" style={{ left: cursorPincel.x * zoom, top: cursorPincel.y * zoom, width: pincel.tamanho * zoom, height: pincel.tamanho * zoom }} />
@@ -995,6 +1164,12 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             <div className="ocupado">
               <div className="gira" />
               {ocupado}
+              {gravando != null && (
+                <>
+                  <progress value={gravando} max={1} />
+                  <button className="btn" onClick={() => (pararGravacao.current = true)}>Cancelar</button>
+                </>
+              )}
             </div>
           )}
         </main>
@@ -1016,6 +1191,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             trocarFoto={() => sel && trocarFoto(sel)}
             redimensionar={redimensionar}
             editarTexto={() => sel && setEditandoTexto(sel)}
+            tocar={() => tocar(true)}
           />
         </aside>
       </div>
@@ -1056,7 +1232,7 @@ function MiniPagina({ p, w, h, ativa, n, aoClicar, aoTirar, aoEsq, aoDir }: any)
   return (
     <div className={'mini' + (ativa ? ' ativa' : '')}>
       <canvas ref={ref} onClick={aoClicar} />
-      <span className="n">{n}</span>
+      <span className="n">{paginaAnimada(p) ? `${n} ▶ ${duracaoDe(p)} s` : n}</span>
       <div className="acoes">
         {aoEsq && <button onClick={aoEsq} title="Mover para a esquerda">‹</button>}
         {aoDir && <button onClick={aoDir} title="Mover para a direita">›</button>}
@@ -1452,24 +1628,43 @@ function PainelEsquerdo(props: any) {
 
 function MiniModelo({ m, aoUsar }: { m: any; aoUsar: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const a = useMemo(() => m.criar(), [m]);
+  const a = useMemo(() => m.criar(), [m]) as Arte;
+  // modelo animado toca quando o mouse passa por cima (na capa parada, mostra o primeiro card que se mexe)
+  const animado = a.paginas.find((p, i) => paginaAnimada(p) && (i > 0 || a.paginas.length === 1)) || a.paginas.find(paginaAnimada);
+  const draw = (t: number | null) => {
+    const c = ref.current;
+    if (!c) return;
+    const s = 150 / Math.max(a.largura, a.altura);
+    c.width = Math.round(a.largura * s);
+    c.height = Math.round(a.altura * s);
+    const ctx = c.getContext('2d')!;
+    ctx.scale(s, s);
+    if (t != null && animado) desenharPaginaEm(ctx, animado, a.largura, a.altura, t % duracaoDe(animado), null, true);
+    else desenharPagina(ctx, a.paginas[0], a.largura, a.altura, { rascunho: true });
+  };
   useEffect(() => {
-    const draw = () => {
-      const c = ref.current;
-      if (!c) return;
-      const s = 150 / Math.max(a.largura, a.altura);
-      c.width = Math.round(a.largura * s);
-      c.height = Math.round(a.altura * s);
-      const ctx = c.getContext('2d')!;
-      ctx.scale(s, s);
-      desenharPagina(ctx, a.paginas[0], a.largura, a.altura, { rascunho: true });
-    };
-    Promise.all([carregarFontesDe(a.paginas), esperarImagens(srcsDaPagina(a.paginas[0]))]).then(draw);
-    draw();
+    Promise.all([carregarFontesDe(a.paginas), esperarImagens(a.paginas.flatMap(srcsDaPagina))]).then(() => draw(null));
+    draw(null);
   }, [a]);
+  const quadro = useRef(0);
+  const sair = () => {
+    cancelAnimationFrame(quadro.current);
+    draw(null);
+  };
+  useEffect(() => () => cancelAnimationFrame(quadro.current), []);
+  const entrar = () => {
+    if (!animado) return;
+    const t0 = performance.now();
+    const roda = () => {
+      draw((performance.now() - t0) / 1000);
+      quadro.current = requestAnimationFrame(roda);
+    };
+    roda();
+  };
   return (
-    <div className="modelo" onClick={aoUsar} title={m.nome}>
+    <div className="modelo" onClick={aoUsar} onMouseEnter={entrar} onMouseLeave={sair} title={m.nome}>
       <canvas ref={ref} />
+      {animado && <i className="selo-anim">▶</i>}
       <span>
         {m.nome}
         {a.paginas.length > 1 ? ` · ${a.paginas.length} págs` : ''}
@@ -1488,7 +1683,7 @@ function recolorido(e: any, cores: { c: string; c2: string }) {
 }
 
 function Propriedades(props: any) {
-  const { doc, pagina, el, mudar, mudarPagina, remover, duplicar, ordem, modo, setModo, tirarFundo, entrarPincel, trocarFoto, redimensionar, editarTexto } = props;
+  const { doc, pagina, el, mudar, mudarPagina, remover, duplicar, ordem, modo, setModo, tirarFundo, entrarPincel, trocarFoto, redimensionar, editarTexto, tocar } = props;
   const [fontesEnviadas, setFontesEnviadas] = useState<string[]>([]);
   useEffect(() => {
     todos('fontes').then((f) => setFontesEnviadas(f.map((x) => x.chave)));
@@ -1564,6 +1759,7 @@ function Propriedades(props: any) {
 
   const comum = (
     <>
+      <AnimacaoEl key={el.id} el={el} durPagina={duracaoDe(pagina)} mudar={mudar} tocar={tocar} />
       <div className="acoes-el">
         <button onClick={duplicar} title="Duplicar (Ctrl+D)"><Icone n="copiar" /></button>
         <button onClick={() => ordem('frente')} title="Trazer para a frente"><Icone n="cima" /></button>
@@ -1708,8 +1904,9 @@ function Propriedades(props: any) {
             </>
           );
         })()}
-        {!im.vetor && <h3>Foto</h3>}
-        {!im.vetor && <button className="btn largo" onClick={trocarFoto}>{im.src ? 'Trocar foto' : 'Escolher foto'}</button>}
+        {im.video && <VideoEl key={im.id} im={im} mudar={mudar} mudarTrecho={(n) => mudarPagina({ dur: Math.max(DUR_MIN, n), elementos: pagina.elementos.map((e: any) => (e.id === im.id ? { ...e, video: { ...e.video, dur: n } } : e)) }, 'vd-d')} />}
+        {!im.vetor && !im.video && <h3>Foto</h3>}
+        {!im.vetor && <button className="btn largo" onClick={trocarFoto}>{im.video ? 'Trocar por foto' : im.src ? 'Trocar foto' : 'Escolher foto'}</button>}
         {im.src && !im.vetor && (
           <>
             <div className="linha botoes">
@@ -1741,16 +1938,20 @@ function Propriedades(props: any) {
                 }} />
               </div>
             )}
-            <h3>Fundo da foto</h3>
-            <button className="btn laranja largo" onClick={tirarFundo}>
-              <Icone n="varinha" /> Tirar fundo (pessoa)
-            </button>
-            <div className="linha botoes">
-              <button className={modo === 'objeto' ? 'ativo' : ''} onClick={() => setModo('objeto')} title="Para objeto, logo, produto">Clicar no objeto</button>
-              <button className={modo === 'pincel' ? 'ativo' : ''} onClick={entrarPincel}><Icone n="pincel" /> Pincel</button>
-              {im.mascara && <button onClick={() => mudar({ mascara: null, afinar: 0 })}>Voltar fundo</button>}
-            </div>
-            {im.mascara && <Deslizar rotulo="Afinar a borda" valor={Math.round((im.afinar || 0) * 100)} min={0} max={70} sufixo="%" aoMudar={(n) => mudar({ afinar: n / 100 }, 'afinar')} />}
+            {!im.video && (
+              <>
+                <h3>Fundo da foto</h3>
+                <button className="btn laranja largo" onClick={tirarFundo}>
+                  <Icone n="varinha" /> Tirar fundo (pessoa)
+                </button>
+                <div className="linha botoes">
+                  <button className={modo === 'objeto' ? 'ativo' : ''} onClick={() => setModo('objeto')} title="Para objeto, logo, produto">Clicar no objeto</button>
+                  <button className={modo === 'pincel' ? 'ativo' : ''} onClick={entrarPincel}><Icone n="pincel" /> Pincel</button>
+                  {im.mascara && <button onClick={() => mudar({ mascara: null, afinar: 0 })}>Voltar fundo</button>}
+                </div>
+                {im.mascara && <Deslizar rotulo="Afinar a borda" valor={Math.round((im.afinar || 0) * 100)} min={0} max={70} sufixo="%" aoMudar={(n) => mudar({ afinar: n / 100 }, 'afinar')} />}
+              </>
+            )}
             <button className="link" onClick={() => mudar({ ...ajustarCaixaImagem({ ...im, x: 0, y: 0 }, doc.largura, doc.altura), x: 0, y: 0, rot: 0 })}>Preencher a página inteira</button>
             <h3>Ajustes</h3>
             <Deslizar rotulo="Brilho" valor={f.brilho} min={30} max={200} sufixo="%" aoMudar={(n) => mudar({ filtros: { ...f, brilho: n } }, 'fb')} />

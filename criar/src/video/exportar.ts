@@ -1,7 +1,6 @@
 // Exporta o vídeo no próprio navegador (WebCodecs): MP4 H.264 + AAC quando o PC tem, senão WebM.
 // Usa a placa de vídeo do computador quando existe; não precisa de servidor.
-import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Alvo } from 'mp4-muxer';
-import { Muxer as WebmMuxer, ArrayBufferTarget as WebmAlvo } from 'webm-muxer';
+import { criarGravador } from './gravador';
 import { ProjetoVideo, duracaoTotal, clipeEm, durClipe, inicios } from './modelo';
 import { desenharQuadro, buscar, brollEm, Fontes } from './motor';
 import { esperarImagens } from '../arte/render';
@@ -65,38 +64,6 @@ export async function mixarAudio(p: ProjetoVideo, urls: Map<string, string>, tax
   return off.startRendering();
 }
 
-async function escolherFormato(W: number, H: number, fps: number) {
-  const bitrate = Math.round(W * H * fps * 0.17); // ~10 Mbps em 1080p30
-  const opcoes = [
-    { tipo: 'mp4', codec: 'avc1.640028', avc: { format: 'avc' } },
-    { tipo: 'mp4', codec: 'avc1.4d0028', avc: { format: 'avc' } },
-    { tipo: 'mp4', codec: 'avc1.42003e', avc: { format: 'avc' } },
-    { tipo: 'webm', codec: 'vp09.00.40.08' },
-    { tipo: 'webm', codec: 'vp8' },
-  ];
-  for (const o of opcoes) {
-    for (const hw of ['prefer-hardware', 'no-preference'] as const) {
-      const cfg: any = { codec: o.codec, width: W, height: H, bitrate, framerate: fps, hardwareAcceleration: hw, ...(o.avc ? { avc: o.avc } : {}) };
-      try {
-        const s = await VideoEncoder.isConfigSupported(cfg);
-        if (s.supported) return { tipo: o.tipo as 'mp4' | 'webm', cfg };
-      } catch {}
-    }
-  }
-  throw new Error('Este navegador não consegue gerar vídeo. Use o Google Chrome atualizado.');
-}
-
-async function escolherAudio(tipo: 'mp4' | 'webm', taxa: number) {
-  const lista = tipo === 'mp4' ? [{ codec: 'mp4a.40.2', mux: 'aac' }, { codec: 'opus', mux: 'opus' }] : [{ codec: 'opus', mux: 'A_OPUS' }];
-  for (const l of lista) {
-    try {
-      const s = await AudioEncoder.isConfigSupported({ codec: l.codec, sampleRate: taxa, numberOfChannels: 2, bitrate: 192000 });
-      if (s.supported) return l;
-    } catch {}
-  }
-  return null;
-}
-
 export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, aoProgresso: Progresso, cancelado: () => boolean): Promise<{ blob: Blob; ext: string; semAudio: boolean }> {
   if (typeof VideoEncoder === 'undefined') throw new Error('Este navegador não exporta vídeo. Use o Google Chrome atualizado.');
   const W = p.largura % 2 ? p.largura + 1 : p.largura;
@@ -106,53 +73,9 @@ export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, 
   if (dur <= 0) throw new Error('A linha do tempo está vazia.');
   const total = Math.max(1, Math.round(dur * fps));
 
-  aoProgresso(0, 'Preparando…');
-  const formato = await escolherFormato(W, H, fps);
-  const taxa = 48000;
   aoProgresso(0, 'Juntando o áudio…');
-  const audio = await mixarAudio(p, urls, taxa);
-  const codAudio = audio ? await escolherAudio(formato.tipo, taxa) : null;
-
-  let muxer: any;
-  if (formato.tipo === 'mp4') {
-    muxer = new Mp4Muxer({
-      target: new Mp4Alvo(),
-      video: { codec: 'avc', width: W, height: H, frameRate: fps },
-      ...(codAudio ? { audio: { codec: codAudio.mux as any, numberOfChannels: 2, sampleRate: taxa } } : {}),
-      fastStart: 'in-memory',
-      firstTimestampBehavior: 'offset',
-    });
-  } else {
-    muxer = new WebmMuxer({
-      target: new WebmAlvo(),
-      video: { codec: formato.cfg.codec.startsWith('vp09') ? 'V_VP9' : 'V_VP8', width: W, height: H, frameRate: fps },
-      ...(codAudio ? { audio: { codec: 'A_OPUS', numberOfChannels: 2, sampleRate: taxa } } : {}),
-      firstTimestampBehavior: 'offset',
-    });
-  }
-
-  let erro: any = null;
-  const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: (e) => (erro = e) });
-  ve.configure(formato.cfg);
-
-  // áudio primeiro (rápido)
-  if (audio && codAudio) {
-    const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (erro = e) });
-    ae.configure({ codec: codAudio.codec, sampleRate: taxa, numberOfChannels: 2, bitrate: 192000 });
-    const L = audio.getChannelData(0), R = audio.numberOfChannels > 1 ? audio.getChannelData(1) : audio.getChannelData(0);
-    const bloco = taxa; // 1 s
-    for (let i = 0; i < audio.length; i += bloco) {
-      const n = Math.min(bloco, audio.length - i);
-      const dados = new Float32Array(n * 2);
-      dados.set(L.subarray(i, i + n), 0);
-      dados.set(R.subarray(i, i + n), n);
-      const ad = new AudioData({ format: 'f32-planar', sampleRate: taxa, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / taxa) * 1e6), data: dados });
-      ae.encode(ad);
-      ad.close();
-    }
-    await ae.flush();
-    ae.close();
-  }
+  const audio = await mixarAudio(p, urls);
+  const g = await criarGravador(W, H, fps, audio);
 
   // fontes próprias da exportação (não mexe na prévia)
   const fontes: Fontes = { videos: new Map(), imagens: new Map(), quadros: new Map() };
@@ -228,11 +151,10 @@ export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, 
   for (let f = 0; f < total; f++) {
     let tm = performance.now();
     if (cancelado()) {
-      ve.close();
+      g.cancelar();
       for (const l of leitores.values()) l.fechar();
       throw new Error('cancelado');
     }
-    if (erro) throw erro;
     const t = f / fps;
     const a = clipeEm(p, t);
     if (a) {
@@ -268,10 +190,7 @@ export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, 
     desenharQuadro(ctx, p, t, fontes);
     med.desenho += performance.now() - tm;
     tm = performance.now();
-    const vf = new VideoFrame(canvas, { timestamp: Math.round((f * 1e6) / fps), duration: Math.round(1e6 / fps) });
-    ve.encode(vf, { keyFrame: f % (fps * 2) === 0 });
-    vf.close();
-    while (ve.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 4));
+    await g.quadro(canvas, f);
     med.codif += performance.now() - tm;
     if (f % 5 === 0) {
       const passou = (performance.now() - t0) / 1000;
@@ -279,17 +198,13 @@ export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, 
       aoProgresso(f / total, `Gerando o vídeo… ${Math.round((f / total) * 100)}% (falta ~${falta < 60 ? Math.ceil(falta) + ' s' : Math.ceil(falta / 60) + ' min'})`);
     }
   }
-  await ve.flush();
-  ve.close();
-  if (erro) throw erro;
+  const saida = await g.terminar();
   console.info('[exportar] ms por quadro', { busca: med.busca / total, desenho: med.desenho / total, codificar: med.codif / total, total: (performance.now() - t0) / total });
-  muxer.finalize();
-  const buf = muxer.target.buffer as ArrayBuffer;
   for (const l of leitores.values()) l.fechar();
   for (const v of fontes.videos.values()) {
     v.removeAttribute('src');
     v.load();
   }
   aoProgresso(1, 'Pronto');
-  return { blob: new Blob([buf], { type: formato.tipo === 'mp4' ? 'video/mp4' : 'video/webm' }), ext: formato.tipo, semAudio: !!audio && !codAudio };
+  return saida;
 }
