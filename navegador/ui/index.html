@@ -98,7 +98,7 @@ svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 </div></section>
 <script>
 const $=(i)=>document.getElementById(i);let est={abas:[]};
-const ATALHOS=[['Painel','https://grupoeuforia.com.br/equipe'],['YouTube Studio','https://studio.youtube.com'],['TikTok Studio','https://www.tiktok.com/tiktokstudio'],
+const ATALHOS=[['Painel','https://grupoeuforia.com.br/equipe'],['Erros e acertos','https://grupoeuforia.com.br/equipe#erros'],['YouTube Studio','https://studio.youtube.com'],['TikTok Studio','https://www.tiktok.com/tiktokstudio'],
  ['Instagram','https://www.instagram.com'],['LinkedIn','https://www.linkedin.com/feed/'],['Drive','https://drive.google.com/drive/shared-drives'],['Notion','https://app.notion.com'],['WhatsApp','https://web.whatsapp.com']];
 $('atalhos').innerHTML=ATALHOS.map(([n,u])=>`<button class="at" data-u="${u}"><i></i>${n}</button>`).join('');
 $('atalhos').onclick=(e)=>{const b=e.target.closest('.at');if(b)nav.ir(b.dataset.u);};
