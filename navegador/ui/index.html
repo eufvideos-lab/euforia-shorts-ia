@@ -1,0 +1,124 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Euforia Cronos</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'">
+<link rel="stylesheet" href="base.css">
+<style>
+body{height:100vh;overflow:hidden;user-select:none}
+:focus-visible{outline-offset:-2px}
+/* 1ª linha: abas (arrastável; à direita ficam os botões do Windows) */
+.abas{height:44px;display:flex;align-items:flex-end;padding:0 calc(100vw - env(titlebar-area-width,calc(100vw - 146px)) + 12px) 0 14px;-webkit-app-region:drag}
+.marca{height:44px;display:flex;align-items:center;margin-right:12px;flex:none}
+.marca img{height:18px;display:block}
+.fila{display:flex;gap:2px;min-width:0;height:36px}
+.aba{-webkit-app-region:no-drag;height:36px;min-width:44px;width:216px;flex:0 1 216px;display:flex;align-items:center;gap:9px;padding:0 7px 0 12px;border-radius:9px 9px 0 0;color:var(--cinza);position:relative;overflow:hidden}
+.aba:hover{background:var(--p1);color:var(--off)}
+.aba.on{background:var(--p2);color:var(--off)}
+.aba.on::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--laranja)}
+.aba.arrasta{opacity:.4}
+.aba .ic{width:16px;height:16px;flex:none;display:grid;place-items:center}
+.aba .ic img{width:16px;height:16px;border-radius:3px;display:block;object-fit:contain}
+.aba .ic b{width:16px;height:16px;border-radius:4px;background:var(--p3);color:var(--off);font:700 10px/16px Inter,sans-serif;text-align:center;text-transform:uppercase}
+.aba.dorme:not(.on) .ic{opacity:.5}
+.aba .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.aba .som{width:14px;height:14px;color:var(--laranja)}
+.aba .x{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;opacity:0;flex:none}
+.aba .x svg{width:13px;height:13px}
+.aba:hover .x,.aba.on .x,.aba .x:focus-visible{opacity:.75}.aba .x:hover{background:var(--p3);opacity:1}
+.gira{width:14px;height:14px;border:2px solid var(--p3);border-top-color:var(--laranja);border-radius:50%;animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.mais{-webkit-app-region:no-drag;width:30px;height:30px;margin:0 0 3px 5px;border-radius:8px;display:grid;place-items:center;color:var(--cinza);flex:none}
+.mais svg{width:16px;height:16px}.mais:hover{background:var(--p2);color:var(--off)}
+/* 2ª linha: navegação e endereço */
+.barra{height:46px;background:var(--p2);display:flex;align-items:center;gap:2px;padding:0 12px}
+.bt{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none}
+.bt:hover{background:var(--p3)}.bt[disabled]{color:#56524e;pointer-events:none}
+.end{flex:1;min-width:120px;height:34px;margin:0 8px;background:var(--preto);border:1px solid var(--linha);border-radius:10px;display:flex;align-items:center;gap:9px;padding:0 5px 0 12px;cursor:text}
+.end:hover{border-color:#3a3835}.end:focus-within{border-color:var(--laranja)}
+.end>svg{width:14px;height:14px;color:var(--cinza)}
+.end .campo{flex:1;min-width:0;position:relative;height:100%}
+.end input{position:absolute;inset:0;width:100%;background:none;border:0;outline:0;font-size:14px}
+.end input::placeholder{color:#827c76}
+.end .bonito{position:absolute;inset:0;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cinza);pointer-events:none}
+.end .bonito b{color:var(--off);font-weight:500}
+.end:focus-within .bonito{display:none}.end:not(:focus-within) input:not(:placeholder-shown){opacity:0}
+.zoom{height:24px;padding:0 9px;border-radius:6px;background:var(--p3);font-size:12px;font-variant-numeric:tabular-nums}
+.msg{height:34px;padding:0 12px 0 10px;border-radius:9px;display:flex;align-items:center;gap:8px;font-weight:550;font-size:13px;margin-left:2px}
+.msg:hover,.msg.on{background:var(--p3)}
+.n{min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:var(--laranja);color:var(--preto);font:700 11.5px/19px Inter,sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.av{width:28px;height:28px;border-radius:50%;background:var(--p3);color:var(--off);display:grid;place-items:center;font:750 12.5px Archivo,sans-serif;margin-left:8px;flex:none}
+/* 3ª linha: atalhos de trabalho (e, à direita, busca na página e downloads) */
+.linha3{height:34px;background:var(--p2);border-bottom:1px solid var(--linha);display:flex;align-items:center;padding:0 12px 5px;gap:8px}
+.atalhos{display:flex;gap:1px;flex:1;min-width:0;overflow:hidden}
+.at{height:27px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--texto);white-space:nowrap;flex:none}
+.at svg{width:15px;height:15px;color:var(--cinza)}
+.at:hover{background:var(--p3);color:var(--off)}.at:hover svg,.at.on svg{color:var(--laranja)}
+.at.on{color:var(--off)}
+.acha{display:flex;align-items:center;gap:2px;height:28px;background:var(--preto);border:1px solid var(--laranja);border-radius:8px;padding:0 3px 0 10px;flex:none}
+.acha input{width:170px;background:none;border:0;outline:0;font-size:13px}
+.acha span{color:var(--cinza);font-size:12px;min-width:44px;text-align:right;padding-right:4px;font-variant-numeric:tabular-nums}
+.acha .bt{width:24px;height:22px;border-radius:5px}.acha svg{width:13px;height:13px}
+.baixa{height:27px;max-width:260px;padding:0 11px;border-radius:7px;background:var(--p3);display:flex;align-items:center;gap:8px;font-size:12.5px;position:relative;overflow:hidden;flex:none}
+.baixa svg{width:14px;height:14px;color:var(--laranja)}
+.baixa .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.baixa .st{color:var(--cinza);flex:none;font-variant-numeric:tabular-nums}
+.baixa i{position:absolute;left:0;bottom:0;height:2px;background:var(--laranja);transition:width .2s}
+.nova{height:27px;padding:0 12px;border-radius:7px;background:var(--laranja);color:var(--preto);font-weight:650;font-size:12.5px;white-space:nowrap;flex:none}.nova:hover{background:#FF7D3A}.nova[disabled]{background:var(--p3);color:var(--off);cursor:default}
+/* caixa de mensagens */
+.painel{position:fixed;top:124px;right:0;bottom:0;width:360px;background:var(--p1);border-left:1px solid var(--linha);display:flex;flex-direction:column}
+.painel header{padding:18px 12px 14px 20px;display:flex;align-items:center;justify-content:space-between}
+.painel h2{margin:0;font-size:20px}
+.lista{flex:1;overflow:auto;border-top:1px solid var(--linha)}
+.m{padding:16px 20px 18px;border-bottom:1px solid var(--linha);user-select:text}
+.m.novo{background:var(--p2)}
+.m .top{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--cinza);margin-bottom:7px;flex-wrap:wrap}
+.m .top time{margin-left:auto}
+.m h3{margin:0 0 4px;font:750 16px/1.25 Archivo,sans-serif;overflow-wrap:anywhere}
+.m:not(.novo) h3{color:var(--texto)}
+.m p{margin:0;color:var(--texto);font-size:13.5px;white-space:pre-line;overflow-wrap:anywhere}
+.m .acoes{display:flex;gap:8px;margin-top:13px}
+.vazio{color:var(--cinza);padding:28px 20px}
+.liga{padding:12px 20px;border-top:1px solid var(--linha);font-size:12.5px;color:var(--cinza);display:flex;gap:9px;align-items:center}
+.liga i{width:7px;height:7px;border-radius:50%;background:var(--verde);flex:none}.liga.fora i{background:var(--laranja)}
+/* primeira abertura */
+.boas{position:fixed;inset:44px 0 0;background:var(--preto);display:grid;place-items:center;overflow:auto;padding:24px}
+.boas form{width:min(560px,100%)}
+.boas img{height:34px;margin-bottom:32px;display:block}
+.boas h1{font-size:38px;line-height:1.08;margin:0 0 16px}
+.boas p{color:var(--texto);margin:0 0 12px;font-size:15px;text-wrap:pretty}
+.boas ul{margin:0 0 16px;padding-left:18px;color:var(--texto);font-size:15px}.boas li{margin:4px 0}.boas li::marker{color:var(--laranja)}
+.boas label{display:block;font-weight:600;margin:24px 0 7px}
+.boas input{width:100%;height:48px;border-radius:10px;border:1px solid #3a3835;background:var(--p1);font-size:16px;padding:0 15px;outline:0}
+.boas input:focus{border-color:var(--laranja)}.boas input::placeholder{color:#827c76}
+.boas .b1{height:48px;padding:0 24px;font-size:15px;border-radius:10px;margin-top:16px}
+</style></head><body>
+<div class="abas"><div class="marca"><img src="logo-simbolo.svg" alt="Euforia Cronos"></div><div class="fila" id="abas" role="tablist"></div>
+  <button class="mais" id="mais" title="Nova aba (Ctrl+T)" aria-label="Nova aba"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+<div class="barra">
+  <button class="bt" id="voltar" title="Voltar (Alt+←)" aria-label="Voltar"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+  <button class="bt" id="avancar" title="Avançar (Alt+→)" aria-label="Avançar"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  <button class="bt" id="recarregar" title="Recarregar (F5)" aria-label="Recarregar"><svg viewBox="0 0 24 24" id="iRec"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><svg viewBox="0 0 24 24" id="iPara" hidden><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="bt" id="casa" title="Início" aria-label="Início"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+  <label class="end"><svg viewBox="0 0 24 24" id="iLupa"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><svg viewBox="0 0 24 24" id="iCad" hidden><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <span class="campo"><input id="endereco" placeholder="Pesquisar ou digitar o endereço" spellcheck="false" autocomplete="off" aria-label="Endereço"><span class="bonito" id="bonito"></span></span>
+    <button class="zoom" id="zoom" title="Voltar ao tamanho normal (Ctrl+0)" hidden></button></label>
+  <button class="bt" id="externo" title="Abrir esta página no Chrome (se o site recusar o login aqui)" aria-label="Abrir no Chrome"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+  <button class="msg" id="mensagens"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Mensagens<span class="n" id="badge" hidden></span></button>
+  <span class="av" id="ini" title=""></span>
+</div>
+<div class="linha3"><nav class="atalhos" id="atalhos" aria-label="Atalhos de trabalho"></nav>
+  <button class="nova" id="nova" hidden></button>
+  <button class="baixa" id="baixa" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="nm" id="bNome"></span><span class="st" id="bEst"></span><i id="bPct"></i></button>
+  <div class="acha" id="acha" hidden><input id="achaTxt" placeholder="Buscar na página" aria-label="Buscar na página"><span id="achaN"></span>
+    <button class="bt" id="achaAnt" title="Anterior (Shift+Enter)" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="bt" id="achaProx" title="Próximo (Enter)" aria-label="Próximo"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="bt" id="achaX" title="Fechar (Esc)" aria-label="Fechar busca"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
+<aside class="painel" id="painel" hidden><header><h2 class="tit">Mensagens</h2><button class="bt" id="fecharPainel" title="Fechar" aria-label="Fechar mensagens"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="lista" id="lista"></div><div class="liga" id="liga"><i></i><span></span></div></aside>
+<section class="boas" id="boas" hidden><form id="fBoas">
+  <img src="cronos.svg" alt="Euforia Cronos">
+  <h1 class="tit">O navegador de trabalho da Euforia</h1>
+  <p>Use para o painel, os canais e as redes dos clientes. Os logins ficam guardados aqui até alguém sair.</p>
+  <p>Para a diretoria acompanhar o trabalho, ele registra só o que acontece dentro dele:</p>
+  <ul><li>os sites abertos e o horário;</li><li>o tempo com a janela em uso ou parada;</li><li>a leitura dos avisos da diretoria.</li></ul>
+  <p>Ele não registra o que você digita, senhas, conteúdo das páginas, nem nada fora deste navegador.</p>
+  <label for="quem">Seu nome</label><input id="quem" placeholder="Ex.: Ismael" maxlength="40" autocomplete="off">
+  <button class="b1" id="aceito" disabled>Entendi e quero começar</button>
+</form></section>
+<script src="atalhos.js"></script><script src="barra.js"></script></body></html>
