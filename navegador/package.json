@@ -1,7 +1,7 @@
 {
   "name": "euforia-cronos",
   "productName": "Euforia Cronos",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Euforia Cronos, navegador de trabalho do Grupo Euforia: abas, logins guardados, avisos da diretoria na tela e registro de uso",
   "main": "main.js",
   "author": "Grupo Euforia",
