@@ -77,7 +77,8 @@ const taskkill = (args) => new Promise((res) => {
   execFile('taskkill.exe', args, { timeout: 20000, windowsHide: true }, () => res());
 });
 
-let loginDesde = 0; // quando a janela de login foi aberta (para não fechar nada logo depois de um login)
+let loginDesde = 0;
+let abertoEm = 0; // quando ESTE app abriu o Chrome (0 = já estava aberto quando o app subiu) // quando a janela de login foi aberta (para não fechar nada logo depois de um login)
 
 /** Chrome do perfil rodando SEM a porta (o caso que prendia o robô): pede para fechar com calma; força só se não houver login recente. */
 async function liberarPerfil() {
@@ -108,6 +109,7 @@ async function abrir(url) {
   p.unref();
   for (let i = 0; i < 60 && !(await portaViva()); i++) await espera(500);
   if (!(await portaViva())) throw new Error('o Chrome do robô não abriu a porta de controle em 30 s');
+  abertoEm = Date.now();
   log('  · Chrome do robô aberto');
   return true;
 }
@@ -184,11 +186,14 @@ async function fecharGracioso() {
     const s = await browser.newBrowserCDPSession();
     await s.send('Browser.close').catch(() => {});
   } catch {}
-  conexao = null;
+  conexao = null; abertoEm = 0;
   for (let i = 0; i < 30 && (await portaViva()); i++) await espera(500);
 }
 
 // Compatibilidade com quem chamava a versão antiga.
 const fecharRobo = () => fecharGracioso();
 
-module.exports = { abrir, abrirParaLogin, conectar, desconectar, minimizar, janela, loginNaTela, portaViva, fecharGracioso, fecharRobo, liberarPerfil, processosDoPerfil, aoLogar, PERFIL, PORTA };
+/** Há quanto tempo o Chrome do robô está aberto (ms). Se já estava aberto quando o app subiu, conta desde o 1º uso. */
+function idadeChrome() { if (!abertoEm) abertoEm = Date.now(); return Date.now() - abertoEm; }
+
+module.exports = { idadeChrome, abrir, abrirParaLogin, conectar, desconectar, minimizar, janela, loginNaTela, portaViva, fecharGracioso, fecharRobo, liberarPerfil, processosDoPerfil, aoLogar, PERFIL, PORTA };

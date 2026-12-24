@@ -69,6 +69,13 @@ srv.listen(9445, async () => {
   // 5) estado.json
   r.gravarEstado(); const est = JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'estado.json'), 'utf8'));
   ok(est.versao === require('./package.json').version && est.ultimo_ok && est.ultimo_erro && est.batida, 'estado.json com versão, último ok, último erro e batida');
+  // 8) renovar o Chrome (memória): fecha com calma e a próxima tarefa abre outro, sem perder a fila
+  const st0 = process.env.ROBO_STUDIO; delete process.env.ROBO_STUDIO;
+  const ren = await r.renovarChrome('teste');
+  process.env.ROBO_STUDIO = st0;
+  ok(ren && !(await chrome.portaViva()), 'renovar o Chrome fechou o Chrome do robô com calma');
+  r.pedir({ tipo: 'conferir', canal, cliente: 'Depois de renovar' }); await r.rodada();
+  ok(porCliente('Depois de renovar').ok, 'depois de renovar, a próxima tarefa abriu um Chrome novo e funcionou');
   // 6) fechar de vez
   await chrome.fecharGracioso(); await espera(1500);
   ok(!(await chrome.portaViva()) && (await chrome.processosDoPerfil()).length === 0, 'Fechar de vez fechou o Chrome pelo próprio Chrome');

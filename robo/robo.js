@@ -135,6 +135,7 @@ class Robo {
       try { const lista = JSON.parse(fs.readFileSync(path.join(this.raiz, 'canais-lista.json'), 'utf8')); this.pedir({ tipo: 'canais', lista, origem: 'convites' }); }
       catch { this.log('  ! aceitei convite, mas não achei a lista de canais para conferir de novo'); }
     }
+    if (/crash|Target (page, context or browser )?closed|Target closed/i.test(res.erro || '')) this.precisaRenovar = true;
     if (/SEM_LOGIN/.test(res.erro || '')) this.loginCaiu();
     // Tarefa presa ou estourada costuma ser login caído sem a tela de login aparecer: testa já.
     else if (/^(TEMPO|PRESO)/.test(res.erro || '') && !(await this.testarLogin())) this.loginCaiu();
@@ -206,6 +207,17 @@ class Robo {
 
   /* ------------------------------------------------------------ manutenção */
 
+  /** 24/12: Chrome aberto há dias chegou a ~7 GB e as abas davam "Page crashed". Com o robô parado e o login ok,
+   *  fecha o Chrome do jeito certo a cada 6 h (ou logo após uma aba quebrar); a próxima tarefa abre um limpo, já logado. */
+  async renovarChrome(motivo) {
+    if (this.ocupado || this.login !== 'ok' || process.env.ROBO_STUDIO) return false;
+    if (!(await chrome.portaViva())) return false;
+    this.ocupado = true;
+    try { this.log(`  · renovando o Chrome do robô (${motivo}); o login fica salvo`); await chrome.fecharGracioso(); return true; }
+    catch (e) { this.log(`  ! não renovei o Chrome: ${e.message}`); return false; }
+    finally { this.ocupado = false; }
+  }
+
   limpar() {
     try {
       const pr = path.join(this.raiz, 'prints'), lim = Date.now() - 15 * 86400e3;
@@ -226,6 +238,10 @@ class Robo {
     this.timerLogin = setInterval(() => this.vigiarLogin().catch(() => {}), 30000);
     this.timerEstado = setInterval(() => this.gravarEstado(), 60000);
     this.limpar(); this.timerLimpeza = setInterval(() => this.limpar(), 24 * 3600e3);
+    this.timerRenovar = setInterval(() => {
+      const motivo = this.precisaRenovar ? 'uma aba quebrou' : chrome.idadeChrome() > 6 * 3600e3 ? 'aberto há mais de 6 h' : '';
+      if (motivo) this.renovarChrome(motivo).then((ok) => { if (ok) this.precisaRenovar = false; }).catch(() => {});
+    }, 5 * 60e3);
     // 12/12 (Henrique): confere o Gmail da conta do robô e aceita convites de canal UMA vez por dia (não a cada 2 h).
     // A hora do último pedido fica em ROBO\convites-ultimo.txt, assim reiniciar o robô não faz pedir de novo.
     const marca = path.join(this.raiz, 'convites-ultimo.txt');
@@ -256,7 +272,7 @@ class Robo {
     this.log(`robô ${VERSAO} no ar · pasta ${this.raiz}`);
   }
 
-  parar() { for (const k of ['timer', 'timerLogin', 'timerEstado', 'timerLimpeza', 'timerConvites', 'timerDup']) clearInterval(this[k]); }
+  parar() { for (const k of ['timer', 'timerLogin', 'timerEstado', 'timerLimpeza', 'timerConvites', 'timerDup', 'timerRenovar']) clearInterval(this[k]); }
 
   /** Pedido manual pela janela (ex.: conferir um canal). */
   pedir(t) {
