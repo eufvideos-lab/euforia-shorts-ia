@@ -23,7 +23,7 @@ let win, robo;
 
 function criar() {
   win = new BrowserWindow({
-    width: 760, height: 680, title: SO_REDES ? 'Euforia Robô · Redes' : 'Euforia Robô', backgroundColor: '#050505', autoHideMenuBar: true,
+    width: 780, height: 760, minWidth: 680, minHeight: 600, title: SO_REDES ? 'Euforia Robô · Redes' : 'Euforia Robô', backgroundColor: '#050505', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
