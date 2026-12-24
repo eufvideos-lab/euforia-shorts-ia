@@ -1,0 +1,16 @@
+{
+ "nome": "Oficina da Marina",
+ "url": "https://blog.exemplo.com.br",
+ "dominio": "exemplo.com.br",
+ "frase": "Bicicleta cuidada leva você mais longe",
+ "descricao": "Cliente fictícia, usada só para testar a Máquina de Blogs.",
+ "modelo": "artigo",
+ "area": "",
+ "cores": {"topo": "#123D36", "destaque": "#0F6B5C", "botao": "#F2C14E", "botao_tinta": "#123D36"},
+ "fontes": {"titulo": "Archivo", "texto": "Inter"},
+ "autor": {"nome": "Marina Exemplo", "bio": "Personagem fictícia que conserta bicicletas."},
+ "chamada": {"titulo": "Hora da revisão?", "texto": "Agende na oficina.", "botao": "Agendar", "link": "https://exemplo.com.br/agenda"},
+ "links_ok": [],
+ "proibidas": ["barato"],
+ "destino": {"tipo": "wordpress", "api": "https://exemplo.com.br/wp-json/wp/v2", "hora": "09:00", "criar_categoria": false}
+}

@@ -76,3 +76,8 @@ Passo a passo da rotina: `carrossel/TAREFA.md`. Regras do conteúdo: `carrossel/
 
 Instalar: `cd carrossel && npm ci` (Chrome: o do ambiente em /opt/pw-browsers, o do Remotion ou `CHROME=`).
 Tempo medido (19/10/2026): 3 carrosséis de 7 slides em ~30 s.
+
+# Máquina de Blogs
+
+Escreve o post a partir da gravação do cliente, confere se número e fala existem na gravação, monta o blog com a marca
+dele e envia ao WordPress só o que foi aprovado. Sem API paga. Passo a passo em `blog/TAREFA.md`.
