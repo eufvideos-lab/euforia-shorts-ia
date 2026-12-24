@@ -285,10 +285,10 @@ select { padding: 6px 6px; }
 .estilos-leg button { background: #3a3a3a; border: 2px solid transparent; border-radius: 8px; padding: 10px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .estilos-leg button.ativo { border-color: var(--laranja); }
 .estilos-leg i { font-style: normal; font-size: 10.5px; color: #ddd; }
-.leg-0 span { font: 900 15px Montserrat; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
-.leg-1 span { font: 900 14px Archivo; color: #050505; background: var(--laranja); padding: 2px 6px; border-radius: 3px; }
-.leg-2 span { font: 400 15px 'Archivo Black'; color: #ffe14d; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
-.leg-3 span { font: 700 14px Inter; color: #fff; background: rgba(0,0,0,.8); padding: 2px 6px; border-radius: 4px; }
+.leg-2 span { font: 900 15px Montserrat; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.leg-3 span { font: 900 14px Archivo; color: #050505; background: var(--laranja); padding: 2px 6px; border-radius: 3px; }
+.leg-4 span { font: 400 15px 'Archivo Black'; color: #ffe14d; -webkit-text-stroke: 3px #000; paint-order: stroke fill; }
+.leg-5 span { font: 700 14px Inter; color: #fff; background: rgba(0,0,0,.8); padding: 2px 6px; border-radius: 4px; }
 .campo-leg { width: 100%; }
 .passos { padding-left: 18px; color: var(--apagado); font-size: 13px; }
 .passos li { margin: 7px 0; }
@@ -298,3 +298,23 @@ select { padding: 6px 6px; }
 .caixa-export b { font: 800 18px Archivo; }
 .barra-prog { height: 10px; background: #2a2a2e; border-radius: 6px; overflow: hidden; }
 .barra-prog i { display: block; height: 100%; background: var(--laranja); transition: width .2s; }
+
+.marca-prod { display: flex; align-items: center; gap: 14px; }
+.marca-prod span { font: 500 14px Inter, sans-serif; color: #8a8a8f; text-transform: none; letter-spacing: 0; }
+.barra .marca-mini { opacity: .9; margin-right: 4px; }
+.leg-0 span { font: 800 15px Montserrat; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.7); } .leg-0 span b { color: #FAC800; font-weight: 800; }
+.leg-1 span { font: 700 14px Poppins; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.combo.maq { height: auto; min-height: 64px; padding: 8px; text-align: center; }
+.combo.cartao-inst { background: #D0CABE; } .combo.cartao-inst span { font: 600 16px Poppins; color: #102838; }
+.combo.cartao-escuro { background: #050505; } .combo.cartao-escuro span { font: 900 16px Archivo; color: #F2EFEA; } .combo.cartao-escuro b { color: var(--laranja); }
+.combo.cartao-laranja { background: #FF6518; } .combo.cartao-laranja span { font: 900 16px Archivo; color: #050505; }
+.combo.gancho { background: #222; } .combo.gancho span { font: 900 20px Montserrat; color: #fff; line-height: .95; text-shadow: 0 3px 8px rgba(0,0,0,.7); } .combo.gancho b { color: #FAC800; }
+.combo.citacao { background: #D0CABE; } .combo.citacao span { font: italic 500 14px Poppins; color: #102838; } .combo.citacao em { display: block; font: 700 10px Poppins; letter-spacing: 1px; color: #C2410C; font-style: normal; margin-top: 4px; }
+.combo.circulo span u { text-decoration: none; border: 2px solid var(--laranja); border-radius: 50%; padding: 0 4px; }
+.item.extra.broll { background: #2c5d4a; } .item.extra.cartao { background: #6b5a3a; }
+
+.seg { display: flex; gap: 4px; background: #1c1c20; border-radius: 8px; padding: 3px; margin: 6px 0 8px; }
+.seg button { flex: 1; border: 0; background: none; color: #bbb; padding: 7px; border-radius: 6px; cursor: pointer; font: inherit; }
+.seg button.ativo { background: #34343a; color: #fff; }
+.auto-leg { display: grid; gap: 6px; margin-bottom: 8px; }
+.auto-leg span { font-size: 12px; color: #bbb; }

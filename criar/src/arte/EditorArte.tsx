@@ -1,3 +1,4 @@
+import { LogoElfig } from '../logos';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, novoTexto, novaPagina, encaixarCobrir, clonar, nomeDaArte } from './modelo';
@@ -819,6 +820,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         <button className="btn-ic" onClick={aoSair} title="Voltar ao início">
           <Icone n="voltar" />
         </button>
+        <span className="marca-mini"><LogoElfig altura={16} /></span>
         <input className="nome-projeto" value={nomeDaArte(doc)} onChange={(e) => setDoc({ ...doc, nome: e.target.value, nomeManual: true }, 'nome')} />
         <span className="salvo">{salvo ? 'Salvo neste PC' : 'Salvando…'}</span>
         <div className="sep" />

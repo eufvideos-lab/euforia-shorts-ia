@@ -34,9 +34,16 @@ export type Extra = {
   dur: number;
   linha: number;
   el: Texto | Imagem;
-  entrada: 'nenhuma' | 'surgir' | 'pop' | 'subir' | 'deslizar';
-  saida: 'nenhuma' | 'sumir';
+  entrada: 'nenhuma' | 'surgir' | 'pop' | 'subir' | 'descer' | 'deslizar' | 'cortina';
+  saida: 'nenhuma' | 'sumir' | 'subir' | 'descer' | 'deslizar' | 'encolher' | 'cortina';
   legenda?: boolean;
+  // palavra por palavra (como a máquina): 'pop' cresce de 80% a 100%, 'aparecer' só surge
+  palavras?: 'pop' | 'aparecer' | null;
+  tempos?: number[] | null; // início de cada palavra (s desde t0), vindo da legenda automática
+  // cartão de tela cheia (fundo de cor por trás do texto, entra com cortina diagonal)
+  cartao?: { fundo: string; circulo?: string; corCirculo?: string } | null;
+  // B-roll: vídeo por cima do principal
+  broll?: { midia: string; ini: number; modo: 'cheio' | 'dividido' } | null;
 };
 
 export type FaixaAudio = {

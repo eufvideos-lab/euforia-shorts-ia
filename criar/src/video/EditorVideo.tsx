@@ -1,7 +1,9 @@
+import { LogoCut } from '../logos';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt, nomeDoVideo } from './modelo';
-import { desenharQuadro, buscar, Fontes } from './motor';
-import { exportarVideo } from './exportar';
+import { desenharQuadro, buscar, brollEm, Fontes } from './motor';
+import { exportarVideo, mixarAudio } from './exportar';
+import { transcrever, pararTranscricao, emBlocos, palavroesEm, Qualidade } from './transcrever';
 import { novoTexto, novaImagem, Texto, Imagem } from '../arte/modelo';
 import { alturaTexto, carregarFontesDe, quandoCarregarImagem } from '../arte/render';
 import { tirarFundoPessoa } from '../arte/recorte';
@@ -201,9 +203,12 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     setUrls(mapa);
     if (!novas.length) return;
     let n = { ...pRef.current, midias: [...pRef.current.midias, ...novas] };
-    // primeira mídia: já põe na linha do tempo
-    for (const m of novas) n = colocarNaLinha(n, m);
+    // linha do tempo vazia: já põe tudo nela. Com vídeo já montado, vídeos e fotos ficam só na biblioteca
+    // (clique para pôr no fim ou "Pôr como B-roll"); música entra no ponto da agulha
+    const vazia = !n.principal.length;
+    for (const m of novas) if (vazia || m.tipo === 'audio') n = colocarNaLinha(n, m);
     setP(n);
+    if (!vazia && novas.some((m) => m.tipo !== 'audio')) avisar('Importado para a biblioteca. Clique para pôr no fim ou use "Pôr como B-roll".', 5000);
     // tira de quadros e onda do áudio (em segundo plano)
     for (const m of novas) {
       if (m.tipo === 'video') gerarQuadros(m, mapa.get(m.id)!).then((r) => r && setPSem({ ...pRef.current, midias: pRef.current.midias.map((x) => (x.id === m.id ? { ...x, ...r } : x)) }));
@@ -239,11 +244,22 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     adicionarExtra('imagem', im, 4);
   };
 
-  const adicionarExtra = (tipo: 'texto' | 'imagem', el: Texto | Imagem, dur = 3, legenda = false) => {
+  const adicionarBroll = (m: Midia) => {
+    const P = pRef.current;
+    const t0 = tempoRef.current;
+    const dur = m.tipo === 'video' ? Math.min(4, Math.max(0.5, m.duracao || 4)) : 3;
+    const el = novaImagem('', P.largura, P.altura, { x: 0, y: 0, w: P.largura, h: P.altura, nome: 'B-roll' });
+    const e: Extra = { id: novoId('x'), tipo: 'imagem', t0, dur, linha: linhaLivre(P.extras, t0, t0 + dur), el, entrada: 'nenhuma', saida: 'nenhuma', broll: { midia: m.id, ini: 0, modo: 'cheio' } };
+    setP({ ...P, extras: [...P.extras, e] });
+    setSel({ tipo: 'extra', id: e.id });
+    avisar('B-roll colocado no ponto da agulha. Puxe as pontas na linha do tempo para mudar o tempo.');
+  };
+
+  const adicionarExtra = (tipo: 'texto' | 'imagem', el: Texto | Imagem, dur = 3, legenda = false, mais: Partial<Extra> = {}) => {
     const P = pRef.current;
     const t0 = tempoRef.current;
     if (el.tipo === 'texto') el.h = alturaTexto(el);
-    const e: Extra = { id: novoId('x'), tipo, t0, dur, linha: linhaLivre(P.extras, t0, t0 + dur), el, entrada: legenda ? 'nenhuma' : 'pop', saida: 'nenhuma', legenda };
+    const e: Extra = { id: novoId('x'), tipo, t0, dur, linha: linhaLivre(P.extras, t0, t0 + dur), el, entrada: legenda ? 'nenhuma' : 'pop', saida: 'nenhuma', legenda, ...mais };
     setP({ ...P, extras: [...P.extras, e] });
     setSel({ tipo: 'extra', id: e.id });
     return e;
@@ -269,6 +285,25 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     carregarFontesDe(p.extras.map((e) => ({ id: '', fundo: { tipo: 'cor', cor: '' }, elementos: [e.el] }) as any)).then(() => desenhar());
   }, [p.extras]);
 
+  // B-roll: um <video> mudo só dele (pode ser o mesmo arquivo do vídeo principal)
+  const videoDoBroll = (e: Extra) => {
+    const k = 'broll:' + e.id;
+    let v = fontes.current.videos.get(k);
+    const m = pRef.current.midias.find((x) => x.id === e.broll?.midia);
+    const u = e.broll && urls.get(e.broll.midia);
+    if (!v && u && m?.tipo === 'video') {
+      v = document.createElement('video');
+      v.muted = true;
+      v.preload = 'auto';
+      v.playsInline = true;
+      v.src = u;
+      v.addEventListener('seeked', () => !tocandoRef.current && desenhar());
+      v.addEventListener('loadeddata', () => !tocandoRef.current && desenhar());
+      fontes.current.videos.set(k, v);
+    }
+    return v || null;
+  };
+
   const pararTudo = () => {
     for (const v of fontes.current.videos.values()) v.pause();
     for (const a of audiosEl.current.values()) a.pause();
@@ -286,6 +321,9 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     }
     const a = clipeEm(P, t);
     desenhar();
+    const br = brollEm(P, t);
+    const vb = br ? videoDoBroll(br) : null;
+    if (br && vb) buscar(vb, Math.min(br.broll!.ini + (t - br.t0), (vb.duration || 1e9) - 0.01)).then(() => tempoRef.current === t && desenhar());
     if (a) {
       const m = P.midias.find((x) => x.id === a.clipe.midia);
       const v = m?.tipo === 'video' ? fontes.current.videos.get(m.id) : null;
@@ -339,7 +377,16 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         }
       }
     }
-    for (const v of fontes.current.videos.values()) if (v !== videoAtual && !v.paused) v.pause();
+    const br = brollEm(P, Math.min(t, D - 0.0001));
+    const vb = br ? videoDoBroll(br) : null;
+    if (br && vb) {
+      const alvo = br.broll!.ini + (t - br.t0);
+      if (vb.paused) {
+        vb.currentTime = alvo;
+        vb.play().catch(() => {});
+      } else if (!vb.seeking && Math.abs(vb.currentTime - alvo) > 0.3) vb.currentTime = alvo;
+    }
+    for (const v of fontes.current.videos.values()) if (v !== videoAtual && v !== vb && !v.paused) v.pause();
     for (const fa of P.audios) {
       const el = audioDe(fa);
       if (!el) continue;
@@ -761,6 +808,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     <div className="editor video">
       <header className="barra">
         <button className="btn-ic" onClick={() => { parar(); aoSair(); }} title="Voltar ao início"><Icone n="voltar" /></button>
+        <span className="marca-mini"><LogoCut altura={16} /></span>
         <input className="nome-projeto" value={nomeDoVideo(p)} onChange={(e) => setP({ ...p, nome: e.target.value, nomeManual: true }, 'nome')} />
         <span className="salvo">{salvo ? 'Salvo neste PC' : 'Salvando…'}</span>
         <div className="sep" />
@@ -778,9 +826,10 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         </nav>
         <aside className="painel-esq">
           <PainelEsqVideo
-            aba={aba} p={p} urls={urls} importar={importar}
+            aba={aba} p={p} pegarP={() => pRef.current} urls={urls} importar={importar}
             colocar={(m: Midia) => setP(colocarNaLinha(pRef.current, m))}
             porCima={adicionarImagemPorCima}
+            broll={adicionarBroll}
             adicionarExtra={adicionarExtra}
             setP={setP}
             tempo={tempo}
@@ -862,12 +911,12 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
             {p.extras.map((e) => (
               <div
                 key={e.id}
-                className={'item extra ' + e.tipo + (sel?.id === e.id ? ' sel' : '') + (e.legenda ? ' legenda' : '')}
+                className={'item extra ' + e.tipo + (sel?.id === e.id ? ' sel' : '') + (e.legenda ? ' legenda' : '') + (e.broll ? ' broll' : '') + (e.cartao ? ' cartao' : '')}
                 style={{ left: 12 + e.t0 * pxs, width: Math.max(6, e.dur * pxs), top: e.linha * ALT_EXTRA + 3 }}
                 onPointerDown={(ev) => tlApertar(ev, 'extra', e.id)}
                 title={e.el.tipo === 'texto' ? (e.el as Texto).texto : 'Imagem'}
               >
-                <span>{e.el.tipo === 'texto' ? (e.el as Texto).texto : '▣ Imagem'}</span>
+                <span>{e.broll ? '▶ B-roll · ' + (p.midias.find((m) => m.id === e.broll!.midia)?.nome || '') : e.cartao ? '▮ Cartão · ' + (e.el as Texto).texto : e.el.tipo === 'texto' ? (e.el as Texto).texto : '▣ Imagem'}</span>
               </div>
             ))}
           </div>
@@ -1036,25 +1085,57 @@ async function gerarOnda(url: string): Promise<number[] | null> {
 }
 
 // ======================= painel esquerdo =======================
-function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExtra, setP, tempo, irPara, setSel }: any) {
+function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, broll, adicionarExtra, setP, tempo, irPara, setSel }: any) {
   const [estiloLeg, setEstiloLeg] = useState(0);
   const [txtLeg, setTxtLeg] = useState('');
+  const [qualidade, setQualidade] = useState<Qualidade>('caprichada');
+  const [auto, setAuto] = useState<{ fase: string; f: number } | null>(null);
   const W = p.largura, H = p.altura, base = Math.min(W, H);
   const vertical = H > W;
 
-  const estilosLegenda = [
+  const sombraMaq = { cor: 'rgba(0,0,0,0.65)', blur: Math.round(base / 77), x: 0, y: Math.round(base / 270) };
+  const estilosLegenda: { nome: string; el: any; palavras?: 'pop' | null; y?: number }[] = [
+    { nome: 'Máquina · viral', palavras: 'pop', y: 0.62, el: { fonte: 'Montserrat', peso: 800, cor: '#FFFFFF', maiusculas: false, sombra: sombraMaq, destaque: { palavras: '', cor: '#FAC800' }, tam: base / 16.4 } },
+    { nome: 'Máquina · institucional', y: 0.69, el: { fonte: 'Poppins', peso: 700, cor: '#FFFFFF', maiusculas: false, sombra: { cor: 'rgba(0,0,0,0.45)', blur: Math.round(base / 108), x: 0, y: Math.round(base / 540) }, tam: base / 18.6 } },
     { nome: 'Branca com contorno', el: { fonte: 'Montserrat', peso: 900, cor: '#FFFFFF', maiusculas: true, contorno: { cor: '#000000', largura: base / 90 } } },
     { nome: 'Tarja laranja', el: { fonte: 'Archivo', peso: 900, cor: COR.preto, maiusculas: true, fundo: { cor: COR.laranja, pad: base / 70, raio: base / 120 } } },
     { nome: 'Amarela (destaque)', el: { fonte: 'Archivo Black', peso: 400, cor: '#FFE14D', maiusculas: true, contorno: { cor: '#000000', largura: base / 100 }, sombra: { cor: 'rgba(0,0,0,.7)', blur: 12, x: 0, y: 4 } } },
     { nome: 'Caixa preta', el: { fonte: 'Inter', peso: 700, cor: '#FFFFFF', fundo: { cor: 'rgba(0,0,0,0.75)', pad: base / 70, raio: base / 80 } } },
   ];
   const novaLegenda = (texto: string, t0?: number, dur = 2) => {
-    const est = estilosLegenda[estiloLeg].el;
-    const tam = Math.round(base / (vertical ? 13 : 20));
-    const el = novoTexto({ texto, x: W * 0.08, w: W * 0.84, alinhamento: 'center', tamanho: tam, alturaLinha: 1.1, ...(est as any) });
+    const { tam: tamEst, ...est } = estilosLegenda[estiloLeg].el as any;
+    const tam = Math.round(tamEst ? (vertical ? tamEst : tamEst * 0.75) : base / (vertical ? 13 : 20));
+    const el = novoTexto({ texto, x: W * 0.08, w: W * 0.84, alinhamento: 'center', tamanho: tam, alturaLinha: 1.1, ...est });
     el.h = alturaTexto(el);
-    el.y = H * (vertical ? 0.68 : 0.8) - el.h / 2;
+    el.y = H * (vertical ? estilosLegenda[estiloLeg].y || 0.68 : 0.8) - el.h / 2;
     return el;
+  };
+
+  const gerarAutomatica = async () => {
+    const p0 = pegarP();
+    if (!p0.principal.length) return avisar('Coloque o vídeo na linha do tempo primeiro.');
+    try {
+      setAuto({ fase: 'Separando o áudio', f: 0 });
+      // só a fala: sem a música, que atrapalha o Whisper
+      const audio = (await mixarAudio({ ...p0, audios: [] }, urls, 16000)) || (await mixarAudio(p0, urls, 16000));
+      if (!audio) { setAuto(null); return avisar('Esse vídeo não tem áudio para transcrever.'); }
+      const t = performance.now();
+      const pal = await transcrever(audio, qualidade, (fase, f) => setAuto({ fase, f }));
+      setAuto(null);
+      if (!pal.length) return avisar('Não ouvi fala nesse vídeo.');
+      const blocos = emBlocos(pal);
+      const atual = pegarP();
+      const est = estilosLegenda[estiloLeg];
+      const novas: Extra[] = blocos.map((b) => ({ id: novoId('x'), tipo: 'texto', t0: b.t0, dur: Math.max(0.3, b.t1 - b.t0), linha: 0, el: novaLegenda(b.texto), entrada: 'nenhuma', saida: 'nenhuma', legenda: true, palavras: est.palavras || null, tempos: b.tempos }));
+      const velhas = atual.extras.filter((e: Extra) => e.legenda).length;
+      setP({ ...atual, extras: [...atual.extras.filter((e: Extra) => !e.legenda).map((e: Extra) => (e.linha === 0 ? { ...e, linha: e.linha + 1 } : e)), ...novas] });
+      const ruins = palavroesEm(pal);
+      const seg = Math.round((performance.now() - t) / 1000);
+      avisar(`${novas.length} legendas em ${seg} s${velhas ? ` (troquei as ${velhas} que tinha; Ctrl+Z desfaz)` : ''}.` + (ruins.length ? ` Atenção: palavrão em ${ruins.map((r) => fmtTempo(r.t0)).join(', ')}. Corte esse trecho.` : ''), 9000);
+    } catch (e: any) {
+      setAuto(null);
+      avisar('Não consegui transcrever: ' + (e?.message || e) + '. Confira a internet na 1ª vez (o modelo baixa uma vez só).', 8000);
+    }
   };
 
   if (aba === 'midia' || aba === 'audio') {
@@ -1064,7 +1145,7 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
         <button className="btn laranja largo" onClick={async () => importar(await escolherArquivos(aba === 'audio' ? 'audio/*' : 'video/*,image/*,audio/*'))}>
           {aba === 'audio' ? 'Importar música / áudio' : 'Importar vídeos e fotos'}
         </button>
-        <p className="dica">{aba === 'audio' ? 'A música entra no ponto da agulha. Arraste na linha do tempo para mudar.' : 'Clique numa mídia para colocar no fim do vídeo. Também dá para arrastar arquivos para a prévia.'}</p>
+        <p className="dica">{aba === 'audio' ? 'A música entra no ponto da agulha. Arraste na linha do tempo para mudar.' : 'Clique numa mídia para colocar no fim do vídeo, ou em "Pôr como B-roll" para cobrir um trecho. Também dá para arrastar arquivos para a prévia.'}</p>
         <div className="lista-midia">
           {lista.map((m: Midia) => (
             <div key={m.id} className="midia">
@@ -1074,6 +1155,7 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
               </div>
               <b>{m.nome}</b>
               {m.tipo === 'imagem' && <button className="link" onClick={() => porCima(m)}>Pôr por cima do vídeo</button>}
+              {m.tipo !== 'audio' && <button className="link" onClick={() => broll(m)}>Pôr como B-roll</button>}
             </div>
           ))}
         </div>
@@ -1083,15 +1165,46 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
   }
 
   if (aba === 'texto') {
-    const add = (o: any, dur = 3) => {
+    const add = (o: any, dur = 3, mais: Partial<Extra> = {}) => {
       const el = novoTexto({ x: W * 0.08, w: W * 0.84, alinhamento: 'center', ...o });
       el.h = alturaTexto(el);
       el.y = o.y != null ? o.y : (H - el.h) / 2;
-      adicionarExtra('texto', el, dur);
+      adicionarExtra('texto', el, dur, false, mais);
+    };
+    // cartão de tela cheia da máquina: fundo de cor, cortina diagonal, palavras uma a uma
+    const cartao = (fundo: string, cor: string, fonte: string, peso: number, texto: string, circulo?: string, citacao = false) => {
+      const n = texto.split(/\s+/).length;
+      const tam = Math.round(base * (citacao ? 0.05 : n > 18 ? 0.043 : n > 8 ? 0.054 : 0.078));
+      add({ texto, fonte, peso, tamanho: tam, alturaLinha: 1.22, cor, italico: citacao, x: W * 0.1, w: W * 0.8, destaque: fundo === COR.preto ? { palavras: circulo || '', cor: COR.laranja } : null }, 4, {
+        cartao: { fundo, circulo: circulo && fundo !== COR.preto ? circulo : undefined, corCirculo: fundo === '#D0CABE' ? COR.brasa : COR.preto },
+        palavras: 'aparecer',
+        entrada: 'cortina',
+        saida: 'cortina',
+      });
     };
     return (
       <div className="pe">
         <p className="dica">O texto entra no ponto da agulha, com 3 s. Arraste as pontas na linha do tempo para mudar.</p>
+        <h3>Da máquina</h3>
+        <button className="combo maq gancho" onClick={() => add({ texto: 'O GANCHO DO VÍDEO AQUI', fonte: 'Montserrat', peso: 900, tamanho: Math.round(base / 10), alturaLinha: 0.98, espacamento: -2, cor: '#FFFFFF', maiusculas: true, sombra: sombraMaq, destaque: { palavras: 'gancho', cor: '#FAC800' }, x: W * 0.1, w: W * 0.8, y: H * 0.55 }, 2.5, { palavras: 'pop', entrada: 'nenhuma' })}>
+          <span>O <b>GANCHO</b><br />DO VÍDEO</span>
+        </button>
+        <button className="combo maq cartao-inst" onClick={() => cartao('#D0CABE', '#102838', 'Poppins', 600, 'A frase-chave do vídeo aparece aqui palavra por palavra')}>
+          <span>Cartão tela cheia (institucional)</span>
+        </button>
+        <button className="combo maq cartao-escuro" onClick={() => cartao(COR.preto, COR.offwhite, 'Archivo', 900, 'A FRASE QUE FICA NA CABEÇA', 'fica')}>
+          <span>Cartão escuro <b>Euforia</b></span>
+        </button>
+        <button className="combo maq cartao-laranja" onClick={() => cartao(COR.laranja, COR.preto, 'Archivo', 900, 'UMA VERDADE FORTE EM POUCAS PALAVRAS')}>
+          <span>Cartão laranja</span>
+        </button>
+        <button className="combo maq cartao-inst circulo" onClick={() => cartao('#D0CABE', '#102838', 'Poppins', 600, 'O segredo está na constância', 'constância')}>
+          <span>Cartão com <u>círculo</u> na palavra</span>
+        </button>
+        <button className="combo maq citacao" onClick={() => cartao('#D0CABE', '#102838', 'Poppins', 500, '“Uma citação marcante que resume a ideia.”\n— NOME DO AUTOR', undefined, true)}>
+          <span>“Citação com autor”<em>— AUTOR</em></span>
+        </button>
+        <h3>Textos</h3>
         <button className="combo c3" onClick={() => add({ texto: 'TÍTULO DO VÍDEO', fonte: 'Archivo Black', peso: 400, tamanho: Math.round(base / 9), cor: COR.offwhite, maiusculas: true, destaque: { palavras: 'vídeo', cor: COR.laranja }, sombra: { cor: 'rgba(0,0,0,.7)', blur: 20, x: 0, y: 6 }, y: H * 0.15 })}>
           <span>TÍTULO DO <b>VÍDEO</b></span>
         </button>
@@ -1118,7 +1231,7 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
         <div className="estilos-leg">
           {estilosLegenda.map((e, i) => (
             <button key={i} className={'leg-' + i + (estiloLeg === i ? ' ativo' : '')} onClick={() => setEstiloLeg(i)}>
-              <span>LEGENDA</span>
+              <span>{i === 0 ? <>LEGENDA <b>AQUI</b></> : i === 1 ? 'Legenda aqui' : 'LEGENDA'}</span>
               <i>{e.nome}</i>
             </button>
           ))}
@@ -1126,14 +1239,17 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
         <button
           className="btn largo"
           onClick={() => {
-            const est = estilosLegenda[estiloLeg].el as any;
+            const { tam, ...est } = estilosLegenda[estiloLeg].el as any;
             setP({
               ...p,
               extras: p.extras.map((e: Extra) => {
                 if (!e.legenda || e.el.tipo !== 'texto') return e;
-                const el: any = { ...e.el, contorno: null, fundo: null, sombra: null, ...est };
+                const el: any = { ...e.el, contorno: null, fundo: null, sombra: null, destaque: (e.el as any).destaque, ...est };
+                if (est.destaque && (e.el as any).destaque?.palavras) el.destaque = { ...est.destaque, palavras: (e.el as any).destaque.palavras };
+                if (tam) el.tamanho = Math.round(vertical ? tam : tam * 0.75);
                 el.h = alturaTexto(el);
-                return { ...e, el };
+                if (estilosLegenda[estiloLeg].y && vertical) el.y = H * estilosLegenda[estiloLeg].y! - el.h / 2;
+                return { ...e, el, palavras: estilosLegenda[estiloLeg].palavras || null };
               }),
             });
             avisar('Estilo aplicado em todas as legendas.');
@@ -1141,6 +1257,21 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
         >
           Aplicar este estilo em todas
         </button>
+        <h3>Legenda automática</h3>
+        <p className="dica">O próprio PC ouve o vídeo e escreve a legenda palavra a palavra, no estilo escolhido acima. Grátis, sem internet depois da 1ª vez. Confira os nomes próprios.</p>
+        <div className="seg">
+          <button className={qualidade === 'caprichada' ? 'ativo' : ''} onClick={() => setQualidade('caprichada')}>Caprichada</button>
+          <button className={qualidade === 'rapida' ? 'ativo' : ''} onClick={() => setQualidade('rapida')}>Rápida</button>
+        </div>
+        {auto ? (
+          <div className="auto-leg">
+            <div className="barra-prog"><i style={{ width: Math.round(auto.f * 100) + '%' }} /></div>
+            <span>{auto.fase} · {Math.round(auto.f * 100)}%</span>
+            <button className="btn" onClick={() => { pararTranscricao(); setAuto(null); }}>Parar</button>
+          </div>
+        ) : (
+          <button className="btn laranja largo" onClick={gerarAutomatica}>Gerar legenda automática</button>
+        )}
         <h3>Escrever enquanto assiste</h3>
         <p className="dica">Pare o vídeo no ponto, escreva a frase e aperte Enter. A legenda entra com 2 s e a agulha anda junto.</p>
         <input
@@ -1150,7 +1281,7 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
           onChange={(e) => setTxtLeg(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && txtLeg.trim()) {
-              adicionarExtra('texto', novaLegenda(txtLeg.trim()), 2, true);
+              adicionarExtra('texto', novaLegenda(txtLeg.trim()), 2, true, { palavras: estilosLegenda[estiloLeg].palavras || null });
               setTxtLeg('');
               irPara(tempo + 2);
             }
@@ -1164,14 +1295,14 @@ function PainelEsqVideo({ aba, p, urls, importar, colocar, porCima, adicionarExt
             if (!f) return;
             const itens = lerSrt(await f.text());
             if (!itens.length) return avisar('Não achei legendas nesse arquivo.');
-            const novas: Extra[] = itens.map((it) => ({ id: novoId('x'), tipo: 'texto', t0: it.t0, dur: Math.max(0.3, it.t1 - it.t0), linha: 0, el: novaLegenda(it.texto), entrada: 'nenhuma', saida: 'nenhuma', legenda: true }));
+            const novas: Extra[] = itens.map((it) => ({ id: novoId('x'), tipo: 'texto', t0: it.t0, dur: Math.max(0.3, it.t1 - it.t0), linha: 0, el: novaLegenda(it.texto), entrada: 'nenhuma', saida: 'nenhuma', legenda: true, palavras: estilosLegenda[estiloLeg].palavras || null }));
             setP({ ...p, extras: [...p.extras.map((e: Extra) => (e.linha === 0 ? { ...e, linha: e.linha + 1 } : e)), ...novas] });
             avisar(`${novas.length} legendas importadas.`);
           }}
         >
           Importar legenda (.srt)
         </button>
-        <p className="dica">Legenda automática (a máquina transcreve o áudio) fica para a próxima etapa, quando ligarmos o editor às máquinas.</p>
+
       </div>
     );
   }
@@ -1302,14 +1433,45 @@ function PropsVideo({ p, sel, extra, clipe, audio, mudarClipe, mudarExtra, mudar
             <option value="pop">Pular (pop)</option>
             <option value="surgir">Aparecer</option>
             <option value="subir">Subir</option>
-            <option value="deslizar">Deslizar</option>
+            <option value="descer">Descer</option>
+            <option value="deslizar">Entrar do lado</option>
+            <option value="cortina">Cortina (cartão)</option>
           </select>
           <label>Saída</label>
           <select value={e.saida} onChange={(ev) => mudarExtra(e.id, { saida: ev.target.value as any })}>
             <option value="nenhuma">Nenhuma</option>
             <option value="sumir">Sumir</option>
+            <option value="subir">Subir</option>
+            <option value="descer">Descer</option>
+            <option value="deslizar">Sair pelo lado</option>
+            <option value="encolher">Encolher</option>
+            <option value="cortina">Cortina (cartão)</option>
           </select>
         </div>
+        {e.el.tipo === 'texto' && (
+          <div className="linha">
+            <label>Palavras</label>
+            <select value={e.palavras || ''} onChange={(ev) => mudarExtra(e.id, { palavras: (ev.target.value || null) as any })}>
+              <option value="">Todas juntas</option>
+              <option value="pop">Uma a uma, pulando (máquina)</option>
+              <option value="aparecer">Uma a uma, aparecendo</option>
+            </select>
+          </div>
+        )}
+        {e.cartao && (
+          <>
+            <h3>Cartão de tela cheia</h3>
+            <div className="linha">
+              <label>Fundo</label>
+              <Cor valor={e.cartao.fundo} aoMudar={(c: string) => mudarExtra(e.id, { cartao: { ...e.cartao!, fundo: c } }, 'cfundo')} />
+              <button className="link" onClick={() => mudarExtra(e.id, { cartao: null, entrada: 'pop', saida: 'nenhuma' })}>Tirar o fundo</button>
+            </div>
+            <div className="linha">
+              <label>Círculo em</label>
+              <input className="campo" placeholder="palavra" value={e.cartao.circulo || ''} onChange={(ev) => mudarExtra(e.id, { cartao: { ...e.cartao!, circulo: ev.target.value } }, 'ccirc')} />
+            </div>
+          </>
+        )}
         <div className="linha grade2">
           <label>Entra em <Num valor={e.t0} min={0} passo={0.1} sufixo="s" aoMudar={(n) => mudarExtra(e.id, { t0: n })} /></label>
           <label>Duração <Num valor={e.dur} min={0.2} passo={0.1} sufixo="s" aoMudar={(n) => mudarExtra(e.id, { dur: n })} /></label>
@@ -1323,6 +1485,28 @@ function PropsVideo({ p, sel, extra, clipe, audio, mudarClipe, mudarExtra, mudar
         <p className="dica">Arraste na prévia para mover; a bolinha do canto muda o tamanho.</p>
       </>
     );
+    if (e.broll) {
+      const b = e.broll;
+      const mb = p.midias.find((m: Midia) => m.id === b.midia);
+      return (
+        <div className="pd">
+          <h3>B-roll</h3>
+          <p className="dica">{mb?.nome}. O som fica com quem fala; o B-roll entra mudo, como na máquina.</p>
+          <div className="linha botoes">
+            <button className={b.modo === 'cheio' ? 'ativo' : ''} onClick={() => mudarExtra(e.id, { broll: { ...b, modo: 'cheio' } })}>Tela cheia</button>
+            <button className={b.modo === 'dividido' ? 'ativo' : ''} onClick={() => mudarExtra(e.id, { broll: { ...b, modo: 'dividido' } })}>Tela dividida</button>
+          </div>
+          <div className="linha grade2">
+            <label>Entra em <Num valor={e.t0} min={0} passo={0.1} sufixo="s" aoMudar={(n) => mudarExtra(e.id, { t0: n })} /></label>
+            <label>Duração <Num valor={e.dur} min={0.3} passo={0.1} sufixo="s" aoMudar={(n) => mudarExtra(e.id, { dur: n })} /></label>
+          </div>
+          {mb?.tipo === 'video' && (
+            <Deslizar rotulo="Trecho do B-roll" valor={Math.round(b.ini * 10) / 10} min={0} max={Math.max(0, (mb.duracao || 0) - e.dur)} passo={0.1} aoMudar={(n) => mudarExtra(e.id, { broll: { ...b, ini: n } }, 'bini')} />
+          )}
+          <p className="dica">Tela dividida: quem fala sobe para a metade de cima e o B-roll fica embaixo.</p>
+        </div>
+      );
+    }
     if (e.el.tipo === 'imagem') {
       const im = e.el as Imagem;
       return (

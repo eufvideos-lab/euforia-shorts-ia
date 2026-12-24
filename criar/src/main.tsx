@@ -2,6 +2,7 @@ import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './estilo.css';
 import logo from './logo-claro.svg';
+import { LogoCut, LogoElfig } from './logos';
 import { FORMATOS } from './marca';
 import { listarProjetos, ler, apagar, guardar, carregarFontesGuardadas, Resumo, baixar, novoId } from './armazem';
 import { novaArte, Arte } from './arte/modelo';
@@ -96,7 +97,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
     <div className="inicio">
       <header className="topo-inicio">
         <img src={logo} className="logo" alt="Grupo Euforia" />
-        <span className="produto">Criar</span>
+        <span className="produto">Elfig + Euforia Cut</span>
         <div className="flex1" />
         <button className="btn" onClick={importar}>Abrir projeto recebido (.euforia)</button>
       </header>
@@ -105,12 +106,12 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
         <h1>
           O que vamos <em>criar</em> hoje?
         </h1>
-        <p>Artes e vídeos da Euforia direto no navegador. Tudo fica salvo neste computador.</p>
+        <p><b>Elfig</b> para as artes, <b>Euforia Cut</b> para os vídeos. Direto no navegador, tudo salvo neste computador.</p>
       </section>
 
       <section className="bloco">
-        <h2>
-          <Icone n="modelos" /> Arte
+        <h2 className="marca-prod">
+          <LogoElfig altura={30} /> <span>artes, thumbs, carrosséis</span>
         </h2>
         <div className="cartoes">
           {FORMATOS.map((f) => (
@@ -142,8 +143,8 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
       </section>
 
       <section className="bloco">
-        <h2>
-          <Icone n="video" /> Vídeo
+        <h2 className="marca-prod">
+          <LogoCut altura={30} /> <span>cortes, shorts, legendas</span>
         </h2>
         <div className="cartoes">
           {FORMATOS_VIDEO.map((f) => (

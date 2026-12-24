@@ -158,12 +158,48 @@ function desenharTexto(ctx: CanvasRenderingContext2D, t: Texto) {
       ctx.fill();
       ctx.restore();
     }
-    // palavra por palavra quando há destaque; senão a linha inteira
-    const partes = destaques.size ? l.texto.split(/(\s+)/) : [l.texto];
+    // palavra por palavra quando há destaque ou animação; senão a linha inteira
+    const anim = animPalavras;
+    const partes = destaques.size || anim ? l.texto.split(/(\s+)/) : [l.texto];
     let x = x0;
     for (const p of partes) {
       const w = ctx.measureText(p).width;
       const cor = destaques.size && destaques.has(normaliza(p)) ? t.destaque!.cor : t.cor;
+      let restaurar = false;
+      if (anim && p.trim()) {
+        const est = anim.estado(contaPalavra++, normaliza(p));
+        if (est.alfa <= 0) {
+          x += w;
+          continue;
+        }
+        ctx.save();
+        restaurar = true;
+        ctx.globalAlpha *= est.alfa;
+        if (est.k !== 1) {
+          const cx = x + w / 2, cy = y - t.tamanho * 0.32;
+          ctx.translate(cx, cy);
+          ctx.scale(est.k, est.k);
+          ctx.translate(-cx, -cy);
+        }
+        if (est.circulo > 0) {
+          // círculo desenhado à mão em volta da palavra (como o cartão da máquina)
+          ctx.save();
+          ctx.strokeStyle = anim.corCirculo;
+          ctx.lineWidth = Math.max(3, t.tamanho * 0.06);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          const rx = w * 0.64, ry = t.tamanho * 0.78, cx = x + w / 2, cy = y - t.tamanho * 0.32;
+          const passos = Math.max(2, Math.round(60 * est.circulo));
+          for (let k = 0; k <= passos; k++) {
+            const a = -Math.PI * 0.9 + (k / 60) * Math.PI * 2.15;
+            const tremor = 1 + 0.04 * Math.sin(a * 3);
+            const px = cx + Math.cos(a) * rx * tremor, py = cy + Math.sin(a) * ry * tremor;
+            k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       if (t.contorno && t.contorno.largura > 0) {
         ctx.save();
         ctx.lineJoin = 'round';
@@ -182,9 +218,27 @@ function desenharTexto(ctx: CanvasRenderingContext2D, t: Texto) {
         ctx.fillText(p, x, y);
         ctx.restore();
       }
+      if (restaurar) ctx.restore();
       x += w;
     }
   });
+}
+
+// animação palavra por palavra (legenda e cartões da máquina): quem desenha diz o estado de cada palavra
+export type EstadoPalavra = { alfa: number; k: number; circulo: number };
+let animPalavras: { estado: (i: number, palavra: string) => EstadoPalavra; corCirculo: string } | null = null;
+let contaPalavra = 0;
+export function comPalavras(anim: typeof animPalavras, fn: () => void) {
+  animPalavras = anim;
+  contaPalavra = 0;
+  try {
+    fn();
+  } finally {
+    animPalavras = null;
+  }
+}
+export function contarPalavras(texto: string) {
+  return texto.split(/\s+/).filter(Boolean).length;
 }
 
 // ---------- imagem ----------
