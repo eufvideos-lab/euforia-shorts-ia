@@ -128,7 +128,7 @@ export function tamanhoQueCabe(t: Texto): number {
   return Math.floor(lo);
 }
 
-function normaliza(s: string) {
+export function normaliza(s: string) {
   return s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]/gu, '');
 }
 

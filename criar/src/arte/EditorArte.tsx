@@ -1,6 +1,7 @@
 import { LogoElfig } from '../logos';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
+import { arteParaPptx } from './pptx';
 import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, novoTexto, novaPagina, encaixarCobrir, clonar, nomeDaArte } from './modelo';
 import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara } from './render';
 import { tirarFundoPessoa, tirarFundoObjeto, abrirMascaraParaPintar } from './recorte';
@@ -631,7 +632,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
   };
 
   // ---------- baixar ----------
-  const baixarArte = async (formato: 'png' | 'jpg' | 'zip' | 'pdf' | 'png-transp') => {
+  const baixarArte = async (formato: 'png' | 'jpg' | 'zip' | 'pdf' | 'png-transp' | 'pptx') => {
     setMenuBaixar(false);
     setOcupado('Preparando o arquivo…');
     try {
@@ -651,6 +652,10 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
           z.file(`${nome}-${String(i + 1).padStart(2, '0')}.png`, b);
         }
         baixar(await z.generateAsync({ type: 'blob' }), `${nome}.zip`);
+      } else if (formato === 'pptx') {
+        baixar(await arteParaPptx(d), `${nome}.pptx`);
+        avisar('Baixado. No Canva: Criar design → Importar arquivo → escolha este .pptx. Os textos chegam editáveis.', 9000);
+        return;
       } else {
         const cs: HTMLCanvasElement[] = [];
         for (const p of d.paginas) cs.push(await renderizarPagina(p, d.largura, d.altura));
@@ -852,6 +857,8 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
               <button onClick={() => baixarArte('png-transp')}>PNG sem fundo da página</button>
               {doc.paginas.length > 1 && <button onClick={() => baixarArte('zip')}>Todas as páginas (ZIP de PNG)</button>}
               <button onClick={() => baixarArte('pdf')}>PDF (todas as páginas)</button>
+              <button onClick={() => baixarArte('pptx')}>Editável para o Canva (.pptx)</button>
+              <button onClick={() => { setMenuBaixar(false); exportarProjeto(); }}>Editável no Elfig (.euforia)</button>
             </div>
           )}
         </div>
