@@ -1,39 +1,26 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Aviso da diretoria</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; img-src 'self'">
 <link rel="stylesheet" href="base.css">
 <style>
-html,body{background:var(--preto);height:100vh;overflow:hidden}
-body{display:flex;align-items:center;justify-content:center}
-.c{width:min(860px,90vw);background:var(--p1);border:2px solid var(--laranja);border-radius:22px;overflow:hidden;animation:entra .35s ease-out,pulsa 1.6s ease-in-out .4s 3}
-@keyframes entra{from{transform:translateY(24px) scale(.97);opacity:0}}
-@keyframes pulsa{50%{border-color:var(--off)}}
-.faixa{background:var(--laranja);color:var(--preto);padding:14px 28px;display:flex;align-items:center;gap:12px;font:800 15px Archivo,sans-serif;letter-spacing:.12em}
-.faixa img{height:18px}
-.faixa .pt{width:10px;height:10px;border-radius:50%;background:var(--preto);animation:pisca 1s steps(2) infinite}
-@keyframes pisca{50%{opacity:0}}
-.faixa .de{margin-left:auto;letter-spacing:0;font:600 14px Inter,sans-serif}
-.corpo{padding:34px 40px 36px}
-.tags{display:flex;gap:8px;margin-bottom:16px}
-.tag{padding:5px 12px;border-radius:7px;background:var(--p3);font-weight:700;font-size:14px}
-.tag.urg{background:var(--brasa)}
-h1{font-size:clamp(34px,4.4vw,54px);line-height:1.04;margin:0 0 16px}
-p{font-size:21px;line-height:1.45;color:#DAD5CF;margin:0;white-space:pre-line}
-.acoes{display:flex;gap:12px;margin-top:30px}
-button{height:54px;padding:0 28px;border-radius:12px;font-weight:700;font-size:17px}
-.b1{background:var(--laranja);color:var(--preto)}.b1:hover{background:#ff7a38}
-.b2{border:1px solid var(--linha);color:var(--off)}.b2:hover{border-color:var(--off)}
-.hora{margin-left:auto;align-self:center;color:var(--cinza)}
+html,body{height:100vh}
+body{display:grid;grid-template-rows:auto 1fr auto;user-select:none;border-top:10px solid var(--laranja)}
+header,footer{padding:30px 6vw;display:flex;align-items:center;gap:14px;color:var(--cinza);font-size:16px}
+header img{height:22px}header span{margin-left:auto}
+main{width:100%;padding:0 6vw;align-self:center;max-height:100%;overflow:auto}
+main.entra{animation:entra .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes entra{from{transform:translateY(28px);opacity:0}}
+.tags{display:flex;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.tag{padding:6px 14px;border-radius:8px;font-size:18px}
+.urg{animation:pisca .5s steps(2,jump-none) 6 alternate}
+@keyframes pisca{from{background:var(--laranja);color:var(--preto)}}
+h1{font-size:clamp(44px,6.2vw,104px);line-height:1;margin:0 0 .32em;max-width:18ch;overflow-wrap:anywhere;letter-spacing:-.03em}
+h1.longo{font-size:clamp(34px,4.2vw,68px);max-width:26ch}
+p{font-size:clamp(20px,1.9vw,30px);line-height:1.42;color:#DAD5CF;margin:0;white-space:pre-line;max-width:46ch;text-wrap:pretty;overflow-wrap:anywhere;user-select:text}
+.acoes{display:flex;gap:14px;margin-top:44px}
+.acoes button{height:64px;padding:0 38px;border-radius:14px;font-size:20px}
 </style></head><body>
-<div class="c"><div class="faixa"><span class="pt"></span>AVISO DA DIRETORIA<span class="de" id="de"></span></div>
-<div class="corpo"><div class="tags" id="tags"></div><h1 class="tit" id="titulo"></h1><p id="texto"></p>
-<div class="acoes"><button class="b1" id="ok">Entendi</button><button class="b2" id="abrir" hidden>Abrir</button><span class="hora" id="hora"></span></div></div></div>
-<script>
-let av={};const $=(i)=>document.getElementById(i);const esc=(s)=>String(s||'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function toca(){try{const c=new AudioContext();[[880,0],[1175,.18],[880,.36]].forEach(([f,t])=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;o.type='sine';
- g.gain.setValueAtTime(.0001,c.currentTime+t);g.gain.exponentialRampToValueAtTime(.25,c.currentTime+t+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t+.16);o.connect(g).connect(c.destination);o.start(c.currentTime+t);o.stop(c.currentTime+t+.2);});}catch{}}
-function mostra(a){av=a;$('titulo').textContent=a.titulo||'Aviso';$('texto').textContent=a.texto||'';$('de').textContent=a.de||'Diretoria';
- $('tags').innerHTML=(a.urgente?'<span class="tag urg">URGENTE</span>':'')+(a.cliente?`<span class="tag">${esc(a.cliente)}</span>`:'');
- $('abrir').hidden=!a.link;const t=new Date(a.criado);$('hora').textContent=isNaN(t)?'':'enviado às '+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});toca();$('ok').focus();}
-$('ok').onclick=()=>nav.lido(av.id);$('abrir').onclick=()=>nav.abrirAviso(av.id);
-window.nav&&nav.aoAviso(mostra);
-</script></body></html>
+<header><img src="cronos.svg" alt="Euforia Cronos"><span id="de"></span></header>
+<main id="m"><div class="tags" id="tags"></div><h1 class="tit" id="titulo"></h1><p id="texto"></p>
+<div class="acoes"><button class="b1" id="ok">Entendi</button><button class="b2" id="abrir" hidden>Abrir</button></div></main>
+<footer id="resto"></footer>
+<script src="atalhos.js"></script><script src="aviso.js"></script></body></html>
