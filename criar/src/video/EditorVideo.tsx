@@ -1,4 +1,4 @@
-import { LogoCut } from '../logos';
+import { LogoCut, useIconeDaAba } from '../logos';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt, nomeDoVideo } from './modelo';
 import { desenharQuadro, buscar, brollEm, Fontes } from './motor';
@@ -22,6 +22,7 @@ type ArrastoTL =
   | { tipo: 'agulha' };
 
 export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo; aoSair: () => void }) {
+  useIconeDaAba('cut');
   const [p, setPCru] = useState<ProjetoVideo>(() => ({ fps: 30, fundo: '#000000', midias: [], principal: [], extras: [], audios: [], ...inicial }));
   const [tempo, setTempo] = useState(0);
   const [tocando, setTocando] = useState(false);
@@ -809,7 +810,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     <div className="editor video">
       <header className="barra">
         <button className="btn-ic" onClick={() => { parar(); aoSair(); }} title="Voltar ao início"><Icone n="voltar" /></button>
-        <span className="marca-mini"><LogoCut altura={16} /></span>
+        <span className="marca-mini"><LogoCut altura={24} /></span>
         <input className="nome-projeto" value={nomeDoVideo(p)} onChange={(e) => setP({ ...p, nome: e.target.value, nomeManual: true }, 'nome')} />
         <span className="salvo">{salvo ? 'Salvo neste PC' : 'Salvando…'}</span>
         <div className="sep" />

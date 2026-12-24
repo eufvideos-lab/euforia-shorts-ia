@@ -2,7 +2,7 @@ import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './estilo.css';
 import logo from './logo-claro.svg';
-import { LogoCut, LogoElfig } from './logos';
+import { LogoCut, LogoElfig, useIconeDaAba } from './logos';
 import { FORMATOS } from './marca';
 import { listarProjetos, ler, apagar, guardar, carregarFontesGuardadas, Resumo, baixar, novoId } from './armazem';
 import { novaArte, Arte } from './arte/modelo';
@@ -69,6 +69,7 @@ const FORMATOS_VIDEO = [
 ];
 
 function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
+  useIconeDaAba('inicio');
   const [projetos, setProjetos] = useState<Resumo[]>([]);
   const [filtro, setFiltro] = useState<'todos' | 'arte' | 'video'>('todos');
   const [busca, setBusca] = useState('');
@@ -132,7 +133,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
 
       <section className="bloco">
         <h2 className="marca-prod">
-          <LogoElfig altura={30} /> <span>artes, thumbs, carrosséis</span>
+          <LogoElfig altura={46} /> <span>artes, thumbs, carrosséis</span>
         </h2>
         <div className="cartoes">
           {FORMATOS.map((f) => (
@@ -165,7 +166,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
 
       <section className="bloco">
         <h2 className="marca-prod">
-          <LogoCut altura={30} /> <span>cortes, shorts, legendas</span>
+          <LogoCut altura={42} /> <span>cortes, shorts, legendas</span>
         </h2>
         <div className="cartoes">
           {FORMATOS_VIDEO.map((f) => (
