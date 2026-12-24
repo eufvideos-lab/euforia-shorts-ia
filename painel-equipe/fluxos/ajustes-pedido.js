@@ -20,7 +20,9 @@ const c = hex(b.c), card = hex(b.card);
 const fid = v => /^[A-Za-z0-9_-]{20,80}$/.test(String(v || '')) ? String(v) : '';
 const TIPOS = ['Vídeo longo','Shorts','Carrossel','Thumbnail','Arte','Banner','Página','Roteiro','Outro'];
 const anexos = (Array.isArray(b.anexos) ? b.anexos : []).map(fid).filter(Boolean).slice(0, 10);
-return [{ json: { u: /^[0-9a-f]{24}$/.test(String(b.u || '').toLowerCase()) ? String(b.u).toLowerCase() : 'x', pin: String(b.pin || '').replace(/[^0-9]/g, '').slice(0, 6), cli: /^[0-9a-f]{32}$/.test(String(b.cliente || '').replace(/-/g, '').toLowerCase()) ? String(b.cliente).replace(/-/g, '').toLowerCase() : '', c: /^[0-9a-f]{32}$/.test(c) ? c : 'x', card: /^[0-9a-f]{32}$/.test(card) ? card : '${Z32}', outro: !/^[0-9a-f]{32}$/.test(card),
+const ASSUNTOS = { peca_nova: 'PEÇA NOVA', data: 'TROCA DE DATA', material: 'MATERIAL ENVIADO' };
+const assunto = Object.prototype.hasOwnProperty.call(ASSUNTOS, String(b.assunto || '')) ? ASSUNTOS[b.assunto] : '';
+return [{ json: { assunto, portal: b.portal === true, u: /^[0-9a-f]{24}$/.test(String(b.u || '').toLowerCase()) ? String(b.u).toLowerCase() : 'x', pin: String(b.pin || '').replace(/[^0-9]/g, '').slice(0, 6), cli: /^[0-9a-f]{32}$/.test(String(b.cliente || '').replace(/-/g, '').toLowerCase()) ? String(b.cliente).replace(/-/g, '').toLowerCase() : '', c: /^[0-9a-f]{32}$/.test(c) ? c : 'x', card: /^[0-9a-f]{32}$/.test(card) ? card : '${Z32}', outro: !/^[0-9a-f]{32}$/.test(card),
   tipoOutro: TIPOS.includes(b.tipo) ? b.tipo : 'Outro', minuto: String(b.minuto || '').replace(/[^0-9:]/g, '').slice(0, 8),
   texto: String(b.texto || '').trim().slice(0, 2000), msg: String(b.msg || '').trim().slice(0, 2000), audio: fid(b.audio), anexos } }];` } } });
 
@@ -101,14 +103,15 @@ else if (p.audio && !tr && !p.texto && !p.msg && !p.anexos.length) erro = 'audio
 const nome = L.cliente || txt(fp['Cliente']);
 const primeiro = nome.split(/\\s+/)[0];
 const tipo = p.outro ? p.tipoOutro : (txt(cp['Tipo']) || 'Outro');
-const peca = p.outro ? 'Outro pedido (' + tipo + ')' : txt(cp['Entrega']).replace(/^[^|]*\\|\\s*/, '');
+const peca = p.outro ? (p.assunto ? p.assunto.charAt(0) + p.assunto.slice(1).toLowerCase() : 'Outro pedido (' + tipo + ')') : txt(cp['Entrega']).replace(/^[^|]*\\|\\s*/, '');
 // Previsão: dias úteis por tipo + fila de quem faz (Ajustes/Fazendo do responsável) + fila da máquina de longos
 const BASE = { 'Thumbnail': 1, 'Arte': 1, 'Banner': 1, 'Carrossel': 1, 'Shorts': 2, 'Vídeo longo': 2, 'Podcast': 2 };
 const fila = ((($('Fila de ajustes').first().json.results) || []).filter(r => r.id.replace(/-/g, '') !== p.card)).length;
 const filaM = (($('Fila da máquina de longos').first().json.results) || []).length;
 const dias = (BASE[tipo] || 3) + Math.floor(fila / 5) + (/V[íi]deo longo|Podcast/.test(tipo) ? Math.floor(filaM / 6) : 0);
 let d = DateTime.now().setZone(Z);
-const util = x => x.weekday <= 5;
+const RECESSO = [['2026-12-23', '2026-12-27'], ['2026-12-31', '2027-01-03']];
+const util = x => x.weekday <= 5 && !RECESSO.some(([a, b]) => x.toISODate() >= a && x.toISODate() <= b);
 if (d.hour >= 17 || !util(d)) { d = d.plus({ days: 1 }).startOf('day'); while (!util(d)) d = d.plus({ days: 1 }); }
 let n = dias; while (n > 0) { d = d.plus({ days: 1 }); if (util(d)) n--; }
 const previsao = d.toISODate();
@@ -125,15 +128,15 @@ if (tr) pedido += (pedido ? ' / ' : '') + 'Áudio do cliente: "' + umaLinha(tr) 
 if (p.minuto) pedido += ' / no minuto ' + p.minuto;
 if (anexos.length) pedido += ' / Anexos: ' + anexos.join(' ');
 if (audioLink) pedido += ' / Áudio: ' + audioLink;
-const linha = '[Painel ' + agora.toFormat('dd/MM HH:mm') + '] ' + (por ? por + ' (correção pelo painel)' : primeiro + ' (link de ajustes)') + ' pediu ajuste: ' + pedido + (por ? ' / Previsão: ' : ' / Previsão dada ao cliente: ') + previsaoTexto;
+const linha = '[Painel ' + agora.toFormat('dd/MM HH:mm') + '] ' + (por ? por + ' (correção pelo painel)' : primeiro + (p.portal ? ' (painel do cliente)' : ' (link de ajustes)')) + (p.assunto ? ' pediu: ' : ' pediu ajuste: ') + pedido + (por || p.portal ? ' / Previsão: ' : ' / Previsão dada ao cliente: ') + previsaoTexto;
 const pedacos = s => (String(s).match(/[\\s\\S]{1,1990}/g) || ['']).slice(0, 10).map(x => ({ type: 'text', text: { content: x } }));
 const resp = ((cp['Responsável'] || {}).relation || []).length ? cp['Responsável'].relation : (((fp['Responsável principal'] || {}).relation) || []);
 let url, metodo, body;
 if (p.outro) {
   metodo = 'POST'; url = 'https://api.notion.com/v1/pages';
   body = { parent: { database_id: '74b3076a325749e3bac4ba6659215e48' }, properties: {
-    'Entrega': { title: [{ type: 'text', text: { content: nome.toUpperCase() + (por ? ' | AJUSTE PELO PAINEL ' : ' | AJUSTE PELO LINK ') + agora.toFormat('dd/MM') } }] },
-    'Cliente': { relation: [{ id: cid }] }, 'Status': { select: { name: 'Ajustes' } }, 'Tipo': { select: { name: tipo } },
+    'Entrega': { title: [{ type: 'text', text: { content: nome.toUpperCase() + (p.assunto ? ' | PEDIDO DO CLIENTE: ' + p.assunto + ' ' : por ? ' | AJUSTE PELO PAINEL ' : ' | AJUSTE PELO LINK ') + agora.toFormat('dd/MM') } }] },
+    'Cliente': { relation: [{ id: cid }] }, 'Status': { select: { name: p.assunto ? 'A fazer' : 'Ajustes' } }, 'Tipo': { select: { name: tipo } },
     'Prioridade': { select: { name: 'Alta' } }, 'Origem': { select: { name: 'Extra' } }, 'Prazo': { date: { start: previsao } },
     'Responsável': { relation: resp.slice(0, 1).map(r => ({ id: r.id })) }, 'Obs': { rich_text: pedacos(linha) } } };
 } else {
@@ -144,10 +147,10 @@ if (p.outro) {
 const M = { '3ea98c0cdde081299709cf901fac7275': '<@1490768736876237082>', '3ea98c0cdde0812d9cb4c41ce70df4ae': '<@1410287139169763471>' };
 const quem = resp.map(r => M[r.id.replace(/-/g, '')]).filter(Boolean).join(' ') || 'Equipe';
 const resumo = (p.texto || p.msg || tr || (anexos.length ? 'mandou anexos' : '')).replace(/\\n/g, ' ').slice(0, 300);
-const confirmacao = por ? '' : 'Olá, ' + primeiro + '! Recebemos seu pedido de ajuste em ' + peca + '.\\n\\nA previsão é ' + previsaoTexto + '. Assim que ficar pronto, avisamos por aqui.\\n\\nÉrica, time de suporte, Grupo Euforia';
+const confirmacao = por || p.portal ? '' : 'Olá, ' + primeiro + '! Recebemos seu pedido de ajuste em ' + peca + '.\\n\\nA previsão é ' + previsaoTexto + '. Assim que ficar pronto, avisamos por aqui.\\n\\nÉrica, time de suporte, Grupo Euforia';
 return [{ json: { ok: !erro, erro, metodo, url, body: JSON.stringify(body), previsao, previsaoTexto, peca, tipo, fila, dias,
   sql: { cliente_id: cid, cliente: nome, card_id: p.outro ? '' : p.card, peca, tipo, minuto: p.minuto, texto: p.texto, transcricao: tr, anexos: JSON.stringify(anexos.concat(audioLink ? [audioLink] : [])), destino: p.outro ? 'card novo' : 'card da peça', fila, previsao, confirmacao, por, origem: por ? 'painel' : 'cliente', msg_cliente: p.msg },
-  discord: (por ? '🔁 **' + por + '** levou para correção: **' + nome + '** · **' + peca + '**' : '🔁 **' + nome + '** pediu ajuste pelo link em **' + peca + '**') + (p.minuto ? ' (minuto ' + p.minuto + ')' : '') + (tr ? ' (áudio transcrito)' : '') + (anexos.length ? ' (' + anexos.length + ' anexo' + (anexos.length > 1 ? 's' : '') + ')' : '') + ':\\n> ' + resumo + (por ? '\\nPrevisão: **' : '\\nPrevisão dada ao cliente: **') + previsaoTexto + '**' + (dias > 5 ? ' ⚠️ acima de 5 dias úteis' : '') + '. O card está em Ajustes no Entregas.\\n' + quem + ', é com vocês.\\n— Érica, time de suporte, Grupo Euforia',
+  discord: (por ? '🔁 **' + por + '** levou para correção: **' + nome + '** · **' + peca + '**' : '🔁 **' + nome + (p.assunto ? '** fez um pedido no painel: **' : p.portal ? '** pediu ajuste no painel em **' : '** pediu ajuste pelo link em **') + peca + '**') + (p.minuto ? ' (minuto ' + p.minuto + ')' : '') + (tr ? ' (áudio transcrito)' : '') + (anexos.length ? ' (' + anexos.length + ' anexo' + (anexos.length > 1 ? 's' : '') + ')' : '') + ':\\n> ' + resumo + (por || p.portal ? '\\nPrevisão: **' : '\\nPrevisão dada ao cliente: **') + previsaoTexto + '**' + (dias > 5 ? ' ⚠️ acima de 5 dias úteis' : '') + '. O card está em ' + (p.assunto ? 'A fazer' : 'Ajustes') + ' no Entregas.\\n' + quem + ', é com vocês.\\n— Érica, time de suporte, Grupo Euforia',
   resposta: erro ? { ok: false, motivo: erro } : { ok: true, previsao, previsaoTexto, peca, destino: p.outro ? 'card novo' : 'card da peça' } } }];` } } });
 
 const valido = node({ type: 'n8n-nodes-base.if', version: 2.2, config: { name: 'Pedido válido?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' }, conditions: [{ leftValue: expr('{{ $json.ok }}'), rightValue: '', operator: { type: 'boolean', operation: 'true', singleValue: true } }], combinator: 'and' } } } });
@@ -165,7 +168,7 @@ const avisar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: 
   method: expr("{{ /TESTE/i.test($('Montar pedido').first().json.sql.cliente) ? 'GET' : 'POST' }}"), url: 'https://discord.com/api/v10/channels/1556642691410956339/messages', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
   sendBody: true, specifyBody: 'json', jsonBody: expr("{{ JSON.stringify({ content: $('Montar pedido').first().json.discord.slice(0, 1990) }) }}"), options: {} } } });
 
-const confirmar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Confirmar na página', parameters: { respondWith: 'json', responseBody: expr("{{ JSON.stringify($('Montar pedido').first().json.resposta) }}"), options: {} } } });
+const confirmar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Confirmar na página', parameters: { respondWith: 'json', responseBody: expr("{{ JSON.stringify({ ...$('Montar pedido').first().json.resposta, n: ($('Guardar pedido').first().json || {}).id || null }) }}"), options: {} } } });
 const recusar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Recusar', parameters: { respondWith: 'json', responseBody: expr('{{ JSON.stringify($json.resposta) }}'), options: {} } } });
 
 export default workflow('ajustes-pedido', 'Ajustes | Pedido do link do cliente (V1)')

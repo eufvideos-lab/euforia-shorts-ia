@@ -30,6 +30,7 @@ const clientes = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: {
     c.props->'📄 Contrato fim'->'date'->>'start' AS contrato_fim,
     c.props->'Canal no ar desde'->'date'->>'start' AS no_ar_desde,
     c.props->'YouTube'->>'url' AS youtube,
+    c.props->'✋ Aprova antes de postar'->'multi_select' AS aprova_em,
     (SELECT string_agg(x->>'plain_text', '') FROM jsonb_array_elements(coalesce(c.props->'Grupo WhatsApp (ID)'->'rich_text', '[]'::jsonb)) x) AS grupo_id
   FROM notion_cache c
   WHERE c.db = 'clientes' AND c.arquivado IS NOT TRUE
@@ -42,11 +43,23 @@ SELECT cli.*,
   coalesce(cli.grupo_id, s.grupo_id) AS grupo,
   r.dados, to_char(r.enviado_em AT TIME ZONE 'America/Recife', 'YYYY-MM-DD') AS form_em,
   (l.cliente_id IS NOT NULL) AS tem_link,
+  jsonb_array_length(coalesce(cli.aprova_em, '[]'::jsonb)) > 0 AS aprova,
+  cs.longos_no_ar_canal AS longos_no_ar, k.ultimo_post, coalesce(k.tem_video, false) AS tem_video,
+  CASE WHEN k.id_aprovada THEN 'aprovada' WHEN k.id_enviada THEN 'enviada' ELSE '' END AS identidade,
+  EXISTS (SELECT 1 FROM entrada_cronograma z WHERE z.cliente_id = cli.cliente_id AND z.status = 'provisorio') AS estreia_provisoria,
   (SELECT to_char(min(k.data), 'YYYY-MM-DD') FROM entrada_cronograma k WHERE k.cliente_id = cli.cliente_id AND k.tipo = 'longo') AS estreia
 FROM cli
 LEFT JOIN LATERAL (SELECT * FROM setup_clientes s WHERE replace(s.notion_id, '-', '') = cli.cliente_id ORDER BY s.criado_em DESC LIMIT 1) s ON true
 LEFT JOIN entrada_resposta r ON r.cliente_id = cli.cliente_id
-LEFT JOIN entrada_link l ON l.cliente_id = cli.cliente_id AND l.ativo`, options: {} } } });
+LEFT JOIN entrada_link l ON l.cliente_id = cli.cliente_id AND l.ativo
+LEFT JOIN contrato_saldo cs ON replace(cs.cliente_id, '-', '') = cli.cliente_id
+LEFT JOIN (
+  SELECT replace(e.props->'Cliente'->'relation'->0->>'id', '-', '') AS cid,
+    max(coalesce(e.props->'Postado em'->'date'->>'start', e.props->'Postar em'->'date'->>'start')) FILTER (WHERE e.props->'Status'->'select'->>'name' = 'Postado' AND e.props->'Tipo'->'select'->>'name' = 'Vídeo longo') AS ultimo_post,
+    bool_or(e.props->'Tipo'->'select'->>'name' = 'Vídeo longo' AND e.props->'Status'->'select'->>'name' IN ('Em revisão', 'Aguardando cliente', 'Ajustes', 'Aprovado', 'Agendado', 'Postado')) AS tem_video,
+    bool_or(e.props->'Tipo'->'select'->>'name' IN ('ID visual', 'Banner') AND e.props->'Status'->'select'->>'name' IN ('Aprovado', 'Postado')) AS id_aprovada,
+    bool_or(e.props->'Tipo'->'select'->>'name' IN ('ID visual', 'Banner') AND e.props->'Status'->'select'->>'name' = 'Aguardando cliente') AS id_enviada
+  FROM notion_cache e WHERE e.db = 'entregas' AND e.arquivado IS NOT TRUE GROUP BY 1) k ON k.cid = cli.cliente_id`, options: {} } } });
 
 // Reuniões de Onboarding + Oferta na agenda (o setup só guarda a data quando o cliente marca pela página).
 const agenda = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Reuniões na agenda', credentials: AGENDA, executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
@@ -96,7 +109,9 @@ function calcularJornada(clientes, hojeISO) {
     if (!c || !c.cliente_id) continue;
     const r = (typeof c.dados === 'string' ? JSON.parse(c.dados || '{}') : c.dados) || {};
     const fase = parseInt(String(c.fase || '0'), 10) || 0;
-    const d0s = [c.contrato_ini, c.entrada, c.setup_em].find(dataOk);
+    // Contrato com início no futuro (ex.: assinou em novembro para começar em janeiro) não vira "feito" no futuro.
+    const inicios = [c.contrato_ini, c.entrada, c.setup_em].filter(dataOk);
+    const d0s = inicios.find(s => String(s).slice(0, 10) <= hojeISO);
     const legado = !(d0s && d0s >= LINHA_NOVA) && !c.tem_link;
     const D0 = d0s ? D(d0s) : null;
     const Fs = [c.form_em, c.setup_form_em].find(dataOk);
@@ -104,10 +119,13 @@ function calcularJornada(clientes, hojeISO) {
     const formAntigo = !!F && !c.form_em; // respondeu o formulário antigo (Notion): fotos vieram por lá
     const C = dataOk(c.call_em) ? D(c.call_em) : null;
     const callFeita = !!C && C <= hoje;
-    const est = [c.estreia, c.no_ar_desde].find(dataOk);
+    const avisado = !!c.tem_link || !!c.form_em; // já recebeu os prazos por escrito
+    const est = [c.no_ar_desde, c.estreia].find(dataOk);
     const E = est ? D(est) : null;
-    const fim = dataOk(c.contrato_fim) ? D(c.contrato_fim) : null;
-    const produzindo = fase >= 3 || (!!E && E <= hoje);
+    const noAr = Number(c.longos_no_ar || 0) > 0 || dataOk(c.ultimo_post) || (dataOk(c.no_ar_desde) && D(c.no_ar_desde) <= hoje);
+    const produzindo = noAr || fase === 3 || fase === 4;
+    const aprova = !!c.aprova; // ficha "✋ Aprova antes de postar"
+    const idv = String(c.identidade || ''); // situação da identidade visual no Entregas: '', 'enviada' ou 'aprovada'
     const lista = [];
     const add = (o) => lista.push(Object.assign({ dono: 'cliente', prazo: null, feito: false, feito_em: null, detalhe: '', acao: '' }, o));
 
@@ -118,7 +136,7 @@ function calcularJornada(clientes, hojeISO) {
       detalhe: 'É o passo mais importante. Com ele sabemos do seu canal, das suas fotos e da sua marca, e o seu cronograma começa a andar.' });
     const tc = String(r.tem_canal || '');
     const criaEuforia = r.canal_criar === 'euforia';
-    let tituloCanal = 'Dar acesso do seu canal à Euforia', detCanal = 'Siga o tutorial: YouTube Studio, Configurações, Permissões, Convidar, com o e-mail estrategia@euforiamedia.com.br como Editor.', donoCanal = 'cliente';
+    let tituloCanal = 'Dar acesso do seu canal à Euforia', detCanal = 'Siga o tutorial: YouTube Studio, Configurações, Permissões, Convidar, com o e-mail estrategia@euforiamedia.com.br como Editor. Se você já deu o acesso, toque em "Já dei o acesso".', donoCanal = 'cliente';
     if (/Não tenho/.test(tc) && criaEuforia) { tituloCanal = 'A Euforia cria o seu canal'; donoCanal = 'euforia'; detCanal = 'Nós criamos o canal e mandamos o acesso de gerente para o e-mail que você informou' + (r.email_gerente ? ' (' + r.email_gerente + ')' : '') + '. Depois é só aceitar o convite.'; }
     else if (/Não tenho/.test(tc)) { tituloCanal = 'Criar o seu canal e nos dar acesso'; detCanal = 'Crie o canal com o seu e-mail e convide estrategia@euforiamedia.com.br como Editor. Se travar, marque no painel que prefere que a gente crie.'; }
     add({ etapa: 'canal', fase: 'Entrada', titulo: tituloCanal, dono: donoCanal, prazo: F ? util(F, 2) : null, feito: legado || produzindo || !!r.acesso_ok || (formAntigo && !!c.youtube), feito_em: r.acesso_ok_em || null, detalhe: detCanal, acao: donoCanal === 'cliente' ? 'canal' : '' });
@@ -131,35 +149,31 @@ function calcularJornada(clientes, hojeISO) {
     // FASE 2 · ONBOARDING
     add({ etapa: 'preparo', fase: 'Onboarding', titulo: 'Preparamos identidade, pautas e roteiros', dono: 'euforia', prazo: C ? utilAntes(C, 1) : null, feito: legado || callFeita || fase >= 2, detalhe: 'Nome e descrição do canal, banner, capas, pautas e os primeiros roteiros.' });
     add({ etapa: 'call', fase: 'Onboarding', titulo: 'Reunião de Onboarding + Oferta', dono: 'euforia', prazo: C, feito: legado || callFeita || fase >= 2, detalhe: C ? 'Marcada para ' + fmt(C) + '.' : 'A data aparece aqui assim que você marcar.' });
-    add({ etapa: 'aprovar_identidade', fase: 'Onboarding', titulo: 'Aprovar a identidade do canal', prazo: C ? util(C, 3) : null, feito: legado || fase >= 3 || produzindo, acao: 'entregas',
-      detalhe: 'Você aprova ou pede ajuste aqui no painel. Cada peça tem até 2 rodadas de ajuste. Sem resposta no prazo, seguimos com a versão apresentada.' });
+    add({ etapa: 'aprovar_identidade', fase: 'Onboarding', titulo: 'Aprovar a identidade do canal', prazo: C ? util(C, 3) : null, feito: legado || produzindo || idv === 'aprovada', acao: 'entregas',
+      detalhe: 'Você aprova ou pede ajuste aqui no painel. Cada peça tem até 2 rodadas de ajuste.' });
     const brutoAte = E ? utilAntes(E, 5) : (C ? util(C, 5) : null);
-    add({ etapa: 'gravar', fase: 'Onboarding', titulo: 'Gravar e enviar os primeiros vídeos', prazo: brutoAte, feito: legado || produzindo || !!c.bruto_em, feito_em: c.bruto_em || null, acao: 'gravacoes',
+    add({ etapa: 'gravar', fase: 'Onboarding', titulo: 'Gravar e enviar os primeiros vídeos', prazo: brutoAte, feito: produzindo || !!c.bruto_em || !!c.tem_video, feito_em: c.bruto_em || null, acao: 'gravacoes',
       detalhe: 'Grave seguindo os roteiros e envie pela aba Gravações. A gravação precisa chegar 7 dias antes da data de cada vídeo.' });
 
-    // FASE 3 · LANÇAMENTO E PRODUÇÃO
-    add({ etapa: 'estreia', fase: 'Lançamento', titulo: 'Estreia do canal', dono: 'euforia', prazo: E, feito: produzindo, detalhe: E ? 'Primeiro vídeo no ar em ' + fmt(E) + '.' : 'A data sai do seu cronograma assim que o formulário for respondido.' });
+    // FASE 3 · LANÇAMENTO E PRODUÇÃO (a última que o cliente vê)
+    add({ etapa: 'estreia', fase: 'Lançamento', titulo: 'Estreia do canal', dono: 'euforia', prazo: E && E > hoje ? E : null, feito: produzindo, detalhe: produzindo ? 'O seu canal já está no ar.' : E && E > hoje ? (c.estreia_provisoria ? 'Previsão: ' + fmt(E) + '. A data firma quando você responder o formulário e marcar a reunião.' : 'Primeiro vídeo no ar em ' + fmt(E) + '.') : 'A data aparece aqui assim que a sua primeira gravação estiver com a equipe.' });
     add({ etapa: 'producao', fase: 'Produção', titulo: 'Produção semanal', dono: 'euforia', feito: false,
-      detalhe: 'Toda semana: você grava até 7 dias antes, aprova o pacote 2 dias antes e o vídeo vai ao ar na data do cronograma. Sem resposta, vai ao ar na data.' });
-
-    // FASE 4 · RENOVAÇÃO E SAÍDA
-    add({ etapa: 'resultados', fase: 'Renovação', titulo: 'Relatório de resultados do período', dono: 'euforia', prazo: fim ? utilAntes(fim, 10) : null, feito: false, detalhe: 'O que o canal entregou, números em percentual e os próximos passos.' });
-    add({ etapa: 'renovacao', fase: 'Renovação', titulo: 'Decidir a renovação', prazo: fim, feito: false, detalhe: fim ? 'O seu período atual vai até ' + fmt(fim) + '.' : 'A data aparece aqui conforme o seu contrato.' });
+      detalhe: 'Toda semana: você envia a gravação até 7 dias antes e o pacote chega no painel 2 dias antes. ' + (aprova ? 'Cada peça vai ao ar depois do seu OK.' : 'Se quiser mudar algo, é só pedir ajuste. Sem pedido, vai ao ar na data.') });
 
     // Status em ordem: a primeira etapa não feita de cada trilha fica "agora"; dependências seguram as outras.
     const DEP = { formulario: ['grupo'], canal: ['formulario'], fotos: ['formulario'], marcar_call: ['formulario'], preparo: ['marcar_call'], call: ['marcar_call'],
-      aprovar_identidade: ['call'], gravar: ['call'], estreia: ['gravar', 'aprovar_identidade'], producao: ['estreia'], resultados: [], renovacao: ['resultados'] };
+      aprovar_identidade: ['call'], gravar: ['call'], estreia: ['gravar', 'aprovar_identidade'], producao: ['estreia'] };
     const st = {};
     lista.forEach((e, i) => {
       let s;
       if (e.feito) s = 'feito';
       else if ((DEP[e.etapa] || []).some(x => st[x] !== 'feito')) s = 'proximo';
       else if (e.etapa === 'producao') s = produzindo ? 'agora' : 'proximo';
-      else if (['resultados', 'renovacao'].includes(e.etapa) && (!e.prazo || mais(e.prazo, -45) > hoje)) s = 'proximo';
-      else if (e.prazo && e.prazo < hoje && e.etapa !== 'call') s = 'atrasado';
+      else if (e.dono === 'cliente' && avisado && e.prazo && e.prazo < hoje) s = 'atrasado';
       else s = 'agora';
-      if (e.etapa === 'renovacao' && st.resultados !== 'feito' && e.prazo && mais(e.prazo, -45) <= hoje) s = 'agora';
       st[e.etapa] = s;
+      // Prazo que já passou só fica na tela quando é do cliente e ele foi avisado antes.
+      if (s !== 'feito' && s !== 'atrasado' && e.prazo && e.prazo < hoje) e.prazo = null;
       etapas.push({ cliente_id: c.cliente_id, cliente: c.cliente, etapa: e.etapa, ordem: i + 1, fase: e.fase, titulo: e.titulo, dono: e.dono, status: s,
         prazo: e.prazo ? iso(semDomingo(e.prazo)) : null, feito_em: e.feito_em ? String(e.feito_em).slice(0, 10) : null, detalhe: e.detalhe, acao: e.acao, legado });
     });
@@ -182,7 +196,6 @@ function calcularJornada(clientes, hojeISO) {
         marcar_call: 'a marcação da sua Reunião de Onboarding + Oferta',
         aprovar_identidade: 'a aprovação da identidade do seu canal',
         gravar: 'o envio das suas primeiras gravações',
-        renovacao: 'a decisão sobre a renovação',
       };
       for (const e of etC) {
         if (e.dono !== 'cliente' || !e.prazo || !TXT[e.etapa] || !['agora', 'atrasado'].includes(e.status)) continue;
@@ -191,8 +204,8 @@ function calcularJornada(clientes, hojeISO) {
         for (const [quando, tipo] of marcos) {
           if (iso(quando) !== iso(hoje)) continue;
           let t;
-          if (tipo === 'vespera') t = \`Oi, \${nome}! Passando para lembrar que amanhã é o prazo para \${TXT[e.etapa]}. Está tudo no seu painel, na aba Jornada.\`;
-          else if (tipo === 'dia') t = \`Oi, \${nome}! Hoje é o prazo para \${TXT[e.etapa]}. Leva poucos minutos e está tudo no seu painel, na aba Jornada.\`;
+          if (tipo === 'vespera') t = \`Oi, \${nome}! Passando para lembrar que amanhã é o prazo para \${TXT[e.etapa]}. Está tudo no seu painel, em Minha jornada.\`;
+          else if (tipo === 'dia') t = \`Oi, \${nome}! Hoje é o prazo para \${TXT[e.etapa]}. Leva poucos minutos e está tudo no seu painel, em Minha jornada.\`;
           else if (tipo === 'atraso1') t = \`Oi, \${nome}! Ainda falta \${TXT[e.etapa]}. Assim que você concluir no painel, o seu cronograma segue andando.\`;
           else t = \`Oi, \${nome}! \${TXT[e.etapa].charAt(0).toUpperCase() + TXT[e.etapa].slice(1)} segue pendente e está segurando os próximos passos do seu canal. Consegue concluir hoje pelo painel?\`;
           lembretes.push({ cliente_id: c.cliente_id, cliente: c.cliente, chave: e.etapa + ':' + tipo + ':' + e.prazo, dia: iso(hoje), etapa: e.etapa, tipo, texto: t + ASSINA, escalar: tipo === 'atraso3' });

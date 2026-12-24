@@ -198,7 +198,7 @@ td.n,th.n{text-align:right}
 .jr-top{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
 .jr-top .big{font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1}
 .jr-top .prog{flex:1;min-width:160px}
-.jornada{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.jornada{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .fase{background:var(--surface-2);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .fase h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .fase.atual{background:var(--accent-soft)}
@@ -268,6 +268,31 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 .crono li.hoje-linha::after{content:"";flex:1;height:2px;background:var(--accent)}
 .crono li.hoje-linha + li{border-top:0}
 @media (max-width:560px){.crono li{grid-template-columns:1fr auto}.crono li time{grid-column:1/-1}}
+/* Pacote da semana e pedidos (24/12/2026) */
+.tile .chip{align-self:flex-start}
+.semana{border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:4px;background:var(--surface)}
+.semana.atual{border-color:var(--accent)}
+.semana .cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:6px}
+.semana .cab h2{font-size:19px}
+.peca{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0}
+button.peca:hover b{color:var(--accent-text)}
+.peca time,.peca .dia{color:var(--muted);font-family:var(--f-mono);font-size:12px}
+.peca .sub{font-size:13px}
+.peca .chip{white-space:nowrap}
+.abas{display:flex;gap:8px;flex-wrap:wrap}
+.abas .btn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.opcao{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.opcao:hover{border-color:var(--accent)}
+.opcao .sub{font-size:13px}
+.ped{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.ped:first-child{border-top:0}
+.ped .n{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.ped .sub{font-size:13px;overflow-wrap:anywhere}
+.form{display:flex;flex-direction:column;gap:14px}
+.anexos{display:flex;flex-wrap:wrap;gap:8px}
+.anexos .chip button{background:none;border:0;padding:0 2px;font-weight:700}
+@media (max-width:560px){.peca{grid-template-columns:minmax(0,1fr) auto}.peca .dia{grid-column:1/-1}.ped{grid-template-columns:minmax(0,1fr) auto}.ped .n{grid-column:1/-1}}
 /* Temas quentes */
 .temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .tema{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px;text-align:left;box-shadow:0 1px 2px rgba(20,20,20,.04)}
@@ -300,7 +325,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
       <input class="pin" id="login-pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="6" pattern="[0-9]*" aria-label="Confirme o PIN" hidden>
       <p class="err" id="login-err" hidden></p>
       <button class="btn primary" id="login-btn" type="submit">Entrar</button>
-      <p class="small">Esqueceu o PIN? Avise a equipe no seu grupo do WhatsApp que a gente libera um novo.</p>
+      <p class="small">Esqueceu o PIN? Peça um novo no seu grupo do WhatsApp. É só o PIN que se resolve por lá: o resto fica aqui no painel.</p>
     </form>
   </div>
 </div>
@@ -315,7 +340,7 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
       <button data-view="gravacoes">Gravações <span class="badge" id="badge-gravar" hidden>0</span></button>
       <button data-view="temas">Temas quentes <span class="badge" id="badge-temas" hidden>0</span></button>
       <button data-view="aulas">Aulas <span class="badge" id="badge-aulas" hidden>0</span></button>
-      <button data-view="mensagens">Conversa <span class="badge" id="badge-conversa" hidden>0</span></button>
+      <button data-view="mensagens">Pedidos e conversa <span class="badge" id="badge-conversa" hidden>0</span></button>
     </nav>
     <div class="who"><div class="avatar" id="avatar"></div><div><div style="color:var(--side-active);font-weight:600" id="who-nome"></div><div id="who-fase"></div></div></div>
   </aside>
@@ -330,8 +355,9 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
         <div class="tile"><span class="chip warn">Gravação</span><span class="big" id="tile-gravar">Nada pendente</span><p class="sub" id="tile-gravar-sub">Quando tiver roteiro novo para gravar, ele aparece aqui.</p><button class="btn" data-go="gravacoes">Ver roteiros</button></div>
         <div class="tile"><span class="chip ok">Próxima publicação</span><span class="big" id="tile-pub">A definir</span><p class="sub" id="tile-pub-sub">Assim que uma peça aprovada tiver data, ela aparece aqui.</p><button class="btn" data-go="entregas">Ver calendário</button></div>
       </div>
+      <div id="semana-inicio"></div>
       <div class="panel" id="jr-box" hidden>
-        <div class="row"><div><p class="eyebrow">Do contrato à renovação</p><h2>A sua jornada</h2></div><span class="sub" style="font-size:13px">Cada etapa tem um dono e um prazo. Quando você conclui a sua parte, as próximas datas andam sozinhas.</span></div>
+        <div class="row"><div><p class="eyebrow">Do contrato à produção</p><h2>A sua jornada</h2></div><span class="sub" style="font-size:13px">Cada etapa tem um dono e um prazo. Quando você conclui a sua parte, as próximas datas andam sozinhas.</span></div>
         <div class="jr-top"><span class="big" id="jr-pct">0%</span><div class="prog"><span id="jr-bar" style="width:0%"></span></div><span class="sub" id="jr-sub"></span></div>
         <div class="jornada" id="jornada"></div>
       </div>
@@ -339,8 +365,8 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
       <div class="two">
         <div class="panel"><h2>Últimas atualizações</h2><ul class="feed" id="feed"></ul></div>
         <div class="panel"><h2>Como funciona a aprovação</h2>
-          <p class="sub">Nada vai ao ar sem o seu OK. Quando uma peça fica pronta, ela aparece em <b>Entregas</b>, na coluna "Para você aprovar". Você aprova ou pede ajuste ali mesmo, e a equipe é avisada na hora.</p>
-          <div class="rule" id="call-box">Dúvidas? Escreva em <b>Conversa</b>, aqui no painel. A equipe responde por lá e o grupo do WhatsApp fica só para avisos.</div>
+          <p class="sub" id="regra-aprovacao"></p>
+          <div class="rule" id="call-box">Quer pedir alguma coisa? Vá em <b>Pedidos e conversa</b>. Cada pedido ganha um número e você acompanha por lá. O grupo do WhatsApp fica só para avisos.</div>
         </div>
       </div>
     </section>
@@ -349,15 +375,17 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
     <section class="view" id="v-entregas" hidden>
       <div class="head"><div><p class="eyebrow">Acompanhamento</p><h1>Suas entregas</h1></div>
         <div class="legend"><span><span class="chip red">Esperando você</span></span><span><span class="chip warn">Em ajuste</span></span><span><span class="chip ok">Aprovado</span></span><span><span class="chip info">Publicado</span></span></div></div>
-      <p class="sub">Toque em uma peça para ver, aprovar ou pedir ajuste. O quadro se atualiza sozinho quando a equipe avança.</p>
-      <div class="board-wrap"><div class="board" id="board"></div></div>
+      <div class="abas" role="group" aria-label="Como ver as entregas"><button class="btn" id="aba-semana" aria-pressed="true">Por semana</button><button class="btn" id="aba-quadro" aria-pressed="false">Quadro completo</button></div>
+      <p class="sub" id="regra-entregas"></p>
+      <div id="semanas" style="display:flex;flex-direction:column;gap:14px"></div>
+      <div class="board-wrap" id="quadro" hidden><div class="board" id="board"></div></div>
     </section>
 
     <!-- CRONOGRAMA -->
     <section class="view" id="v-cronograma" hidden>
       <div class="head"><div><p class="eyebrow">Combinado com a equipe</p><h1>Cronograma</h1></div>
         <div class="legend"><span><span class="chip ok">Feito</span></span><span><span class="chip info">Previsto</span></span><span><span class="chip red">Sua vez</span></span></div></div>
-      <p class="sub">Tudo o que combinamos com você e quando. Esta lista se atualiza sozinha conforme a equipe entrega.</p>
+      <p class="sub">O que é a sua parte, o que é a nossa e quando. "Previsão" ainda pode mudar; "Previsto" já está na agenda da equipe.</p>
       <div class="panel crono" id="crono"></div>
     </section>
 
@@ -397,10 +425,12 @@ a.btn{text-decoration:none;color:inherit;display:inline-block}
 
     <!-- MENSAGENS -->
     <section class="view" id="v-mensagens" hidden>
-      <div class="head"><div><p class="eyebrow">Fale com a equipe</p><h1>Conversa</h1></div><p class="sub">Pedidos, dúvidas e combinados ficam aqui, registrados, e a resposta da equipe aparece nesta tela. O grupo do WhatsApp fica só para avisos.</p></div>
-      <div class="panel">
+      <div class="head"><div><p class="eyebrow">Fale com a equipe</p><h1>Pedidos e conversa</h1></div><p class="sub">Todo pedido ganha um número e fica com a equipe até ficar pronto. O grupo do WhatsApp é só para avisos.</p></div>
+      <div class="opcoes" id="opcoes"></div>
+      <div class="panel" id="ped-box"><h2>Meus pedidos</h2><div id="pedidos"></div></div>
+      <div class="panel" id="conversa-box"><h2>Conversa</h2>
         <div class="chat" id="chat"></div>
-        <form class="composer" id="composer"><input type="text" id="msg-in" placeholder="Escreva sua mensagem" aria-label="Mensagem" maxlength="2000"><button class="btn primary" type="submit" id="msg-btn">Enviar</button></form>
+        <form class="composer" id="composer"><input type="text" id="msg-in" placeholder="Escreva sua dúvida" aria-label="Mensagem" maxlength="2000"><button class="btn primary" type="submit" id="msg-btn">Enviar</button></form>
         <p class="small" id="msg-aviso" hidden>As mensagens pelo portal ficam disponíveis assim que o seu grupo estiver ligado. Enquanto isso, fale com a gente direto no WhatsApp.</p>
       </div>
     </section>
@@ -423,10 +453,10 @@ function salvarSessao(a){ try { localStorage.setItem('portal-sessao', JSON.strin
 function limparSessao(){ try { localStorage.removeItem('portal-sessao'); } catch (e) {} }
 let C = (lerSessao() || {}).a || '';
 let daSessao = !!C;
-const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const DEMO = ['1', 'novo'].includes(Q.get('demo')), DEMO_NOVO = Q.get('demo') === 'novo';
 const COLS = [{id:'afazer',nome:'A fazer'},{id:'producao',nome:'Em produção'},{id:'aprovar',nome:'Para você aprovar'},{id:'ajuste',nome:'Em ajuste'},{id:'aprovado',nome:'Aprovado'},{id:'publicado',nome:'Publicado'}];
 const CHIP = {aprovar:['red','Esperando você'],ajuste:['warn','Em ajuste'],aprovado:['ok','Aprovado'],publicado:['info','Publicado'],producao:['','Em produção'],afazer:['','A fazer']};
-const FEED = {aprovar:'está pronta para a sua aprovação',ajuste:'está em ajuste',aprovado:'foi aprovada',publicado:'foi publicada',producao:'está em produção',afazer:'entrou na fila'};
+const FEED = {aprovar:'está pronta para você conferir',ajuste:'está em ajuste',aprovado:'foi aprovada',publicado:'foi publicada',producao:'está em produção',afazer:'entrou na fila'};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let D = null, J = null, lastFocus = null, enviando = false;
@@ -481,9 +511,16 @@ function render(){
   const bG = $('#badge-gravar'); bG.textContent = gravar.length; bG.hidden = !gravar.length;
   if (d.resumo.proxGravar) { $('#tile-gravar').textContent = d.resumo.proxGravar.n != null ? 'Roteiro ' + String(d.resumo.proxGravar.n).padStart(2, '0') : 'Roteiro novo'; $('#tile-gravar-sub').textContent = limparRot(d.resumo.proxGravar.t) + (gravar.length > 1 ? ' e mais ' + (gravar.length - 1) + ' para gravar.' : ''); }
   if (d.resumo.proxPub) { $('#tile-pub').textContent = d.resumo.proxPub.quando; $('#tile-pub-sub').textContent = d.resumo.proxPub.t; }
-  if (d.proximaCall) $('#call-box').innerHTML = 'Próxima call com a equipe: <b>' + esc(d.proximaCall) + '</b>. Dúvidas antes disso? Escreva em <b>Conversa</b>.';
+  if (d.proximaCall) $('#call-box').innerHTML = 'Próxima call com a equipe: <b>' + esc(d.proximaCall) + '</b>. Dúvidas antes disso? Escreva em <b>Pedidos e conversa</b>.';
   $('#feed').innerHTML = d.feed.length ? d.feed.map(f => `<li><time class="mono">${esc(f.em)}</time><span><b>${esc(f.t)}</b> ${FEED[f.col] || ''}.</span></li>`).join('') : '<li><span></span><span class="sub">As novidades das suas entregas aparecem aqui.</span></li>';
-  renderBoard(); renderCrono(); renderRoteiros(); renderTemas(); renderChat(); renderJornada(); renderAulas();
+  const regra = d.aprova ? 'Cada peça só vai ao ar depois do seu OK. Quando fica pronta, ela aparece em <b>Entregas</b> e você aprova ou pede ajuste ali mesmo.'
+    : 'O pacote da semana aparece em <b>Entregas</b> antes de ir ao ar. Se quiser mudar algo, peça ajuste até o prazo que está na peça. Sem pedido, ela segue a data.';
+  $('#regra-aprovacao').innerHTML = regra;
+  $('#regra-entregas').textContent = d.aprova ? 'Toque em uma peça para ver, aprovar ou pedir ajuste. Nada vai ao ar sem o seu OK.' : 'Toque em uma peça para ver ou pedir ajuste. Sem pedido até o prazo, ela vai ao ar na data.';
+  COLS[2].nome = d.aprova ? 'Para você aprovar' : 'Prontas para conferir';
+  CHIP.aprovar[1] = d.aprova ? 'Esperando você' : 'Pronta para conferir';
+  $('#tile-a .chip').textContent = CHIP.aprovar[1];
+  renderBoard(); renderSemanas(); renderPedidos(); renderCrono(); renderRoteiros(); renderTemas(); renderChat(); renderJornada(); renderAulas();
 }
 
 function renderBoard(){
@@ -497,6 +534,149 @@ function renderBoard(){
   document.querySelectorAll('[data-card]').forEach(b => b.addEventListener('click', () => abrirCard(b.dataset.card)));
 }
 
+// Pacote da semana (24/12/2026): as peças com data, agrupadas por semana. Onde ainda não há peça, entra a previsão do cronograma.
+// Semana sem nada aparece como "em planejamento": nunca inventar data.
+const RECESSO = [['2026-12-23', '2026-12-27'], ['2026-12-31', '2027-01-03']];
+const TIPO_CARD = { Longo: 'longo', Podcast: 'longo', Short: 'short', Carrossel: 'carrossel' };
+function isoLocal(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function maisDias(s, n){ const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return isoLocal(d); }
+function segunda(s){ return maisDias(s, -((new Date(s + 'T12:00:00').getDay() + 6) % 7)); }
+function curta(s){ return s.slice(8, 10) + '/' + s.slice(5, 7); }
+function dataCard(k){ return String((k.col === 'publicado' && k.postadoEm) || k.postarEm || '').slice(0, 10); }
+function semanas(n){
+  const ini = segunda(isoLocal(new Date())), out = [];
+  for (let i = 0; i < n; i++) {
+    const de = maisDias(ini, i * 7), ate = maisDias(de, 6);
+    const dentro = s => s >= de && s <= ate;
+    const itens = D.cards.filter(k => TIPO_CARD[k.tipo] && dentro(dataCard(k))).map(k => ({ d: dataCard(k), tipo: TIPO_CARD[k.tipo], t: k.t, k }));
+    const tem = new Set(itens.map(x => x.tipo));
+    for (const c of ((J && J.cronograma) || [])) {
+      const d = String(c.data || '').slice(0, 10);
+      if (!dentro(d) || diasAte(d) < 0 || tem.has(c.tipo)) continue;
+      itens.push({ d, tipo: c.tipo, t: (TIPO_PUB[c.tipo] || c.tipo) + ' ' + String(c.n).padStart(2, '0'), previsao: true, firme: !c.provisorio });
+    }
+    itens.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+    const rec = RECESSO.find(([a, b]) => a <= ate && b >= de);
+    out.push({ de, ate, itens, rec, atual: i === 0 });
+  }
+  return out;
+}
+function linhaPeca(x){
+  const dia = SEMANA[new Date(x.d + 'T12:00:00').getDay()] + ', ' + curta(x.d);
+  if (x.previsao) return `<div class="peca"><span class="dia">${esc(dia)}</span><span><b>${esc(x.t)}</b></span><span class="chip">${x.firme ? 'Previsto' : 'Previsão'}</span></div>`;
+  const k = x.k, ch = CHIP[k.col];
+  const nota = k.col === 'aprovar' && k.limite ? (D.aprova ? 'Aprove até ' : 'Ajustes até ') + dataBR(k.limite) : (k.tipo + (k.qtd > 1 ? ' · ' + k.qtd + ' peças' : ''));
+  return `<button class="peca" data-card="${esc(k.id)}"><span class="dia">${esc(dia)}</span><span><b>${esc(k.t)}</b><span class="sub" style="display:block">${esc(nota)}</span></span><span class="chip ${ch[0]}">${esc(ch[1])}</span></button>`;
+}
+function caixaSemana(s, titulo){
+  return `<div class="semana ${s.atual ? 'atual' : ''}"><div class="cab"><h2>${esc(titulo || (s.atual ? 'Esta semana' : 'Semana de ' + curta(s.de)))}</h2><span class="sub mono">${curta(s.de)} a ${curta(s.ate)}</span></div>
+    ${s.rec ? `<p class="small">Recesso da equipe de ${curta(s.rec[0])} a ${curta(s.rec[1])}. Os pedidos feitos nesses dias ficam registrados e entram na volta.</p>` : ''}
+    ${s.itens.length ? s.itens.map(linhaPeca).join('') : '<p class="empty">Em planejamento. As peças entram aqui assim que tiverem data.</p>'}</div>`;
+}
+function ligarCards(raiz){ raiz.querySelectorAll('[data-card]').forEach(b => b.addEventListener('click', () => abrirCard(b.dataset.card))); }
+function renderSemanas(){
+  const ss = semanas(5);
+  const soltas = D.cards.filter(k => k.col === 'aprovar' && !(TIPO_CARD[k.tipo] && ss.some(s => dataCard(k) >= s.de && dataCard(k) <= s.ate)));
+  const box = $('#semanas');
+  box.innerHTML = (soltas.length ? `<div class="semana atual"><div class="cab"><h2>${D.aprova ? 'Esperando o seu OK' : 'Prontas para conferir'}</h2><span class="sub">sem data marcada ainda</span></div>${soltas.map(k => `<button class="peca" data-card="${esc(k.id)}"><span class="dia">${esc(k.tipo)}</span><span><b>${esc(k.t)}</b></span><span class="chip ${CHIP.aprovar[0]}">${esc(CHIP.aprovar[1])}</span></button>`).join('')}</div>` : '') + ss.map(s => caixaSemana(s)).join('');
+  ligarCards(box);
+  const cheia = ss.find(s => s.itens.some(x => !x.k || x.k.col !== 'publicado')) || ss.find(s => s.itens.length), ini = $('#semana-inicio');
+  ini.innerHTML = cheia ? caixaSemana(cheia, cheia.atual ? 'O seu pacote desta semana' : 'O seu próximo pacote') : '';
+  ligarCards(ini);
+}
+function abaEntregas(quadro){ $('#quadro').hidden = !quadro; $('#semanas').hidden = quadro; $('#aba-quadro').setAttribute('aria-pressed', String(quadro)); $('#aba-semana').setAttribute('aria-pressed', String(!quadro)); }
+$('#aba-semana').addEventListener('click', () => abaEntregas(false));
+$('#aba-quadro').addEventListener('click', () => abaEntregas(true));
+
+// Pedidos (24/12/2026): o pedido do painel usa a mesma linha do link de ajustes: vira card, ganha número e aceita áudio, print e arquivo.
+const ASSUNTOS = {
+  ajuste: { t: 'Ajuste em uma peça', d: 'Trocar uma frase, uma cor, uma foto, um trecho.', q: 'O que você quer mudar?', ex: 'Ex.: no 1:20, tire a frase sobre suplemento.' },
+  peca_nova: { t: 'Peça nova', d: 'Um story, uma arte, um corte que não está no pacote.', q: 'O que você precisa e para quando gostaria?', ex: 'Ex.: um story para divulgar a palestra do dia 20.' },
+  data: { t: 'Trocar uma data', d: 'Mudar o dia de uma publicação ou de uma gravação.', q: 'Qual data e para quando você quer mudar?', ex: 'Ex.: não consigo gravar nesta semana, posso enviar na próxima segunda?' },
+  material: { t: 'Enviar um material', d: 'Fotos, logo, depoimento, documento.', q: 'O que é e onde devemos usar?', ex: 'Ex.: fotos novas do ensaio, para as capas.' } };
+const PED_ST = { recebido: ['warn', 'Recebido'], fazendo: ['info', 'Em andamento'], pronto: ['ok', 'Pronto'], encerrado: ['', 'Encerrado'] };
+function numero(n){ return n ? 'Nº ' + String(n).padStart(3, '0') : ''; }
+function renderPedidos(){
+  const pode = !!(J && J.pedir);
+  $('#opcoes').hidden = !pode; $('#ped-box').hidden = !J;
+  $('#opcoes').innerHTML = Object.keys(ASSUNTOS).map(k => `<button class="opcao" data-ped="${k}"><b>${esc(ASSUNTOS[k].t)}</b><span class="sub">${esc(ASSUNTOS[k].d)}</span></button>`).join('');
+  $('#opcoes').querySelectorAll('[data-ped]').forEach(b => b.addEventListener('click', () => abrirPedido(b.dataset.ped)));
+  const ps = (J && J.pedidos) || [];
+  $('#pedidos').innerHTML = ps.length ? ps.map(x => { const st = PED_ST[x.sit] || PED_ST.recebido;
+    const quando = x.sit === 'recebido' ? 'A equipe confirma a data aqui.' : x.sit === 'fazendo' && x.previsao ? 'Previsão: ' + dataBR(x.previsao) : '';
+    return `<div class="ped"><span class="n">${esc(numero(x.n))}</span><span><b>${esc(x.peca)}</b><span class="sub" style="display:block">${esc([x.resumo, quando].filter(Boolean).join(' · '))}</span></span><span class="chip ${st[0]}">${st[1]}</span></div>`; }).join('')
+    : `<p class="sub">${pode ? 'Você ainda não fez nenhum pedido. Escolha uma opção acima para começar.' : 'Os pedidos da conta aparecem aqui. Quem faz o pedido é o dono ou sócio da conta.'}</p>`;
+}
+function abrirPedido(assunto, card){
+  const A = ASSUNTOS[assunto], ajuste = assunto === 'ajuste';
+  const pecas = D.cards.filter(k => k.col !== 'afazer' && k.col !== 'producao');
+  let audio = null, rec = null; const arquivos = [];
+  abrirGaveta(`<div class="row"><p class="eyebrow">Novo pedido</p><button class="btn ghost" id="close" aria-label="Fechar">Fechar</button></div>
+    <h2 id="d-title" style="font-size:24px">${esc(A.t)}</h2>
+    <form class="form" id="ped-form" novalidate>
+      ${ajuste ? `<label for="ped-card">Em qual peça?<select id="ped-card">${pecas.map(k => `<option value="${esc(k.id)}"${card && k.id === card.id ? ' selected' : ''}>${esc(k.t)}</option>`).join('')}<option value="">Outra peça</option></select></label>` : ''}
+      <label for="ped-txt">${esc(A.q)}<textarea id="ped-txt" maxlength="2000" placeholder="${esc(A.ex)}"></textarea></label>
+      ${ajuste ? '<label for="ped-min">Minuto do vídeo (opcional)<input type="text" id="ped-min" maxlength="8" placeholder="01:20"></label>' : ''}
+      <div class="actions"><button class="btn" type="button" id="ped-audio">Gravar áudio</button><label class="btn" for="ped-arq" style="display:inline-block;cursor:pointer">Anexar print ou arquivo</label><input type="file" id="ped-arq" multiple hidden></div>
+      <div class="anexos" id="ped-anexos"></div>
+      <p class="err" id="ped-err" hidden></p>
+      <button class="btn primary" type="submit" id="ped-ok">Enviar pedido</button>
+      <p class="small">Você recebe o número do pedido na hora. A data aparece em Meus pedidos quando a equipe confirmar.</p>
+    </form>`);
+  const erro = m => { $('#ped-err').textContent = m; $('#ped-err').hidden = !m; };
+  const listar = () => {
+    const box = $('#ped-anexos'), todos = (audio ? [audio] : []).concat(arquivos);
+    box.innerHTML = todos.map((f, i) => `<span class="chip">${esc(f === audio ? 'Áudio gravado' : f.name)} <button type="button" data-x="${i}" aria-label="Tirar">×</button></span>`).join('');
+    box.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => { const f = todos[Number(b.dataset.x)]; if (f === audio) audio = null; else arquivos.splice(arquivos.indexOf(f), 1); listar(); }));
+  };
+  $('#ped-txt').addEventListener('input', () => erro(''));
+  $('#ped-arq').addEventListener('change', e => { for (const f of e.target.files) if (arquivos.length < 10) arquivos.push(f); e.target.value = ''; listar(); });
+  const bA = $('#ped-audio');
+  bA.addEventListener('click', async () => {
+    if (rec) { rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { erro('Este navegador não grava áudio. Escreva o pedido ou anexe um áudio.'); return; }
+    try {
+      const som = await navigator.mediaDevices.getUserMedia({ audio: true }), partes = [];
+      if (!document.body.contains(bA)) { som.getTracks().forEach(x => x.stop()); return; }
+      rec = new MediaRecorder(som);
+      rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+      rec.onstop = () => { som.getTracks().forEach(x => x.stop()); const tipo = (rec.mimeType || 'audio/webm').split(';')[0]; rec = null; if (!document.body.contains(bA)) return; audio = new File(partes, 'audio.' + (/mp4/.test(tipo) ? 'm4a' : 'webm'), { type: tipo }); bA.textContent = 'Gravar de novo'; listar(); };
+      rec.start(); bA.textContent = 'Parar gravação'; erro('');
+    } catch (e) { erro('Não conseguimos usar o microfone. Escreva o pedido ou anexe um áudio.'); }
+  });
+  $('#ped-form').addEventListener('submit', async e => {
+    e.preventDefault(); erro('');
+    if (rec) { erro('Pare a gravação do áudio antes de enviar.'); return; }
+    const texto = $('#ped-txt').value.trim();
+    if (texto.length < 3 && !audio && !arquivos.length) { erro('Escreva, grave um áudio ou anexe um arquivo.'); $('#ped-txt').focus(); return; }
+    const ok = $('#ped-ok'); ok.disabled = true; enviando = true;
+    try {
+      let idAudio = ''; const ids = [];
+      if (audio) { ok.textContent = 'Enviando o áudio…'; idAudio = await subirArquivo(audio, 'audio'); }
+      for (let i = 0; i < arquivos.length; i++) { ok.textContent = 'Enviando arquivo ' + (i + 1) + ' de ' + arquivos.length + '…'; ids.push(await subirArquivo(arquivos[i], 'anexo')); }
+      ok.textContent = 'Registrando o pedido…';
+      const idCard = ajuste ? $('#ped-card').value : '';
+      const r = await api('euforia-ajustes-pedido', { method: 'POST', body: JSON.stringify({ c: J.pedir, portal: true, assunto: ajuste ? '' : assunto, card: idCard.replace(/-/g, ''), texto, minuto: ajuste ? $('#ped-min').value.trim() : '', audio: idAudio, anexos: ids }) });
+      if (!r || !r.ok) throw new Error('pedido');
+      const k = D.cards.find(c => c.id === idCard); if (k) { k.col = 'ajuste'; k.info = ''; k.limite = ''; }
+      J.pedidos = [{ n: r.n, peca: k ? k.t : A.t, resumo: texto || (audio ? 'Pedido em áudio' : 'Material enviado'), sit: 'recebido', criado: new Date().toISOString() }].concat(J.pedidos || []);
+      fechar(); render(); go('mensagens');
+      toast('Pedido ' + (r.n ? numero(r.n) + ' ' : '') + 'registrado. A equipe já foi avisada.');
+      if (!DEMO) setTimeout(() => carregar(false, true), 4000);
+    } catch (err) { erro(err.message === 'arquivo' ? 'O arquivo não subiu. Tente de novo ou envie sem ele.' : 'O pedido não foi enviado. Tente de novo em instantes.'); ok.disabled = false; ok.textContent = 'Enviar pedido'; }
+    finally { enviando = false; }
+  });
+}
+async function subirArquivo(f, papel){
+  if (DEMO) return 'demo';
+  try {
+    const r = await api('euforia-ajustes-arquivo', { method: 'POST', body: JSON.stringify({ c: J.pedir, nome: f.name, tipo: f.type || 'application/octet-stream', tamanho: f.size, papel }) });
+    const x = await fetch(r.url, { method: 'PUT', headers: { 'Content-Type': f.type || 'application/octet-stream' }, body: f });
+    const id = x.ok && (await x.json()).id; if (!id) throw 0;
+    return id;
+  } catch (e) { throw new Error('arquivo'); }
+}
+
 function abrirGaveta(html){ lastFocus = document.activeElement; $('#drawer-in').innerHTML = html; $('#scrim').hidden = false; $('#drawer').hidden = false; const x = $('#close'); if (x) { x.focus(); x.onclick = fechar; } }
 function fechar(){ $('#scrim').hidden = true; $('#drawer').hidden = true; if (lastFocus) lastFocus.focus(); }
 $('#scrim').addEventListener('click', fechar);
@@ -507,17 +687,18 @@ function abrirCard(id){
   const ch = CHIP[k.col];
   const arquivo = k.link ? `<a class="btn" href="${esc(k.link)}" target="_blank" rel="noopener">${k.col === 'publicado' ? 'Ver publicação' : 'Abrir a peça'}</a>` : '';
   let acts = '';
-  if (k.col === 'aprovar' && D.podeAprovar === false) acts = '<div class="rule">Quem aprova as peças é o dono ou sócio da conta. Se quiser comentar algo, mande em Conversa.</div>';
+  if (k.col === 'aprovar' && D.podeAprovar === false) acts = '<div class="rule">Quem aprova as peças é o dono ou sócio da conta. Se quiser comentar algo, mande em Pedidos e conversa.</div>';
   else if (k.col === 'aprovar') {
-    acts = `<div class="rule">Só publicamos depois do seu OK.${k.link ? '' : ' Se ainda não viu esta peça, peça o arquivo em Conversa.'}</div>
-    <div class="actions"><button class="btn ok" id="approve">Aprovar</button><button class="btn" id="ask">Pedir ajuste</button></div>
+    acts = `<div class="rule">${D.aprova ? 'Esta peça só vai ao ar depois do seu OK.' + (k.limite ? ' Para manter a data, aprove até ' + esc(dataBR(k.limite)) + '.' : '') : k.limite ? 'Se quiser mudar algo, peça até ' + esc(dataBR(k.limite)) + '. Sem pedido, ela vai ao ar na data.' : 'Confira e, se quiser mudar algo, peça ajuste. A data aparece aqui quando for marcada.'}</div>
+    <div class="actions"><button class="btn ok" id="approve">${D.aprova ? 'Aprovar' : 'Está ótimo'}</button><button class="btn" id="ask">Pedir ajuste</button></div>
     <form id="adj" hidden style="display:flex;flex-direction:column;gap:10px">
       <label for="adj-txt">O que você quer mudar?<textarea id="adj-txt" maxlength="1500" placeholder="Ex.: no 1:20 tire a frase sobre suplemento; troque a música por algo mais calmo."></textarea></label>
       <label for="adj-tc">Minuto do vídeo (opcional)<input type="text" id="adj-tc" maxlength="12" placeholder="01:20"></label>
       <div class="actions"><button class="btn primary" type="submit" id="adj-send">Enviar pedido de ajuste</button><button class="btn ghost" type="button" id="adj-cancel">Cancelar</button></div></form>`;
-  } else if (k.col === 'ajuste') acts = '<div class="rule">A equipe está fazendo o ajuste que você pediu. A nova versão volta para "Para você aprovar".</div>';
+  } else if (k.col === 'ajuste') acts = '<div class="rule">A equipe está fazendo o ajuste que você pediu. A nova versão volta para você conferir. Acompanhe em Pedidos e conversa.</div>';
   else if (k.col === 'aprovado') acts = `<div class="rule">Aprovado. ${esc(k.info)}.</div>`;
-  else if (k.col === 'producao') acts = '<div class="rule">A equipe está produzindo esta peça. Quando ficar pronta, ela vem para a sua aprovação.</div>';
+  else if (k.col === 'publicado' && J && J.pedir) acts = '<div class="actions"><button class="btn" id="ask">Pedir ajuste</button></div>';
+  else if (k.col === 'producao') acts = '<div class="rule">A equipe está produzindo esta peça. Quando ficar pronta, ela aparece para você conferir.</div>';
   else if (k.col === 'afazer') acts = '<div class="rule">Esta peça está na fila de produção.</div>';
   abrirGaveta(`<div class="row"><span class="chip ${ch[0]}">${ch[1]}</span><button class="btn ghost" id="close" aria-label="Fechar">Fechar</button></div>
     <h2 id="d-title" style="font-size:24px">${esc(k.t)}</h2>
@@ -525,7 +706,7 @@ function abrirCard(id){
     ${arquivo ? `<div class="actions">${arquivo}</div>` : ''}${acts}`);
   const ap = $('#approve');
   if (ap) ap.onclick = () => acao(k, 'aprovar', '', '', ap);
-  const ask = $('#ask'); if (ask) ask.onclick = () => { $('#adj').hidden = false; $('#adj-txt').focus(); };
+  const ask = $('#ask'); if (ask) ask.onclick = () => { if (J && J.pedir) { abrirPedido('ajuste', k); return; } $('#adj').hidden = false; $('#adj-txt').focus(); };
   const cancel = $('#adj-cancel'); if (cancel) cancel.onclick = () => { $('#adj').hidden = true; };
   const adj = $('#adj');
   if (adj) adj.onsubmit = e => { e.preventDefault(); const t = $('#adj-txt').value.trim(); if (t.length < 3) { $('#adj-txt').focus(); return; } acao(k, 'ajuste', t, $('#adj-tc').value.trim(), $('#adj-send')); };
@@ -549,39 +730,51 @@ async function acao(k, tipo, texto, minuto, btn){
 }
 
 // Cronograma (combinado com o cliente): vem do banco de promessas. Feito, previsto, sua vez (depende do cliente) ou em finalização.
-const CRONO_ST = { feito: ['ok', 'Feito'], previsto: ['info', 'Previsto'], suavez: ['red', 'Sua vez'], finalizando: ['warn', 'Em finalização'] };
+const CRONO_ST = { feito: ['ok', 'Feito'], previsto: ['info', 'Previsto'], previsao: ['', 'Previsão'], suavez: ['red', 'Sua vez'], finalizando: ['warn', 'Em finalização'] };
 // Cronograma vivo (19/12): a lei do cliente. Junta as etapas da jornada com prazo e as publicações do cronograma automático.
 const TIPO_PUB = { longo: 'Vídeo longo', short: 'Short', carrossel: 'Carrossel' };
 function cronoVivo(){
-  if (!J || !J.etapas || !J.etapas.length) return null;
-  const it = [];
-  for (const e of J.etapas) {
-    const quando = e.status === 'feito' ? (e.feito_em || e.prazo) : e.prazo;
-    if (!quando || e.etapa === 'producao' || (e.etapa === 'estreia' && (J.cronograma || []).length)) continue;
+  const it = [], quando30 = maisDias(isoLocal(new Date()), -30);
+  for (const e of ((J && J.etapas) || [])) {
+    const quando = e.status === 'feito' ? e.feito_em : e.prazo;
+    if (!quando || e.etapa === 'producao' || e.etapa === 'estreia' || (e.etapa === 'gravar' && J.cronograma.length)) continue;
     const sua = e.dono === 'cliente';
     const estado = e.status === 'feito' ? 'feito' : (sua && (e.status === 'agora' || e.status === 'atrasado')) ? 'suavez' : 'previsto';
     it.push({ d: String(quando).slice(0, 10), t: e.titulo, quem: sua ? 'Sua parte' : 'Euforia', estado, atrasado: e.status === 'atrasado' });
   }
-  for (const k of (J.cronograma || [])) {
-    const d = String(k.data || '').slice(0, 10); if (!d) continue;
-    const nome = (TIPO_PUB[k.tipo] || k.tipo) + (k.n ? ' ' + String(k.n).padStart(2, '0') : '');
-    it.push({ d, t: nome + ' no ar' + (k.titulo ? ' · ' + k.titulo : ''), quem: 'Euforia', estado: diasAte(d) < 0 ? 'feito' : 'previsto', pub: true });
+  // Peças reais primeiro; a previsão do cronograma só preenche a semana em que ainda não há peça daquele tipo.
+  const ocupada = new Set();
+  for (const k of D.cards) {
+    const d = dataCard(k), tipo = TIPO_CARD[k.tipo]; if (!d || !tipo) continue;
+    ocupada.add(tipo + segunda(d));
+    if (k.col === 'publicado') { if (d >= quando30) it.push({ d, t: k.t + ' no ar', quem: 'Euforia', estado: 'feito' }); }
+    else if (diasAte(d) >= 0) it.push({ d, t: k.t + ' no ar', quem: 'Euforia', estado: 'previsto' });
+    if (k.col === 'aprovar' && k.limite) it.push({ d: k.limite, t: (D.aprova ? 'Aprovar: ' : 'Conferir: ') + k.t, quem: 'Sua parte', estado: 'suavez' });
+  }
+  // Peça por peça só nas duas primeiras semanas; depois, só os vídeos longos (a semana inteira aparece em Entregas).
+  const prev = ((J && J.cronograma) || []).filter(k => diasAte(k.data) >= 0), corte = prev.length ? maisDias(prev.map(k => String(k.data).slice(0, 10)).sort()[0], 13) : '';
+  for (const k of prev) {
+    const d = String(k.data).slice(0, 10); if ((k.tipo !== 'longo' && d > corte) || ocupada.has(k.tipo + segunda(d))) continue;
+    const nome = (TIPO_PUB[k.tipo] || k.tipo) + (k.n ? ' ' + String(k.n).padStart(2, '0') : ''), estado = k.provisorio ? 'previsao' : 'previsto';
+    it.push({ d, t: nome + ' no ar', quem: 'Euforia', estado, pub: true });
     if (k.tipo === 'longo' && k.prazo_bruto) {
       const pb = String(k.prazo_bruto).slice(0, 10), n = diasAte(pb);
-      it.push({ d: pb, t: 'Enviar a gravação do ' + nome.toLowerCase(), quem: 'Sua parte', estado: n < -3 ? 'feito' : n <= 7 ? 'suavez' : 'previsto', atrasado: n < 0 && n >= -3 });
+      if (n >= 0) it.push({ d: pb, t: 'Enviar a gravação do ' + nome.toLowerCase(), quem: 'Sua parte', estado: n <= 7 && !k.provisorio ? 'suavez' : estado });
     }
   }
+  for (const c of (D.cronograma || [])) if (c.dia && c.estado !== 'finalizando') it.push({ d: c.dia, t: c.t, quem: c.estado === 'suavez' ? 'Sua parte' : 'Euforia', estado: c.estado });
   it.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.quem === 'Sua parte' ? -1 : 1));
   return it;
 }
 function renderCronoVivo(it){
+  const provisorio = it.some(x => x.estado === 'previsao'), casa = !((J && J.cronograma) || []).length;
   const feitos = it.filter(x => x.estado === 'feito').length, pct = it.length ? Math.round(feitos * 100 / it.length) : 0;
   const suaVez = it.filter(x => x.estado === 'suavez').length;
   const b = $('#badge-crono'); b.textContent = suaVez; b.hidden = !suaVez;
   const prox = it.find(x => x.estado !== 'feito' && diasAte(x.d) >= 0);
   const box = $('#crono-box');
   if (prox) { box.innerHTML = 'Próximo do cronograma: <b>' + esc(prox.t) + '</b>, ' + esc(dataBR(prox.d)) + '. <a href="#" data-go="cronograma">Ver cronograma</a>'; box.hidden = false; } else box.hidden = true;
-  let html = `<div class="crono-top"><span class="big">${pct}%</span><div class="prog"><span style="width:${pct}%"></span></div><span class="sub">do cronograma já cumprido</span></div>`, mes = '', linhaHoje = false;
+  let html = casa ? '' : `<div class="crono-top"><span class="big">${pct}%</span><div class="prog"><span style="width:${pct}%"></span></div><span class="sub">do cronograma já cumprido</span></div>`, mes = '', linhaHoje = false;
   const NOMES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   for (const x of it) {
     const dt = new Date(x.d + 'T12:00:00'), m = NOMES[dt.getMonth()] + ' ' + dt.getFullYear();
@@ -590,7 +783,7 @@ function renderCronoVivo(it){
     const st = x.atrasado && x.estado !== 'feito' ? ['red', 'Atrasado'] : (CRONO_ST[x.estado] || CRONO_ST.previsto);
     html += `<li class="${x.estado === 'feito' ? 'feito' : ''}${x.estado === 'suavez' ? ' hoje' : ''}"><time class="mono">${esc(SEMANA[dt.getDay()] + ', ' + String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0'))}</time><div><b>${esc(x.t)}</b><div class="quem ${x.quem === 'Sua parte' ? 'cli' : ''}">${esc(x.quem)}</div></div><span class="chip ${st[0]}">${st[1]}</span></li>`;
   }
-  $('#crono').innerHTML = html + '</ul><p class="small" style="margin-top:14px">As datas andam sozinhas: quando você conclui a sua parte, as próximas se ajustam.</p>';
+  $('#crono').innerHTML = (provisorio ? '<div class="rule">Este é o caminho do seu canal. As datas marcadas como <b>Previsão</b> firmam quando você responder o formulário de entrada.</div>' : '') + html + '</ul><p class="small" style="margin-top:14px">' + (casa ? 'As próximas peças entram aqui assim que tiverem data.' : 'Cada vídeo longo vem com os shorts e o carrossel da mesma semana. As datas se ajustam quando você conclui a sua parte.') + '</p>';
   document.querySelectorAll('#crono-box [data-go]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); go(x.dataset.go); }));
 }
 function renderCrono(){
@@ -661,7 +854,7 @@ function pedirTema(id){
     <p class="small">A equipe já usa o que sabe de você: sua trajetória, suas histórias e o seu negócio. Se quiser, conte algo a mais aqui.</p>
     <p class="small">É o seu pedido do mês: este roteiro entra como um dos roteiros do seu pacote.</p>
     <div class="actions"><button class="btn primary" id="tema-ok">Pedir roteiro</button></div>`
-    : '<div class="rule">Quem pede roteiros é o dono ou sócio da conta. Se gostou deste tema, avise em Conversa.</div>'}`);
+    : '<div class="rule">Quem pede roteiros é o dono ou sócio da conta. Se gostou deste tema, avise em Pedidos e conversa.</div>'}`);
   const ok = $('#tema-ok'); if (!ok) return;
   ok.onclick = async () => {
     ok.disabled = true; ok.textContent = 'Enviando…';
@@ -761,7 +954,7 @@ $('#send-file').addEventListener('click', async () => {
     toast('Gravação recebida. Obrigado!'); setTimeout(() => carregar(false, true), 4000);
     escolhido = null; file.value = ''; $('#file-name').textContent = 'Tem outro vídeo? Escolha aqui.';
   } catch (e) {
-    $('#up-txt').textContent = e.message === 'pasta' ? 'Sua pasta de gravações ainda não está pronta. Avise a equipe em Conversa.' : 'O envio parou no meio. Toque em "Enviar gravação" de novo.';
+    $('#up-txt').textContent = e.message === 'pasta' ? 'Sua pasta de gravações ainda não está pronta. Avise a equipe em Pedidos e conversa.' : 'O envio parou no meio. Toque em "Enviar gravação" de novo.';
   } finally { enviando = false; btn.disabled = false; }
 });
 
@@ -781,13 +974,14 @@ function quandoTxt(e){
   if (e.status === 'feito') return e.feito_em ? 'Feito em ' + dataBR(e.feito_em) : 'Feito';
   if (!e.prazo) return e.status === 'proximo' ? 'Depende da etapa anterior' : '';
   const n = diasAte(e.prazo);
+  if (e.etapa === 'estreia' && (J.cronograma || []).some(k => k.provisorio)) return 'Previsão: ' + dataBR(e.prazo);
   if (e.etapa === 'call' || e.etapa === 'estreia') return dataBR(e.prazo);
   if (n < 0) return 'Prazo era ' + dataBR(e.prazo);
   if (n === 0) return 'Prazo: hoje';
   if (n === 1) return 'Prazo: amanhã';
   return 'Até ' + dataBR(e.prazo);
 }
-const FASES = ['Entrada', 'Onboarding', 'Lançamento', 'Produção', 'Renovação'];
+const FASES = ['Entrada', 'Onboarding', 'Lançamento', 'Produção'];
 function renderJornada(){
   const box = $('#jr-box'), sv = $('#suavez');
   if (!J || !J.etapas || !J.etapas.length) { box.hidden = true; sv.hidden = true; return; }
@@ -795,6 +989,7 @@ function renderJornada(){
   const es = J.etapas;
   $('#jr-pct').textContent = (J.pct || 0) + '%'; $('#jr-bar').style.width = (J.pct || 0) + '%';
   const atual = (es.find(e => e.status === 'atrasado' || e.status === 'agora') || es[es.length - 1]).fase;
+  box.hidden = es.every(e => e.status === 'feito' || e.etapa === 'producao'); // já em produção: a semana vale mais que a linha do tempo
   $('#jr-sub').textContent = 'da jornada concluída · etapa atual: ' + atual;
   $('#jornada').innerHTML = FASES.map(f => {
     const lista = es.filter(e => e.fase === f);
@@ -907,53 +1102,66 @@ $('#composer').addEventListener('submit', async e => {
   btn.disabled = false;
 });
 
-// Demonstração (?demo=1): dados de exemplo, nada é enviado.
+// Demonstração: ?demo=1 (cliente que já está na casa) e ?demo=novo (cliente que acabou de entrar). Dados de exemplo, nada é enviado.
 function demoApi(path, opts){
   const wait = v => new Promise(r => setTimeout(() => r(v), 350));
-  if (path.startsWith('euforia-portal-dados')) return wait(JSON.parse(JSON.stringify(DEMO_DADOS)));
-  if (path === 'euforia-painel-cliente') { const b = JSON.parse(opts.body); const j = JSON.parse(JSON.stringify(DEMO_JORNADA)); if (b.acao === 'canal') { j.canal_ok = true; j.canal.acesso_ok = b.canal === 'dei_acesso'; } return wait(j); }
+  if (path.startsWith('euforia-portal-dados')) return wait(JSON.parse(JSON.stringify(DEMO_NOVO ? DEMO_DADOS_NOVO : DEMO_DADOS)));
+  if (path === 'euforia-painel-cliente') { const b = JSON.parse(opts.body); const j = JSON.parse(JSON.stringify(DEMO_NOVO ? DEMO_JORNADA : DEMO_JORNADA_CASA)); if (b.acao === 'canal') { j.canal_ok = true; j.canal.acesso_ok = b.canal === 'dei_acesso'; } return wait(j); }
   if (path.startsWith('euforia-portal-roteiro')) return wait({ ok: true, partes: [{ k: 'h', t: 'Gancho · 0 a 20s' }, { k: 'p', t: 'Você já tentou organizar a rotina e uma semana depois estava tudo bagunçado de novo?' }, { k: 'p', t: 'Notas de gravação: tom de conversa, olhando para a câmera.' }, { k: 'h', t: 'Bloco 1 · Por que começar pela base' }, { k: 'p', t: 'Texto de exemplo do roteiro.' }] });
   if (path === 'euforia-portal-gravacao') { const b = JSON.parse(opts.body); return wait(b.etapa === 'iniciar' ? { ok: false, motivo: 'demo' } : { ok: true }); }
+  if (path === 'euforia-ajustes-pedido') return wait({ ok: true, n: 48 });
   return wait({ ok: true });
 }
 
 function demoData(n){ const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
-const DEMO_JORNADA = { ok: true, pessoa: 'Camila', pct: 43, suaVez: ['canal', 'marcar_call'],
-  formulario: '#', agendar: '#', canal: { tem: 'Não tenho canal', criar: '', acesso_ok: false, email_gerente: '' },
+const DEMO_AULAS = ['bem-vindo', 'painel', 'cronograma', 'gravar', 'enviar', 'plano-b', 'aprovar', 'crescer', 'bambu', 'lancamento', 'instagram', 'oferta'].map((a, i) => ({ aula: a, titulo: ['Bem-vindo: como o seu canal é feito', 'O seu painel em três minutos', 'O cronograma é o seu guia', 'Como gravar com o celular', 'Como enviar a gravação', 'Quando não der para gravar', 'Como aprovar e pedir ajuste', 'Como o seu canal cresce', 'O bambu chinês: por que os primeiros meses são de raiz', 'A semana do lançamento', 'O que fazer com o pacote da semana', 'Da audiência à venda'][i], liberada: i < 3, vista: i === 0, liberada_em: i < 3 ? demoData(-6) : null, nova: a === 'bambu' || a === 'lancamento' }));
+const DEMO_HOJE = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' });
+const DEMO_SEG = segunda(isoLocal(new Date())); // as semanas da demonstração andam com o dia de hoje
+const demoDia = (semana, dia) => maisDias(DEMO_SEG, semana * 7 + dia);
+const demoLimite = s => { do s = maisDias(s, -1); while ([0, 6].includes(new Date(s + 'T12:00:00').getDay()) || RECESSO.some(([a, b]) => s >= a && s <= b)); return s; };
+const DEMO_JORNADA = { ok: true, pessoa: 'Rafael', pct: 17, suaVez: ['formulario'], formulario: '#', agendar: '#', canal: { tem: '', criar: '', acesso_ok: false, email_gerente: '' }, pedir: 'demo', pedidos: [],
   etapas: [
-    { etapa: 'contrato', fase: 'Entrada', titulo: 'Contrato assinado', dono: 'euforia', status: 'feito', feito_em: demoData(-6), detalhe: 'Bem-vindo ao Grupo Euforia.' },
-    { etapa: 'grupo', fase: 'Entrada', titulo: 'Grupo de avisos e painel liberados', dono: 'euforia', status: 'feito', feito_em: demoData(-6), detalhe: 'O grupo do WhatsApp é só para avisos. Pedidos e conversas ficam aqui no painel.' },
-    { etapa: 'formulario', fase: 'Entrada', titulo: 'Responder o formulário de entrada', dono: 'cliente', status: 'feito', feito_em: demoData(-4), detalhe: 'É o passo mais importante.', acao: 'formulario' },
-    { etapa: 'canal', fase: 'Entrada', titulo: 'Criar o seu canal e nos dar acesso', dono: 'cliente', status: 'atrasado', prazo: demoData(-1), detalhe: 'Crie o canal com o seu e-mail e convide estrategia@euforiamedia.com.br como Editor. Se travar, marque no painel que prefere que a gente crie.', acao: 'canal' },
-    { etapa: 'fotos', fase: 'Entrada', titulo: 'Enviar as suas fotos', dono: 'cliente', status: 'feito', feito_em: demoData(-4), detalhe: 'Fotos em alta, de rosto, com boa luz.' },
-    { etapa: 'marcar_call', fase: 'Entrada', titulo: 'Marcar a Reunião de Onboarding + Oferta', dono: 'cliente', status: 'agora', prazo: demoData(1), detalhe: 'Escolha o melhor horário na agenda.', acao: 'agendar' },
+    { etapa: 'contrato', fase: 'Entrada', titulo: 'Contrato assinado', dono: 'euforia', status: 'feito', feito_em: demoData(0), detalhe: 'Bem-vindo ao Grupo Euforia.' },
+    { etapa: 'grupo', fase: 'Entrada', titulo: 'Grupo de avisos e painel liberados', dono: 'euforia', status: 'feito', feito_em: demoData(0), detalhe: 'O grupo do WhatsApp é só para avisos. Pedidos e conversas ficam aqui no painel.' },
+    { etapa: 'formulario', fase: 'Entrada', titulo: 'Responder o formulário de entrada', dono: 'cliente', status: 'agora', prazo: demoData(5), detalhe: 'É o passo mais importante. Com ele sabemos do seu canal, das suas fotos e da sua marca, e o seu cronograma começa a andar.', acao: 'formulario' },
+    { etapa: 'canal', fase: 'Entrada', titulo: 'Dar acesso do seu canal à Euforia', dono: 'cliente', status: 'proximo', detalhe: 'Siga o tutorial do YouTube Studio.', acao: 'canal' },
+    { etapa: 'fotos', fase: 'Entrada', titulo: 'Enviar as suas fotos', dono: 'cliente', status: 'proximo', detalhe: 'Fotos em alta, de rosto, com boa luz.' },
+    { etapa: 'marcar_call', fase: 'Entrada', titulo: 'Marcar a Reunião de Onboarding + Oferta', dono: 'cliente', status: 'proximo', detalhe: 'Escolha o melhor horário na agenda.', acao: 'agendar' },
     { etapa: 'preparo', fase: 'Onboarding', titulo: 'Preparamos identidade, pautas e roteiros', dono: 'euforia', status: 'proximo', detalhe: 'Nome e descrição do canal, banner, capas, pautas e os primeiros roteiros.' },
     { etapa: 'call', fase: 'Onboarding', titulo: 'Reunião de Onboarding + Oferta', dono: 'euforia', status: 'proximo', detalhe: 'A data aparece aqui assim que você marcar.' },
     { etapa: 'aprovar_identidade', fase: 'Onboarding', titulo: 'Aprovar a identidade do canal', dono: 'cliente', status: 'proximo', detalhe: 'Cada peça tem até 2 rodadas de ajuste.', acao: 'entregas' },
-    { etapa: 'gravar', fase: 'Onboarding', titulo: 'Gravar e enviar os primeiros vídeos', dono: 'cliente', status: 'proximo', detalhe: 'A gravação precisa chegar 7 dias antes da data de cada vídeo.', acao: 'gravacoes' },
-    { etapa: 'estreia', fase: 'Lançamento', titulo: 'Estreia do canal', dono: 'euforia', status: 'proximo', prazo: demoData(26), detalhe: 'Primeiro vídeo no ar.' },
-    { etapa: 'producao', fase: 'Produção', titulo: 'Produção semanal', dono: 'euforia', status: 'proximo', detalhe: 'Toda semana: você grava até 7 dias antes, aprova o pacote 2 dias antes e o vídeo vai ao ar na data.' },
-    { etapa: 'resultados', fase: 'Renovação', titulo: 'Relatório de resultados do período', dono: 'euforia', status: 'proximo', detalhe: 'O que o canal entregou e os próximos passos.' },
-    { etapa: 'renovacao', fase: 'Renovação', titulo: 'Decidir a renovação', dono: 'cliente', status: 'proximo', detalhe: 'A data aparece aqui conforme o seu contrato.' } ],
-  aulas: ['bem-vindo', 'painel', 'cronograma', 'gravar', 'enviar', 'plano-b', 'aprovar', 'crescer', 'bambu', 'lancamento', 'instagram', 'oferta'].map((a, i) => ({ aula: a, titulo: ['Bem-vindo: como o seu canal é feito', 'O seu painel em três minutos', 'O cronograma é o seu guia', 'Como gravar com o celular', 'Como enviar a gravação', 'Quando não der para gravar', 'Como aprovar e pedir ajuste', 'Como o seu canal cresce', 'O bambu chinês: por que os primeiros meses são de raiz', 'A semana do lançamento', 'O que fazer com o pacote da semana', 'Da audiência à venda'][i], liberada: i < 3, vista: i === 0, liberada_em: i < 3 ? demoData(-6) : null, nova: a === 'bambu' || a === 'lancamento' })),
-  conversa: [{ id: 1, autor: 'cliente', pessoa: 'Camila', texto: 'Oi! Não consegui criar o canal, aparece um erro de verificação.', criado: new Date(Date.now() - 3 * 36e5).toISOString() }, { id: 2, autor: 'equipe', pessoa: 'Equipe', texto: 'Oi, Camila! Sem problema: na sua jornada, toque em "Criar o seu canal" e escolha "Não sei criar: criem para mim". A gente cria e manda o acesso de gerente para o seu e-mail.', criado: new Date(Date.now() - 2 * 36e5).toISOString() }],
-  cronograma: [1,2,3,4,5,6,7,8].map(i => ({ tipo: 'longo', n: i, data: demoData(26 + (i - 1) * 7), titulo: '', prazo_bruto: demoData(19 + (i - 1) * 7) }))
-    .concat([1,2,3,4,5,6].map(i => ({ tipo: 'short', n: i, data: demoData(27 + Math.floor((i - 1) / 3) * 7 + [0, 1, 4][(i - 1) % 3]), titulo: '' }))) };
-const DEMO_DADOS = {"ok":true,"nome":"Camila Rocha","primeiro":"Camila","fase":"Produção","hoje":"segunda-feira, 26 de outubro","proximaCall":"quinta-feira, 29/10 às 15h00","temGrupo":true,"temDrive":true,
- "resumo":{"aprovar":2,"proxPub":{"t":"Short · Café sem açúcar dá certo?","quando":"qua, 28/10"},"proxGravar":{"id":"r8","n":8,"t":"Lanche que sacia","status":"gravar"}},
- "cards":[{"id":"1","t":"Longo 05 · Os 3 erros do café da manhã","tipo":"Longo","qtd":1,"col":"aprovar","info":"","link":"#"},{"id":"2","t":"Carrossel · Mitos da proteína","tipo":"Carrossel","qtd":1,"col":"aprovar","info":"","link":""},
-  {"id":"3","t":"Carrossel · Água ao longo do dia","tipo":"Carrossel","qtd":1,"col":"ajuste","info":"","link":""},{"id":"4","t":"Longo 06 · Jejum funciona?","tipo":"Longo","qtd":1,"col":"producao","info":"Previsto para ir ao ar qui, 29/10","link":""},
-  {"id":"5","t":"Shorts do Roteiro 07","tipo":"Short","qtd":3,"col":"afazer","info":"","link":""},{"id":"6","t":"Short · Café sem açúcar dá certo?","tipo":"Short","qtd":1,"col":"aprovado","info":"Vai ao ar qua, 28/10","link":"#"},
-  {"id":"7","t":"Longo 04 · Lanche da tarde","tipo":"Longo","qtd":1,"col":"publicado","info":"Publicado sex, 23/10","link":"#"}],
+    { etapa: 'gravar', fase: 'Onboarding', titulo: 'Gravar e enviar os primeiros vídeos', dono: 'cliente', status: 'proximo', prazo: demoDia(4, 1), detalhe: 'A gravação precisa chegar 7 dias antes da data de cada vídeo.', acao: 'gravacoes' },
+    { etapa: 'estreia', fase: 'Lançamento', titulo: 'Estreia do canal', dono: 'euforia', status: 'proximo', prazo: demoDia(5, 1), detalhe: 'Previsão. A data firma quando você responder o formulário e marcar a reunião.' },
+    { etapa: 'producao', fase: 'Produção', titulo: 'Produção semanal', dono: 'euforia', status: 'proximo', detalhe: 'Toda semana: você envia a gravação até 7 dias antes e o pacote chega no painel 2 dias antes.' } ],
+  aulas: DEMO_AULAS, conversa: [],
+  cronograma: [0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [{ tipo: 'longo', n: i + 1, data: demoDia(5 + i, 1), titulo: '', prazo_bruto: demoDia(4 + i, 1), provisorio: true }].concat([2, 4, 5].map((d, x) => ({ tipo: 'short', n: i * 3 + x + 1, data: demoDia(5 + i, d), titulo: '', provisorio: true })), [{ tipo: 'carrossel', n: i + 1, data: demoDia(5 + i, 3), titulo: '', provisorio: true }])) };
+const DEMO_JORNADA_CASA = { ok: true, pessoa: 'Camila', pct: 100, suaVez: [], formulario: '', agendar: '#', canal: { tem: '', criar: '', acesso_ok: true, email_gerente: '' }, pedir: 'demo',
+  etapas: DEMO_JORNADA.etapas.map(e => ({ ...e, prazo: null, feito_em: null, status: e.etapa === 'producao' ? 'agora' : 'feito' })),
+  aulas: DEMO_AULAS.map(a => ({ ...a, liberada: true, liberada_em: demoData(-60), vista: a.aula !== 'bambu' })), cronograma: [],
+  pedidos: [
+    { n: 47, peca: 'Carrossel · Água ao longo do dia', resumo: 'Trocar a foto do primeiro card', sit: 'fazendo', previsao: demoDia(1, 2) },
+    { n: 46, peca: 'Peça nova', resumo: 'Story para divulgar a palestra', sit: 'recebido', previsao: '' },
+    { n: 41, peca: 'Longo 04 · Lanche da tarde', resumo: 'Tirar a frase do minuto 1:20', sit: 'pronto', previsao: '' } ],
+  conversa: [{ id: 1, autor: 'cliente', pessoa: 'Camila', texto: 'Posso gravar o próximo vídeo no consultório?', criado: new Date(Date.now() - 3 * 36e5).toISOString() }, { id: 2, autor: 'equipe', pessoa: 'Equipe', texto: 'Oi, Camila! Pode sim. Só cuide para a luz vir de frente e o ambiente estar em silêncio.', criado: new Date(Date.now() - 2 * 36e5).toISOString() }] };
+const DEMO_DADOS = {"ok":true,"nome":"Camila Rocha","primeiro":"Camila","fase":"Produção","hoje":DEMO_HOJE,"proximaCall":"","temGrupo":true,"temDrive":true,"aprova":false,
+ "resumo":{"aprovar":2,"proxPub":{"t":"Short · Café sem açúcar dá certo?","quando":dataBR(demoDia(1, 0))},"proxGravar":{"id":"r8","n":8,"t":"Lanche que sacia","status":"gravar"}},
+ "cards":[{"id":"7","t":"Longo 04 · Lanche da tarde","tipo":"Longo","qtd":1,"col":"publicado","info":"Publicado","link":"#","postarEm":demoDia(0, 0),"postadoEm":demoDia(0, 0)},
+  {"id":"6","t":"Short · Café sem açúcar dá certo?","tipo":"Short","qtd":1,"col":"aprovado","info":"Vai ao ar " + dataBR(demoDia(1, 0)),"link":"#","postarEm":demoDia(1, 0)},
+  {"id":"1","t":"Longo 05 · Os 3 erros do café da manhã","tipo":"Longo","qtd":1,"col":"aprovar","info":"Previsto para ir ao ar " + dataBR(demoDia(1, 3)),"link":"#","postarEm":demoDia(1, 3),"limite":demoLimite(demoDia(1, 3))},
+  {"id":"2","t":"Carrossel · Mitos da proteína","tipo":"Carrossel","qtd":1,"col":"aprovar","info":"Previsto para ir ao ar " + dataBR(demoDia(1, 4)),"link":"#","postarEm":demoDia(1, 4),"limite":demoLimite(demoDia(1, 4))},
+  {"id":"3","t":"Carrossel · Água ao longo do dia","tipo":"Carrossel","qtd":1,"col":"ajuste","info":"","link":"","postarEm":demoDia(2, 2)},
+  {"id":"4","t":"Longo 06 · Jejum funciona?","tipo":"Longo","qtd":1,"col":"producao","info":"Previsto para ir ao ar " + dataBR(demoDia(2, 3)),"link":"","postarEm":demoDia(2, 3)},
+  {"id":"5","t":"Shorts do Roteiro 07","tipo":"Short","qtd":3,"col":"afazer","info":"","link":"","postarEm":demoDia(2, 4)}],
  "roteiros":[{"id":"r8","n":8,"t":"Lanche que sacia","status":"gravar"},{"id":"r7","n":7,"t":"Jejum funciona?","status":"gravado"}],
- "mensagens":[{"eu":false,"t":"Oi, Camila! O Longo 05 já está no portal para você aprovar.","quem":"Érica · suporte","em":"26/10 09:15"},{"eu":true,"t":"Oba! Vou ver no almoço.","quem":"você","em":"26/10 09:31"}],
+ "mensagens":[],
  "temasSemana":"segunda-feira, 26/10","temaDisponivel":true,"temas":[
   {"id":"t1","origem":"Em alta no Brasil","quente":3,"novo":true,"status":"livre","t":"Canetas para emagrecer na boca do povo","porque":"Todo mundo está falando das canetas para perder peso: notícia, meme, conversa de almoço.","gancho":"Você atende quem chega querendo atalho. Mostre o que acontece com a alimentação de quem usa a caneta sem acompanhamento.","titulo":"Usei a caneta e parei de comer: e agora?"},
   {"id":"t2","origem":"Data que vem aí","quente":2,"novo":true,"status":"livre","t":"Festas de fim de ano chegando","porque":"Começa a contagem para confraternizações e ceias. As buscas por \"como não engordar nas festas\" sobem todo ano nesta época.","gancho":"Conte como você mesma faz nas festas da sua família e dê um plano simples de 3 passos.","titulo":"Como eu como na ceia sem culpa (e sem dieta)"},
   {"id":"t3","origem":"Trend nas redes","quente":2,"novo":true,"status":"livre","t":"Receitas virais de doce de 3 ingredientes","porque":"Vídeos de receitas rápidas estão entre os mais vistos da semana.","gancho":"Teste uma receita viral e diga, como nutricionista, o que realmente tem nela. Funciona muito bem em short.","titulo":"Testei a receita viral: nutricionista reage"},
   {"id":"t4","origem":"Do seu nicho","quente":1,"novo":false,"status":"pronto","t":"Proteína em tudo: café, pão, sorvete","porque":"Produtos \"proteicos\" tomaram o mercado e geram muita dúvida.","gancho":"Compare rótulos de produtos do mercado com uma refeição comum.","titulo":"Vale pagar mais caro no \"proteico\"?"}],
- "cronoPct":40,"proxMarco":{"t":"Longo 06 no ar","quando":"qui, 29/10"},"cronograma":[{"t":"Identidade visual aprovada","quando":"seg, 19/10","mes":"outubro","estado":"feito","hoje":false},{"t":"Longo 04 no ar","quando":"sex, 23/10","mes":"outubro","estado":"feito","hoje":false},{"t":"Aprovar o Longo 05","quando":"seg, 26/10","mes":"outubro","estado":"suavez","hoje":true},{"t":"Longo 06 no ar","quando":"qui, 29/10","mes":"outubro","estado":"previsto","hoje":false},{"t":"Página de vendas no ar","quando":"ter, 03/11","mes":"novembro","estado":"previsto","hoje":false}],
- "feed":[{"em":"26/10 09:14","t":"Longo 05 · Os 3 erros do café da manhã","col":"aprovar"},{"em":"25/10 18:02","t":"Carrossel · Água ao longo do dia","col":"ajuste"},{"em":"23/10 17:02","t":"Longo 04 · Lanche da tarde","col":"publicado"}]};
+ "cronoPct":null,"proxMarco":null,"cronograma":[],
+ "feed":[{"em":"09:14","t":"Longo 05 · Os 3 erros do café da manhã","col":"aprovar"},{"em":"ontem","t":"Carrossel · Água ao longo do dia","col":"ajuste"},{"em":"seg","t":"Longo 04 · Lanche da tarde","col":"publicado"}]};
+const DEMO_DADOS_NOVO = Object.assign({}, DEMO_DADOS, { nome: 'Rafael Nogueira', primeiro: 'Rafael', fase: 'Onboarding', aprova: true, resumo: { aprovar: 0, proxPub: null, proxGravar: null }, cards: [], roteiros: [], temas: [], temasSemana: '', feed: [] });
 
 $('#sair').addEventListener('click', () => { limparSessao(); location.href = location.pathname + (P ? '?p=' + P : ''); });
 if (DEMO) $('#sair').hidden = true;

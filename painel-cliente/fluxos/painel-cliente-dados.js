@@ -55,14 +55,20 @@ canal AS (
   RETURNING 1)
 SELECT
   (SELECT coalesce(json_agg(json_build_object('etapa', e.etapa, 'fase', e.fase, 'titulo', e.titulo, 'dono', e.dono, 'status', e.status, 'prazo', e.prazo, 'feito_em', e.feito_em, 'detalhe', e.detalhe, 'acao', e.acao) ORDER BY e.ordem), '[]'::json)
-     FROM jornada_etapa e WHERE e.cliente_id = (SELECT cli FROM p)) AS etapas,
+     FROM jornada_etapa e WHERE e.cliente_id = (SELECT cli FROM p) AND e.etapa NOT IN ('resultados', 'renovacao')) AS etapas,
   (SELECT coalesce(json_agg(json_build_object('aula', x.aula, 'titulo', x.titulo, 'liberada', x.liberada, 'liberada_em', x.liberada_em, 'nova', x.nova, 'vista', x.vista_em IS NOT NULL OR x.aula = (SELECT aula FROM p))), '[]'::json)
      FROM jornada_aula x WHERE x.cliente_id = (SELECT cli FROM p)) AS aulas,
   (SELECT coalesce(json_agg(m ORDER BY m.criado), '[]'::json) FROM (
      SELECT * FROM (SELECT id, autor, pessoa, texto, criado FROM painel_conversa WHERE cliente_id = (SELECT cli FROM p) ORDER BY criado DESC LIMIT 120) h
      UNION ALL SELECT id, autor, pessoa, texto, criado FROM ins) m) AS conversa,
-  (SELECT coalesce(json_agg(json_build_object('tipo', k.tipo, 'n', k.n, 'data', k.data, 'titulo', k.titulo, 'prazo_bruto', k.prazo_bruto) ORDER BY k.data, k.tipo, k.n), '[]'::json)
+  (SELECT coalesce(json_agg(json_build_object('tipo', k.tipo, 'n', k.n, 'data', k.data, 'titulo', k.titulo, 'prazo_bruto', k.prazo_bruto, 'provisorio', k.status = 'provisorio') ORDER BY k.data, k.tipo, k.n), '[]'::json)
      FROM entrada_cronograma k WHERE k.cliente_id = (SELECT cli FROM p) AND k.data >= current_date - 14) AS cronograma,
+  (SELECT coalesce(json_agg(x ORDER BY x.criado DESC), '[]'::json) FROM (
+     SELECT a.id AS n, a.peca, a.tipo, left(coalesce(nullif(a.texto, ''), a.transcricao, ''), 160) AS resumo, a.criado,
+       e.props->'Status'->'select'->>'name' AS st, e.props->'Prazo'->'date'->>'start' AS prazo
+     FROM ajustes_pedido a LEFT JOIN notion_cache e ON e.db = 'entregas' AND replace(e.id, '-', '') = a.card_id
+     WHERE a.cliente_id = (SELECT cli FROM p) AND coalesce(a.origem, 'cliente') <> 'painel' ORDER BY a.criado DESC LIMIT 30) x) AS pedidos,
+  (SELECT token FROM ajustes_link WHERE cliente_id = (SELECT cli FROM p) AND ativo LIMIT 1) AS token_pedido,
   (SELECT dados FROM entrada_resposta WHERE cliente_id = (SELECT cli FROM p)) AS dados,
   (SELECT token FROM entrada_link WHERE cliente_id = (SELECT cli FROM p) AND ativo LIMIT 1) AS token_entrada,
   (SELECT count(*) FROM ins) AS enviou, (SELECT count(*) FROM canal) AS canal_ok`,
@@ -75,11 +81,17 @@ const r = $input.first().json || {};
 const J = v => typeof v === 'string' ? JSON.parse(v || 'null') : v;
 const dados = J(r.dados) || {};
 const etapas = J(r.etapas) || [];
+// Situação do pedido como o cliente vê. Data só aparece quando a equipe já está fazendo e o prazo do card ainda vale: nunca prometer antes disso.
+const hoje = $now.setZone('America/Recife').toISODate();
+const pedidos = (J(r.pedidos) || []).map(x => {
+  const sit = ['Aguardando cliente', 'Aprovado', 'Agendado', 'Postado', 'Feito'].includes(x.st) ? 'pronto' : ['Fazendo', 'Em revisão'].includes(x.st) ? 'fazendo' : x.st === 'Cancelado' ? 'encerrado' : 'recebido';
+  return { n: x.n, peca: x.peca, tipo: x.tipo, resumo: x.resumo, criado: x.criado, sit, previsao: sit === 'fazendo' && x.prazo && x.prazo.slice(0, 10) >= hoje ? x.prazo.slice(0, 10) : '' };
+});
 const agora = etapas.filter(e => ['agora', 'atrasado'].includes(e.status));
 const feitas = etapas.filter(e => e.status === 'feito').length;
 return [{ json: { resposta: { ok: true, pessoa: A.pessoa,
   etapas, aulas: J(r.aulas) || [], conversa: (J(r.conversa) || []).map(m => ({ id: m.id, autor: m.autor, pessoa: m.pessoa, texto: m.texto, criado: m.criado })),
-  cronograma: J(r.cronograma) || [], pct: etapas.length ? Math.round(feitas * 100 / etapas.length) : 0,
+  cronograma: J(r.cronograma) || [], pedidos, pedir: ['Dono', 'Sócio'].includes(A.papel) ? (r.token_pedido || '') : '', pct: etapas.length ? Math.round(feitas * 100 / etapas.length) : 0,
   suaVez: agora.filter(e => e.dono === 'cliente').map(e => e.etapa),
   formulario: r.token_entrada ? 'https://grupoeuforia.com.br/entrada?c=' + r.token_entrada : '',
   agendar: 'https://grupoeuforia.com.br/agendar-call-1?c=' + A.cli,

@@ -105,6 +105,11 @@ const TIPO = { 'Vídeo longo': 'Longo', 'Shorts': 'Short', 'Podcast': 'Podcast',
 const fmtData = iso => iso ? DateTime.fromISO(iso, { zone: Z }).setLocale('pt-BR').toFormat("ccc, dd/MM") : '';
 const limparTitulo = t => { const partes = String(t).split('|').map(s => s.trim()).filter(Boolean); return partes.length > 1 ? partes.slice(1).join(' · ') : String(t).trim(); };
 
+// Regra única de aprovação (24/12/2026): só o cliente marcado em "✋ Aprova antes de postar" segura a peça até o OK.
+// Os outros conferem e pedem ajuste; sem pedido, a peça segue a data.
+const aprova = ((props['✋ Aprova antes de postar'] || {}).multi_select || []).length > 0;
+const RECESSO = [['2026-12-23', '2026-12-27'], ['2026-12-31', '2027-01-03']];
+const diaUtilAntes = iso => { let d = DateTime.fromISO(iso, { zone: Z }).minus({ days: 1 }); while (d.weekday > 5 || RECESSO.some(([a, b]) => d.toISODate() >= a && d.toISODate() <= b)) d = d.minus({ days: 1 }); return d.toISODate(); };
 const cards = [];
 for (const it of fonte('entregas')) for (const p of (it.json.results || [])) {
   const pr = p.properties || {};
@@ -126,6 +131,8 @@ for (const it of fonte('entregas')) for (const p of (it.json.results || [])) {
   const daMaquina = /^\\[Máquina [^\\]]+\\][^\\n]*aprovad[oa] pela equipe/.test(txt(pr['Obs']));
   const conferido = !pr['✔️ Conferido pela equipe'] || pr['✔️ Conferido pela equipe'].checkbox === true || daMaquina;
   if (col === 'aprovar' && (!/^https:[/][/]/.test(linkArq) || !conferido)) col = 'revisao';
+  // Peça para conferir com a data já vencida não vai para a fila do cliente: a equipe remarca antes. Quem aprova antes de postar continua vendo.
+  if (col === 'aprovar' && !aprova && postarEm && postarEm < hoje) col = 'revisao';
   const linkPost = txt(pr['Link da postagem']);
   const qtd = (pr['Quantidade'] || {}).number || 1;
   let info = '';
@@ -137,7 +144,7 @@ for (const it of fonte('entregas')) for (const p of (it.json.results || [])) {
   else if (postarEm && postarEm >= hoje) info = 'Previsto para ir ao ar ' + fmtData(postarEm);
   cards.push({ id: p.id, t: limparTitulo(txt(pr['Entrega'])), tipo: TIPO[tipo] || tipo || 'Entrega', qtd, col, info,
     link: ['aprovar', 'ajuste', 'aprovado'].includes(col) ? linkArq : (col === 'publicado' ? (linkPost || '') : ''),
-    postarEm, editado: p.last_edited_time });
+    postarEm, postadoEm, limite: col === 'aprovar' && postarEm && postarEm >= hoje ? [diaUtilAntes(postarEm), hoje].sort().pop() : '', editado: p.last_edited_time });
 }
 
 const ROT = { '📤 Enviado ao cliente': 'gravar', '👍 Aprovado pelo cliente': 'gravar', '🎬 Gravado': 'gravado' };
@@ -220,14 +227,14 @@ cronograma.sort((a, b) => a.dia.localeCompare(b.dia));
 const feitosCr = cronograma.filter(c => c.estado === 'feito').length;
 const proxMarco = cronograma.find(c => c.estado !== 'feito' && c.dia >= hoje) || null;
 const alinh = txt(props['Próximo alinhamento']);
-const resposta = { ok: true, nome, primeiro: (acc.pessoa || nome).split(' ')[0], pessoa: acc.pessoa, papel: acc.papel, podeAprovar: acc.podeAprovar, fase: txt(props['Fase']).replace(/^[0-9]+\\.\\s*/, ''),
+const resposta = { ok: true, nome, primeiro: (acc.pessoa || nome).split(' ')[0], pessoa: acc.pessoa, papel: acc.papel, podeAprovar: acc.podeAprovar, aprova, fase: txt(props['Fase']).replace(/^[0-9]+\\.\\s*/, ''),
   hoje: agora.setLocale('pt-BR').toFormat("cccc, dd 'de' LLLL"),
   proximaCall: alinh && alinh >= hoje ? DateTime.fromISO(alinh, { zone: Z }).setLocale('pt-BR').toFormat(alinh.length > 10 ? "cccc, dd/MM 'às' HH'h'mm" : 'cccc, dd/MM') : '',
   temGrupo: !!txt(props['Grupo WhatsApp (ID)']), temDrive: !!txt(props['Drive']),
   resumo: { aprovar: aprovar.length, proxPub: proxPub ? { t: proxPub.t, quando: fmtData(proxPub.postarEm) } : null, proxGravar },
   cards: cards.map(({ editado, ...c }) => c), roteiros: rots, mensagens: msgs, feed,
   temas: temasOut, temasSemana: ultimaSemana ? DateTime.fromISO(ultimaSemana, { zone: Z }).setLocale('pt-BR').toFormat('cccc, dd/MM') : '', temaDisponivel: !pediuMes,
-  cronograma: cronograma.map(({ dia, ...c }) => c), cronoPct: cronograma.length ? Math.round(feitosCr / cronograma.length * 100) : null,
+  cronograma, cronoPct: cronograma.length ? Math.round(feitosCr / cronograma.length * 100) : null,
   proxMarco: proxMarco ? { t: proxMarco.t, quando: proxMarco.quando } : null };
 return [{ json: { resposta } }];
 ` } } });
