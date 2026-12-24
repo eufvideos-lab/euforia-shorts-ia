@@ -1,22 +1,13 @@
 import { workflow, node, trigger, ifElse, sticky } from '@n8n/workflow-sdk';
 
-// Portal | Dados do cliente (V1) · com cache no Postgres (05/11/2026)
-// Cada pedido da página olha primeiro o portal_cache (chave = id do acesso da pessoa).
-// Se o cache tem menos de 5 minutos, devolve sem tocar no Notion. Senão lê o Notion, guarda e devolve.
-// A página manda fresco=1 depois de aprovar, pedir ajuste ou pedir tema, para ver na hora.
-// Mensagens do grupo continuam ao vivo (Postgres). Desmarcar "Ativo" corta o acesso em até 5 minutos.
+// Portal | Dados do cliente (V1). Lê a cópia do Notion no Postgres (notion_cache); o Notion é só contingência.
+// Mensagens do grupo ao vivo (Postgres). Desmarcar "Ativo" corta o acesso em cerca de 2 minutos.
 
 const NOTION = { httpHeaderAuth: { id: 'VYOze6gUMvjy3QXF', name: 'Notion Euforia' } };
 const PG = { postgres: { id: '2QBGXkxxr41tWTQw', name: 'Postgres account' } };
 const ORIGENS = 'https://lp.grupoeuforia.tech,https://grupoeuforia.com.br,https://www.grupoeuforia.com.br';
 const NOTION_HDR = { parameters: [{ name: 'Notion-Version', value: '2022-06-28' }] };
 const PAGINAR = { pagination: { paginationMode: 'updateAParameterInEachRequest', parameters: { parameters: [{ type: 'body', name: 'start_cursor', value: '={{ $response.body.next_cursor }}' }] }, paginationCompleteWhen: 'other', completeExpression: '={{ !$response.body.has_more }}', limitPagesFetched: true, maxRequests: 10 } };
-const notionGet = (name, url) => node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name, credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
-  method: 'GET', url, authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR, options: {} } } });
-const notionQuery = (name, db, body, paginar) => node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name, credentials: NOTION, executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
-  method: 'POST', url: 'https://api.notion.com/v1/databases/' + db + '/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR,
-  sendBody: true, specifyBody: 'json', jsonBody: body, options: paginar ? { pagination: PAGINAR } : {} } } });
-
 const pedir = trigger({ type: 'n8n-nodes-base.webhook', version: 2.1, config: { name: 'Pedir dados do portal', parameters: {
   httpMethod: 'GET', path: 'euforia-portal-dados', responseMode: 'responseNode', options: { allowedOrigins: ORIGENS } }, webhookId: 'e66afaaf-a824-4209-b1e2-9d513b8f303c' } });
 
@@ -25,16 +16,32 @@ const id = String(q.a || '').replace(/-/g, '').toLowerCase();
 return [{ json: { id: /^[0-9a-f]{32}$/.test(id) ? id : '00000000000000000000000000000000', fresco: String(q.fresco || '') === '1' ? 'sim' : 'nao' } }];
 ` } } });
 
-const lerCache = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Ler cache', credentials: PG, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+// 24/12/2026 (Henrique: muitos clientes ao mesmo tempo, o Notion não aguenta): tudo sai da cópia no nosso banco (notion_cache, 2 min).
+// O Notion só é lido se o acesso ainda não chegou à cópia (cliente criado agora) ou se a cópia nunca rodou.
+const lerCache = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Ler do nosso banco', credentials: PG, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
   operation: 'executeQuery',
-  query: "SELECT dados FROM portal_cache WHERE chave = $1 AND $2 <> 'sim' AND em > now() - interval '5 minutes';",
-  options: { queryReplacement: '={{ [ $("Ler cliente do link").first().json.id, $("Ler cliente do link").first().json.fresco ] }}' } } } });
+  query: `WITH a AS (SELECT props, props->'Cliente'->'relation'->0->>'id' AS cid FROM notion_cache
+  WHERE db = 'portal_acessos' AND id = $1 AND NOT arquivado AND props->'Ativo'->>'checkbox' = 'true'),
+f AS (SELECT c.id, c.props FROM notion_cache c JOIN a ON c.id = replace(a.cid, '-', '') WHERE c.db = 'clientes' AND NOT c.arquivado),
+k AS (SELECT c.db, jsonb_build_object('id', c.id, 'last_edited_time', to_char(c.editado AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), 'properties', c.props) AS p, c.props, c.editado
+  FROM notion_cache c, a WHERE c.db IN ('entregas', 'roteiros', 'temas_quentes', 'promessas') AND NOT c.arquivado
+  AND c.props->'Cliente'->'relation' @> jsonb_build_array(jsonb_build_object('id', a.cid)))
+SELECT jsonb_build_object('acessoProps', a.props, 'ficha', jsonb_build_object('id', f.id, 'object', 'page', 'properties', f.props),
+  'entregas', (SELECT coalesce(jsonb_agg(p ORDER BY editado DESC), '[]') FROM k WHERE db = 'entregas' AND coalesce(props->'Status'->'select'->>'name', '') <> 'Cancelado'),
+  'roteiros', (SELECT coalesce(jsonb_agg(p ORDER BY (props->'Nº'->>'number')::numeric NULLS LAST), '[]') FROM k WHERE db = 'roteiros' AND props->'Tipo'->'select'->>'name' = 'Roteiro'),
+  'temas', (SELECT coalesce(jsonb_agg(p ORDER BY props->'Semana'->'date'->>'start' DESC NULLS LAST), '[]') FROM k WHERE db = 'temas_quentes' AND coalesce(props->'Status'->'select'->>'name', '') <> 'Expirado'
+    AND (left(props->'Semana'->'date'->>'start', 10) >= to_char(now() AT TIME ZONE 'America/Recife' - interval '21 days', 'YYYY-MM-DD') OR left(props->'Pedido em'->'date'->>'start', 10) >= to_char(now() AT TIME ZONE 'America/Recife' - interval '60 days', 'YYYY-MM-DD'))),
+  'promessas', (SELECT coalesce(jsonb_agg(p ORDER BY props->'Quando'->'date'->>'start'), '[]') FROM k WHERE db = 'promessas' AND coalesce(props->'Status'->'select'->>'name', '') <> 'Cancelado'
+    AND left(props->'Quando'->'date'->>'start', 10) >= to_char(now() AT TIME ZONE 'America/Recife' - interval '60 days', 'YYYY-MM-DD'))) AS dados
+FROM a, f WHERE (SELECT count(*) FROM notion_cache_estado WHERE db IN ('portal_acessos', 'clientes', 'entregas', 'roteiros', 'temas_quentes', 'promessas') AND ultima_completa IS NOT NULL) = 6;`,
+  options: { queryReplacement: '={{ [ $("Ler cliente do link").first().json.id ] }}' } } } });
 
-const temCache = ifElse({ version: 2.2, config: { name: 'Tem cache?', parameters: { conditions: {
+const temCache = ifElse({ version: 2.2, config: { name: 'Está no nosso banco?', parameters: { conditions: {
   options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' },
   conditions: [{ leftValue: '={{ !!$json.dados }}', operator: { type: 'boolean', operation: 'true', singleValue: true }, rightValue: '' }], combinator: 'and' } } } });
 
-const acessoPessoa = notionGet('Acesso da pessoa', '=https://api.notion.com/v1/pages/{{ $("Ler cliente do link").first().json.id }}');
+const acessoPessoa = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Acesso da pessoa', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'GET', url: '=https://api.notion.com/v1/pages/{{ $("Ler cliente do link").first().json.id }}', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR, options: {} } } });
 
 const conferir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Conferir acesso', parameters: { jsCode: `const a = $input.first().json || {};
 const pr = a.properties || {};
@@ -45,16 +52,20 @@ const papel = txt(pr['Papel']) || 'Equipe';
 return [{ json: { id: /^[0-9a-f]{32}$/.test(cliente) ? cliente : '00000000000000000000000000000000', pessoa: valido ? txt(pr['Pessoa']).replace(/\\s*\\(.*?\\)\\s*$/, '') : '', papel, podeAprovar: ['Dono', 'Sócio'].includes(papel), fone8: String((pr['WhatsApp'] || {}).phone_number || '').replace(/[^0-9]/g, '').slice(-8) } }];
 ` } } });
 
-const ficha = notionGet('Ficha do cliente', '=https://api.notion.com/v1/pages/{{ $("Conferir acesso").first().json.id }}');
-const CLI = '$("Conferir acesso").first().json.id';
-const entregas = notionQuery('Entregas do cliente', '74b3076a325749e3bac4ba6659215e48',
-  '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: ' + CLI + ' } }, { property: "Status", select: { does_not_equal: "Cancelado" } } ] }, sorts: [{ timestamp: "last_edited_time", direction: "descending" }], page_size: 100 }) }}', true);
-const roteiros = notionQuery('Roteiros do cliente', '076dd702dd1844bab3ca03a536d4a21e',
-  '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: ' + CLI + ' } }, { property: "Tipo", select: { equals: "Roteiro" } } ] }, sorts: [{ property: "Nº", direction: "ascending" }], page_size: 100 }) }}', true);
-const temas = notionQuery('Temas quentes do cliente', 'c963e3f9e0064f1ca7be64cdc55e868d',
-  '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: ' + CLI + ' } }, { property: "Status", select: { does_not_equal: "Expirado" } }, { or: [ { property: "Semana", date: { on_or_after: $now.setZone("America/Recife").minus({ days: 21 }).toISODate() } }, { property: "Pedido em", date: { on_or_after: $now.setZone("America/Recife").minus({ days: 60 }).toISODate() } } ] } ] }, sorts: [{ property: "Semana", direction: "descending" }], page_size: 50 }) }}', false);
-const promessas = notionQuery('Promessas do cliente', '824c669471e5424d8c846936a63c16d4',
-  '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: ' + CLI + ' } }, { property: "Status", select: { does_not_equal: "Cancelado" } }, { property: "Quando", date: { on_or_after: $now.setZone("America/Recife").minus({ days: 60 }).toISODate() } } ] }, sorts: [{ property: "Quando", direction: "ascending" }], page_size: 100 }) }}', false);
+const ficha = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Ficha do cliente', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'GET', url: '=https://api.notion.com/v1/pages/{{ $("Conferir acesso").first().json.id }}', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR, options: {} } } });
+const entregas = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Entregas do cliente', credentials: NOTION, executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR,
+  sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: $("Conferir acesso").first().json.id } }, { property: "Status", select: { does_not_equal: "Cancelado" } } ] }, sorts: [{ timestamp: "last_edited_time", direction: "descending" }], page_size: 100 }) }}', options: { pagination: PAGINAR } } } });
+const roteiros = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Roteiros do cliente', credentials: NOTION, executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/076dd702dd1844bab3ca03a536d4a21e/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR,
+  sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: $("Conferir acesso").first().json.id } }, { property: "Tipo", select: { equals: "Roteiro" } } ] }, sorts: [{ property: "Nº", direction: "ascending" }], page_size: 100 }) }}', options: { pagination: PAGINAR } } } });
+const temas = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Temas quentes do cliente', credentials: NOTION, executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/c963e3f9e0064f1ca7be64cdc55e868d/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR,
+  sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: $("Conferir acesso").first().json.id } }, { property: "Status", select: { does_not_equal: "Expirado" } }, { or: [ { property: "Semana", date: { on_or_after: $now.setZone("America/Recife").minus({ days: 21 }).toISODate() } }, { property: "Pedido em", date: { on_or_after: $now.setZone("America/Recife").minus({ days: 60 }).toISODate() } } ] } ] }, sorts: [{ property: "Semana", direction: "descending" }], page_size: 50 }) }}', options: {} } } });
+const promessas = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Promessas do cliente', credentials: NOTION, executeOnce: true, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'POST', url: 'https://api.notion.com/v1/databases/824c669471e5424d8c846936a63c16d4/query', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NOTION_HDR,
+  sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify({ filter: { and: [ { property: "Cliente", relation: { contains: $("Conferir acesso").first().json.id } }, { property: "Status", select: { does_not_equal: "Cancelado" } }, { property: "Quando", date: { on_or_after: $now.setZone("America/Recife").minus({ days: 60 }).toISODate() } } ] }, sorts: [{ property: "Quando", direction: "ascending" }], page_size: 100 }) }}', options: {} } } });
 
 // Junta só o que a montagem usa (id, última edição e propriedades), para o cache ficar leve.
 const juntar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Juntar fontes', parameters: { jsCode: `const enxuto = p => ({ id: p.id, last_edited_time: p.last_edited_time, properties: p.properties || {} });
@@ -79,6 +90,12 @@ const salvar = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { n
 
 const fontes = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Fontes do portal', parameters: { jsCode: `let d = $input.first().json.dados;
 if (typeof d === 'string') d = JSON.parse(d);
+if (d && d.acessoProps) {
+  const pr = d.acessoProps, txt = v => { if (!v) return ''; const t = v.title || v.rich_text; if (t) return t.map(x => x.plain_text).join('').trim(); return v.select ? v.select.name : ''; };
+  const papel = txt(pr['Papel']) || 'Equipe';
+  d.acesso = { id: d.ficha.id, pessoa: txt(pr['Pessoa']).replace(/\\s*\\(.*?\\)\\s*$/, ''), papel, podeAprovar: ['Dono', 'Sócio'].includes(papel), fone8: String((pr['WhatsApp'] || {}).phone_number || '').replace(/[^0-9]/g, '').slice(-8) };
+  delete d.acessoProps;
+}
 return [{ json: d || {} }];
 ` } } });
 
@@ -241,7 +258,7 @@ return [{ json: { resposta } }];
 
 const devolver = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Devolver dados', parameters: { respondWith: 'json', responseBody: '={{ JSON.stringify($json.resposta) }}', options: {} } } });
 
-const nota = sticky('## Portal do cliente · dados (V1)\nA página do portal pede aqui tudo o que mostra: entregas, roteiros enviados, temas quentes, cronograma e mensagens do grupo (45 dias). Só leitura.\n\n**Cache (05/11/2026):** guarda o que veio do Notion por 5 min no Postgres (portal_cache), por pessoa. Assim o Notion não é chamado a cada minuto por cliente. Mensagens do grupo sempre ao vivo. fresco=1 pula o cache (depois de aprovar/ajuste/tema).', [lerCache, temCache], { color: 4 });
+const nota = sticky('## Portal do cliente · dados (V1)\nA página do portal pede aqui tudo o que mostra: entregas, roteiros enviados, temas quentes, cronograma e mensagens do grupo (45 dias). Só leitura.\n\n**Nosso banco (24/12/2026):** lê a cópia notion_cache (2 min). O Notion só entra se o acesso ainda não chegou à cópia.', [lerCache, temCache], { color: 4 });
 
 export default workflow('sw2PvkT0D630c5XS', 'Portal | Dados do cliente (V1)')
   .add(pedir).to(lerLink).to(lerCache).to(temCache.onTrue(fontes).onFalse(acessoPessoa))

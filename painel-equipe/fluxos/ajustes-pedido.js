@@ -1,12 +1,9 @@
 import { workflow, node, trigger, expr } from '@n8n/workflow-sdk';
 
 const PG = { postgres: { id: '2QBGXkxxr41tWTQw', name: 'Postgres account' } };
-const NOTION = { httpHeaderAuth: { id: 'VYOze6gUMvjy3QXF', name: 'Notion Euforia' } };
 const DRIVE = { googleDriveOAuth2Api: { id: 'rtZfUhZ3pDHQMYO1', name: 'Google Drive Euforia' } };
 const OPENAI = { openAiApi: { id: 'u7RcyOlBeXqe5JeH', name: 'OpenAI Transcrição' } };
 const DISCORD = { httpHeaderAuth: { id: 'PY2ZcN5kAVFaS1io', name: 'Discord Bot' } };
-const NH = { parameters: [{ name: 'Notion-Version', value: '2022-06-28' }] };
-const N = { authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NH };
 const ACESSO = { __rl: true, mode: 'id', value: 'ilXDZWGAcOjoajx7', cachedResultName: 'Painel equipe · acesso' };
 const ORIG = 'https://grupoeuforia.com.br,https://www.grupoeuforia.com.br,https://lp.grupoeuforia.tech';
 const Z32 = '00000000000000000000000000000000';
@@ -38,11 +35,17 @@ return [{ json: { c: p.c, cid: painel && p.cli ? p.cli : 'x', painel, por: paine
 const link = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Achar link', credentials: PG, alwaysOutputData: true, parameters: { operation: 'executeQuery',
   query: 'SELECT cliente_id, cliente FROM ajustes_link WHERE ativo AND (token = $1 OR cliente_id = $2) LIMIT 1', options: { queryReplacement: expr('{{ $json.c }},{{ $json.cid }}') } } } });
 
-const ficha = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Ficha do cliente', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
-  method: 'GET', url: expr(`https://api.notion.com/v1/pages/{{ $json.cliente_id || '${Z32}' }}`), ...N, options: {} } } });
-
-const card = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Card da peça', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
-  method: 'GET', url: expr(`https://api.notion.com/v1/pages/{{ $('Ler pedido').first().json.card }}`), ...N, options: {} } } });
+// 24/12/2026: ficha, card e filas saem da cópia no nosso banco (notion_cache). O pedido é guardado aqui primeiro e o Notion
+// recebe depois, pela fila (notion_fila, fluxo painel-cliente/fluxos/fila-notion.js): Notion lento ou fora do ar não perde pedido.
+const banco = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Ler do nosso banco', credentials: PG, alwaysOutputData: true, parameters: { operation: 'executeQuery',
+  query: `WITH f AS (SELECT props FROM notion_cache WHERE db = 'clientes' AND id = $1 AND NOT arquivado),
+c AS (SELECT id, props FROM notion_cache WHERE db = 'entregas' AND id = $2 AND NOT arquivado),
+r AS (SELECT coalesce((SELECT props->'Responsável'->'relation'->0->>'id' FROM c), (SELECT props->'Responsável principal'->'relation'->0->>'id' FROM f)) AS rid)
+SELECT (SELECT jsonb_build_object('properties', props) FROM f) AS ficha, (SELECT jsonb_build_object('object', 'page', 'id', id, 'properties', props) FROM c) AS card,
+  (SELECT count(*) FROM notion_cache e, r WHERE e.db = 'entregas' AND NOT e.arquivado AND e.id <> $2 AND e.props->'Status'->'select'->>'name' IN ('Ajustes', 'Fazendo')
+    AND (r.rid IS NULL OR e.props->'Responsável'->'relation' @> jsonb_build_array(jsonb_build_object('id', r.rid)))) AS fila,
+  (SELECT count(*) FROM notion_cache l WHERE l.db = 'pedidos_longos' AND NOT l.arquivado AND l.props->'Status'->'select'->>'name' IN ('Editar', 'Ajustar')) AS fila_maquina`,
+  options: { queryReplacement: expr("{{ [ $json.cliente_id || 'x', $('Ler pedido').first().json.card ] }}") } } } });
 
 const temAudio = node({ type: 'n8n-nodes-base.if', version: 2.2, config: { name: 'Tem áudio?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' }, conditions: [{ leftValue: expr("{{ $('Ler pedido').first().json.audio }}"), rightValue: '', operator: { type: 'string', operation: 'notEmpty', singleValue: true } }], combinator: 'and' } } } });
 
@@ -72,24 +75,10 @@ const textoAudio = node({ type: 'n8n-nodes-base.code', version: 2, config: { nam
 
 const semAudio = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Sem áudio', parameters: { jsCode: `return [{ json: { transcricao: '' } }];` } } });
 
-const fila = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Fila de ajustes', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
-  method: 'POST', url: 'https://api.notion.com/v1/databases/74b3076a325749e3bac4ba6659215e48/query', ...N,
-  sendBody: true, specifyBody: 'json',
-  jsonBody: expr(`{{ (() => { const cp = ($('Card da peça').first().json.properties) || {}; const fp = ($('Ficha do cliente').first().json.properties) || {};
-    const r = (((cp['Responsável'] || {}).relation || [])[0] || ((fp['Responsável principal'] || {}).relation || [])[0] || {}).id;
-    const st = { or: ['Ajustes', 'Fazendo'].map(s => ({ property: 'Status', select: { equals: s } })) };
-    return JSON.stringify({ page_size: 100, filter: r ? { and: [st, { property: 'Responsável', relation: { contains: r } }] } : st }); })() }}`),
-  options: {} } } });
-
-const filaMaquina = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Fila da máquina de longos', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', executeOnce: true, parameters: {
-  method: 'POST', url: 'https://api.notion.com/v1/databases/3fea57fbb3ca4a7d9d16921d2f0b00cf/query', ...N,
-  sendBody: true, specifyBody: 'json', jsonBody: '{"page_size":100,"filter":{"or":[{"property":"Status","select":{"equals":"Editar"}},{"property":"Status","select":{"equals":"Ajustar"}}]}}',
-  options: {} } } });
-
 const montar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Montar pedido', parameters: { jsCode:
 `const Z = 'America/Recife';
 const p = $('Ler pedido').first().json; const L = $('Achar link').first().json || {}; const A = $('Conferir acesso').first().json || {}; const por = A.painel ? A.por : '';
-const ficha = $('Ficha do cliente').first().json || {}; const card = $('Card da peça').first().json || {};
+const B = $('Ler do nosso banco').first().json || {}; const ficha = B.ficha || {}; const card = B.card || {};
 let tr = ''; try { tr = $('Texto do áudio').first().json.transcricao || ''; } catch (e) {}
 const txt = v => { if (!v) return ''; const a = v.title || v.rich_text; if (a) return a.map(t => t.plain_text).join('').trim(); if (v.select) return v.select.name; return ''; };
 const fp = ficha.properties || {}, cp = card.properties || {};
@@ -106,8 +95,8 @@ const tipo = p.outro ? p.tipoOutro : (txt(cp['Tipo']) || 'Outro');
 const peca = p.outro ? (p.assunto ? p.assunto.charAt(0) + p.assunto.slice(1).toLowerCase() : 'Outro pedido (' + tipo + ')') : txt(cp['Entrega']).replace(/^[^|]*\\|\\s*/, '');
 // Previsão: dias úteis por tipo + fila de quem faz (Ajustes/Fazendo do responsável) + fila da máquina de longos
 const BASE = { 'Thumbnail': 1, 'Arte': 1, 'Banner': 1, 'Carrossel': 1, 'Shorts': 2, 'Vídeo longo': 2, 'Podcast': 2 };
-const fila = ((($('Fila de ajustes').first().json.results) || []).filter(r => r.id.replace(/-/g, '') !== p.card)).length;
-const filaM = (($('Fila da máquina de longos').first().json.results) || []).length;
+const fila = Number(B.fila || 0);
+const filaM = Number(B.fila_maquina || 0);
 const dias = (BASE[tipo] || 3) + Math.floor(fila / 5) + (/V[íi]deo longo|Podcast/.test(tipo) ? Math.floor(filaM / 6) : 0);
 let d = DateTime.now().setZone(Z);
 const RECESSO = [['2026-12-23', '2026-12-27'], ['2026-12-31', '2027-01-03']];
@@ -131,38 +120,38 @@ if (audioLink) pedido += ' / Áudio: ' + audioLink;
 const linha = '[Painel ' + agora.toFormat('dd/MM HH:mm') + '] ' + (por ? por + ' (correção pelo painel)' : primeiro + (p.portal ? ' (painel do cliente)' : ' (link de ajustes)')) + (p.assunto ? ' pediu: ' : ' pediu ajuste: ') + pedido + (por || p.portal ? ' / Previsão: ' : ' / Previsão dada ao cliente: ') + previsaoTexto;
 const pedacos = s => (String(s).match(/[\\s\\S]{1,1990}/g) || ['']).slice(0, 10).map(x => ({ type: 'text', text: { content: x } }));
 const resp = ((cp['Responsável'] || {}).relation || []).length ? cp['Responsável'].relation : (((fp['Responsável principal'] || {}).relation) || []);
-let url, metodo, body;
-if (p.outro) {
-  metodo = 'POST'; url = 'https://api.notion.com/v1/pages';
-  body = { parent: { database_id: '74b3076a325749e3bac4ba6659215e48' }, properties: {
+// O que vai para a fila do Notion. Em card que já existe, a linha entra no topo da Obs que estiver lá na hora de gravar.
+const metodo = p.outro ? 'POST' : 'PATCH';
+const props = p.outro ? {
     'Entrega': { title: [{ type: 'text', text: { content: nome.toUpperCase() + (p.assunto ? ' | PEDIDO DO CLIENTE: ' + p.assunto + ' ' : por ? ' | AJUSTE PELO PAINEL ' : ' | AJUSTE PELO LINK ') + agora.toFormat('dd/MM') } }] },
     'Cliente': { relation: [{ id: cid }] }, 'Status': { select: { name: p.assunto ? 'A fazer' : 'Ajustes' } }, 'Tipo': { select: { name: tipo } },
     'Prioridade': { select: { name: 'Alta' } }, 'Origem': { select: { name: 'Extra' } }, 'Prazo': { date: { start: previsao } },
-    'Responsável': { relation: resp.slice(0, 1).map(r => ({ id: r.id })) }, 'Obs': { rich_text: pedacos(linha) } } };
-} else {
-  metodo = 'PATCH'; url = 'https://api.notion.com/v1/pages/' + p.card;
-  const obs = txt(cp['Obs']);
-  body = { properties: { 'Status': { select: { name: 'Ajustes' } }, 'Obs': { rich_text: pedacos(linha + (obs ? '\\n' + obs : '')) } } };
-}
+    'Responsável': { relation: resp.slice(0, 1).map(r => ({ id: r.id })) }, 'Obs': { rich_text: pedacos(linha) } } : { 'Status': { select: { name: 'Ajustes' } } };
 const M = { '3ea98c0cdde081299709cf901fac7275': '<@1490768736876237082>', '3ea98c0cdde0812d9cb4c41ce70df4ae': '<@1410287139169763471>' };
 const quem = resp.map(r => M[r.id.replace(/-/g, '')]).filter(Boolean).join(' ') || 'Equipe';
 const resumo = (p.texto || p.msg || tr || (anexos.length ? 'mandou anexos' : '')).replace(/\\n/g, ' ').slice(0, 300);
 const confirmacao = por || p.portal ? '' : 'Olá, ' + primeiro + '! Recebemos seu pedido de ajuste em ' + peca + '.\\n\\nA previsão é ' + previsaoTexto + '. Assim que ficar pronto, avisamos por aqui.\\n\\nÉrica, time de suporte, Grupo Euforia';
-return [{ json: { ok: !erro, erro, metodo, url, body: JSON.stringify(body), previsao, previsaoTexto, peca, tipo, fila, dias,
+const b64 = v => Buffer.from(JSON.stringify(v), 'utf8').toString('base64');
+const saida = { ok: !erro, erro, notion: { metodo, page_id: p.outro ? '74b3076a325749e3bac4ba6659215e48' : p.card, props, linha: p.outro ? '' : linha }, previsao, previsaoTexto, peca, tipo, fila, dias,
   sql: { cliente_id: cid, cliente: nome, card_id: p.outro ? '' : p.card, peca, tipo, minuto: p.minuto, texto: p.texto, transcricao: tr, anexos: JSON.stringify(anexos.concat(audioLink ? [audioLink] : [])), destino: p.outro ? 'card novo' : 'card da peça', fila, previsao, confirmacao, por, origem: por ? 'painel' : 'cliente', msg_cliente: p.msg },
   discord: (por ? '🔁 **' + por + '** levou para correção: **' + nome + '** · **' + peca + '**' : '🔁 **' + nome + (p.assunto ? '** fez um pedido no painel: **' : p.portal ? '** pediu ajuste no painel em **' : '** pediu ajuste pelo link em **') + peca + '**') + (p.minuto ? ' (minuto ' + p.minuto + ')' : '') + (tr ? ' (áudio transcrito)' : '') + (anexos.length ? ' (' + anexos.length + ' anexo' + (anexos.length > 1 ? 's' : '') + ')' : '') + ':\\n> ' + resumo + (por || p.portal ? '\\nPrevisão: **' : '\\nPrevisão dada ao cliente: **') + previsaoTexto + '**' + (dias > 5 ? ' ⚠️ acima de 5 dias úteis' : '') + '. O card está em ' + (p.assunto ? 'A fazer' : 'Ajustes') + ' no Entregas.\\n' + quem + ', é com vocês.\\n— Érica, time de suporte, Grupo Euforia',
-  resposta: erro ? { ok: false, motivo: erro } : { ok: true, previsao, previsaoTexto, peca, destino: p.outro ? 'card novo' : 'card da peça' } } }];` } } });
+  resposta: erro ? { ok: false, motivo: erro } : { ok: true, previsao, previsaoTexto, peca, destino: p.outro ? 'card novo' : 'card da peça' } };
+return [{ json: { ...saida, sql64: b64(saida.sql), notion64: b64(saida.notion) } }];` } } });
 
 const valido = node({ type: 'n8n-nodes-base.if', version: 2.2, config: { name: 'Pedido válido?', parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'loose' }, conditions: [{ leftValue: expr('{{ $json.ok }}'), rightValue: '', operator: { type: 'boolean', operation: 'true', singleValue: true } }], combinator: 'and' } } } });
 
-const gravarCard = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Gravar no Entregas', credentials: NOTION, parameters: {
-  method: expr('{{ $json.metodo }}'), url: expr('{{ $json.url }}'), ...N, sendBody: true, specifyBody: 'json', jsonBody: expr('{{ $json.body }}'), options: {} } } });
-
 const gravarPedido = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Guardar pedido', credentials: PG, parameters: { operation: 'executeQuery',
-  query: expr(`ALTER TABLE ajustes_pedido ADD COLUMN IF NOT EXISTS por text, ADD COLUMN IF NOT EXISTS origem text, ADD COLUMN IF NOT EXISTS msg_cliente text, ADD COLUMN IF NOT EXISTS resultado text;
-INSERT INTO ajustes_pedido (cliente_id, cliente, card_id, peca, tipo, minuto, texto, transcricao, anexos, destino, fila, previsao, confirmacao, por, origem, msg_cliente)
-SELECT x->>'cliente_id', x->>'cliente', coalesce(nullif(x->>'card_id', ''), '{{ $json.id ? $json.id.replace(/-/g, '') : '' }}'), x->>'peca', x->>'tipo', x->>'minuto', x->>'texto', x->>'transcricao', x->>'anexos', x->>'destino', (x->>'fila')::int, (x->>'previsao')::date, x->>'confirmacao', nullif(x->>'por', ''), x->>'origem', nullif(x->>'msg_cliente', '')
-FROM (SELECT '{{ JSON.stringify($('Montar pedido').first().json.sql).replace(/'/g, "''") }}'::jsonb AS x) t RETURNING id;`) } } });
+  query: `WITH t AS (SELECT convert_from(decode($1, 'base64'), 'UTF8')::jsonb AS x, convert_from(decode($2, 'base64'), 'UTF8')::jsonb AS n),
+ped AS (
+  INSERT INTO ajustes_pedido (cliente_id, cliente, card_id, peca, tipo, minuto, texto, transcricao, anexos, destino, fila, previsao, confirmacao, por, origem, msg_cliente)
+  SELECT x->>'cliente_id', x->>'cliente', x->>'card_id', x->>'peca', x->>'tipo', x->>'minuto', x->>'texto', x->>'transcricao', x->>'anexos', x->>'destino', (x->>'fila')::int, (x->>'previsao')::date, x->>'confirmacao', nullif(x->>'por', ''), x->>'origem', nullif(x->>'msg_cliente', '') FROM t RETURNING id),
+fil AS (
+  INSERT INTO notion_fila (origem, ref_id, cliente, metodo, page_id, props, linha)
+  SELECT 'pedido', ped.id, x->>'cliente', n->>'metodo', n->>'page_id', n->'props', nullif(n->>'linha', '') FROM t, ped),
+copia AS (
+  UPDATE notion_cache c SET props = c.props || jsonb_build_object('Status', jsonb_build_object('type', 'select', 'select', jsonb_build_object('name', 'Ajustes'))), editado = now()
+  FROM t WHERE n->>'metodo' = 'PATCH' AND c.db = 'entregas' AND c.id = n->>'page_id')
+SELECT id FROM ped`, options: { queryReplacement: expr("{{ [ $json.sql64, $json.notion64 ] }}") } } } });
 
 const avisar = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Avisar no #dia-a-dia', credentials: DISCORD, onError: 'continueRegularOutput', parameters: {
   method: expr("{{ /TESTE/i.test($('Montar pedido').first().json.sql.cliente) ? 'GET' : 'POST' }}"), url: 'https://discord.com/api/v10/channels/1556642691410956339/messages', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth',
@@ -172,7 +161,7 @@ const confirmar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, 
 const recusar = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.5, config: { name: 'Recusar', parameters: { respondWith: 'json', responseBody: expr('{{ JSON.stringify($json.resposta) }}'), options: {} } } });
 
 export default workflow('ajustes-pedido', 'Ajustes | Pedido do link do cliente (V1)')
-  .add(gancho).to(ler).to(pessoa).to(conferir).to(link).to(ficha).to(card)
-  .to(temAudio.onTrue(baixar.to(nomear.to(transcrever.to(textoAudio.to(fila))))).onFalse(semAudio.to(fila)))
-  .add(fila).to(filaMaquina).to(montar)
-  .to(valido.onTrue(gravarCard.to(gravarPedido.to(avisar.to(confirmar)))).onFalse(recusar));
+  .add(gancho).to(ler).to(pessoa).to(conferir).to(link).to(banco)
+  .to(temAudio.onTrue(baixar.to(nomear.to(transcrever.to(textoAudio.to(montar))))).onFalse(semAudio.to(montar)))
+  .add(montar)
+  .to(valido.onTrue(gravarPedido.to(confirmar.to(avisar))).onFalse(recusar));

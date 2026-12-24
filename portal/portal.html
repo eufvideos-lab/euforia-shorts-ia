@@ -105,6 +105,14 @@ main{min-width:0;padding-block:32px 48px;padding-left:max(16px,min(40px,4vw));pa
 .preview .play{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;border:1px solid rgba(255,255,255,.35)}
 .preview .tc{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);border-radius:6px;padding:2px 6px;color:#fff}
 .preview .safe{position:absolute;left:10px;top:10px;color:rgba(255,255,255,.75)}
+.autoriza{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--ink) 55%,transparent);display:grid;place-items:center;overflow-y:auto;padding:16px}
+.autoriza[hidden]{display:none}
+.autoriza .cx{background:var(--surface);border-radius:16px;max-width:560px;width:100%;padding:24px;display:flex;flex-direction:column;gap:14px}
+.autoriza .op{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer}
+.autoriza .op:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.autoriza .op input{margin-top:4px;width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.autoriza .op>span{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.link{background:none;border:0;padding:0;color:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .rule{background:var(--surface-2);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)}
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
 .hist li{display:grid;grid-template-columns:110px 1fr;gap:10px}
@@ -438,6 +446,7 @@ button.peca:hover b{color:var(--accent-text)}
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
+<div class="autoriza" id="autoriza" hidden role="dialog" aria-modal="true" aria-labelledby="aut-t"><div class="cx" id="aut-in"></div></div>
 <aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-labelledby="d-title"><div class="drawer-in" id="drawer-in"></div></aside>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -484,11 +493,38 @@ async function carregar(primeira, fresco){
   try {
     const d = await api('euforia-portal-dados?a=' + encodeURIComponent(C) + (fresco ? '&fresco=1' : ''), { method: 'GET', headers: {} });
     if (!d || !d.ok) { if (d && d.motivo === 'link' && !DEMO) { limparSessao(); if (primeira && P && daSessao) { daSessao = false; pedirPin(); return; } } if (primeira) falhou(); return; }
-    D = d; await carregarJornada(); render();
+    D = d; await carregarJornada(); valerAutorizacao(); render();
+    if (precisaAutorizar()) abrirAutorizacao();
     if (primeira) { $('#tela-carregando').hidden = true; $('#app').hidden = false; try { const v = localStorage.getItem('portal-view'); if (v && document.getElementById('v-' + v)) go(v); } catch (e) {} }
   } catch (e) {
     if (primeira) falhou('Não conseguimos abrir o portal agora. Confira a internet e tente de novo em alguns minutos.');
   }
+}
+
+// Autorização de postagem (24/12/2026): o dono ou sócio escolhe uma vez, por escrito. O que vale na tela é sempre o que vale na operação: a ficha ou a escolha.
+function valerAutorizacao(){ D.aprovaFicha = D.aprovaFicha != null ? D.aprovaFicha : !!D.aprova; if (J && J.autorizacao && J.autorizacao.modo === 'cada') D.aprovaFicha = true; D.aprova = D.aprovaFicha; }
+function precisaAutorizar(){ return !!(J && J.termos && !J.autorizacao && !D.aprovaFicha); }
+function abrirAutorizacao(){
+  const box = $('#autoriza'), troca = !!J.autorizacao, atual = troca ? J.autorizacao.modo : '';
+  if (!box.hidden) return;
+  $('#aut-in').innerHTML = `<p class="eyebrow">${troca ? 'Sua escolha' : 'Antes de começar'}</p><h2 id="aut-t">Como você quer liberar as suas postagens?</h2>
+    <p class="sub">${troca ? 'Hoje suas peças seguem o cronograma.' : 'Você escolhe uma vez só. Se quiser mudar depois, fale com a equipe em Pedidos e conversa.'}</p>
+    <label class="op"><input type="radio" name="aut" value="geral" ${atual === 'geral' ? 'checked' : ''}><span><b>Seguir o cronograma</b><span>${esc(J.termos.geral)}</span></span></label>
+    <label class="op"><input type="radio" name="aut" value="cada" ${atual === 'cada' ? 'checked' : ''}><span><b>Aprovar cada peça</b><span>${esc(J.termos.cada)}</span></span></label>
+    <p class="small" id="aut-erro" role="alert"></p>
+    <div class="actions"><button class="btn primary" id="aut-ok" disabled>Confirmar</button>${troca ? '<button class="btn" id="aut-nao">Voltar</button>' : ''}</div>
+    <p class="small">Fica registrado: ${esc(D.pessoa || D.nome)}, com a data e a hora da confirmação.</p>`;
+  const foco = document.activeElement, ok = $('#aut-ok'), sair = () => { box.hidden = true; $('#app').inert = false; if (foco && foco.focus) foco.focus(); };
+  box.hidden = false; $('#app').inert = true; box.querySelector('input').focus();
+  box.querySelectorAll('input').forEach(i => i.addEventListener('change', () => { ok.disabled = false; }));
+  if (troca) $('#aut-nao').onclick = sair;
+  ok.onclick = async () => {
+    const modo = box.querySelector('input:checked').value;
+    ok.disabled = true; ok.textContent = 'Registrando…'; $('#aut-erro').textContent = '';
+    const r = await carregarJornada('autorizar', { modo });
+    if (r && r.autorizacao && r.autorizacao.modo === modo) { sair(); valerAutorizacao(); render(); toast('Escolha registrada. Obrigado!'); }
+    else { ok.disabled = false; ok.textContent = 'Confirmar'; $('#aut-erro').textContent = 'Não deu para registrar agora. Tente de novo em instantes.'; }
+  };
 }
 
 function plural(n, um, varios){ return n + ' ' + (n === 1 ? um : varios); }
@@ -515,7 +551,9 @@ function render(){
   $('#feed').innerHTML = d.feed.length ? d.feed.map(f => `<li><time class="mono">${esc(f.em)}</time><span><b>${esc(f.t)}</b> ${FEED[f.col] || ''}.</span></li>`).join('') : '<li><span></span><span class="sub">As novidades das suas entregas aparecem aqui.</span></li>';
   const regra = d.aprova ? 'Cada peça só vai ao ar depois do seu OK. Quando fica pronta, ela aparece em <b>Entregas</b> e você aprova ou pede ajuste ali mesmo.'
     : 'O pacote da semana aparece em <b>Entregas</b> antes de ir ao ar. Se quiser mudar algo, peça ajuste até o prazo que está na peça. Sem pedido, ela segue a data.';
-  $('#regra-aprovacao').innerHTML = regra;
+  const au = J && J.autorizacao;
+  $('#regra-aprovacao').innerHTML = regra + (au ? `<br><span class="small">Escolha de ${esc(au.pessoa || 'você')} em ${new Date(au.criado).toLocaleDateString('pt-BR')}.</span>` : '') + (J && J.termos && !d.aprovaFicha ? ' <button class="link" id="mudar-aut">Mudar</button>' : '');
+  if ($('#mudar-aut')) $('#mudar-aut').onclick = abrirAutorizacao;
   $('#regra-entregas').textContent = d.aprova ? 'Toque em uma peça para ver, aprovar ou pedir ajuste. Nada vai ao ar sem o seu OK.' : 'Toque em uma peça para ver ou pedir ajuste. Sem pedido até o prazo, ela vai ao ar na data.';
   COLS[2].nome = d.aprova ? 'Para você aprovar' : 'Prontas para conferir';
   CHIP.aprovar[1] = d.aprova ? 'Esperando você' : 'Pronta para conferir';
@@ -1103,10 +1141,12 @@ $('#composer').addEventListener('submit', async e => {
 });
 
 // Demonstração: ?demo=1 (cliente que já está na casa) e ?demo=novo (cliente que acabou de entrar). Dados de exemplo, nada é enviado.
+let DEMO_AUT = DEMO && !DEMO_NOVO ? { modo: 'geral', pessoa: 'Camila', criado: new Date().toISOString() } : null;
+const DEMO_TERMOS = { geral: 'Autorizo o Grupo Euforia a publicar nos meus canais, na data do cronograma, cada peça que estiver neste painel para eu conferir e na qual eu não pedir ajuste até o prazo indicado nela.', cada: 'Quero aprovar cada peça. Nada é publicado nos meus canais sem o meu OK neste painel, e a data da peça depende desse OK.' };
 function demoApi(path, opts){
   const wait = v => new Promise(r => setTimeout(() => r(v), 350));
   if (path.startsWith('euforia-portal-dados')) return wait(JSON.parse(JSON.stringify(DEMO_NOVO ? DEMO_DADOS_NOVO : DEMO_DADOS)));
-  if (path === 'euforia-painel-cliente') { const b = JSON.parse(opts.body); const j = JSON.parse(JSON.stringify(DEMO_NOVO ? DEMO_JORNADA : DEMO_JORNADA_CASA)); if (b.acao === 'canal') { j.canal_ok = true; j.canal.acesso_ok = b.canal === 'dei_acesso'; } return wait(j); }
+  if (path === 'euforia-painel-cliente') { const b = JSON.parse(opts.body); const j = JSON.parse(JSON.stringify(DEMO_NOVO ? DEMO_JORNADA : DEMO_JORNADA_CASA)); if (b.acao === 'canal') { j.canal_ok = true; j.canal.acesso_ok = b.canal === 'dei_acesso'; } if (b.acao === 'autorizar') DEMO_AUT = { modo: b.modo, pessoa: j.pessoa, criado: new Date().toISOString() }; j.autorizacao = DEMO_AUT; j.termos = DEMO_TERMOS; return wait(j); }
   if (path.startsWith('euforia-portal-roteiro')) return wait({ ok: true, partes: [{ k: 'h', t: 'Gancho · 0 a 20s' }, { k: 'p', t: 'Você já tentou organizar a rotina e uma semana depois estava tudo bagunçado de novo?' }, { k: 'p', t: 'Notas de gravação: tom de conversa, olhando para a câmera.' }, { k: 'h', t: 'Bloco 1 · Por que começar pela base' }, { k: 'p', t: 'Texto de exemplo do roteiro.' }] });
   if (path === 'euforia-portal-gravacao') { const b = JSON.parse(opts.body); return wait(b.etapa === 'iniciar' ? { ok: false, motivo: 'demo' } : { ok: true }); }
   if (path === 'euforia-ajustes-pedido') return wait({ ok: true, n: 48 });
@@ -1161,7 +1201,7 @@ const DEMO_DADOS = {"ok":true,"nome":"Camila Rocha","primeiro":"Camila","fase":"
   {"id":"t4","origem":"Do seu nicho","quente":1,"novo":false,"status":"pronto","t":"Proteína em tudo: café, pão, sorvete","porque":"Produtos \"proteicos\" tomaram o mercado e geram muita dúvida.","gancho":"Compare rótulos de produtos do mercado com uma refeição comum.","titulo":"Vale pagar mais caro no \"proteico\"?"}],
  "cronoPct":null,"proxMarco":null,"cronograma":[],
  "feed":[{"em":"09:14","t":"Longo 05 · Os 3 erros do café da manhã","col":"aprovar"},{"em":"ontem","t":"Carrossel · Água ao longo do dia","col":"ajuste"},{"em":"seg","t":"Longo 04 · Lanche da tarde","col":"publicado"}]};
-const DEMO_DADOS_NOVO = Object.assign({}, DEMO_DADOS, { nome: 'Rafael Nogueira', primeiro: 'Rafael', fase: 'Onboarding', aprova: true, resumo: { aprovar: 0, proxPub: null, proxGravar: null }, cards: [], roteiros: [], temas: [], temasSemana: '', feed: [] });
+const DEMO_DADOS_NOVO = Object.assign({}, DEMO_DADOS, { nome: 'Rafael Nogueira', primeiro: 'Rafael', fase: 'Onboarding', aprova: false, resumo: { aprovar: 0, proxPub: null, proxGravar: null }, cards: [], roteiros: [], temas: [], temasSemana: '', feed: [] });
 
 $('#sair').addEventListener('click', () => { limparSessao(); location.href = location.pathname + (P ? '?p=' + P : ''); });
 if (DEMO) $('#sair').hidden = true;
