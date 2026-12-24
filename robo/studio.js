@@ -5,6 +5,7 @@
 // diz qual passo quebrou; é só ajustar o seletor aqui.
 const fs = require('node:fs');
 const path = require('node:path');
+const dup = require('./duplicado');
 
 const S = {
   arquivo: 'ytcp-uploads-file-picker input[type="file"], input[type="file"][name="Filedata"]',
@@ -77,10 +78,30 @@ class Studio {
   js(code) { return this.page.evaluate(code); }
 
   async ir(url) {
+    // fix25 (22/12): canal aberto por outra conta (authuser) perde a conta nas telas seguintes; repõe o authuser
+    if (this.auCanal && /studio\.youtube\.com\/channel\//.test(url) && !/[?&]authuser=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'authuser=' + this.auCanal;
     await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await espera(2500);
     const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
     if (/accounts\.google\.com|ServiceLogin|signin/i.test(u)) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
+    if (/studio\.youtube\.com\/channel\//.test(url)) await this.passarSemPermissao(url);
+  }
+
+  /** fix24 (19/12, Henrique): o Studio às vezes mostra "Ops, você não tem permissão" mesmo com acesso; clicar em
+   *  "Voltar ao Studio" / "Ir ao Studio" entra normal. Clica no botão, espera e reabre a URL pedida (até 2 vezes). */
+  async passarSemPermissao(url) {
+    const negado = async () => /não tem permissão para acessar esta página|don't have permission to access this page/i.test(await this.js('document.body ? document.body.innerText.slice(0, 1500) : ""').catch(() => ''));
+    for (let i = 0; i < 2 && (await negado()); i++) {
+      this.log('  · Studio disse "sem permissão": cliquei em ir ao Studio e tento de novo');
+      const bt = this.page.locator('a, button, ytcp-button, tp-yt-paper-button').filter({ hasText: /Voltar ao Studio|Ir (para o|ao|para) (YouTube )?Studio|Go to (YouTube )?Studio|Back to Studio/i }).first();
+      await bt.click({ timeout: 8000 }).catch(() => {});
+      await this.page.waitForLoadState('domcontentloaded').catch(() => {});
+      await espera(5000);
+      const canal = (url.match(/\/channel\/(UC[\w-]{22})/) || [])[1];
+      if (canal && this.page.url().includes(`/channel/${canal}`) && !(await negado())) return;
+      await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
+      await espera(4000);
+    }
   }
 
   async achar(sel, ms = 30000) {
@@ -111,6 +132,8 @@ class Studio {
   async trocarPara(nome, au, proximo) {
     await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}&next=${encodeURIComponent(proximo)}`);
     const itens = this.page.locator('ytd-account-item-renderer');
+    // fix22 (19/12): o seletor de canais passou a levar ~17 s para mostrar a lista; sem esperar, contava 0 e dava "não abre o Studio".
+    for (let i = 0; i < 45 && !(await itens.count().catch(() => 0)); i++) await espera(1000);
     const n = await itens.count();
     for (let i = 0; i < n; i++) {
       const it = itens.nth(i);
@@ -175,19 +198,19 @@ class Studio {
   }
 
   async ativarCanal1(canal, dica, soDireto) {
-    const alvo = `${BASE}/channel/${canal}`;
+    const alvo = `${BASE}/channel/${canal}`; this.auCanal = 0;
     if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
     const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
     for (const au of aus) {
       await this.garantirBase(au);
       await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
-      if (await this.noCanal(canal)) return 'direto';
+      if (await this.noCanal(canal)) { this.auCanal = au; return 'direto'; }
     }
     if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
     const tentar = async (nome, au) => {
       if (!(await this.trocarPara(nome, au, alvo))) return false;
-      await this.ir(alvo);
-      if (await this.noCanal(canal)) return true;
+      await this.ir(au ? `${alvo}?authuser=${au}` : alvo); // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
+      if (await this.noCanal(canal)) { this.auCanal = au; return true; }
       await this.garantirBase(au); // troca errada: volta ao canal pessoal antes de seguir
       return false;
     };
@@ -222,7 +245,7 @@ class Studio {
     for (let au = 0; au < 8; au++) {
       try { await this.ir(`https://www.youtube.com/channel_switcher?authuser=${au}`); } catch (e) { if (au === 0) throw e; break; }
       // fix11: espera a lista sair do spinner (até ~15 s) antes de ler
-      for (let i = 0; i < 15; i++) { if (await this.js(`document.querySelectorAll('ytd-account-item-renderer').length`).catch(() => 0)) break; await espera(1000); }
+      for (let i = 0; i < 45; i++) { if (await this.js(`document.querySelectorAll('ytd-account-item-renderer').length`).catch(() => 0)) break; await espera(1000); }
       const dados = await this.js(`(() => {
         const nomes = [...document.querySelectorAll('ytd-account-item-renderer')].map((e) => ((e.querySelector('#channel-title') || e).innerText || '').split('\\n')[0].trim()).filter(Boolean);
         const m = (document.body.innerText || '').match(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/);
@@ -410,9 +433,30 @@ class Studio {
     return { ok: true, simulacao: !!t.simular, achados: achados.map((x) => ({ assunto: x.assunto, ja_aceito: x.ja })), aceitos, erros, prints };
   }
 
+  /** Lista os repetidos já existentes em cada canal (só lê, não mexe em nada). */
+  async duplicados(t) {
+    const canais = [], erros = [];
+    for (const c of t.lista) {
+      try {
+        await this.ativarCanal(c.canal, c.cliente);
+        const lista = await dup.listarCanal(this, c.canal);
+        const grupos = dup.repetidos(lista);
+        canais.push({ canal: c.canal, cliente: c.cliente, videos: lista.length, rascunhos: lista.filter((v) => v.rascunho), repetidos: grupos });
+        if (grupos.length) this.log(`  · ${c.cliente}: ${grupos.length} grupo(s) de repetidos`);
+      } catch (e) { erros.push({ canal: c.canal, cliente: c.cliente, erro: e.message }); if (/SEM_LOGIN/.test(e.message)) throw e; }
+    }
+    const dia = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Recife' }).format(new Date());
+    const pasta = path.join(this.prints, '..', 'relatorios'); fs.mkdirSync(pasta, { recursive: true });
+    const relatorio = path.join(pasta, `duplicados-${dia}.json`);
+    const com = canais.filter((c) => c.repetidos.length);
+    fs.writeFileSync(relatorio, JSON.stringify({ gerado: new Date().toISOString(), canais_lidos: canais.length, canais_com_repetidos: com.length, com_repetidos: com, com_rascunhos: canais.filter((c) => c.rascunhos.length).map(({ repetidos, ...c }) => c), erros }, null, 2));
+    return { ok: true, relatorio, canais_lidos: canais.length, canais_com_repetidos: com.length, erros };
+  }
+
   async publicar(t) {
     const vis = t.visibilidade || 'privado';
     await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
+    await this.etapa('conferir se já existe no canal (antiduplicado)', () => dup.travar(this, t));
     await this.etapa('abrir a tela de envio do canal', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
     if (!process.env.ROBO_STUDIO && !this.page.url().includes(t.canal)) throw new Error('o Studio abriu outro canal na tela de envio; nada foi enviado');
     // Às vezes a tela de envio não abre (painel escurecido, sem o seletor de arquivo): recarrega e tenta mais uma vez.

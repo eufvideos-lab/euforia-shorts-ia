@@ -22,6 +22,7 @@ function limiteMin(t) {
   if (t.tipo === 'canais') return 10 + 5 * ((t.lista || []).length || 1);
   if (t.tipo === 'canal') return 30;
   if (t.tipo === 'convites') return 20;
+  if (t.tipo === 'duplicados') return 10 + 5 * ((t.lista || []).length || 1);
   return 10;                                       // conferir, ocultar
 }
 
@@ -100,7 +101,7 @@ class Robo {
       st = new Studio(page, path.join(this.raiz, 'prints'), (m) => { this.log(m); if (this.atual) this.atual.passo = st?.passo || ''; });
       let r;
       try { r = await st[t.tipo](t); }
-      catch (e) { r = { ok: false, erro: `${e.message}`, passo: st.passo, print: estourou ? '' : await st.print(`${t.id}-erro`) }; }
+      catch (e) { r = { ok: false, erro: `${e.message}`, ...(e.duplicado ? { status: 'duplicado', duplicado: e.duplicado } : {}), passo: st.passo, print: estourou ? '' : await st.print(`${t.id}-erro`) }; }
       // Toda tarefa termina com o canal pessoal ativo (canal de marca ativo derruba a próxima tarefa de Editor).
       if (!estourou && !process.env.ROBO_STUDIO && !/SEM_LOGIN/.test(r.erro || '')) {
         try { await st.garantirBase(0, true); } catch (e) { this.log(`  ! não voltei ao canal pessoal: ${e.message}`); }
@@ -238,11 +239,24 @@ class Robo {
       fs.writeFileSync(marca, String(Date.now()));
     } catch {} };
     if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 3600e3); }
+    // 21/12: todo dia, das 5h às 7h, lista os vídeos repetidos dos canais em ROBO\\relatorios\\duplicados-AAAA-MM-DD.json (só leitura).
+    const marcaDup = path.join(this.raiz, 'duplicados-ultimo.txt');
+    const dups = () => { try {
+      const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Recife', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
+      if (h < 5 || h >= 7) return;
+      const ult = fs.existsSync(marcaDup) ? Number(fs.readFileSync(marcaDup, 'utf8')) || 0 : 0;
+      if (Date.now() - ult < 20 * 3600e3) return;
+      const lista = JSON.parse(fs.readFileSync(path.join(this.raiz, 'canais-duplicados.json'), 'utf8'));
+      if (!lista.length) return;
+      this.pedir({ tipo: 'duplicados', lista, origem: 'diario' });
+      fs.writeFileSync(marcaDup, String(Date.now()));
+    } catch (e) { this.log('  ! relatório de duplicados: ' + e.message); } };
+    if (!process.env.ROBO_STUDIO) this.timerDup = setInterval(dups, 20 * 60e3);
     this.gravarEstado();
     this.log(`robô ${VERSAO} no ar · pasta ${this.raiz}`);
   }
 
-  parar() { for (const k of ['timer', 'timerLogin', 'timerEstado', 'timerLimpeza', 'timerConvites']) clearInterval(this[k]); }
+  parar() { for (const k of ['timer', 'timerLogin', 'timerEstado', 'timerLimpeza', 'timerConvites', 'timerDup']) clearInterval(this[k]); }
 
   /** Pedido manual pela janela (ex.: conferir um canal). */
   pedir(t) {
