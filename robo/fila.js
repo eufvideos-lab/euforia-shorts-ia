@@ -26,7 +26,7 @@ function raiz() {
 }
 
 const redes = require('./redes');
-const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais', 'canal', 'convites', ...redes.TIPOS];
+const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais', 'canal', 'convites', 'duplicados', ...redes.TIPOS];
 
 /** "@drive:EUFORIA MEDIA/CLIENTES/.../video.mp4" (vem do n8n) → caminho no PC pelo Drive para computador. */
 function resolver(c) {
@@ -74,7 +74,7 @@ function validar(t) {
   t.video = resolver(t.video); t.thumb = resolver(t.thumb);
   if (!TIPOS.includes(t.tipo)) erros.push(`tipo deve ser ${TIPOS.join('/')}`);
   if (redes.eh(t.tipo)) return redes.validar(t, resolver); // TikTok, Instagram, LinkedIn: conta @usuario, não canal UC
-  if (t.tipo === 'canais') { if (!Array.isArray(t.lista) || !t.lista.length) erros.push('canais precisa de lista [{canal, cliente}]'); else if (t.lista.some((c) => !/^UC[\w-]{22}$/.test(c.canal || ''))) erros.push('lista com canal inválido'); }
+  if (t.tipo === 'canais' || t.tipo === 'duplicados') { if (!Array.isArray(t.lista) || !t.lista.length) erros.push('canais precisa de lista [{canal, cliente}]'); else if (t.lista.some((c) => !/^UC[\w-]{22}$/.test(c.canal || ''))) erros.push('lista com canal inválido'); }
   else if (t.tipo === 'convites') { /* não precisa de canal: lê o Gmail da conta do robô */ }
   else if (!/^UC[\w-]{22}$/.test(t.canal || '')) erros.push('canal deve ser o ID do canal (UC... com 24 caracteres)');
   if (t.tipo === 'publicar') {

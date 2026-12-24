@@ -28,6 +28,7 @@
       "main.js",
       "robo.js",
       "fila.js",
+      "duplicado.js",
       "studio.js",
       "chrome.js",
       "redes/**",
