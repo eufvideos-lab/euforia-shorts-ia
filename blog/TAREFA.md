@@ -23,9 +23,11 @@ Este repositório é público. Texto, transcrição e foto de cliente ficam só 
    Se o texto mudar, a aprovação cai e precisa de novo OK.
 
 ## 4. Publicação
+Decisão do Henrique (24/12/2026): o blog fica sempre no domínio do cliente, nunca em grupoeuforia.com.br.
 - Cliente com WordPress: `python3 blog/publicar.py <pasta> --simular`, depois sem opção (rascunho) ou com `--agendar`
   (o próprio WordPress publica no dia, então dá para deixar semanas prontas). Post que já existe no site nunca é alterado.
-- Cliente sem site: `python3 blog/montar.py <pasta> <saída>` gera o site pronto. Falta ligar a hospedagem.
+- Cliente sem site: `python3 blog/montar.py <pasta> <saída>` gera o site pronto para `blog.dominio-do-cliente`.
+  Falta montar a hospedagem no servidor e o cliente apontar o endereço (DNS).
 - A senha de aplicativo do WordPress é guardada pelo Henrique no cofre de segredos do ambiente. Nunca em arquivo, no
   Notion ou na conversa.
 
