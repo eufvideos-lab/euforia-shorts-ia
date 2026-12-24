@@ -11,10 +11,10 @@ button.s{background:#1c1c1c;color:#F2EFEA}input{background:#111;border:1px solid
 ul{list-style:none;padding:0;margin:14px 0 0;max-height:250px;overflow:auto}li{padding:7px 0;border-bottom:1px solid #1c1c1c;font-size:13px}
 .ok{color:#2ecc71}.err{color:#ff6b6b}.log{opacity:.6;font-size:12px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
-<h1>Euforia <b>Robô</b> <span id="ver" style="font:400 12px Inter,Segoe UI;opacity:.5"></span></h1><div class="sub">YouTube, TikTok, Instagram e LinkedIn dos clientes. Pode minimizar: ele segue trabalhando.</div>
+<h1>Euforia <b>Robô</b> <span id="ver" style="font:400 12px Inter,Segoe UI;opacity:.5"></span></h1><div class="sub" id="sub">YouTube, TikTok, Instagram e LinkedIn dos clientes. Pode minimizar: ele segue trabalhando.</div>
 <div id="st" class="st"><span class="dot"></span><span id="txt">carregando…</span></div>
-<button id="ligar">Ligar</button><button class="s" id="logar">Logar conta</button><button class="s" id="pasta">Abrir pasta da fila</button><button class="s" id="sair">Fechar de vez</button>
-<div style="margin-top:10px"><input id="canal" placeholder="ID do canal (UC…) para testar acesso"><button class="s" id="conf">Testar canal</button></div>
+<button id="ligar">Ligar</button><button class="s" id="logar">Logar conta do YouTube</button><button class="s" id="pasta">Abrir pasta da fila</button><button class="s" id="sair">Fechar de vez</button>
+<div style="margin-top:10px" id="ytCanal"><input id="canal" placeholder="ID do canal (UC…) para testar acesso"><button class="s" id="conf">Testar canal</button></div>
 <h3 style="font:800 16px Archivo,Segoe UI,sans-serif;margin:16px 0 6px">Redes dos clientes</h3>
 <div><select id="rede" style="background:#111;color:#F2EFEA;border:1px solid #333;border-radius:8px;padding:8px"><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option></select>
 <input id="conta" placeholder="@conta do cliente" style="width:200px"><button class="s" id="logarRede">Logar conta da rede</button><button class="s" id="confRede">Conferir</button></div>
@@ -22,15 +22,19 @@ ul{list-style:none;padding:0;margin:14px 0 0;max-height:250px;overflow:auto}li{p
 <ul id="hist"></ul><div class="log" id="log"></div>
 <script>
 const $=(i)=>document.getElementById(i);let est={};
+const ACAO={publicar:'Postar no',conferir:'Conferir conta no',logar:'Logar conta no'},REDE={tiktok:'TikTok',instagram:'Instagram',linkedin:'LinkedIn'};
+const nomeTipo=(t)=>{const[r,a]=String(t||'').split('_');return REDE[r]&&ACAO[a]?ACAO[a]+' '+REDE[r]:t;};
+const limpa=(d)=>String(d||'').replace(/^[A-Z_]{4,}:\s*/,'').replace(/\s*\(pedir \w+_logar\)/,': clicar em Logar conta da rede').replace(/</g,'&lt;');
 function pinta(e){est=e;const st=$('st');st.className='st'+(e.ligado?' on':'')+(e.ocupado?' ocup':'')+(e.login==='caiu'?' caiu':'');
 const min=e.atual?Math.round((Date.now()-e.atual.desde)/60000):0;
-$('txt').textContent=e.ocupado?`Trabalhando · ${e.atual?.tipo||''} ${e.atual?.cliente||''} (${min} min)`
+$('txt').textContent=e.ocupado?`Trabalhando · ${nomeTipo(e.atual?.tipo)} · ${e.atual?.cliente||''} (${min} min)`
  :e.login==='esperando'?'Esperando o login no Chrome do robô (volta sozinho)'
  :e.login==='caiu'?'Pausado: a conta saiu. Clique em Logar conta'
  :e.ligado?`Ligado · ${e.pendentes} na fila`:'Pausado';
-$('ver').textContent=e.versao?'v'+e.versao:'';
+$('ver').textContent=e.versao?'v'+e.versao+(e.soRedes?' · só redes':''):'';
+if(e.soRedes){$('logar').style.display='none';$('ytCanal').style.display='none';$('sub').textContent='TikTok, Instagram e LinkedIn dos clientes. Pode minimizar: ele segue trabalhando.';}
 $('ligar').textContent=e.ligado?'Pausar':'Ligar';
-$('hist').innerHTML=(e.historico||[]).map(h=>`<li><span class="${h.ok?'ok':'err'}">${h.ok?'✔':'✖'}</span> ${h.tipo} · ${h.cliente} — ${String(h.detalhe||'').replace(/</g,'&lt;')}</li>`).join('')||'<li>Nada feito ainda.</li>';
+$('hist').innerHTML=(e.historico||[]).map(h=>`<li><span class="${h.ok?'ok':'err'}">${h.ok?'✔':'✖'}</span> ${nomeTipo(h.tipo)} · ${h.cliente} — ${limpa(h.detalhe)}</li>`).join('')||'<li>Nada feito ainda.</li>';
 const nomes={tiktok:'TikTok',instagram:'Instagram',linkedin:'LinkedIn'},sit={logado:['ok','logada'],esperando_login:['','esperando o login na janela'],caiu:['err','saiu: logar de novo'],conta_errada:['err','entrou com a conta errada'],janela_fechada:['err','janela fechada antes do login'],nunca_logou:['','nunca logou']};
 $('redes').innerHTML=(e.redes||[]).map(r=>{const x=sit[r.situacao]||['',r.situacao];return `<li><span class="${x[0]}">●</span> ${nomes[r.rede]||r.rede} · ${String(r.conta).replace(/</g,'&lt;')} — ${x[1]}${r.ultimo_post?' · último post '+new Date(r.ultimo_post).toLocaleString('pt-BR'):''}</li>`}).join('')||'<li>Nenhuma conta de rede ainda.</li>';
 if(e.ultima)$('log').textContent=e.ultima;}

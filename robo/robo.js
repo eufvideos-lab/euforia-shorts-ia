@@ -16,6 +16,7 @@ const nav = require('./navegador');
 
 const VERSAO = (() => { try { return require('./package.json').version; } catch { return '?'; } })();
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const SO_REDES = !!process.env.ROBO_SO_REDES; // cópia "Euforia Robô Redes" (ver main.js)
 
 /** Tempo máximo de cada tipo de tarefa (min). Canais: 5 min por canal da lista. */
 function limiteMin(t) {
@@ -53,7 +54,7 @@ class Robo {
 
   estado(ultima) {
     const pend = (() => { try { return fs.readdirSync(path.join(this.raiz, 'fila')).filter((n) => n.endsWith('.json')).length; } catch { return 0; } })();
-    return { versao: VERSAO, ligado: this.ligado, ocupado: this.ocupado, login: this.login, atual: this.atual, pasta: this.raiz, perfil: chrome.PERFIL,
+    return { versao: VERSAO, soRedes: SO_REDES, ligado: this.ligado, ocupado: this.ocupado, login: this.login, atual: this.atual, pasta: this.raiz, perfil: chrome.PERFIL,
       pendentes: pend, historico: this.historico.slice(0, 15), ultima,
       redes: nav.listar().map(({ rede, conta, situacao, usuario, ultimo_post, conferido_em }) => ({ rede, conta, situacao, usuario, ultimo_post, conferido_em })) };
   }
@@ -71,6 +72,9 @@ class Robo {
     if (!this.ligado || this.ocupado) return;
     const t = fila.proxima(this.raiz);
     if (!t) return;
+    if (SO_REDES && !redes.eh(t.tipo)) { // cópia só das redes: nunca mexe no YouTube
+      fila.concluir(this.raiz, t, { ok: false, erro: 'esta cópia do robô só faz TikTok, Instagram e LinkedIn' }); return;
+    }
     this.ocupado = true;
     this.atual = { id: t.id, tipo: t.tipo, cliente: t.cliente || t.canal || '', desde: Date.now(), passo: '' };
     this.gravarEstado();
@@ -238,7 +242,7 @@ class Robo {
 
   iniciar(intervaloMs = 20000) {
     this.timer = setInterval(() => this.rodada().catch((e) => { this.ocupado = false; this.atual = null; this.log('erro na rodada: ' + e.message); }), intervaloMs);
-    this.timerLogin = setInterval(() => this.vigiarLogin().catch(() => {}), 30000);
+    if (!SO_REDES) this.timerLogin = setInterval(() => this.vigiarLogin().catch(() => {}), 30000);
     // Janelas de login das redes: confere quem entrou e fecha do jeito certo; Chrome de conta parado fecha sozinho.
     this.timerRedes = setInterval(() => { if (this.vigiandoRedes) return; this.vigiandoRedes = true;
       redes.vigiarLogins((m) => this.log(m)).then(() => (this.ocupado ? null : nav.fecharParados())).catch(() => {}).finally(() => { this.vigiandoRedes = false; this.onEstado(this.estado()); }); }, Number(process.env.ROBO_VIGIA_REDES_MS || 30000));
@@ -256,7 +260,7 @@ class Robo {
       for (const au of aus) this.pedir({ tipo: 'convites', au });
       fs.writeFileSync(marca, String(Date.now()));
     } catch {} };
-    if (!process.env.ROBO_STUDIO) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 3600e3); }
+    if (!process.env.ROBO_STUDIO && !SO_REDES) { setTimeout(convite, 5 * 60e3); this.timerConvites = setInterval(convite, 3600e3); }
     this.gravarEstado();
     this.log(`robô ${VERSAO} no ar · pasta ${this.raiz}`);
   }

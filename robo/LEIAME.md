@@ -115,3 +115,10 @@ TikTok, reels e carrossel no Instagram, post com foto no LinkedIn, limite do dia
 - Primeiro teste real assistido (conferir 1 canal, publicar 1 vídeo privado) para acertar seletores do Studio de verdade.
 - Ligar a fila à grade (n8n grava o pedido quando o card fica "Aprovado" com vídeo, thumb e SEO prontos).
 - Limpeza completa de canal (playlists, banner, descrição) e PC dedicado.
+
+## Cópia "só redes" para testar sem parar o YouTube (24/12/2026)
+`ferramentas/instalar-redes.ps1` copia o app instalado (`%LOCALAPPDATA%\EuforiaRobo\app`) para
+`%LOCALAPPDATA%\EuforiaRoboRedes\app`, troca o código pelo da 0.6.0, põe `so-redes.txt` e cria o atalho
+"Euforia Robô Redes". Com `so-redes.txt` o app: só aceita pedidos de TikTok/Instagram/LinkedIn, usa fila local
+(`Documentos\Euforia Robo Redes`), dados próprios (outro single-instance), não abre com o Windows, não abre o Chrome do
+YouTube nem lê convites. Não fecha nem altera o robô do YouTube. Pacote pronto: `Euforia-Robo-Redes-0.6.0.zip` (INSTALAR.bat).
