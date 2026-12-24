@@ -676,12 +676,12 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       desfazer.current.pop();
       return;
     }
-    if (a.tipo === 'clipe' && a.modo === 'mover' && a.alvo != null) {
+    if (a.tipo === 'clipe' && a.modo === 'mover' && (a as any).alvo != null) {
       const P = pRef.current;
       const pr = [...P.principal];
       const i = pr.findIndex((c) => c.id === a.id);
       const [c] = pr.splice(i, 1);
-      pr.splice(a.alvo, 0, c);
+      pr.splice((a as any).alvo, 0, c);
       setPSem({ ...P, principal: pr });
     }
     if (!tocandoRef.current) irPara(tempoRef.current);

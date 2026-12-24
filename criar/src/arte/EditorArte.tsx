@@ -286,7 +286,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         .then((m) => {
           mudarEl(id, { mascara: m } as any);
           setModo('normal');
-          avisar('Pronto. Se sobrou algo, use "Ajustar com pincel".');
+          avisar('Pronto. Se sobrou algo, use o Pincel.');
         })
         .catch((e) => avisar('Não deu para separar: ' + e.message, 5000))
         .finally(() => setOcupado(null));

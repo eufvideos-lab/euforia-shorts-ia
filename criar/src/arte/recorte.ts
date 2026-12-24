@@ -4,7 +4,7 @@
 import { ImageSegmenter, InteractiveSegmenter, FilesetResolver } from '@mediapipe/tasks-vision';
 
 const W = window as any;
-const WASM = W.__EUFORIA_WASM__ || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0/wasm';
+const WASM = W.__EUFORIA_WASM__ || 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm';
 const MODELOS = W.__EUFORIA_MODELOS__ || 'https://storage.googleapis.com/mediapipe-models';
 const M_PESSOA = MODELOS + '/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
 const M_OBJETO = MODELOS + '/interactive_segmenter/magic_touch/float32/latest/magic_touch.tflite';
