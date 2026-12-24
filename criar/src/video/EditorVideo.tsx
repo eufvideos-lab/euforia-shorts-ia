@@ -8,11 +8,12 @@ import { somDoProjeto, somMono, volumeDe, ondaDe, esquecerSom } from './som';
 import { Faixas, larguraDaLinha, ALT_EXTRA, ALT_AUDIO } from './Faixas';
 import { PainelCortes, ListaLegendas } from './PainelCortes';
 import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
-import { transcrever, pararTranscricao, emBlocos, palavroesEm, Qualidade } from './transcrever';
+import { transcrever, transcrevendo, pararTranscricao, emBlocos, palavroesEm, Qualidade } from './transcrever';
 import { novoTexto, novaImagem, Texto, Imagem } from '../arte/modelo';
 import { alturaTexto, carregarFontesDe, quandoCarregarImagem } from '../arte/render';
 import { tirarFundoPessoa } from '../arte/recorte';
 import { COR, FONTES } from '../marca';
+import { jaGuardou, semTrocar, telaAtual } from '../atualizar';
 import { guardar, ler, novoId, baixar, nomeArquivo, todos } from '../armazem';
 import { Num, Deslizar, Cor, Alternar, Icone, avisar, escolherArquivos, prepararFoto } from '../ui';
 
@@ -30,7 +31,7 @@ function useEstavel<F extends (...a: any[]) => any>(f: F): F {
   return useCallback(((...a: any[]) => r.current(...a)) as F, []);
 }
 
-export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo; aoSair: () => void }) {
+export default function EditorVideo({ inicial, aoSair, onde = 0 }: { inicial: ProjetoVideo; aoSair: () => void; onde?: number }) {
   useIconeDaAba('cut');
   const [p, setPCru] = useState<ProjetoVideo>(() => ({ fps: 30, fundo: '#000000', midias: [], principal: [], extras: [], audios: [], ...inicial }));
   const [tempo, setTempo] = useState(0);
@@ -156,7 +157,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         prepararFonte(m, u);
       }
       setUrls(mapa);
-      setTimeout(() => irPara(0), 300);
+      setTimeout(() => irPara(onde), 300);
     })();
     quandoCarregarImagem(() => desenhar());
     return () => {
@@ -172,7 +173,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   // sair com algo por salvar ou no meio da exportação: o navegador pergunta antes
   useEffect(() => {
     if (salvo && !exportando) return;
-    const f = (e: BeforeUnloadEvent) => e.preventDefault();
+    const f = (e: BeforeUnloadEvent) => { if (!jaGuardou()) e.preventDefault(); };
     window.addEventListener('beforeunload', f);
     return () => window.removeEventListener('beforeunload', f);
   }, [salvo, !!exportando]);
@@ -531,22 +532,29 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   };
 
   // ---------- salvar ----------
+  const livre = useRef(true);
+  livre.current = !ocupado && !exportando && !tocando;
+  useEffect(() => {
+    telaAtual({ id: inicial.id, livre: () => livre.current && !transcrevendo(), onde: () => tempoRef.current, guardar: () => salvarAgora() });
+  }, []);
+  const salvarAgora = async () => {
+    let capa = pRef.current.capa;
+    try {
+      const c = canvasRef.current!;
+      const m = document.createElement('canvas');
+      const s = 240 / Math.max(c.width, c.height);
+      m.width = Math.round(c.width * s);
+      m.height = Math.round(c.height * s);
+      m.getContext('2d')!.drawImage(c, 0, 0, m.width, m.height);
+      capa = m.toDataURL('image/jpeg', 0.7);
+    } catch {}
+    const d = pRef.current;
+    await guardar('projetos', d.id, { ...d, nome: nomeDoVideo(d), capa, atualizado: Date.now() });
+    if (pRef.current === d) setSalvo(true);
+  };
   useEffect(() => {
     if (salvo) return;
-    const t = setTimeout(async () => {
-      let capa = pRef.current.capa;
-      try {
-        const c = canvasRef.current!;
-        const m = document.createElement('canvas');
-        const s = 240 / Math.max(c.width, c.height);
-        m.width = Math.round(c.width * s);
-        m.height = Math.round(c.height * s);
-        m.getContext('2d')!.drawImage(c, 0, 0, m.width, m.height);
-        capa = m.toDataURL('image/jpeg', 0.7);
-      } catch {}
-      await guardar('projetos', pRef.current.id, { ...pRef.current, nome: nomeDoVideo(pRef.current), capa, atualizado: Date.now() });
-      setSalvo(true);
-    }, 1000);
+    const t = setTimeout(salvarAgora, 1000);
     return () => clearTimeout(t);
   }, [p, salvo]);
 
@@ -1133,7 +1141,7 @@ const PainelEsqVideo = memo(function PainelEsqVideo({ aba, p, pegarP, urls, impo
     try {
       // vídeo em 1080 quando o projeto é grande, senão o médio (mais leve)
       const url = it.tipo === 'video' ? (Math.max(W, H) >= 1600 ? it.grande : it.medio || it.grande) : it.grande;
-      const blob = await baixarDoBanco(url);
+      const blob = await semTrocar(baixarDoBanco(url));
       const ext = it.tipo === 'video' ? 'mp4' : 'jpg';
       const nome = (it.tags.split(',')[0] || 'banco').trim().replace(/\s+/g, '-') + '-' + it.id + '.' + ext;
       await importar([new File([blob], nome, { type: it.tipo === 'video' ? 'video/mp4' : 'image/jpeg' })]);

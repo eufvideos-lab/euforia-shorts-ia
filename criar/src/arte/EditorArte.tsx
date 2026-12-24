@@ -22,6 +22,7 @@ import { Caixa, caixaDe, comGrupo, copiar, escalarEl } from './grupos';
 import { PainelVarios } from './PainelVarios';
 import { GuiasFormato, faixasDoFormato } from './GuiasFormato';
 import { Achado, conferir } from './conferir';
+import { jaGuardou, semTrocar, telaAtual } from '../atualizar';
 
 type Arrasto =
   | { tipo: 'mover'; id: string; ox: number; oy: number; els0: Elemento[]; c0: Caixa; moveu: boolean }
@@ -68,10 +69,10 @@ function nomeFormato(w: number, h: number) {
 // o que está tocando na tela agora
 type Tocando = { inicio: number; uma: boolean; videos: Map<string, HTMLVideoElement> };
 
-export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair: () => void }) {
+export default function EditorArte({ inicial, aoSair, onde = 0 }: { inicial: Arte; aoSair: () => void; onde?: number }) {
   useIconeDaAba('elfig');
   const [doc, setDocCru] = useState<Arte>(inicial);
-  const [pi, setPi] = useState(0);
+  const [pi, setPi] = useState(Math.min(onde, inicial.paginas.length - 1));
   const [sels, setSels] = useState<string[]>([]);
   const sel = sels.length === 1 ? sels[0] : null; // uma peça só: painel completo
   const setSel = useCallback((id: string | null) => setSels(id ? [id] : []), []);
@@ -322,25 +323,31 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
   }, [ajustarZoom, doc.largura, doc.altura]);
 
   // ---------- salvar sozinho ----------
+  const livre = useRef(true);
+  livre.current = !ocupado && !tocando && modo === 'normal' && !editandoTexto;
+  useEffect(() => {
+    telaAtual({ id: inicial.id, livre: () => livre.current, onde: () => piRef.current, guardar: () => salvarAgora() });
+  }, []);
+  const salvarAgora = async () => {
+    const d = docRef.current;
+    let capa = d.capa;
+    try {
+      const c = await renderizarPagina(d.paginas[0], d.largura, d.altura, 360 / Math.max(d.largura, d.altura));
+      capa = c.toDataURL('image/jpeg', 0.7);
+    } catch {}
+    await guardar('projetos', d.id, { ...d, nome: nomeDaArte(d), capa, atualizado: Date.now() });
+    if (docRef.current === d) setSalvo(true);
+  };
   useEffect(() => {
     if (salvo) return;
-    const t = setTimeout(async () => {
-      const d = docRef.current;
-      let capa = d.capa;
-      try {
-        const c = await renderizarPagina(d.paginas[0], d.largura, d.altura, 360 / Math.max(d.largura, d.altura));
-        capa = c.toDataURL('image/jpeg', 0.7);
-      } catch {}
-      await guardar('projetos', d.id, { ...d, nome: nomeDaArte(d), capa, atualizado: Date.now() });
-      setSalvo(true);
-    }, 900);
+    const t = setTimeout(salvarAgora, 900);
     return () => clearTimeout(t);
   }, [doc, salvo]);
 
   // sair com algo por salvar: o navegador pergunta antes
   useEffect(() => {
     if (salvo) return;
-    const f = (e: BeforeUnloadEvent) => e.preventDefault();
+    const f = (e: BeforeUnloadEvent) => { if (!jaGuardou()) e.preventDefault(); };
     window.addEventListener('beforeunload', f);
     return () => window.removeEventListener('beforeunload', f);
   }, [salvo]);
@@ -1432,7 +1439,7 @@ function PainelEsquerdo(props: any) {
   const usarDoBanco = async (it: ItemBanco) => {
     try {
       avisar('Baixando a foto em alta…');
-      const blob = await baixarDoBanco(it.grande);
+      const blob = await semTrocar(baixarDoBanco(it.grande));
       await colocarFoto(blob, sel && pagina.elementos.find((e: any) => e.id === sel && e.tipo === 'imagem' && !e.vetor) ? sel : undefined);
       recarregar();
     } catch (e: any) {
