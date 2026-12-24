@@ -57,7 +57,9 @@ class Post:
             v = v.strip()
             if len(v) > 1 and v[0] == v[-1] and v[0] in '"\'':
                 v = v[1:-1]
-            self.d[k] = [x.strip() for x in v.split(',') if x.strip()] if k in LISTAS else v
+            # Em numeros_ok a vírgula colada ao dígito é decimal ("10,5; 2027" ou "10,5, 2027").
+            sep = r';|,(?!\d)' if k == 'numeros_ok' else ','
+            self.d[k] = [x.strip() for x in re.split(sep, v) if x.strip()] if k in LISTAS else v
         corpo = m.group(2).strip()
         self.video_no_fim = any(x == 'FIM' for x in MARCA_VIDEO.findall(corpo))
         corpo = MARCA_VIDEO.sub('', corpo)

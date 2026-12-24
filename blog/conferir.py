@@ -33,9 +33,9 @@ def palavras(s):
 
 
 def numeros(s):
-    """Números em algarismo, na forma comparável ("1.500" = "1500", "4,5" fica "4,5")."""
+    """Números em algarismo, na forma comparável ("1.500" = "1500", "4.5" = "4,5")."""
     achados = re.findall(r'\d[\d.,]*', s)
-    return [re.sub(r'\.(?=\d{3}(\D|$))', '', n.rstrip('.,')) for n in achados]
+    return [re.sub(r'\.(?=\d{3}(\D|$))', '', n.rstrip('.,')).replace('.', ',') for n in achados]
 
 
 def numeros_da_fonte(s):

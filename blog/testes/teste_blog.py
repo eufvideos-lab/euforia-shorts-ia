@@ -95,6 +95,13 @@ class Teste(unittest.TestCase):
         self.trocar('fonte: fontes', 'numeros_ok: 20\nfonte: fontes')
         self.assertEqual(self.erros(), '')
 
+    def test_numero_decimal(self):
+        self.trocar('Na dúvida, use menos.', 'A taxa era 11,3% e virou 10,5% em 2027.')
+        self.trocar('fonte: fontes', 'numeros_ok: 10,5; 2027\nfonte: fontes')
+        with open(os.path.join(self.pasta, 'fontes/corrente.txt'), 'a') as f:
+            f.write(' a taxa é 11.3 hoje')
+        self.assertEqual(self.erros(), '')
+
     def test_fala_inventada(self):
         self.trocar('Óleo demais também é ruim porque junta poeira.', 'Quem não usa óleo importado estraga a bicicleta inteira.')
         self.assertIn('não bate com a gravação', self.erros())

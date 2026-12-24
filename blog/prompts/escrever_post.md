@@ -47,6 +47,6 @@ tags: de 3 a 8, separadas por vírgula (podcast: até 15)
 fonte: fontes/<id do vídeo>.txt
 imagem: imagens/<id do vídeo>.jpg
 imagem_alt: o que aparece na imagem
-numeros_ok: só os números confirmados fora da gravação
+numeros_ok: só os números confirmados fora da gravação, separados por ponto e vírgula (10,5; 2027)
 ---
 ```
