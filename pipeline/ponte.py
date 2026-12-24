@@ -138,7 +138,15 @@ def _cortes(audio_mp3, total, alvo=270.0):
 
 
 def transcrever(audio_mp3, idioma='pt', prompt=None):
-    """Transcrição palavra a palavra. Áudio longo vai em pedaços de ~4,5 min (a resposta de uma vez só cai no caminho)."""
+    """Transcrição palavra a palavra. Áudio longo vai em pedaços de ~4,5 min (a resposta de uma vez só cai no caminho).
+    Com TRANSCRITOR=local no ambiente, usa o Whisper gratuito da própria máquina (transcrever_local.py, 24/12/2026); se
+    ele falhar, avisa e segue pela ponte."""
+    if os.environ.get('TRANSCRITOR') == 'local':
+        try:
+            import transcrever_local
+            return transcrever_local.transcrever(audio_mp3, idioma, prompt)
+        except Exception as e:
+            print(f'transcritor local falhou ({type(e).__name__}: {str(e)[:200]}); usando a ponte', flush=True)
     total = _duracao(audio_mp3)
     if total <= 360:
         return _transcrever_um(audio_mp3, idioma, prompt)
