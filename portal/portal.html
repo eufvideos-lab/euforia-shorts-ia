@@ -783,7 +783,7 @@ function renderCronoVivo(it){
     const st = x.atrasado && x.estado !== 'feito' ? ['red', 'Atrasado'] : (CRONO_ST[x.estado] || CRONO_ST.previsto);
     html += `<li class="${x.estado === 'feito' ? 'feito' : ''}${x.estado === 'suavez' ? ' hoje' : ''}"><time class="mono">${esc(SEMANA[dt.getDay()] + ', ' + String(dt.getDate()).padStart(2, '0') + '/' + String(dt.getMonth() + 1).padStart(2, '0'))}</time><div><b>${esc(x.t)}</b><div class="quem ${x.quem === 'Sua parte' ? 'cli' : ''}">${esc(x.quem)}</div></div><span class="chip ${st[0]}">${st[1]}</span></li>`;
   }
-  $('#crono').innerHTML = (provisorio ? '<div class="rule">Este é o caminho do seu canal. As datas marcadas como <b>Previsão</b> firmam quando você responder o formulário de entrada.</div>' : '') + html + '</ul><p class="small" style="margin-top:14px">' + (casa ? 'As próximas peças entram aqui assim que tiverem data.' : 'Cada vídeo longo vem com os shorts e o carrossel da mesma semana. As datas se ajustam quando você conclui a sua parte.') + '</p>';
+  $('#crono').innerHTML = (provisorio ? '<div class="rule">Este é o caminho do seu canal. As datas marcadas como <b>Previsão</b> firmam quando ' + (((J && J.etapas) || []).some(e => e.etapa === 'formulario' && e.status !== 'feito') ? 'você responder o formulário de entrada' : 'a sua gravação chegar') + '.</div>' : '') + html + '</ul><p class="small" style="margin-top:14px">' + (casa ? 'As próximas peças entram aqui assim que tiverem data.' : 'Cada vídeo longo vem com os shorts e o carrossel da mesma semana. As datas se ajustam quando você conclui a sua parte.') + '</p>';
   document.querySelectorAll('#crono-box [data-go]').forEach(x => x.addEventListener('click', e => { e.preventDefault(); go(x.dataset.go); }));
 }
 function renderCrono(){

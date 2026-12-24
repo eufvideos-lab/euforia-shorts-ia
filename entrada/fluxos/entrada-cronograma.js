@@ -1,6 +1,8 @@
 // Entrada | Cronograma automático (V2): o cliente novo já abre o painel com o caminho inteiro na tela.
 // Só grava a tabela entrada_cronograma (que o painel do cliente lê). Não cria horário na Grade nem avisa ninguém.
 //  - quem entrou a partir de 01/12/2026 e ainda não respondeu o formulário ganha cronograma PROVISÓRIO, refeito de hora em hora;
+//  - quem entrou antes de 01/12/2026 e ainda não estreou (fase Onboarding, sem vídeo no ar, sem Grade, sem peça datada e contrato em dia) ganha a mesma
+//    previsão, que anda com o dia de hoje até o primeiro vídeo ter data. Nunca vira 'proposta' sozinha;
 //  - quando o formulário chega, o provisório vira 'proposta' e para de se mexer;
 //  - as regras de data ficam em painel-cliente/cronograma-logica.js (copiadas aqui por painel-cliente/montar-fluxos.py).
 import { workflow, node, trigger, expr } from '@n8n/workflow-sdk';
@@ -11,14 +13,22 @@ const hora = trigger({ type: 'n8n-nodes-base.scheduleTrigger', version: 1.3, con
 const manual = trigger({ type: 'n8n-nodes-base.manualTrigger', version: 1, config: { name: 'Rodar agora' } });
 
 const tabela = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Garantir tabela', credentials: PG, executeOnce: true, parameters: { operation: 'executeQuery',
-  query: `CREATE TABLE IF NOT EXISTS entrada_cronograma (cliente_id text NOT NULL, tipo text NOT NULL, n int NOT NULL, data date NOT NULL, horario text, titulo text, prazo_bruto date, abre_pacote date, status text NOT NULL DEFAULT 'proposta', criado timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (cliente_id, tipo, n))`, options: {} } } });
+  query: `CREATE TABLE IF NOT EXISTS entrada_cronograma (cliente_id text NOT NULL, tipo text NOT NULL, n int NOT NULL, data date NOT NULL, horario text, titulo text, prazo_bruto date, abre_pacote date, status text NOT NULL DEFAULT 'proposta', criado timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (cliente_id, tipo, n));
+DELETE FROM entrada_cronograma k WHERE k.status = 'provisorio' AND EXISTS (SELECT 1 FROM notion_cache c WHERE c.db = 'clientes' AND replace(c.id, '-', '') = k.cliente_id
+  AND coalesce(c.props->'📄 Contrato início'->'date'->>'start', c.props->'Entrada (onboarding)'->'date'->>'start', '') < '2026-12-01'
+  AND (c.props->'📄 Contrato fim'->'date'->>'start' < to_char(current_date, 'YYYY-MM-DD') OR EXISTS (SELECT 1 FROM notion_cache e WHERE e.db = 'entregas' AND e.arquivado IS NOT TRUE AND replace(e.props->'Cliente'->'relation'->0->>'id', '-', '') = k.cliente_id
+  AND e.props->'Tipo'->'select'->>'name' = 'Vídeo longo' AND (e.props->'Status'->'select'->>'name' IN ('Postado', 'Agendado') OR (e.props->'Status'->'select'->>'name' <> 'Cancelado' AND e.props->'Postar em'->'date'->>'start' >= to_char(current_date, 'YYYY-MM-DD'))))))`, options: {} } } });
 
 const ler = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Quem precisa de cronograma', credentials: PG, executeOnce: true, alwaysOutputData: true, parameters: { operation: 'executeQuery',
   query: `WITH cli AS (
   SELECT replace(c.id, '-', '') AS cliente_id, c.props->'Cliente'->'title'->0->>'plain_text' AS cliente,
     coalesce(c.props->'📄 Plano'->'select'->>'name', l.plano, '') AS plano,
     coalesce(c.props->'📄 Contrato início'->'date'->>'start', c.props->'Entrada (onboarding)'->'date'->>'start', to_char(s.criado_em AT TIME ZONE 'America/Recife', 'YYYY-MM-DD')) AS entrada,
-    coalesce(to_char(r.enviado_em AT TIME ZONE 'America/Recife', 'YYYY-MM-DD'), to_char(s.formulario_em AT TIME ZONE 'America/Recife', 'YYYY-MM-DD')) AS form_em
+    coalesce(to_char(r.enviado_em AT TIME ZONE 'America/Recife', 'YYYY-MM-DD'), to_char(s.formulario_em AT TIME ZONE 'America/Recife', 'YYYY-MM-DD')) AS form_em,
+    coalesce(c.props->'Fase'->'select'->>'name', '') LIKE '1.%' AND jsonb_array_length(coalesce(c.props->'Grade de postagem'->'relation', '[]'::jsonb)) = 0
+      AND coalesce(c.props->'Clima'->'select'->>'name', '') !~* 'rescis'
+      AND coalesce(c.props->'📄 Contrato fim'->'date'->>'start', '9999') >= to_char(current_date, 'YYYY-MM-DD')
+      AND NOT EXISTS (SELECT 1 FROM contrato_saldo cs WHERE replace(cs.cliente_id, '-', '') = replace(c.id, '-', '') AND cs.longos_no_ar_canal > 0) AS sem_estreia
   FROM notion_cache c
   LEFT JOIN entrada_link l ON l.cliente_id = replace(c.id, '-', '') AND l.ativo
   LEFT JOIN entrada_resposta r ON r.cliente_id = replace(c.id, '-', '')
@@ -26,14 +36,14 @@ const ler = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name
   WHERE c.db = 'clientes' AND c.arquivado IS NOT TRUE
     AND (c.props->'Situação'->'select'->>'name' = 'Ativo' OR replace(c.id, '-', '') = '40598c0cdde081c78b98f3984e7009e8')
 )
-SELECT cli.*,
+SELECT cli.cliente_id, cli.cliente, cli.plano, cli.entrada, CASE WHEN cli.entrada >= '2026-12-01' THEN cli.form_em END AS form_em,
   (SELECT extract(isodow FROM k.data)::int FROM entrada_cronograma k WHERE k.cliente_id = cli.cliente_id AND k.tipo = 'longo' ORDER BY k.n LIMIT 1) AS dia_atual,
   (SELECT coalesce(json_agg(json_build_object('dia', d, 'qtd', q)), '[]'::json) FROM (SELECT extract(isodow FROM data)::int AS d, count(*) AS q FROM (SELECT cliente_id, min(data) AS data FROM entrada_cronograma WHERE tipo = 'longo' GROUP BY cliente_id) z GROUP BY 1) u) AS ocupacao
 FROM cli
-WHERE cli.entrada >= '2026-12-01'
+WHERE (cli.entrada >= '2026-12-01' OR (cli.sem_estreia AND NOT EXISTS (SELECT 1 FROM notion_cache e WHERE e.db = 'entregas' AND e.arquivado IS NOT TRUE AND replace(e.props->'Cliente'->'relation'->0->>'id', '-', '') = cli.cliente_id AND e.props->'Tipo'->'select'->>'name' = 'Vídeo longo' AND e.props->'Status'->'select'->>'name' <> 'Cancelado' AND e.props->'Postar em'->'date'->>'start' >= to_char(current_date, 'YYYY-MM-DD'))))
   AND NOT EXISTS (SELECT 1 FROM entrada_cronograma k WHERE k.cliente_id = cli.cliente_id AND k.status <> 'provisorio')
   AND NOT EXISTS (SELECT 1 FROM notion_cache e WHERE e.db = 'entregas' AND e.arquivado IS NOT TRUE AND replace(e.props->'Cliente'->'relation'->0->>'id', '-', '') = cli.cliente_id AND e.props->'Tipo'->'select'->>'name' = 'Vídeo longo' AND e.props->'Status'->'select'->>'name' IN ('Postado', 'Agendado'))
-ORDER BY cli.entrada LIMIT 20`, options: {} } } });
+ORDER BY cli.entrada LIMIT 40`, options: {} } } });
 
 const montar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Montar cronograma', parameters: { jsCode:
 `/*LOGICA-INICIO*/
