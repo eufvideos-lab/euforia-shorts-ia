@@ -18,6 +18,13 @@ module.exports = {
   naRede: (u) => u.startsWith(base()) || /^https:\/\/([\w-]+\.)?tiktok\.com\//.test(u),
   contaValida: (c) => /^@?[\w.]{2,24}$/.test(c),
   maxLegenda: 2200, precisaMidia: true, limiteDia: 6,
+  // avisos que aparecem por cima da tela de envio e travam o clique (fechados sozinhos; nunca a caixa do post)
+  popups: [
+    'button:has-text("Recusar cookies opcionais")', 'button:has-text("Decline optional cookies")', 'button:has-text("Permitir todos")', 'button:has-text("Allow all")',
+    'div[role="dialog"]:has-text("verificações") button:has-text("Cancelar")', 'div[role="dialog"]:has-text("content checks") button:has-text("Cancel")',
+    'div[role="dialog"]:has-text("verificação de direitos autorais") button:has-text("Cancelar")',
+    '[class*="joyride"] button:has-text("Entendi")', '[class*="tooltip"] button:has-text("Entendi")', '[class*="joyride"] button:has-text("Got it")', '[class*="tooltip"] button:has-text("Got it")',
+  ],
   agenda: { min: 16 * 60e3, max: 10 * 24 * 3600e3 - 30 * 60e3 },
   comoLogar: 'Pelo QR code: o cliente abre o TikTok no celular, Perfil › ☰ › Escanear, e lê o código (ou entra com o login dele).',
   urlLogin: () => `${base()}/login/qrcode`,
@@ -52,7 +59,8 @@ module.exports = {
 
     await s.etapa('enviar o vídeo', async () => {
       const inp = page.locator(S.arquivo).first();
-      await inp.waitFor({ state: 'attached', timeout: 60000 });
+      await inp.waitFor({ state: 'attached', timeout: 60000 }).catch(() => s.caiu());
+      s.caiu();
       await inp.setInputFiles(arqs[0]);
     });
 
@@ -64,6 +72,7 @@ module.exports = {
         const hab = await b.isEnabled({ timeout: 1000 }).catch(() => false) && (await b.getAttribute('aria-disabled').catch(() => null)) !== 'true' && (await b.getAttribute('data-disabled').catch(() => null)) !== 'true';
         if (pronto && hab) return;
         if (await page.locator('text=/(falha no upload|upload failed|não foi possível enviar|couldn.t upload)/i').first().isVisible().catch(() => false)) throw new Error('o TikTok recusou o envio do vídeo');
+        s.caiu(); await s.limparTela();
         await s.espera(3000);
       }
       throw new Error('o envio do vídeo passou de 15 min');
@@ -72,15 +81,14 @@ module.exports = {
     await s.etapa('escrever a legenda', async () => {
       const ed = page.locator(S.legenda).first();
       await ed.waitFor({ timeout: 30000 });
-      await ed.click(); await s.humano();
-      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
-      await page.keyboard.press('Backspace'); await s.humano();
       const texto = String(t.legenda || '').trim();
-      await s.digitar(texto);
-      await page.keyboard.press('Escape').catch(() => {});
-      const lido = (await ed.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
-      const quero = texto.replace(/\s+/g, ' ').trim();
-      if (quero && lido.slice(0, 40) !== quero.slice(0, 40)) throw new Error(`a legenda não ficou certa (ficou: "${lido.slice(0, 60)}")`);
+      for (let i = 0; ; i++) { // 2ª tentativa se a sugestão de hashtag ou o TikTok mexeu no texto
+        await ed.click({ timeout: 10000 }); await s.humano();
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
+        await page.keyboard.press('Backspace'); await s.humano();
+        await s.digitar(texto);
+        try { await s.conferirTexto(ed, texto); break; } catch (e) { if (i >= 1) throw new Error('a legenda ' + e.message.replace(/^o texto /, '')); s.log('  … a legenda não ficou igual; escrevo de novo'); }
+      }
     });
 
     await s.etapa('quem pode ver', () => visibilidade(s, t.visibilidade || 'publico'));
@@ -107,16 +115,17 @@ module.exports = {
     });
 
     const ok = await s.etapa('confirmar que saiu', async () => {
-      const ate = Date.now() + 3 * 60e3;
+      const ate = Date.now() + (Number(process.env.ROBO_REDES_CONFIRMA_MS) || 3 * 60e3);
       while (Date.now() < ate) {
         if (/tiktokstudio\/content|\/manage/.test(page.url())) return true;
+        if (/\/login/.test(page.url())) return false;
         if (await page.locator('text=/(foi publicado|vídeo publicado|seu vídeo está sendo publicado|agendado|video published|being uploaded|scheduled)/i').first().isVisible().catch(() => false)) return true;
         await s.espera(2000);
       }
       return false;
     });
     const p2 = await s.print(`${t.id}-depois`); if (p2) prints.push(p2);
-    if (!ok) return { ok: false, erro: 'cliquei em Publicar mas não vi a confirmação; conferir no TikTok Studio (Publicações) antes de pedir de novo', passo: s.passo, prints };
+    if (!ok) return { ok: false, talvezSaiu: true, erro: `${/\/login/.test(page.url()) ? 'a sessão caiu logo depois de clicar em Publicar; ' : ''}cliquei em Publicar mas não vi a confirmação; conferir no TikTok Studio (Publicações) antes de pedir de novo`, passo: s.passo, prints };
     return { ok: true, modo, visibilidade: t.visibilidade || 'publico', quando: modo === 'agendar' ? q.toISOString() : new Date().toISOString(), perfil: `https://www.tiktok.com/@${String(t.conta).replace(/^@/, '')}`, prints };
   },
 };

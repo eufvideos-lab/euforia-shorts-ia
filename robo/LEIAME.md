@@ -122,3 +122,24 @@ TikTok, reels e carrossel no Instagram, post com foto no LinkedIn, limite do dia
 "Euforia Robô Redes". Com `so-redes.txt` o app: só aceita pedidos de TikTok/Instagram/LinkedIn, usa fila local
 (`Documentos\Euforia Robo Redes`), dados próprios (outro single-instance), não abre com o Windows, não abre o Chrome do
 YouTube nem lê convites. Não fecha nem altera o robô do YouTube. Pacote pronto: `Euforia-Robo-Redes-0.6.0.zip` (INSTALAR.bat).
+
+## Redes: teste quase real (24/12/2026)
+
+`node teste-quase-real.js [repetições]` roda o robô contra TikTok, Instagram e LinkedIn falsos que copiam o que
+atrapalha nas telas de verdade (`teste/redes-realista.js`): aviso de cookies por cima do botão, "ativar verificações de
+conteúdo", dica de novidade, notificações, upload lento, legenda já com o nome do arquivo, sugestão de hashtag que troca
+o texto no Enter, Esc que descarta o post, botão de mídia que abre a janela de arquivo do Windows, "Algo deu errado" ao
+carregar, sessão que cai no meio, internet que some depois do Publicar e janela fechada no meio.
+
+O que mudou no robô por causa dele:
+- fecha sozinho os avisos que ficam por cima (cookies, notificações, novidades, "descartar publicação?" → Cancelar);
+- nunca aperta Esc (no Instagram e no LinkedIn o Esc pergunta se quer descartar); a sugestão de hashtag fecha com espaço;
+- confere a legenda inteira depois de escrever e escreve de novo uma vez se mudou;
+- arquivo pela janela do Windows (LinkedIn) é entregue pelo próprio robô, a janela nunca abre na tela;
+- página com erro ao carregar: recarrega até 2 vezes;
+- sessão que cai no meio ou janela fechada no X: para na hora com erro claro (antes podia esperar 15 min);
+- **não posta duas vezes**: o mesmo post (rede, conta, texto e arquivos) em 48 h é recusado (`DUPLICADO`), também
+  quando o clique em Publicar aconteceu e a confirmação não veio; `"forcar": true` repete de propósito;
+- login: o Chrome pode reabrir abas velhas paradas no login; agora basta uma aba fora do login para conferir quem entrou.
+
+Falta: teste com uma conta de verdade de cada rede (seletores reais), com o Henrique logando no PC.

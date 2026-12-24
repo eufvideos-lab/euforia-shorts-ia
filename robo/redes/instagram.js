@@ -21,6 +21,13 @@ module.exports = {
   naRede: (u) => u.startsWith(base()) || /^https:\/\/([\w-]+\.)?instagram\.com\//.test(u),
   contaValida: (c) => /^@?[\w.]{1,30}$/.test(c),
   maxLegenda: 2200, precisaMidia: true, limiteDia: 5,
+  popups: [
+    'div[role="dialog"]:has-text("notificações") button:has-text("Agora não")', 'div[role="dialog"]:has-text("notifications") button:has-text("Not Now")',
+    'div[role="dialog"]:has-text("Salvar suas informações") button:has-text("Agora não")', 'div[role="dialog"]:has-text("Save your login") button:has-text("Not now")',
+    'div[role="dialog"]:has-text("cookies") button:has-text("Recusar cookies opcionais")', 'div[role="dialog"]:has-text("cookies") button:has-text("Decline optional cookies")',
+    // Esc ou clique fora abre "Descartar publicação?": sempre "Cancelar" para voltar ao post
+    'div[role="dialog"]:has-text("Descartar publicação?") button:has-text("Cancelar")', 'div[role="dialog"]:has-text("Discard post?") button:has-text("Cancel")',
+  ],
   agenda: null,
   comoLogar: 'O cliente entra com o usuário e a senha DELE na janela (ou pelo link "Entrar com o Facebook"); se pedir código, ele digita o que chegou no celular.',
   urlLogin: () => `${base()}/accounts/login/`,
@@ -54,9 +61,8 @@ module.exports = {
       await s.clicar(S.subPost, { timeout: 4000, obrigatorio: false });
     });
     await s.etapa(arqs.length > 1 ? `enviar ${arqs.length} mídias (carrossel)` : 'enviar a mídia', async () => {
-      const inp = page.locator(S.arquivo).first();
-      await inp.waitFor({ state: 'attached', timeout: 30000 });
-      await inp.setInputFiles(arqs);
+      await page.locator('div[role="dialog"]').first().waitFor({ timeout: 30000 });
+      await s.enviarArquivos(S.arquivo, ['div[role="dialog"] button:has-text("Selecionar do computador")', 'div[role="dialog"] button:has-text("Select from computer")'], arqs);
       await s.espera(2000);
       await s.clicar(S.okReels, { timeout: 5000, obrigatorio: false }); // "posts de vídeo agora são reels"
     });
@@ -66,18 +72,23 @@ module.exports = {
     });
     await s.etapa('escrever a legenda', async () => {
       const ed = page.locator(S.legenda.join(', ')).first();
-      await ed.click(); await s.humano();
-      await s.digitar(String(t.legenda || '').trim());
-      await page.keyboard.press('Escape').catch(() => {});
+      const texto = String(t.legenda || '').trim();
+      for (let i = 0; ; i++) {
+        await ed.click({ timeout: 10000 }); await s.humano();
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.press('Backspace');
+        await s.digitar(texto);
+        try { await s.conferirTexto(ed, texto); break; } catch (e) { if (i >= 1) throw new Error('a legenda ' + e.message.replace(/^o texto /, '')); s.log('  … a legenda não ficou igual; escrevo de novo'); }
+      }
     });
     const p1 = await s.print(`${t.id}-pronto`); if (p1) prints.push(p1);
     if (t.simular) return { ok: true, simulacao: true, modo: 'agora', prints, aviso: 'simulação: parei antes de Compartilhar, nada foi ao ar' };
 
     await s.etapa('clicar em Compartilhar', () => s.clicar(S.compartilhar));
     const ok = await s.etapa('confirmar que saiu', async () => {
-      const ate = Date.now() + 10 * 60e3; // vídeo processa antes de confirmar
+      const ate = Date.now() + (Number(process.env.ROBO_REDES_CONFIRMA_MS) || 10 * 60e3); // vídeo processa antes de confirmar
       while (Date.now() < ate) {
         if (await page.getByText(S.feito).first().isVisible().catch(() => false)) return true;
+        if (module.exports.urlEhLogin(page.url())) return false;
         if (await page.locator('text=/(não foi possível compartilhar|couldn.t be shared|algo deu errado|something went wrong)/i').first().isVisible().catch(() => false)) throw new Error('o Instagram recusou a publicação');
         await s.espera(3000);
       }
@@ -85,7 +96,7 @@ module.exports = {
     });
     const p2 = await s.print(`${t.id}-depois`); if (p2) prints.push(p2);
     await s.clicar(['div[role="dialog"] svg[aria-label="Fechar"]', 'div[role="dialog"] svg[aria-label="Close"]'], { timeout: 3000, obrigatorio: false });
-    if (!ok) return { ok: false, erro: 'cliquei em Compartilhar mas não vi a confirmação; conferir no perfil antes de pedir de novo', passo: s.passo, prints };
+    if (!ok) return { ok: false, talvezSaiu: true, erro: 'cliquei em Compartilhar mas não vi a confirmação; conferir no perfil antes de pedir de novo', passo: s.passo, prints };
     return { ok: true, modo: 'agora', formato: arqs.length > 1 ? 'carrossel' : /\.(mp4|mov)$/i.test(arqs[0]) ? 'reels' : 'foto', quando: new Date().toISOString(), perfil: `https://www.instagram.com/${String(t.conta).replace(/^@/, '')}/`, prints };
   },
 };

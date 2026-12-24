@@ -19,6 +19,13 @@ module.exports = {
   naRede: (u) => u.startsWith(base()) || /^https:\/\/([\w-]+\.)?linkedin\.com\//.test(u),
   contaValida: (c) => /^@?(in\/)?[\w%.-]{3,100}\/?$/.test(c.replace(/^https?:\/\/[^/]+\//, '')),
   maxLegenda: 3000, precisaMidia: false, limiteDia: 3,
+  popups: [
+    'button:has-text("Recusar"):near(:text("cookies"))', 'button[action-type="DENY"]',
+    'div[role="dialog"]:has-text("Salvar este post como rascunho") button:has-text("Voltar")', 'div[role="dialog"]:has-text("Save this post as a draft") button:has-text("Go back")',
+    'div[role="alertdialog"]:has-text("rascunho") button[aria-label="Fechar"]', 'div[role="alertdialog"]:has-text("draft") button[aria-label="Dismiss"]',
+    'div[role="alertdialog"]:has-text("rascunho") button:has-text("Voltar")', 'div[role="alertdialog"]:has-text("draft") button:has-text("Go back")',
+    'div[role="dialog"]:has-text("notificações") button:has-text("Agora não")', 'div[role="dialog"]:has-text("notifications") button:has-text("Not now")',
+  ],
   agenda: null,
   comoLogar: 'O cliente entra com o e-mail e a senha DELE na janela; se o LinkedIn mandar código, ele digita o que chegou.',
   urlLogin: () => `${base()}/login`,
@@ -55,19 +62,20 @@ module.exports = {
     await s.etapa('abrir "Começar um post"', () => s.clicar(S.comecar, { timeout: 30000 }));
     if (arqs.length) {
       await s.etapa(`enviar ${arqs.length > 1 ? arqs.length + ' fotos' : 'a mídia'}`, async () => {
-        await s.clicar(S.midia, { timeout: 8000, obrigatorio: false });
-        const inp = page.locator(S.arquivo).first();
-        await inp.waitFor({ state: 'attached', timeout: 30000 });
-        await inp.setInputFiles(arqs);
+        await s.enviarArquivos(`div[role="dialog"] ${S.arquivo}`, S.midia, arqs);
         for (let i = 0; i < 3 && !(await s.ve(S.editor)); i++) { await s.clicar(S.avancar, { timeout: 10 * 60e3 }); await s.espera(1500); }
       });
     }
     await s.etapa('escrever o texto', async () => {
       const ed = page.locator(S.editor.join(', ')).first();
       await ed.waitFor({ timeout: 30000 });
-      await ed.click(); await s.humano();
-      await s.digitar(String(t.legenda || '').trim());
-      await page.keyboard.press('Escape').catch(() => {});
+      const texto = String(t.legenda || '').trim();
+      for (let i = 0; ; i++) {
+        await ed.click({ timeout: 10000 }); await s.humano();
+        await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A'); await page.keyboard.press('Backspace');
+        await s.digitar(texto);
+        try { await s.conferirTexto(ed, texto); break; } catch (e) { if (i >= 1) throw new Error('o texto do post ' + e.message.replace(/^o texto /, '')); s.log('  … o texto não ficou igual; escrevo de novo'); }
+      }
     });
     const p1 = await s.print(`${t.id}-pronto`); if (p1) prints.push(p1);
     if (t.simular) return { ok: true, simulacao: true, modo: 'agora', prints, aviso: 'simulação: parei antes de Publicar, nada foi ao ar' };
@@ -76,22 +84,25 @@ module.exports = {
       const ate = Date.now() + 10 * 60e3; // vídeo: o botão só libera depois do envio
       while (Date.now() < ate) {
         const b = page.locator(S.publicar.join(', ')).first();
-        if (await b.isEnabled({ timeout: 1000 }).catch(() => false)) { await s.humano(); await b.click(); return; }
+        if (await b.isEnabled({ timeout: 1000 }).catch(() => false) && (await b.getAttribute('aria-disabled').catch(() => null)) !== 'true') { await s.humano(); await s.clicar(S.publicar, { timeout: 30000 }); return; }
+        s.caiu(); await s.limparTela();
         await s.espera(3000);
       }
       throw new Error('o botão Publicar não liberou em 10 min');
     });
     const ok = await s.etapa('confirmar que saiu', async () => {
-      const ate = Date.now() + 3 * 60e3;
+      const ate = Date.now() + (Number(process.env.ROBO_REDES_CONFIRMA_MS) || 3 * 60e3);
       while (Date.now() < ate) {
         if (await page.getByText(S.feito).first().isVisible().catch(() => false)) return true;
-        if (!(await s.ve(S.editor)) && !(await s.ve(S.publicar))) return true; // a caixa do post fechou sozinha
+        if (module.exports.urlEhLogin(page.url())) return false;
+        if (await page.locator('text=/(algo deu errado|something went wrong|não foi possível publicar|couldn.t post)/i').first().isVisible().catch(() => false)) return false;
+        if (!(await s.ve(S.editor)) && !(await s.ve(S.publicar)) && !(await s.ve('div[role="dialog"], div[role="alertdialog"]'))) return true; // a caixa do post fechou sozinha
         await s.espera(2000);
       }
       return false;
     });
     const p2 = await s.print(`${t.id}-depois`); if (p2) prints.push(p2);
-    if (!ok) return { ok: false, erro: 'cliquei em Publicar mas não vi a confirmação; conferir no perfil antes de pedir de novo', passo: s.passo, prints };
+    if (!ok) return { ok: false, talvezSaiu: true, erro: 'cliquei em Publicar mas não vi a confirmação; conferir no perfil antes de pedir de novo', passo: s.passo, prints };
     return { ok: true, modo: 'agora', quando: new Date().toISOString(), perfil: `https://www.linkedin.com/in/${String(t.conta).replace(/^@/, '').replace(/^in\//, '')}/recent-activity/all/`, prints };
   },
 };

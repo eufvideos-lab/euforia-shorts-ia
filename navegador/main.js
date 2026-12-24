@@ -1,4 +1,4 @@
-// Navegador Euforia (24/12/2026, pedido do Henrique): o navegador de trabalho da Euforia.
+// Euforia Cronos (antes "Navegador Euforia"; nome dado pelo Henrique em 24/12/2026): o navegador de trabalho da Euforia.
 //  - Abas com a cara da marca, atalhos de trabalho (painel, YouTube Studio, TikTok, Instagram, LinkedIn, Drive, Notion).
 //  - Logins guardados até alguém sair (sessão persistente própria, separada do Chrome pessoal).
 //  - Aviso grande na tela vindo da diretoria ("o cliente tal precisa disso"), com caixa de mensagens e confirmação de leitura.
@@ -11,10 +11,16 @@ const ponte = require('./ponte');
 const VERSAO = require('./package.json').version;
 const ALTO = 124;          // altura da barra (abas + endereço + atalhos)
 const PAINEL = 360;        // largura da caixa de mensagens aberta
-const UA = () => session.defaultSession.getUserAgent().replace(/\s*Electron\/\S+/, '').replace(/\s*euforia-navegador\/\S+/i, '');
+const UA = () => session.defaultSession.getUserAgent().replace(/\s*Electron\/\S+/, '').replace(/\s*euforia-(navegador|cronos)\/\S+/i, '').replace(/\s*Euforia Cronos\/\S+/i, '');
 const INICIO = 'euforia://inicio';
 
+app.setName('Euforia Cronos');
 if (process.env.NAV_DADOS) app.setPath('userData', process.env.NAV_DADOS); // testes
+else { // quem instalou a 0.1.0 ("Navegador Euforia") não perde os logins nem o aceite
+  const novo = path.join(app.getPath('appData'), 'Euforia Cronos'), velho = path.join(app.getPath('appData'), 'Navegador Euforia');
+  try { if (!require('node:fs').existsSync(novo) && require('node:fs').existsSync(velho)) require('node:fs').renameSync(velho, novo); } catch {}
+  app.setPath('userData', novo);
+}
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('br.com.grupoeuforia.navegador');
 Menu.setApplicationMenu(null);
@@ -32,7 +38,7 @@ function criar() {
   ses.on('will-download', (_e, item) => { item.setSavePath(path.join(app.getPath('downloads'), item.getFilename())); });
 
   win = new BrowserWindow({
-    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Navegador Euforia', backgroundColor: '#050505',
+    width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Euforia Cronos', backgroundColor: '#050505',
     icon: path.join(__dirname, 'build', 'icon.png'), show: false,
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#050505', symbolColor: '#F2EFEA', height: 44 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },

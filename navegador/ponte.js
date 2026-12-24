@@ -1,11 +1,11 @@
-// Ponte do Navegador Euforia com a diretoria, pela pasta do Drive (mesmo jeito do Euforia Robô: sem webhook, sem senha).
-//   EUFORIA MEDIA\00 - SHORTS IA (MÁQUINA)\NAVEGADOR\
+// Ponte do Euforia Cronos com a diretoria, pela pasta do Drive (mesmo jeito do Euforia Robô: sem webhook, sem senha).
+//   EUFORIA MEDIA\00 - SHORTS IA (MÁQUINA)\CRONOS\
 //     avisos\<id>.json      aviso da diretoria: {"id","para":"todos|ismael|romulo|<nome do PC>","titulo","texto",
 //                           "cliente","link","urgente":true,"de":"Diretoria","criado":"2026-12-24T09:00:00-03:00","expira":"..."}
 //     lidos\<id>--<pessoa>.json   quem leu e quando (a diretoria vê quem confirmou)
 //     atividade\<pessoa>\<AAAA-MM-DD>.jsonl   registro de uso, 1 linha por troca de página e 1 por minuto ativo
 //     pcs\<pessoa>.json     batida do navegador (versão, PC, aberto, última atividade) a cada minuto
-// Sem Drive no PC: usa Documentos\Navegador Euforia (mesma estrutura).
+// Sem Drive no PC: usa Documentos\Euforia Cronos (mesma estrutura).
 // O registro guarda só endereço (sem ?parâmetros), título, horário, se a janela estava em foco e minutos parados.
 // Nunca grava o que se digita, senhas, conteúdo das páginas nem prints.
 const fs = require('node:fs');
@@ -24,13 +24,13 @@ function candidatas() {
   if (process.env.NAV_PASTA) out.push(process.env.NAV_PASTA);
   if (process.platform === 'win32')
     for (const l of ['G', ...'DEFHIJKLMNOPQRSTUVWXYZ'.split('')]) for (const d of ['Drives compartilhados', 'Shared drives'])
-      out.push(`${l}:\\${d}\\EUFORIA MEDIA\\00 - SHORTS IA (MÁQUINA)\\NAVEGADOR`);
-  out.push(path.join(os.homedir(), 'Documents', 'Navegador Euforia'));
+      out.push(`${l}:\\${d}\\EUFORIA MEDIA\\00 - SHORTS IA (MÁQUINA)\\CRONOS`);
+  out.push(path.join(os.homedir(), 'Documents', 'Euforia Cronos'));
   return out;
 }
 function raiz() {
   const c = candidatas();
-  const r = c.find((p) => fs.existsSync(p)) || c.find((p) => p.endsWith('NAVEGADOR') && fs.existsSync(path.dirname(p))) || c.at(-1);
+  const r = c.find((p) => fs.existsSync(p)) || c.find((p) => p.endsWith('CRONOS') && fs.existsSync(path.dirname(p))) || c.at(-1);
   for (const s of ['avisos', 'lidos', 'atividade', 'pcs']) fs.mkdirSync(path.join(r, s), { recursive: true });
   return r;
 }

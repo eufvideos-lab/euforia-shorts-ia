@@ -58,35 +58,97 @@ function aindaNaoEHora(t) {
 /** Já bateu o limite de posts desta conta hoje? (devolve quantos já foram) */
 function postsHoje(rede, conta) { const c = nav.registro()[nav.chave(rede, conta)]; return (c && c.posts && c.posts[hoje()]) || 0; }
 
-/** Ajudantes de cada tarefa: passo atual, print, pausa de pessoa. */
+/** Ajudantes de cada tarefa: passo atual, print, pausa de pessoa, pop-ups. */
 class Sessao {
-  constructor(page, t, pastaPrints, log) { this.page = page; this.t = t; this.prints = pastaPrints; this.log = log; this.passo = ''; this.humano = humano; this.espera = espera; }
-  async etapa(nome, fn) { this.passo = nome; this.log(`  · ${nome}`); return fn(); }
+  constructor(page, t, pastaPrints, log, R) { this.page = page; this.t = t; this.prints = pastaPrints; this.log = log; this.R = R || {}; this.passo = ''; this.humano = humano; }
+  /** Pausa; se a janela da conta foi fechada no meio (alguém clicou no X), para na hora em vez de esperar à toa. */
+  async espera(ms) { await espera(ms); this.fechada(); }
+  fechada() { if (this.page.isClosed()) throw new Error(`a janela do Chrome da conta ${this.t.conta} foi fechada no meio (${this.passo}); nada foi publicado por mim depois disso`); }
+  async etapa(nome, fn) { this.passo = nome; this.log(`  · ${nome}`); await this.limparTela(); this.caiu(); return fn(); }
   async print(nome) { try { const p = path.join(this.prints, `${nome}.png`); await this.page.screenshot({ path: p }); return p; } catch { return null; } }
-  async ir(url) { await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await humano(1500, 2500); }
-  /** Digita texto com #hashtag e @menção sem deixar a lista de sugestões trocar o que foi escrito. */
-  async digitar(texto) {
-    for (const parte of String(texto || '').split(/(\s+)/)) {
-      if (!parte) continue;
-      if (/\n/.test(parte)) { for (let i = 0; i < (parte.match(/\n/g) || []).length; i++) await this.page.keyboard.press('Shift+Enter'); continue; }
-      await this.page.keyboard.insertText(parte);
-      if (/^[#@]/.test(parte)) { await espera(900); await this.page.keyboard.press('Escape').catch(() => {}); }
+  /** A sessão caiu no meio (a rede mandou para a tela de login)? */
+  caiu() { this.fechada(); if (this.R.urlEhLogin && this.R.urlEhLogin(this.page.url())) throw new Error(`SEM_LOGIN_REDE: a sessão da conta ${this.t.conta} no ${this.R.nome} caiu no meio (${this.passo})`); }
+  /** Abre a página; se a rede mostrar "algo deu errado", recarrega até 2 vezes. */
+  async ir(url) {
+    for (let i = 0; i < 3; i++) {
+      await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }); await humano(1500, 2500);
+      const erro = await this.page.locator('text=/^(algo deu errado|something went wrong|ocorreu um erro|não foi possível carregar|couldn.t load)/i').first().isVisible().catch(() => false);
+      if (!erro) return;
+      this.log(`  … a página do ${this.R.nome || 'site'} deu erro ao carregar; recarrego`); await espera(4000 * (i + 1));
+    }
+    throw new Error(`a página do ${this.R.nome || 'site'} não carregou (deu erro 3 vezes)`);
+  }
+  /** Fecha os avisos que atrapalham (cookies, notificações, novidades, verificação de conteúdo). Nunca fecha a caixa do post. */
+  async limparTela() {
+    for (const p of this.R.popups || []) {
+      for (const sel of [].concat(p)) {
+        const b = this.page.locator(sel).first();
+        if (await b.isVisible().catch(() => false)) { await b.click({ timeout: 3000 }).catch(() => {}); this.log(`  · fechei um aviso da tela (${sel.replace(/^.*has-text\("([^"]+)"\).*$/, '$1')})`); await humano(400, 800); }
+      }
     }
   }
-  /** Clica no primeiro seletor visível da lista. */
+  /** Digita texto com #hashtag e @menção sem deixar a lista de sugestões trocar o que foi escrito.
+   *  Nunca usa Esc (no Instagram e no LinkedIn o Esc pergunta se quer descartar o post): a sugestão fecha com o espaço. */
+  async digitar(texto) {
+    const partes = String(texto || '').split(/(\s+)/).filter(Boolean);
+    for (let i = 0; i < partes.length; i++) {
+      const parte = partes[i];
+      if (/^\s+$/.test(parte)) {
+        const linhas = (parte.match(/\n/g) || []).length;
+        if (!linhas) { await this.page.keyboard.insertText(parte); continue; }
+        if (/^[#@]/.test(partes[i - 1] || '')) { await this.page.keyboard.insertText(' '); await espera(400); } // fecha a sugestão antes do Enter
+        for (let j = 0; j < linhas; j++) await this.page.keyboard.press('Shift+Enter');
+        continue;
+      }
+      await this.page.keyboard.insertText(parte);
+      if (/^[#@]/.test(parte)) await espera(700);
+    }
+    if (/^[#@]/.test(partes[partes.length - 1] || '')) { await this.page.keyboard.insertText(' '); await espera(400); }
+  }
+  /** Confere que o texto ficou no campo (compara sem espaços extras). */
+  async conferirTexto(loc, texto) {
+    const lido = (await loc.innerText().catch(() => '') || await loc.inputValue().catch(() => '')).replace(/\s+/g, ' ').trim();
+    const quero = String(texto || '').replace(/\s+/g, ' ').trim();
+    if (quero && lido !== quero) throw new Error(`o texto não ficou certo (ficou: "${lido.slice(0, 80)}")`);
+  }
+  /** Clica no primeiro seletor visível da lista. Se um aviso estiver por cima, fecha e tenta de novo. */
   async clicar(seletores, { timeout = 15000, obrigatorio = true } = {}) {
     const ate = Date.now() + timeout;
+    let ultimo = '';
     while (Date.now() < ate) {
       for (const s of [].concat(seletores)) {
         const el = this.page.locator(s).first();
-        if (await el.isVisible().catch(() => false)) { await humano(300, 800); await el.click().catch(() => {}); return true; }
+        if (!(await el.isVisible().catch(() => false))) continue;
+        await humano(300, 800);
+        try { await el.click({ timeout: 5000 }); return true; } catch (e) { ultimo = e.message.split('\n')[0]; await this.limparTela(); }
       }
+      this.caiu();
       await espera(500);
     }
-    if (obrigatorio) throw new Error(`não achei o botão (${[].concat(seletores)[0]})`);
+    if (obrigatorio) throw new Error(`não achei o botão (${[].concat(seletores)[0]})${ultimo ? ': ' + ultimo.slice(0, 120) : ''}`);
     return false;
   }
+  /** Manda arquivos: direto no campo de arquivo se ele já existe; senão clica no botão e pega a janela de arquivo
+   *  pelo próprio robô (a janela do Windows nunca abre na tela). */
+  async enviarArquivos(campo, botoes, arqs) {
+    const inp = this.page.locator(campo).first();
+    if (await inp.count().catch(() => 0)) { await inp.setInputFiles(arqs); return; }
+    const escolha = this.page.waitForEvent('filechooser', { timeout: 20000 }).catch(() => null);
+    await this.clicar(botoes, { timeout: 15000 });
+    const fc = await escolha;
+    if (fc) { await fc.setFiles(arqs); return; }
+    await inp.waitFor({ state: 'attached', timeout: 15000 });
+    await inp.setInputFiles(arqs);
+  }
   async ve(seletores) { for (const s of [].concat(seletores)) if (await this.page.locator(s).first().isVisible().catch(() => false)) return true; return false; }
+}
+
+/** Marca de um post (rede, conta, texto e arquivos) para não publicar duas vezes o mesmo em 48 h. */
+function assinatura(rede, conta, t, arqs) {
+  const h = require('node:crypto').createHash('sha1');
+  h.update([rede, nav.slug(conta), String(t.legenda || '').replace(/\s+/g, ' ').trim()].join('|'));
+  for (const a of arqs) { let tam = 0; try { tam = fs.statSync(a).size; } catch {} h.update(`|${path.basename(a)}:${tam}`); }
+  return h.digest('hex').slice(0, 16);
 }
 
 /** Abre a conta na tela inicial da rede e confere que é ela que está logada. */
@@ -108,7 +170,12 @@ async function executar(t, pastaPrints, log, aoPasso = () => {}) {
   if (acao === 'logar') {
     const { ctx } = await nav.abrir(rede, conta, { url: R.urlLogin(), visivel: true });
     const a = nav.abertos.get(nav.chave(rede, conta)); if (a) a.login = Date.now();
-    const page = ctx.pages()[0]; if (page) { await nav.janela(page, 'normal'); await page.bringToFront().catch(() => {}); }
+    const [page, ...velhas] = ctx.pages();
+    for (const v of velhas) await v.close().catch(() => {}); // abas reabertas da sessão anterior: deixa só a do login
+    if (page) {
+      if (!R.urlEhLogin(page.url())) await page.goto(R.urlLogin(), { waitUntil: 'domcontentloaded', timeout: 60000 }).catch(() => {});
+      await nav.janela(page, 'normal'); await page.bringToFront().catch(() => {});
+    }
     nav.marcar(rede, conta, { situacao: 'esperando_login', pedido_login_em: new Date().toISOString(), erro: null });
     return { ok: true, aviso: `Janela da conta ${conta} no ${R.nome} aberta na tela de login. ${R.comoLogar} Quando entrar, o robô confere sozinho e fecha a janela.` };
   }
@@ -116,6 +183,9 @@ async function executar(t, pastaPrints, log, aoPasso = () => {}) {
   if (acao === 'publicar') {
     const n = postsHoje(rede, conta);
     if (n >= R.limiteDia && !t.forcar) return { ok: false, adiar: true, erro: `LIMITE_DIA: a conta ${conta} já teve ${n} posts hoje no ${R.nome} (limite ${R.limiteDia}); fica para amanhã` };
+    const a = assinatura(rede, conta, t, arquivos(t));
+    const igual = ((nav.registro()[nav.chave(rede, conta)] || {}).recentes || []).find((x) => x.a === a && Date.now() - new Date(x.em) < 48 * 3600e3);
+    if (igual && !t.forcar && !t.simular) return { ok: false, erro: `DUPLICADO: este mesmo post já saiu na conta ${conta} do ${R.nome} em ${igual.em} (pedido ${igual.id}); para repetir de propósito, mandar "forcar": true` };
   }
 
   let page, s;
@@ -124,7 +194,7 @@ async function executar(t, pastaPrints, log, aoPasso = () => {}) {
     page = await ctx.newPage();
     await page.setViewportSize({ width: 1500, height: 1000 }).catch(() => {});
     await nav.janela(page, 'minimized');
-    s = new Sessao(page, t, pastaPrints, (m) => { log(m); aoPasso(s.passo); });
+    s = new Sessao(page, t, pastaPrints, (m) => { log(m); aoPasso(s.passo); }, R);
     aoPasso('', s);
     const eu = await garantirConta(R, s, conta);
     if (acao === 'conferir') {
@@ -135,7 +205,12 @@ async function executar(t, pastaPrints, log, aoPasso = () => {}) {
     if (r.ok && !r.simulacao) {
       const c = nav.registro()[nav.chave(rede, conta)] || {};
       const posts = { [hoje()]: ((c.posts || {})[hoje()] || 0) + 1 }; // só o dia de hoje (não cresce para sempre)
-      nav.marcar(rede, conta, { situacao: 'logado', usuario: eu.usuario, ultimo_post: new Date().toISOString(), posts, erro: null });
+      const recentes = [...(c.recentes || []).filter((x) => Date.now() - new Date(x.em) < 48 * 3600e3), { a: assinatura(rede, conta, t, arquivos(t)), em: new Date().toISOString(), id: t.id }].slice(-30);
+      nav.marcar(rede, conta, { situacao: 'logado', usuario: eu.usuario, ultimo_post: new Date().toISOString(), posts, recentes, erro: null });
+    }
+    if (!r.ok && r.talvezSaiu) { // clicou em Publicar e não viu a confirmação: guarda a marca para um novo pedido igual não postar duas vezes
+      const c = nav.registro()[nav.chave(rede, conta)] || {};
+      nav.marcar(rede, conta, { recentes: [...(c.recentes || []), { a: assinatura(rede, conta, t, arquivos(t)), em: new Date().toISOString(), id: t.id, talvez: true }].slice(-30) });
     }
     return { rede, conta: eu.usuario, ...r };
   } catch (e) {
@@ -162,7 +237,9 @@ async function vigiarLogins(log) {
       continue;
     }
     const naRede = abas.filter((a) => R.naRede(a.url));
-    if (!naRede.length || naRede.some((a) => R.urlEhLogin(a.url))) { c._ok = 0; continue; }
+    // basta uma aba da rede fora da tela de login (o Chrome pode ter reaberto abas velhas paradas no login); quem
+    // entrou é conferido logo abaixo pela própria sessão
+    if (!naRede.some((a) => !R.urlEhLogin(a.url))) { c._ok = 0; continue; }
     const a = nav.abertos.get(k);
     if (!a) continue;
     if (!a.loginOk) { a.loginOk = Date.now(); log(`  · ${c.conta} (${R.nome}) saiu da tela de login; confiro em 1 min`); continue; }
@@ -186,4 +263,4 @@ async function vigiarLogins(log) {
   }
 }
 
-module.exports = { REDES, TIPOS, eh, partes, validar, aindaNaoEHora, executar, vigiarLogins, postsHoje, Sessao, arquivos };
+module.exports = { REDES, TIPOS, eh, partes, validar, aindaNaoEHora, executar, vigiarLogins, postsHoje, Sessao, arquivos, assinatura };

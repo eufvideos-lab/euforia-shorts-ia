@@ -11,7 +11,8 @@
     "dev": "electron .",
     "teste": "node teste.js",
     "windows": "electron-builder --win --x64 --publish never",
-    "teste-redes": "node teste-redes.js"
+    "teste-redes": "node teste-redes.js",
+    "teste-quase-real": "node teste-quase-real.js"
   },
   "devDependencies": {
     "electron": "33.2.1",
