@@ -7,7 +7,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'robo-r-'));
 process.env.ROBO_PASTA = path.join(tmp, 'ROBO'); fs.mkdirSync(process.env.ROBO_PASTA);
 process.env.ROBO_PERFIL = path.join(tmp, 'perfil'); process.env.ROBO_HEADLESS = '1';
 process.env.ROBO_STUDIO = 'http://127.0.0.1:9445'; process.env.ROBO_PORTA = '9335';
-const { srv } = require('./teste/studio-falso');
+const { srv, salvo, modoFocoRuim } = require('./teste/studio-falso');
 const falhas = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); if (!c) falhas.push(m); };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 srv.listen(9445, async () => {
@@ -38,7 +38,8 @@ srv.listen(9445, async () => {
   r.pedir({ tipo: 'conferir', canal, cliente: 'Trava' }); r.pedir({ tipo: 'conferir', canal, cliente: 'Depois da trava' });
   const t0 = Date.now(); await r.rodada(); await r.rodada();
   delete process.env.ROBO_LIMITE_MIN; Studio.prototype.conferir = orig;
-  const fs3 = feitos().slice(-2);
+  const porCliente = (c) => feitos().filter((f) => f.cliente === c).at(-1) || {};
+  const fs3 = [porCliente('Trava'), porCliente('Depois da trava')];
   ok(/^TEMPO/.test(fs3[0].erro || '') && /esperar para sempre/.test(fs3[0].erro), 'tarefa travada virou erro TEMPO com o passo: ' + fs3[0].erro);
   ok(fs3[1].ok === true, 'a fila seguiu depois da trava');
   ok(Date.now() - t0 < 60000 && !r.ocupado, 'o robô não ficou preso em "Trabalhando"');
@@ -54,6 +55,17 @@ srv.listen(9445, async () => {
   await r.vigiarLogin(); ok(!r.ligado, 'Studio aberto: espera 1 min antes de religar');
   r.okDesde = Date.now() - 61000; await r.vigiarLogin(); ok(r.ligado && r.login === 'ok', 'depois de 1 min com o Studio aberto: religou sozinho');
   chrome.loginNaTela = orgTela;
+  // 7) tags com o foco caindo na descrição (Além, 24/12): nada vai para a descrição
+  const video = path.join(tmp, 'v.mp4'); fs.writeFileSync(video, 'x');
+  modoFocoRuim(true);
+  r.pedir({ tipo: 'publicar', canal, cliente: 'Foco ruim', video, titulo: 'TAGS', descricao: 'Descrição certa', tags: ['tag1', 'tag2'], visibilidade: 'privado' });
+  await r.rodada(); modoFocoRuim(false);
+  const fr = porCliente('Foco ruim');
+  ok(fr.ok && salvo()?.desc === 'Descrição certa', 'foco fora do campo de tags: descrição intacta (' + JSON.stringify(salvo()?.desc) + ')');
+  ok(/tags não entraram/.test(fr.aviso || ''), 'e as tags viram aviso para colar à mão: ' + fr.aviso);
+  r.pedir({ tipo: 'publicar', canal, cliente: 'Foco bom', video, titulo: 'TAGS', descricao: 'Descrição certa', tags: ['tag1', 'tag2'], visibilidade: 'privado' });
+  await r.rodada();
+  ok(porCliente('Foco bom').ok && salvo()?.desc === 'Descrição certa' && salvo()?.tags === 'tag1,tag2,', 'foco normal: tags no campo de tags e descrição intacta');
   // 5) estado.json
   r.gravarEstado(); const est = JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'estado.json'), 'utf8'));
   ok(est.versao === require('./package.json').version && est.ultimo_ok && est.ultimo_erro && est.batida, 'estado.json com versão, último ok, último erro e batida');
