@@ -94,7 +94,7 @@ function pinta(e){est=e;
     :e.login==='esperando'?'Entre com a conta na janela do Chrome que abriu. Quando o Studio aparecer, ele volta sozinho em 1 minuto (pode fechar a janela no X).':'';
   $('pend').textContent=e.pendentes??0;
   $('ver').textContent=e.versao?'v'+e.versao+(e.soRedes?' · só redes':''):'';
-  if(e.soRedes){$('logar').style.display='none';$('ytCanal').style.display='none';}
+  if(e.soRedes){$('logar').style.display='none';$('ytCanal').style.display='none';document.querySelector('.duas').style.gridTemplateColumns='1fr';}
   $('ligar').textContent=e.ligado?'Pausar':'Ligar';
   const h=e.historico||[];
   $('hist').innerHTML=h.map(x=>`<li><span class="ic ${x.ok?'ok':'err'}">${x.ok?'✓':'✕'}</span><span class="q">${hora(x.hora)}</span><span class="t" title="${esc(limpa(x.detalhe))}">${esc(nomeTipo(x.tipo))} · ${esc(x.cliente)} <i>— ${esc(limpa(x.detalhe))}</i></span></li>`).join('')||'<li class="vazio">Nada feito ainda.</li>';

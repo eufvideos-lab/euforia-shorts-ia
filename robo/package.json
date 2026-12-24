@@ -1,7 +1,7 @@
 {
   "name": "euforia-robo",
   "productName": "Euforia Robô",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Robô da Euforia: publica e confere vídeos no YouTube, TikTok, Instagram e LinkedIn dos clientes, num navegador próprio já logado",
   "main": "main.js",
   "author": "Grupo Euforia",

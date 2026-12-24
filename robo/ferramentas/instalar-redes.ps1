@@ -1,17 +1,17 @@
-﻿# Euforia Robô Redes 0.6.1 (24/12/2026): instala uma CÓPIA SEPARADA só das redes (TikTok, Instagram, LinkedIn).
+﻿# Euforia Robô Redes 0.6.2 (24/12/2026): instala uma CÓPIA SEPARADA só das redes (TikTok, Instagram, LinkedIn).
 # Não fecha, não troca e não mexe no Euforia Robô do YouTube que está rodando, nem nos logins dele.
 $ErrorActionPreference = 'Stop'
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $origem = Join-Path $env:LOCALAPPDATA 'EuforiaRobo\app'
 $destino = Join-Path $env:LOCALAPPDATA 'EuforiaRoboRedes\app'
 Write-Host ''
-Write-Host 'Euforia Robô Redes 0.6.1' -ForegroundColor DarkYellow
+Write-Host 'Euforia Robô Redes 0.6.2' -ForegroundColor DarkYellow
 if (-not (Test-Path $origem)) { throw "Não achei o Euforia Robô em $origem" }
 
 # 1) Copia o app atual (só lê; o robô do YouTube segue rodando)
 Write-Host '1/4 Copiando o app (pode levar 1 minuto)...'
 if (Test-Path $destino) { Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($destino) } | ForEach-Object { $_.CloseMainWindow() | Out-Null }; Start-Sleep 3 }
-robocopy $origem $destino /E /NFL /NDL /NJH /NJS /NP | Out-Null
+robocopy $origem $destino /E /R:3 /W:2 /NFL /NDL /NJH /NJS /NP | Out-Null
 
 # 2) Acha a pasta do código dentro da cópia e troca pelos arquivos novos
 $pkg = Get-ChildItem $destino -Recurse -Filter package.json -Depth 4 | Where-Object { $_.FullName -notmatch 'node_modules' -and (Get-Content $_.FullName -Raw) -match '"euforia-robo"' } | Select-Object -First 1
