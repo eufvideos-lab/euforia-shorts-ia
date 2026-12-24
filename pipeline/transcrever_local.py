@@ -7,8 +7,8 @@ depende de crédito na OpenAI, que desliga o whisper-1 em 26/02/2027.
 DESLIGADA por padrão. ponte.transcrever só usa esta quando o ambiente tem TRANSCRITOR=local.
 Uso avulso: python3 pipeline/transcrever_local.py audio.mp3 saida.json
 
-Na primeira transcrição da rodada, instala o faster-whisper e baixa o modelo (1,6 GB). O modelo vem do Hugging Face; onde esse site é bloqueado,
-aponte WHISPER_MODELO para uma pasta com o modelo já baixado."""
+Na primeira transcrição da rodada, instala o faster-whisper e baixa o modelo (1,6 GB). O modelo vem do Hugging Face; onde
+esse site é bloqueado, aponte WHISPER_MODELO para uma pasta com o modelo já baixado."""
 import json, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -63,6 +63,8 @@ def transcrever(audio, idioma='pt', prompt=None):
     pcm = subprocess.run(['ffmpeg', '-v', 'error', '-i', audio, '-f', 's16le', '-ac', '1', '-ar', '16000', '-'],
                          capture_output=True, check=True).stdout
     som = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
+    print(f'transcrição gratuita, na própria máquina: cerca de {len(som) / 16000 / 60 / 3.5 + 1:.0f} min (rode com timeout maior '
+          'que isso ou em segundo plano, acompanhando até acabar)', file=sys.stderr, flush=True)
     trechos, info = _carregar().transcribe(som, language=idioma, word_timestamps=True, vad_filter=True, beam_size=5,
                                            initial_prompt=prompt or None)
     textos, palavras = [], []
