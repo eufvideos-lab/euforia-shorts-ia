@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt } from './modelo';
+import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt, nomeDoVideo } from './modelo';
 import { desenharQuadro, buscar, Fontes } from './motor';
 import { exportarVideo } from './exportar';
 import { novoTexto, novaImagem, Texto, Imagem } from '../arte/modelo';
@@ -178,13 +178,13 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
           el.src = u;
           await new Promise<void>((ok, erro) => {
             el.onloadedmetadata = () => ok();
-            el.onerror = () => erro(new Error('Formato não suportado pelo navegador.'));
+            el.onerror = () => erro(new Error(tipo === 'video' ? 'este PC não abre esse formato de vídeo (comum em vídeo de iPhone, HEVC). Abra no Chrome atualizado ou peça o vídeo em MP4 "mais compatível".' : 'este formato de áudio não abre aqui (use MP3, M4A ou WAV).'));
           });
           duracao = el.duration;
           w = el.videoWidth || 0;
           h = el.videoHeight || 0;
           URL.revokeObjectURL(u);
-          if (tipo === 'video' && !w) throw new Error('Esse vídeo usa um formato que o navegador não abre (tente MP4 H.264).');
+          if (tipo === 'video' && !w) throw new Error('este PC não abre esse formato de vídeo (comum em vídeo de iPhone, HEVC). Abra no Chrome atualizado ou peça o vídeo em MP4 "mais compatível".');
         }
       } catch (e: any) {
         avisar(`${f.name}: ${e.message}`, 6000);
@@ -399,7 +399,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         m.getContext('2d')!.drawImage(c, 0, 0, m.width, m.height);
         capa = m.toDataURL('image/jpeg', 0.7);
       } catch {}
-      await guardar('projetos', pRef.current.id, { ...pRef.current, capa, atualizado: Date.now() });
+      await guardar('projetos', pRef.current.id, { ...pRef.current, nome: nomeDoVideo(pRef.current), capa, atualizado: Date.now() });
       setSalvo(true);
     }, 1000);
     return () => clearTimeout(t);
@@ -427,6 +427,11 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       jaAjustou.current = true;
       ajustarLinha();
     }
+    // agulha nunca fica depois do fim (ex.: depois de apagar um pedaço grande)
+    if (tempoRef.current > dur) irPara(dur > 0 ? Math.max(0, dur - 0.05) : 0);
+    // o vídeo ficou bem mais curto que a tela da linha do tempo: aproxima sozinho
+    const w = tlRef.current?.clientWidth || 1000;
+    if (dur > 0 && dur * pxs < 0.35 * (w - 80) && !tocandoRef.current) ajustarLinha();
   }, [dur]);
 
   // ---------- cortar, apagar, duplicar ----------
@@ -541,7 +546,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     setExportando({ f: 0, txt: 'Preparando…' });
     try {
       const r = await exportarVideo(pRef.current, urls, (f, txt) => setExportando({ f, txt }), () => cancelar.current);
-      baixar(r.blob, `${nomeArquivo(pRef.current.nome)}.${r.ext}`);
+      baixar(r.blob, `${nomeArquivo(nomeDoVideo(pRef.current))}.${r.ext}`);
       avisar(r.ext === 'mp4' ? 'Vídeo MP4 baixado.' : 'Vídeo baixado em WebM (este navegador não gera MP4).', 5000);
       if (r.semAudio) avisar('Atenção: este navegador não conseguiu gravar o áudio.', 6000);
     } catch (e: any) {
@@ -756,7 +761,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     <div className="editor video">
       <header className="barra">
         <button className="btn-ic" onClick={() => { parar(); aoSair(); }} title="Voltar ao início"><Icone n="voltar" /></button>
-        <input className="nome-projeto" value={p.nome} onChange={(e) => setP({ ...p, nome: e.target.value }, 'nome')} />
+        <input className="nome-projeto" value={nomeDoVideo(p)} onChange={(e) => setP({ ...p, nome: e.target.value, nomeManual: true }, 'nome')} />
         <span className="salvo">{salvo ? 'Salvo neste PC' : 'Salvando…'}</span>
         <div className="sep" />
         <button className="btn-ic" onClick={voltarPasso} title="Desfazer (Ctrl+Z)" disabled={!desfazer.current.length}><Icone n="desfazer" /></button>

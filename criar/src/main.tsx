@@ -215,7 +215,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
                     e.stopPropagation();
                     const d = await ler<any>('projetos', p.id);
                     d.id = novoId(d.tipo === 'video' ? 'v' : 'a');
-                    d.nome = d.nome + ' (cópia)';
+                    d.nome = d.nome + ' (cópia)'; d.nomeManual = true;
                     d.atualizado = Date.now();
                     await guardar('projetos', d.id, d);
                     recarregar();

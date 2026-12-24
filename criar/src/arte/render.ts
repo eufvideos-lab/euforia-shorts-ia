@@ -109,6 +109,25 @@ export function alturaTexto(t: Texto): number {
   return Math.ceil(n * t.tamanho * t.alturaLinha + pad + t.tamanho * 0.15);
 }
 
+// maior tamanho de letra (até tamMax) em que cada palavra cabe na largura e o texto todo cabe em hMax
+export function tamanhoQueCabe(t: Texto): number {
+  if (!t.caixa) return t.tamanho;
+  const { tamMax, hMax } = t.caixa;
+  const cabe = (tam: number) => {
+    const n: Texto = { ...t, tamanho: tam };
+    const largura = t.w - (t.fundo ? t.fundo.pad * 2 : 0);
+    if (quebrarLinhas(n).some((l) => l.largura > largura + 0.5)) return false;
+    return alturaTexto(n) <= hMax + 1;
+  };
+  if (cabe(tamMax)) return tamMax;
+  let lo = Math.min(16, tamMax), hi = tamMax;
+  for (let i = 0; i < 14 && hi - lo > 0.5; i++) {
+    const m = (lo + hi) / 2;
+    if (cabe(m)) lo = m; else hi = m;
+  }
+  return Math.floor(lo);
+}
+
 function normaliza(s: string) {
   return s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]/gu, '');
 }

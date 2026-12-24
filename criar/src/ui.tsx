@@ -156,7 +156,7 @@ export async function prepararFoto(f: Blob, max = 3200): Promise<{ src: string; 
   const img = await new Promise<HTMLImageElement>((ok, erro) => {
     const i = new Image();
     i.onload = () => ok(i);
-    i.onerror = () => erro(new Error('Não consegui abrir essa imagem.'));
+    i.onerror = () => erro(new Error(/hei[cf]$/i.test((f as File).name || '') || /hei[cf]/.test(f.type) ? 'foto do iPhone em HEIC: o navegador não abre. Mande como JPG (no WhatsApp ela já vai em JPG).' : 'Não consegui abrir essa imagem.'));
     i.src = url;
   });
   let w = img.naturalWidth, h = img.naturalHeight;

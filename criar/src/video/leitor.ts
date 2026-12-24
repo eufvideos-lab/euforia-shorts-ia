@@ -10,6 +10,22 @@ export class LeitorQuadros {
   private config!: VideoDecoderConfig;
   private dec: VideoDecoder | null = null;
   private quadros: VideoFrame[] = [];
+  girar: 0 | 90 | 180 | 270 = 0;
+  private tela: OffscreenCanvas | null = null;
+
+  // o quadro pronto para desenhar, já em pé (gira quando o vídeo é de celular)
+  paraDesenho(q: VideoFrame): CanvasImageSource {
+    if (!this.girar) return q;
+    const w = q.displayWidth, h = q.displayHeight;
+    const lado = this.girar === 180 ? [w, h] : [h, w];
+    if (!this.tela || this.tela.width !== lado[0] || this.tela.height !== lado[1]) this.tela = new OffscreenCanvas(lado[0], lado[1]);
+    const c = this.tela.getContext('2d')!;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.translate(lado[0] / 2, lado[1] / 2);
+    c.rotate((this.girar * Math.PI) / 180);
+    c.drawImage(q, -w / 2, -h / 2, w, h);
+    return this.tela;
+  }
   private prox = 0; // próxima amostra (ordem de decodificação) a enviar
   private ultimoPedido = -1;
   private janela: { ini: number; buf: ArrayBuffer } | null = null;
@@ -51,7 +67,14 @@ export class LeitorQuadros {
     const tv = info.videoTracks?.[0];
     if (!tv) throw new Error('sem trilha de vídeo');
     const m = tv.matrix ? Array.from(tv.matrix as ArrayLike<number>) : null;
-    if (m && (m[1] !== 0 || m[3] !== 0 || m[0] < 0 || m[4] < 0)) throw new Error('vídeo girado (usa o caminho antigo)');
+    if (m && (m[1] !== 0 || m[3] !== 0 || m[0] < 0 || m[4] < 0)) {
+      // vídeo de celular gravado em pé: a trilha vem deitada e a matriz manda girar
+      const ang = Math.round((Math.atan2(m[1], m[0]) * 180) / Math.PI);
+      const det = m[0] * m[4] - m[1] * m[3];
+      const g = ((ang % 360) + 360) % 360;
+      if (det <= 0 || ![90, 180, 270].includes(g)) throw new Error('vídeo espelhado (usa o caminho antigo)');
+      this.girar = g as 90 | 180 | 270;
+    }
     const trak: any = mp4.getTrackById(tv.id);
     const entry = trak.mdia.minf.stbl.stsd.entries[0];
     const caixa = entry.avcC || entry.hvcC || entry.vpcC || entry.av1C;
@@ -71,7 +94,11 @@ export class LeitorQuadros {
     }
     if (!ok.supported) throw new Error('codec não suportado: ' + tv.codec);
     const lista = mp4.getTrackSamplesInfo(tv.id);
-    this.amostras = lista.map((s: any) => ({ offset: s.offset, size: s.size, cts: s.cts / s.timescale, dts: s.dts / s.timescale, dur: s.duration / s.timescale, sync: s.is_sync }));
+    // lista de edição (edts/elst): celulares e x264 com B-frames começam a mídia um pouco depois do zero
+    let inicio = 0;
+    const ed = trak.edts?.elst?.entries?.find((e: any) => e.media_time >= 0);
+    if (ed) inicio = ed.media_time / (tv.timescale || 1);
+    this.amostras = lista.map((s: any) => ({ offset: s.offset, size: s.size, cts: s.cts / s.timescale - inicio, dts: s.dts / s.timescale - inicio, dur: s.duration / s.timescale, sync: s.is_sync }));
     if (!this.amostras.length) throw new Error('vídeo sem quadros');
     // MP4 fragmentado (OBS, alguns gravadores): o índice não tem todos os quadros → caminho antigo
     const ultimo = Math.max(...this.amostras.slice(-50).map((a) => a.cts));

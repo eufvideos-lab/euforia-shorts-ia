@@ -65,6 +65,7 @@ export type ProjetoVideo = {
   audios: FaixaAudio[];
   atualizado: number;
   capa?: string;
+  nomeManual?: boolean;
 };
 
 export function novoProjetoVideo(nome: string, w: number, h: number): ProjetoVideo {
@@ -128,4 +129,20 @@ export function lerSrt(txt: string): { t0: number; t1: number; texto: string }[]
       return { t0: t(a), t1: t(z), texto: l.slice(i + 1).join('\n').replace(/<[^>]+>/g, '') };
     })
     .filter(Boolean) as any;
+}
+
+// nome do projeto: o digitado, ou "Formato · 1º título (ou nome do 1º vídeo)"
+export function nomeDoVideo(p: ProjetoVideo): string {
+  if (p.nomeManual) return p.nome;
+  const base = p.nome.split(' · ')[0];
+  const tit = p.extras.find((e) => e.tipo === 'texto' && !e.legenda && (e.el as any).texto?.trim());
+  let resto = tit ? String((tit.el as any).texto) : '';
+  if (!resto) {
+    const c = p.principal[0];
+    resto = (c && p.midias.find((m) => m.id === c.midia)?.nome) || '';
+  }
+  resto = resto.replace(/\s+/g, ' ').trim();
+  const pal = resto.split(' ');
+  if (pal.length > 6) resto = pal.slice(0, 6).join(' ') + '…';
+  return resto ? `${base} · ${resto}` : base;
 }

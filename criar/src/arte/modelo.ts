@@ -32,6 +32,7 @@ export type Texto = Base & {
   sombra: Sombra;
   fundo: { cor: string; pad: number; raio: number } | null; // tarja atrás de cada linha
   destaque?: { palavras: string; cor: string } | null; // palavras pintadas de outra cor
+  caixa?: { tamMax: number; hMax: number } | null; // diminui a letra sozinho para o texto caber
 };
 
 export type Imagem = Base & {
@@ -75,6 +76,7 @@ export type Arte = {
   paginas: Pagina[];
   atualizado: number;
   capa?: string;
+  nomeManual?: boolean; // a pessoa digitou o nome; senão o nome sai do título da arte
 };
 
 export function novaPagina(cor = COR.offwhite): Pagina {
@@ -137,4 +139,16 @@ export function encaixarCobrir(img: Imagem, w: number, h: number) {
   }
   img.w = w;
   img.h = h;
+}
+
+// nome do projeto: o que a pessoa digitou, ou "Formato · começo do maior texto da 1ª página"
+export function nomeDaArte(a: Arte): string {
+  if (a.nomeManual) return a.nome;
+  const base = a.nome.split(' · ')[0];
+  const textos = (a.paginas[0]?.elementos || []).filter((e): e is Texto => e.tipo === 'texto' && !!e.texto.trim());
+  if (!textos.length) return base;
+  const t = textos.reduce((m, e) => (e.tamanho > m.tamanho ? e : m));
+  const palavras = t.texto.replace(/\s+/g, ' ').trim().split(' ');
+  const curto = palavras.slice(0, 6).join(' ') + (palavras.length > 6 ? '…' : '');
+  return `${base} · ${t.maiusculas ? curto.toLocaleUpperCase('pt-BR') : curto}`;
 }

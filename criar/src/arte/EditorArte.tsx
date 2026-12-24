@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
-import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, novoTexto, novaPagina, encaixarCobrir, clonar } from './modelo';
-import { desenharPagina, quandoCarregarImagem, alturaTexto, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara } from './render';
+import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, novoTexto, novaPagina, encaixarCobrir, clonar, nomeDaArte } from './modelo';
+import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara } from './render';
 import { tirarFundoPessoa, tirarFundoObjeto, abrirMascaraParaPintar } from './recorte';
 import { MODELOS, deModeloSalvo } from './modelos';
 import { COR, FONTES, FORMATOS } from '../marca';
@@ -39,6 +39,11 @@ function paraLocal(e: Elemento, px: number, py: number) {
 }
 
 let areaTransferencia: Elemento | null = null;
+
+function nomeFormato(w: number, h: number) {
+  const f = FORMATOS.find((x) => x.w === w && x.h === h);
+  return f ? f.nome : `${w}×${h}`;
+}
 
 export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair: () => void }) {
   const [doc, setDocCru] = useState<Arte>(inicial);
@@ -114,7 +119,14 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         if (e.id !== id) return e;
         const pt = typeof patch === 'function' ? patch(e) : patch;
         const n: any = { ...e, ...pt };
-        if (n.tipo === 'texto') n.h = alturaTexto(n);
+        if (n.tipo === 'texto') {
+          if (n.caixa) {
+            if ('tamanho' in pt && !('texto' in pt)) n.caixa = { ...n.caixa, tamMax: n.tamanho }; // a pessoa escolheu o tamanho
+            if ('w' in pt && 'tamanho' in pt) n.caixa = { ...n.caixa, hMax: n.caixa.hMax * (n.tamanho / (e as Texto).tamanho) };
+            if (!('tamanho' in pt) || 'texto' in pt) n.tamanho = tamanhoQueCabe(n);
+          }
+          n.h = alturaTexto(n);
+        }
         return n;
       }),
     }));
@@ -206,7 +218,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         const c = await renderizarPagina(d.paginas[0], d.largura, d.altura, 360 / Math.max(d.largura, d.altura));
         capa = c.toDataURL('image/jpeg', 0.7);
       } catch {}
-      await guardar('projetos', d.id, { ...d, capa, atualizado: Date.now() });
+      await guardar('projetos', d.id, { ...d, nome: nomeDaArte(d), capa, atualizado: Date.now() });
       setSalvo(true);
     }, 900);
     return () => clearTimeout(t);
@@ -624,7 +636,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     try {
       const d = docRef.current;
       await carregarFontesDe(d.paginas);
-      const nome = nomeArquivo(d.nome);
+      const nome = nomeArquivo(nomeDaArte(d));
       if (formato === 'png' || formato === 'jpg' || formato === 'png-transp') {
         const p = formato === 'png-transp' ? { ...d.paginas[pi], fundo: { tipo: 'cor', cor: 'rgba(0,0,0,0)' } as any } : d.paginas[pi];
         const c = await renderizarPagina(p, d.largura, d.altura);
@@ -653,7 +665,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
 
   const exportarProjeto = () => {
     const d = docRef.current;
-    baixar(new Blob([JSON.stringify({ euforiaCriar: 1, projeto: d })], { type: 'application/json' }), `${nomeArquivo(d.nome)}.euforia`);
+    baixar(new Blob([JSON.stringify({ euforiaCriar: 1, projeto: d })], { type: 'application/json' }), `${nomeArquivo(nomeDaArte(d))}.euforia`);
   };
 
   const salvarComoModelo = async () => {
@@ -807,7 +819,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         <button className="btn-ic" onClick={aoSair} title="Voltar ao início">
           <Icone n="voltar" />
         </button>
-        <input className="nome-projeto" value={doc.nome} onChange={(e) => setDoc({ ...doc, nome: e.target.value }, 'nome')} />
+        <input className="nome-projeto" value={nomeDaArte(doc)} onChange={(e) => setDoc({ ...doc, nome: e.target.value, nomeManual: true }, 'nome')} />
         <span className="salvo">{salvo ? 'Salvo neste PC' : 'Salvando…'}</span>
         <div className="sep" />
         <button className="btn-ic" onClick={voltarPasso} title="Desfazer (Ctrl+Z)" disabled={!desfazer.current.length}>
@@ -1039,17 +1051,28 @@ function PainelEsquerdo(props: any) {
     const prop = W / H;
     const prontos = MODELOS.filter((m) => {
       const f = FORMATOS.find((x) => x.id === m.formato)!;
-      return Math.abs(f.w / f.h - prop) < 0.02;
+      return f.w === W && f.h === H;
     });
     const outros = MODELOS.filter((m) => !prontos.includes(m));
     return (
       <div className="pe">
-        <h3>Modelos da Euforia</h3>
+        <h3>Modelos da Euforia · {nomeFormato(W, H)}</h3>
         <div className="grade-modelos">
-          {[...prontos, ...outros].map((m) => (
+          {prontos.map((m) => (
             <MiniModelo key={m.id} m={m} aoUsar={() => usarModelo(m.criar())} />
           ))}
         </div>
+        {!!outros.length && (
+          <>
+            <h3>Outros formatos</h3>
+            <p className="dica">Usar um destes muda o tamanho da arte.</p>
+            <div className="grade-modelos">
+              {outros.map((m) => (
+                <MiniModelo key={m.id} m={m} aoUsar={() => usarModelo(m.criar())} />
+              ))}
+            </div>
+          </>
+        )}
         <h3>Salvos pela equipe</h3>
         {!salvos.length && <p className="dica">Monte uma arte e clique em "Salvar como modelo" (ex.: a thumb de cada cliente).</p>}
         <div className="grade-modelos">
@@ -1465,6 +1488,7 @@ function Propriedades(props: any) {
         </div>
         <Deslizar rotulo="Entre linhas" valor={t.alturaLinha} min={0.7} max={2.2} passo={0.05} aoMudar={(n) => mudar({ alturaLinha: n }, 'lh')} />
         <Deslizar rotulo="Entre letras" valor={t.espacamento} min={-10} max={40} aoMudar={(n) => mudar({ espacamento: n }, 'ls')} />
+        <Alternar ligado={!!t.caixa} rotulo="Diminuir a letra para caber" aoMudar={(b) => mudar({ caixa: b ? { tamMax: t.tamanho, hMax: t.h } : null })} />
         <h3>Efeitos</h3>
         <Alternar ligado={!!t.destaque} rotulo="Palavras em destaque" aoMudar={(b) => mudar({ destaque: b ? { palavras: t.texto.split(/\s+/).slice(-1)[0] || '', cor: COR.laranja } : null })} />
         {t.destaque && (

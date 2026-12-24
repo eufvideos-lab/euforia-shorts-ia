@@ -217,7 +217,7 @@ export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, 
       fontes.quadros!.clear();
       if (l) {
         const q = await l.quadroEm(a.local);
-        if (q) fontes.quadros!.set(m!.id, q);
+        if (q) fontes.quadros!.set(m!.id, l.paraDesenho(q));
       } else {
         const v = m && m.tipo === 'video' ? fontes.videos.get(m.id) : null;
         if (v) await buscar(v, Math.min(a.local, (v.duration || a.local) - 0.001));

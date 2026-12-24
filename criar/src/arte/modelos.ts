@@ -19,7 +19,7 @@ function pag(cor: string, elementos: any[]): Pagina {
   return p;
 }
 
-export const MODELOS: ModeloPronto[] = [
+const BASE: ModeloPronto[] = [
   {
     id: 'thumb-escura',
     nome: 'Thumb escura com foto à direita',
@@ -124,6 +124,19 @@ export const MODELOS: ModeloPronto[] = [
       ]),
   },
 ];
+
+// títulos e frases dos modelos diminuem a letra sozinhos quando o texto novo é maior
+const CABE = /^(Título|Frase|Chamada|Nome|Subtítulo|Canal)$/;
+export const MODELOS: ModeloPronto[] = BASE.map((m) => ({
+  ...m,
+  criar: () => {
+    const a = m.criar();
+    for (const p of a.paginas)
+      for (const e of p.elementos as any[])
+        if (e.tipo === 'texto' && CABE.test(e.nome || '')) e.caixa = { tamMax: e.tamanho, hMax: e.h };
+    return a;
+  },
+}));
 
 export function deModeloSalvo(a: Arte): Arte {
   const n = clonar(a);
