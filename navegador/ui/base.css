@@ -1,0 +1,8 @@
+@font-face{font-family:'Archivo';font-weight:100 900;font-display:swap;src:url(fontes/Archivo.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:100 900;font-display:swap;src:url(fontes/Inter.woff2) format('woff2')}
+:root{--preto:#050505;--p1:#0E0E0E;--p2:#151515;--p3:#1E1E1E;--linha:#262626;--off:#F2EFEA;--cinza:#8C8782;--laranja:#FF6518;--brasa:#C2410C;--verde:#2FBF71}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--preto);color:var(--off);font:14px/1.45 Inter,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.tit{font-family:Archivo,'Segoe UI',sans-serif;font-weight:800;letter-spacing:-.02em}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:5px;border:2px solid var(--preto)}::-webkit-scrollbar-track{background:transparent}

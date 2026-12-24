@@ -1,0 +1,134 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Navegador Euforia</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
+<link rel="stylesheet" href="base.css">
+<style>
+body{height:100vh;overflow:hidden;user-select:none}
+/* 1ª linha: abas (arrastável, botões do Windows à direita) */
+.abas{height:44px;display:flex;align-items:flex-end;gap:2px;padding:0 150px 0 12px;-webkit-app-region:drag}
+.marca{width:30px;height:44px;display:flex;align-items:center;justify-content:center;margin-right:6px}
+.marca img{height:17px}
+.aba{-webkit-app-region:no-drag;height:36px;min-width:60px;max-width:220px;flex:1 1 220px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;
+ border-radius:10px 10px 0 0;color:var(--cinza);position:relative;cursor:default}
+.aba:hover{background:var(--p1);color:var(--off)}
+.aba.on{background:var(--p2);color:var(--off)}
+.aba.on::before{content:"";position:absolute;left:12px;right:12px;top:0;height:2px;background:var(--laranja);border-radius:0 0 2px 2px}
+.aba .ic{width:16px;height:16px;border-radius:4px;flex:none;background:var(--p3) center/16px no-repeat}
+.aba .ic.play{background:none;display:flex;align-items:center}.aba .ic.play img{width:16px}
+.aba .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.aba .x{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;opacity:0}
+.aba:hover .x,.aba.on .x{opacity:.7}.aba .x:hover{background:var(--p3);opacity:1}
+.aba .gira{width:14px;height:14px;border:2px solid var(--p3);border-top-color:var(--laranja);border-radius:50%;animation:g .8s linear infinite;flex:none}
+@keyframes g{to{transform:rotate(360deg)}}
+.mais{-webkit-app-region:no-drag;width:32px;height:32px;margin:0 0 2px 4px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--cinza)}
+.mais:hover{background:var(--p1);color:var(--off)}
+/* 2ª linha: navegação e endereço */
+.barra{height:48px;background:var(--p2);display:flex;align-items:center;gap:4px;padding:0 10px}
+.bt{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--off)}
+.bt:hover{background:var(--p3)}.bt[disabled]{opacity:.3;pointer-events:none}
+svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.end{flex:1;height:34px;margin:0 6px;background:var(--preto);border:1px solid var(--linha);border-radius:17px;display:flex;align-items:center;gap:8px;padding:0 14px}
+.end:focus-within{border-color:var(--laranja)}
+.end svg{width:14px;height:14px;color:var(--cinza)}
+.end input{flex:1;background:none;border:0;outline:0;color:var(--off);font:14px Inter,'Segoe UI',sans-serif}
+.end input::placeholder{color:#5c5955}
+.msg{position:relative;height:34px;padding:0 12px 0 10px;border-radius:9px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.msg:hover,.msg.on{background:var(--p3)}
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--laranja);color:var(--preto);font:700 11px/18px Inter,sans-serif;text-align:center}
+.pessoa{display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;font-size:13px;color:var(--cinza)}
+.av{width:28px;height:28px;border-radius:50%;background:var(--laranja);color:var(--preto);display:flex;align-items:center;justify-content:center;font:800 13px Archivo,sans-serif}
+/* 3ª linha: atalhos de trabalho */
+.atalhos{height:32px;background:var(--p2);border-bottom:1px solid var(--linha);display:flex;align-items:center;gap:2px;padding:0 12px 4px;overflow:hidden}
+.at{height:26px;padding:0 10px;border-radius:7px;display:flex;align-items:center;gap:7px;font-size:12.5px;color:#C9C4BE;white-space:nowrap}
+.at:hover{background:var(--p3);color:var(--off)}
+.at i{width:8px;height:8px;border-radius:2px;background:var(--laranja);flex:none}
+/* caixa de mensagens */
+.painel{position:fixed;top:124px;right:0;bottom:0;width:360px;background:var(--p1);border-left:1px solid var(--linha);display:none;flex-direction:column}
+.painel.on{display:flex}
+.painel header{padding:18px 18px 12px;display:flex;align-items:center;justify-content:space-between}
+.painel h2{margin:0;font-size:20px}
+.lista{flex:1;overflow:auto;padding:0 12px 16px}
+.card{background:var(--p2);border:1px solid var(--linha);border-radius:12px;padding:14px;margin-bottom:10px;user-select:text}
+.card.novo{border-color:var(--laranja)}
+.card .top{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--cinza);margin-bottom:6px}
+.tag{padding:2px 7px;border-radius:5px;background:var(--p3);color:var(--off);font-weight:600;font-size:11px}
+.tag.urg{background:var(--brasa)}
+.card h3{margin:0 0 4px;font:800 16px/1.25 Archivo,sans-serif}
+.card p{margin:0;color:#CFCAC4;font-size:13.5px}
+.card .acoes{display:flex;gap:8px;margin-top:12px}
+.b1{height:32px;padding:0 14px;border-radius:8px;background:var(--laranja);color:var(--preto);font-weight:700;font-size:13px}
+.b2{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--linha);font-weight:600;font-size:13px}
+.vazio{color:var(--cinza);text-align:center;padding:40px 20px}
+/* primeira abertura */
+.boas{position:fixed;inset:44px 0 0;background:var(--preto);display:none;align-items:center;justify-content:center}
+.boas.on{display:flex}
+.boas .caixa{width:560px;max-width:92vw}
+.boas img{height:34px;margin-bottom:28px}
+.boas h1{font-size:40px;line-height:1.05;margin:0 0 14px}
+.boas h1 b{color:var(--laranja)}
+.boas p{color:#CFCAC4;margin:0 0 12px;font-size:15px}
+.boas ul{margin:0 0 18px;padding-left:18px;color:#CFCAC4;font-size:15px}.boas li{margin:4px 0}
+.boas input{width:100%;height:46px;border-radius:10px;border:1px solid var(--linha);background:var(--p1);color:var(--off);font:16px Inter,sans-serif;padding:0 14px;outline:0;margin:6px 0 16px}
+.boas input:focus{border-color:var(--laranja)}
+.boas .b1{height:46px;padding:0 22px;font-size:15px}
+.boas .b1[disabled]{opacity:.4}
+</style></head><body>
+<div class="abas" id="abas"></div>
+<div class="barra">
+  <button class="bt" id="voltar" title="Voltar"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <button class="bt" id="avancar" title="Avançar"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+  <button class="bt" id="recarregar" title="Recarregar (F5)"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  <button class="bt" id="casa" title="Início"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+  <label class="end"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+    <input id="endereco" placeholder="Pesquisar ou digitar o endereço" spellcheck="false"></label>
+  <button class="bt" id="externo" title="Abrir esta página no Chrome (se algum site recusar o login aqui)"><svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
+  <button class="msg" id="mensagens"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Mensagens<span class="badge" id="badge" hidden>0</span></button>
+  <div class="pessoa"><span id="nome"></span><span class="av" id="ini">E</span></div>
+</div>
+<div class="atalhos" id="atalhos"></div>
+<aside class="painel" id="painel"><header><h2 class="tit">Mensagens</h2><button class="bt" id="fecharPainel" title="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div class="lista" id="lista"></div></aside>
+<section class="boas" id="boas"><div class="caixa">
+  <img src="logo-claro.svg" alt="Grupo Euforia">
+  <h1 class="tit">Este é o navegador de <b>trabalho</b> da Euforia.</h1>
+  <p>Use para o painel, os canais e as redes dos clientes. Os logins ficam guardados aqui até alguém sair.</p>
+  <p>Para a diretoria acompanhar o trabalho, ele registra <b>só o que acontece dentro dele</b>:</p>
+  <ul><li>os sites abertos e o horário;</li><li>o tempo com a janela em uso ou parada;</li><li>a leitura dos avisos da diretoria.</li></ul>
+  <p>Ele não registra o que você digita, senhas, conteúdo das páginas, nem nada fora deste navegador.</p>
+  <input id="quem" placeholder="Seu nome (ex.: Ismael)" maxlength="40">
+  <button class="b1" id="aceito" disabled>Entendi e quero começar</button>
+</div></section>
+<script>
+const $=(i)=>document.getElementById(i);let est={abas:[]};
+const ATALHOS=[['Painel','https://grupoeuforia.com.br/equipe'],['YouTube Studio','https://studio.youtube.com'],['TikTok Studio','https://www.tiktok.com/tiktokstudio'],
+ ['Instagram','https://www.instagram.com'],['LinkedIn','https://www.linkedin.com/feed/'],['Drive','https://drive.google.com/drive/shared-drives'],['Notion','https://app.notion.com'],['WhatsApp','https://web.whatsapp.com']];
+$('atalhos').innerHTML=ATALHOS.map(([n,u])=>`<button class="at" data-u="${u}"><i></i>${n}</button>`).join('');
+$('atalhos').onclick=(e)=>{const b=e.target.closest('.at');if(b)nav.ir(b.dataset.u);};
+const esc=(s)=>String(s||'').replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const quando=(d)=>{const t=new Date(d);if(isNaN(t))return'';const h=new Date();return(t.toDateString()===h.toDateString()?'hoje ':t.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ')+t.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+function pinta(s){est=s;
+ $('abas').innerHTML='<div class="marca"><img src="logo-simbolo.svg" alt=""></div>'+s.abas.map(a=>`<div class="aba${a.ativa?' on':''}" data-id="${a.id}" title="${esc(a.titulo)}">
+  ${a.carregando?'<span class="gira"></span>':(!a.url||a.url.startsWith('file:'))?'<span class="ic play"><img src="logo-simbolo.svg"></span>':`<span class="ic" style="background-image:url('${esc(a.icone)}')"></span>`}
+  <span class="t">${esc(a.titulo)}</span><button class="x" data-x="${a.id}" title="Fechar aba (Ctrl+W)"><svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')
+  +'<button class="mais" id="mais" title="Nova aba (Ctrl+T)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>';
+ if(document.activeElement!==$('endereco'))$('endereco').value=s.url||'';
+ $('voltar').disabled=!s.voltar;$('avancar').disabled=!s.avancar;
+ $('badge').hidden=!s.naoLidos;$('badge').textContent=s.naoLidos;
+ $('mensagens').classList.toggle('on',s.painelAberto);$('painel').classList.toggle('on',s.painelAberto);
+ $('nome').textContent=s.pessoa;$('ini').textContent=(s.pessoa||'E').trim()[0].toUpperCase();
+ $('boas').classList.toggle('on',!s.configurado);
+ $('lista').innerHTML=(s.avisos||[]).map(a=>`<div class="card${a.lido?'':' novo'}"><div class="top">${a.urgente?'<span class="tag urg">URGENTE</span>':''}${a.cliente?`<span class="tag">${esc(a.cliente)}</span>`:''}<span>${esc(a.de||'Diretoria')} · ${quando(a.criado)}</span></div>
+  <h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p>${a.lido&&!a.link?'':`<div class="acoes">${a.lido?'':`<button class="b1" data-lido="${esc(a.id)}">Entendi</button>`}${a.link?`<button class="b2" data-abrir="${esc(a.id)}">Abrir</button>`:''}</div>`}</div>`).join('')||'<div class="vazio">Nenhuma mensagem da diretoria por enquanto.</div>';
+}
+$('abas').onclick=(e)=>{const x=e.target.closest('[data-x]');if(x){e.stopPropagation();return nav.fechar(+x.dataset.x);}
+ if(e.target.closest('#mais'))return nav.nova();const a=e.target.closest('.aba');if(a)nav.selecionar(+a.dataset.id);};
+$('abas').onauxclick=(e)=>{const a=e.target.closest('.aba');if(a&&e.button===1)nav.fechar(+a.dataset.id);};
+$('lista').onclick=(e)=>{const l=e.target.closest('[data-lido]');if(l)nav.lido(l.dataset.lido);const o=e.target.closest('[data-abrir]');if(o)nav.abrirAviso(o.dataset.abrir);};
+$('voltar').onclick=()=>nav.voltar();$('avancar').onclick=()=>nav.avancar();$('recarregar').onclick=()=>nav.recarregar();$('casa').onclick=()=>nav.ir('euforia://inicio');
+$('externo').onclick=()=>{if(est.url)nav.externo(est.url);};
+$('mensagens').onclick=()=>nav.painel();$('fecharPainel').onclick=()=>nav.painel(false);
+$('endereco').onkeydown=(e)=>{if(e.key==='Enter'){nav.ir(e.target.value);e.target.blur();}if(e.key==='Escape'){e.target.value=est.url||'';e.target.blur();}};
+$('endereco').onfocus=(e)=>setTimeout(()=>e.target.select(),0);
+$('quem').oninput=(e)=>{$('aceito').disabled=e.target.value.trim().length<2;};
+$('aceito').onclick=()=>nav.configurar($('quem').value.trim());
+nav.aoFocarEndereco(()=>{$('endereco').focus();});
+nav.aoEstado(pinta);nav.estado();
+</script></body></html>

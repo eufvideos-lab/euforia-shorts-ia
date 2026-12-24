@@ -10,7 +10,7 @@ const ResEdit = require('resedit');
 const PE = require('pe-library');
 const fs = require('node:fs');
 
-const [, , entrada, saida, ico, versao = '0.4.1'] = process.argv;
+const [, , entrada, saida, ico, versao = '0.4.1', nome = 'Euforia Robô'] = process.argv; // nome: serve também ao Navegador Euforia
 if (!entrada || !saida || !ico) { console.error('uso: node marca-exe.js <entrada.exe> <saida.exe> <icon.ico> [versão]'); process.exit(1); }
 
 const exe = PE.NtExecutable.from(fs.readFileSync(entrada), { ignoreCert: true });
@@ -24,8 +24,8 @@ ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, id, lang, i
 
 const vi = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
 const textos = {
-  FileDescription: 'Euforia Robô', ProductName: 'Euforia Robô', InternalName: 'Euforia Robô',
-  OriginalFilename: 'Euforia Robô.exe', CompanyName: 'Grupo Euforia', LegalCopyright: 'Grupo Euforia',
+  FileDescription: nome, ProductName: nome, InternalName: nome,
+  OriginalFilename: `${nome}.exe`, CompanyName: 'Grupo Euforia', LegalCopyright: 'Grupo Euforia',
   FileVersion: versao, ProductVersion: versao,
 };
 for (const l of vi.getAllLanguagesForStringValues()) vi.setStringValues(l, textos);

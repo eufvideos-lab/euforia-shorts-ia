@@ -1,21 +1,23 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Euforia Robô</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self'; img-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
 <style>
+@font-face{font-family:'Archivo';font-weight:100 900;src:url(fontes/Archivo.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:100 900;src:url(fontes/Inter.woff2) format('woff2')}
 body{margin:0;background:#050505;color:#F2EFEA;font:15px/1.45 Inter,Segoe UI,sans-serif;padding:22px}
-h1{font:800 26px Archivo,Segoe UI,sans-serif;margin:0 0 4px}h1 b{color:#FF6518}
+h1{font:800 24px Archivo,Segoe UI,sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:12px;letter-spacing:-.02em}h1 img{height:30px}h1 b{color:#FF6518}h1 .sep{width:1px;height:26px;background:#2a2a2a}
 .sub{opacity:.6;font-size:13px;margin-bottom:18px}
 .st{display:flex;gap:10px;align-items:center;font-size:18px;margin:10px 0 16px}.dot{width:12px;height:12px;border-radius:50%;background:#555}
 .on .dot{background:#2ecc71}.caiu .dot{background:#ff6b6b}.ocup .dot{background:#FF6518}
-button{background:#FF6518;color:#050505;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer;margin:0 6px 8px 0}
-button.s{background:#1c1c1c;color:#F2EFEA}input{background:#111;border:1px solid #333;color:#F2EFEA;border-radius:8px;padding:8px;width:260px}
-ul{list-style:none;padding:0;margin:14px 0 0;max-height:250px;overflow:auto}li{padding:7px 0;border-bottom:1px solid #1c1c1c;font-size:13px}
+button{background:#FF6518;color:#050505;border:0;border-radius:9px;padding:10px 16px;font:700 13.5px Inter,Segoe UI,sans-serif;cursor:pointer;margin:0 6px 8px 0}button:hover{filter:brightness(1.08)}
+button.s{background:#171717;color:#F2EFEA;border:1px solid #262626}input{background:#111;border:1px solid #333;color:#F2EFEA;border-radius:8px;padding:8px;width:260px}
+ul{list-style:none;padding:0;margin:14px 0 0;max-height:250px;overflow:auto}li{padding:8px 0;border-bottom:1px solid #1a1a1a;font-size:13px}::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:4px}
 .ok{color:#2ecc71}.err{color:#ff6b6b}.log{opacity:.6;font-size:12px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body>
-<h1>Euforia <b>Robô</b> <span id="ver" style="font:400 12px Inter,Segoe UI;opacity:.5"></span></h1><div class="sub" id="sub">YouTube, TikTok, Instagram e LinkedIn dos clientes. Pode minimizar: ele segue trabalhando.</div>
+<h1><img src="logo-claro.svg" alt="Grupo Euforia"><span class="sep"></span><span>Robô</span> <span id="ver" style="font:400 12px Inter,Segoe UI;opacity:.5"></span></h1><div class="sub" id="sub">YouTube, TikTok, Instagram e LinkedIn dos clientes. Pode minimizar: ele segue trabalhando.</div>
 <div id="st" class="st"><span class="dot"></span><span id="txt">carregando…</span></div>
 <button id="ligar">Ligar</button><button class="s" id="logar">Logar conta do YouTube</button><button class="s" id="pasta">Abrir pasta da fila</button><button class="s" id="sair">Fechar de vez</button>
 <div style="margin-top:10px" id="ytCanal"><input id="canal" placeholder="ID do canal (UC…) para testar acesso"><button class="s" id="conf">Testar canal</button></div>
-<h3 style="font:800 16px Archivo,Segoe UI,sans-serif;margin:16px 0 6px">Redes dos clientes</h3>
+<h3 style="font:800 17px Archivo,Segoe UI,sans-serif;margin:20px 0 8px;letter-spacing:-.01em">Redes dos clientes</h3>
 <div><select id="rede" style="background:#111;color:#F2EFEA;border:1px solid #333;border-radius:8px;padding:8px"><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option></select>
 <input id="conta" placeholder="@conta do cliente" style="width:200px"><button class="s" id="logarRede">Logar conta da rede</button><button class="s" id="confRede">Conferir</button></div>
 <ul id="redes" style="max-height:140px"></ul>

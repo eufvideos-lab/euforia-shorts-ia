@@ -1,0 +1,12 @@
+{
+  "name": "euforia-navegador",
+  "productName": "Navegador Euforia",
+  "version": "0.1.0",
+  "description": "Navegador de trabalho do Grupo Euforia: abas, logins guardados, avisos da diretoria na tela e registro de uso",
+  "main": "main.js",
+  "author": "Grupo Euforia",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": { "dev": "electron .", "teste": "node teste.js" },
+  "devDependencies": { "electron": "33.2.1" }
+}
