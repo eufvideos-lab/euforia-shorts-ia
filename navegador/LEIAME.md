@@ -1,4 +1,4 @@
-# Euforia Cronos (antes "Navegador Euforia"; 0.3.0, 24/12/2026)
+# Euforia Cronos (antes "Navegador Euforia"; 0.4.0, 24/12/2026)
 
 Nome e logo dados pelo Henrique em 24/12: Euforia Cronos, logo na família da Euforia Play (mesmas 3 barras; a do
 meio vira o ponteiro de um mostrador). Logo em `ui/cronos.svg`, ícone em `build/`. A 0.2.0 instala em
@@ -24,9 +24,15 @@ logado até alguém sair, mostra avisos grandes da diretoria na tela e registra 
   Antes de instalar nos PCs da equipe: aviso por escrito e conferir com o advogado.
 - Abre com o Windows. Fontes Archivo e Inter embutidas; logo oficial do painel.
 
+**Atualização sozinha** (pedido do Henrique, 24/12): o Cronos olha `navegador/publicado/cronos.json` na main deste repositório ao
+abrir e a cada 2 h, baixa, confere o SHA256 e oferece "Atualizar o Cronos"; se ninguém clicar, troca na próxima abertura ou com o
+PC parado há 1 h (nunca com envio, download, áudio ou texto digitado). Versão que não abre é descartada e volta a anterior
+(`arranque.js`). Para soltar uma melhoria: subir a versão no `package.json`, rodar os testes, `node publicar.js "o que mudou"` e
+juntar na main. Troca do motor (Electron) ainda pede o instalador novo. Se o repositório virar privado, as atualizações param.
+
 Gerar o pacote de Windows (sem electron-builder): baixar o `electron-v<versão do package.json>-win32-x64.zip` do GitHub do
 Electron, conferir o SHA256 e rodar `node empacotar.js <zip> <pasta>` (precisa de `npm i` aqui e em `../robo`). Depois é só zipar.
 
-Testar: `node teste.js` (no Linux sem tela, `xvfb-run -a node teste.js`): abre o Cronos de verdade contra um site falso.
+Testar: `node teste.js` e `node teste-atualizar.js` (no Linux sem tela, `xvfb-run -a node teste.js`): abre o Cronos de verdade contra um site falso.
 
 Falta: aba do painel para a diretoria escrever o aviso e ver quem leu e o uso de cada um; robô das redes dentro dele.

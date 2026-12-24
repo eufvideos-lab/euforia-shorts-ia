@@ -6,16 +6,17 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { version } = require('./package.json');
 
-const ARQUIVOS = ['main.js', 'ponte.js', 'preload.js', 'preload-inicio.js', 'ui', 'build/icon.png'];
+const ARQUIVOS = ['arranque.js', 'main.js', 'atualizar.js', 'ponte.js', 'preload.js', 'preload-inicio.js', 'ui', 'build/icon.png'];
 const NOME = 'Euforia Cronos';
 
 /** Junta o código num arquivo só (abre mais rápido e copia de uma vez). */
-async function juntar(destino) {
+async function juntar(destino, mexer = () => {}) {
   const { createPackage } = await import('@electron/asar');
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'cronos-app-'));
   for (const a of ARQUIVOS) fs.cpSync(path.join(__dirname, a), path.join(tmp, a), { recursive: true });
   const { name, productName, description, main, author } = require('./package.json');
   fs.writeFileSync(path.join(tmp, 'package.json'), JSON.stringify({ name, productName, version, description, main, author }, null, 2));
+  mexer(tmp); // testes
   await createPackage(tmp, destino);
   fs.rmSync(tmp, { recursive: true });
 }

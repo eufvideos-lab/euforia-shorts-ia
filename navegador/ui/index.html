@@ -61,6 +61,7 @@ body{height:100vh;overflow:hidden;user-select:none}
 .baixa .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .baixa .st{color:var(--cinza);flex:none;font-variant-numeric:tabular-nums}
 .baixa i{position:absolute;left:0;bottom:0;height:2px;background:var(--laranja);transition:width .2s}
+.nova{height:27px;padding:0 12px;border-radius:7px;background:var(--laranja);color:var(--preto);font-weight:650;font-size:12.5px;white-space:nowrap;flex:none}.nova:hover{background:#FF7D3A}.nova[disabled]{background:var(--p3);color:var(--off);cursor:default}
 /* caixa de mensagens */
 .painel{position:fixed;top:124px;right:0;bottom:0;width:360px;background:var(--p1);border-left:1px solid var(--linha);display:flex;flex-direction:column}
 .painel header{padding:18px 12px 14px 20px;display:flex;align-items:center;justify-content:space-between}
@@ -104,6 +105,7 @@ body{height:100vh;overflow:hidden;user-select:none}
   <span class="av" id="ini" title=""></span>
 </div>
 <div class="linha3"><nav class="atalhos" id="atalhos" aria-label="Atalhos de trabalho"></nav>
+  <button class="nova" id="nova" hidden></button>
   <button class="baixa" id="baixa" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="nm" id="bNome"></span><span class="st" id="bEst"></span><i id="bPct"></i></button>
   <div class="acha" id="acha" hidden><input id="achaTxt" placeholder="Buscar na página" aria-label="Buscar na página"><span id="achaN"></span>
     <button class="bt" id="achaAnt" title="Anterior (Shift+Enter)" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="bt" id="achaProx" title="Próximo (Enter)" aria-label="Próximo"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="bt" id="achaX" title="Fechar (Esc)" aria-label="Fechar busca"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>

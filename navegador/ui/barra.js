@@ -77,6 +77,7 @@ function pintaAtalhos(s) {
 $('voltar').onclick = () => nav.voltar(); $('avancar').onclick = () => nav.avancar(); $('casa').onclick = () => nav.ir('euforia://inicio');
 $('recarregar').onclick = () => (est.carregando ? nav.parar() : nav.recarregar());
 $('externo').onclick = () => { if (est.url) nav.externo(est.url); };
+$('nova').onclick = () => nav.atualizar();
 $('mensagens').onclick = () => nav.painel(); $('fecharPainel').onclick = () => nav.painel(false);
 
 nav.aoEstado((s) => {
@@ -88,6 +89,8 @@ nav.aoEstado((s) => {
   $('mensagens').classList.toggle('on', s.painelAberto); $('painel').hidden = !s.painelAberto;
   $('ini').textContent = (s.pessoa || 'E').trim()[0].toUpperCase(); $('ini').title = `${s.pessoa} · Cronos ${s.versao}`;
   $('mais').hidden = !s.configurado;
+  const nv = $('nova'); nv.hidden = !s.nova || !s.configurado;
+  if (s.nova) { nv.disabled = !!s.nova.reinstalar; nv.textContent = s.nova.reinstalar ? `Versão ${s.nova.versao}: precisa do instalador novo` : 'Atualizar o Cronos'; nv.title = `Versão ${s.nova.versao}. ${s.nova.novidades}${s.nova.reinstalar ? '' : ' Ele fecha, abre de novo e volta com as suas abas.'}`; }
   if ($('boas').hidden === !s.configurado) { $('boas').hidden = s.configurado; if (!s.configurado) $('quem').focus(); }
 });
 

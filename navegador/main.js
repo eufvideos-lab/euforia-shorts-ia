@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const ponte = require('./ponte');
+const atualizar = require('./atualizar');
 
 const VERSAO = require('./package.json').version;
 const ALTO = 124;          // altura da barra (abas + endereço + atalhos)
@@ -17,15 +18,9 @@ const INICIO = 'euforia://inicio';
 const UI = pathToFileURL(path.join(__dirname, 'ui')).href + '/';
 const SONECA = Number(process.env.NAV_SONECA_MS || 60 * 60000);      // aba parada este tempo sai da memória
 const REAVISO = Number(process.env.NAV_REAVISO_MS || 5 * 60000);     // aviso fechado sem "Entendi" volta depois disto
+const PARADO = Number(process.env.NAV_PARADO_SEG || 60 * 60);          // PC parado este tempo: pode trocar de versão sozinho
 const TESTE = !!process.env.NAV_TESTE;
 
-app.setName('Euforia Cronos');
-if (process.env.NAV_DADOS) app.setPath('userData', process.env.NAV_DADOS); // testes
-else { // quem instalou a 0.1.0 ("Navegador Euforia") não perde os logins nem o aceite
-  const novo = path.join(app.getPath('appData'), 'Euforia Cronos'), velho = path.join(app.getPath('appData'), 'Navegador Euforia');
-  try { if (!fs.existsSync(novo) && fs.existsSync(velho)) fs.renameSync(velho, novo); } catch {}
-  app.setPath('userData', novo);
-}
 app.setAppUserModelId('br.com.grupoeuforia.navegador');
 Menu.setApplicationMenu(null);
 
@@ -33,7 +28,7 @@ let win, avisoWin, avisoAtual = null, ses;
 // Uma aba pode estar "dormindo" (view null): guarda endereço, título e ícone, e só carrega quando a pessoa clica.
 const abas = [];           // { id, view, titulo, url, icone, carregando, som, falha, digitou, vista }
 const fechadas = [];       // últimas abas fechadas (Ctrl+Shift+T)
-let ativa = null, painelAberto = !!process.env.NAV_PAINEL_ABERTO, seq = 0, telaCheia = false, saindo = false, encerrando = false;
+let ativa = null, painelAberto = !!process.env.NAV_PAINEL_ABERTO, seq = 0, telaCheia = false, saindo = false, encerrando = false, calado = false, barraAbriu = false, trocaEm = 0;
 
 /* ------------------------------------------------------------ sites */
 
@@ -115,25 +110,35 @@ function ajustar() {
 }
 
 /** Fechar o Cronos: cada página pode avisar que ainda está enviando algo. Se a pessoa ficar, nada se perde. */
-async function aoFechar(e) {
-  if (saindo) return;
-  e.preventDefault();
-  if (encerrando) return;
+function aoFechar(e) { if (!saindo) { e.preventDefault(); encerrar(); } }
+/** reabrir: volta em seguida (atualização). quieto: sem perguntar nada; se alguma página pedir para ficar, desiste. */
+async function encerrar({ reabrir = false, quieto = false } = {}) {
+  if (encerrando || saindo) return;
+  calado = quieto;
   encerrando = true;
   guardarAbasJa(); clearTimeout(tSessao);
   const n = [...baixando.values()].filter((d) => d.estado === 'baixando').length;
-  if (n && !perguntar('Ainda tem arquivo baixando. Fechar o Cronos cancela o download.', 'Fechar assim mesmo')) { encerrando = false; return; }
-  for (const a of [...abas]) if (a.view && !(await soltar(a))) { encerrando = false; if (ativa !== a) selecionar(a.id); enviarEstado(); return; }
+  if (n && !perguntar('Ainda tem arquivo baixando. Fechar o Cronos cancela o download.', 'Fechar assim mesmo')) { encerrando = calado = false; return; }
+  for (const a of [...abas]) if (a.view && !(await soltar(a))) { encerrando = calado = false; if (ativa !== a) selecionar(a.id); enviarEstado(); return; }
   win.hide();
-  await ponte.parar();
+  await Promise.all([ponte.parar(), barraAbriu && atualizar.confirmar().catch(() => {})]);
   saindo = true;
   if (avisoWin && !avisoWin.isDestroyed()) avisoWin.destroy();
   win.destroy();
+  if (reabrir) app.relaunch();
   app.quit();
+}
+/** Versão nova pronta e ninguém usando: troca sozinho. Nunca com página enviando, tocando, digitada ou download no meio. */
+function trocarParado() {
+  if (!atualizar.pronta() || atualizar.pronta().reinstalar || avisoWin || Date.now() < trocaEm || powerMonitor.getSystemIdleTime() < PARADO) return;
+  if (abas.some((a) => a.view && (a.som || a.digitou || a.carregando)) || [...baixando.values()].some((d) => d.estado === 'baixando')) return;
+  trocaEm = Date.now() + 60 * 60000; // se alguma página pedir para ficar, só tenta de novo daqui a 1 h
+  encerrar({ reabrir: true, quieto: true });
 }
 
 /** true = a pessoa escolheu seguir. */
 function perguntar(texto, seguir, janela = win) {
+  if (calado) return false;
   if (process.env.NAV_RESPOSTA) return process.env.NAV_RESPOSTA === 'seguir'; // testes
   return dialog.showMessageBoxSync(janela, { type: 'warning', title: 'Euforia Cronos', message: texto, buttons: ['Ficar', seguir], defaultId: 0, cancelId: 0, noLink: true }) === 1;
 }
@@ -369,7 +374,7 @@ function mandarEstado() {
   if (!win || win.isDestroyed()) return;
   const wc = ativa?.view?.webContents, h = wc?.navigationHistory;
   win.webContents.send('nav:estado', {
-    versao: VERSAO, painelAberto, pessoa: ponte.config().pessoa || '', configurado: !!ponte.config().aceite,
+    versao: VERSAO, nova: atualizar.pronta(), painelAberto, pessoa: ponte.config().pessoa || '', configurado: !!ponte.config().aceite,
     abas: abas.map((a) => ({ id: a.id, titulo: a.titulo, url: a.url, carregando: a.carregando, icone: a.icone, som: a.som, dorme: !a.view, ativa: a === ativa })),
     url: ativa?.url || '', carregando: !!ativa?.carregando, voltar: !!h?.canGoBack(), avancar: !!h?.canGoForward(),
     zoom: wc ? Math.round(wc.getZoomFactor() * 100) : 100,
@@ -431,7 +436,8 @@ ouvir('nav:recarregar', recarregar);
 ouvir('nav:parar', () => ativa?.view?.webContents.stop());
 ouvir('nav:painel', (abrir) => { painelAberto = abrir === undefined ? !painelAberto : !!abrir; ajustar(); mandarEstado(); });
 ouvir('nav:configurar', (pessoa) => { if (String(pessoa || '').trim().length < 2) return; ponte.configurar(pessoa); abrirAbas(); mandarEstado(); });
-ouvir('nav:estado', () => { mandarEstado(); enviarAvisos(); });
+ouvir('nav:estado', () => { barraAbriu = true; mandarEstado(); enviarAvisos(); setTimeout(() => atualizar.confirmar().catch(() => {}), 5000); }); // a barra abriu: esta versão funciona
+ouvir('nav:atualizar', () => { const p = atualizar.pronta(); if (p && !p.reinstalar) encerrar({ reabrir: true }); });
 ouvir('nav:externo', (url) => { if (/^https?:\/\//.test(url || '')) shell.openExternal(url); });
 ouvir('nav:achar', (texto, o = {}) => { const wc = ativa?.view?.webContents; if (!wc) return; if (texto) wc.findInPage(texto, { forward: o.frente !== false, findNext: !o.segue }); else wc.stopFindInPage('clearSelection'); });
 ouvir('nav:achar-fim', () => { ativa?.view?.webContents.stopFindInPage('keepSelection'); ativa?.view?.webContents.focus(); });
@@ -463,6 +469,8 @@ else {
     win.once('show', () => setTimeout(proximoAviso, 800));
     setInterval(proximoAviso, Number(process.env.NAV_AVISOS_MS || 15000));
     setInterval(soneca, Math.min(60000, SONECA));
+    atualizar.iniciar({ avisar: enviarEstado, log: ponte.log });
+    setInterval(trocarParado, Math.min(60000, PARADO * 1000 + 500));
     if (process.platform === 'win32' && !TESTE) app.setLoginItemSettings({ openAtLogin: true });
   });
 }
