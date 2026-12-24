@@ -2,6 +2,7 @@
 import { COR } from '../marca';
 import { novoId } from '../armazem';
 import { BLOCOS, CoresBloco, perfil, peca } from './blocos';
+import { MODELOS_ANIMADOS } from './modelos-animados';
 import { Arte, Pagina, novaForma, novaImagem, novoTexto, novaPagina, clonar } from './modelo';
 
 export type ModeloPronto = { id: string; nome: string; formato: string; criar: () => Arte };
@@ -23,6 +24,7 @@ function pag(cor: string, elementos: any[]): Pagina {
 const bloco = (id: string, c: CoresBloco) => BLOCOS.find((b) => b.id === id)!.montar(c);
 
 const BASE: ModeloPronto[] = [
+  ...MODELOS_ANIMADOS,
   {
     id: 'thumb-escura',
     nome: 'Thumb escura com foto à direita',

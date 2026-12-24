@@ -3,8 +3,17 @@ import { novoId } from '../armazem';
 
 export type Sombra = { cor: string; blur: number; x: number; y: number } | null;
 
+// Animação do elemento: como ele entra (uma vez) e como se mexe depois (sem parar). Sem isso, fica parado.
+export type Anim = {
+  entrada: string; // '' = já aparece no lugar
+  atraso: number; // s
+  dur: number; // s
+  sempre: string; // '' = para depois de entrar
+};
+
 type Base = {
   id: string;
+  anim?: Anim | null;
   nome?: string;
   x: number;
   y: number;
@@ -49,6 +58,8 @@ export type Imagem = Base & {
   raio: number; // canto arredondado (px). 9999 = círculo
   borda: { cor: string; largura: number } | null;
   sombra: Sombra;
+  // vídeo dentro do card: src é a imagem de capa (vale para PNG e PDF); o arquivo fica em 'arquivos' com esta chave
+  video?: { chave: string; nome: string; total: number; ini: number; dur: number; som: boolean } | null;
   vetor?: { id: string; c: string; c2: string } | null; // elemento do banco: redesenha ao trocar a cor
 };
 
@@ -66,7 +77,7 @@ export type Elemento = Texto | Imagem | Forma;
 
 export type Fundo = { tipo: 'cor'; cor: string } | { tipo: 'gradiente'; de: string; para: string; angulo: number };
 
-export type Pagina = { id: string; fundo: Fundo; elementos: Elemento[] };
+export type Pagina = { id: string; fundo: Fundo; elementos: Elemento[]; dur?: number }; // dur = segundos do card animado
 
 export type Arte = {
   id: string;

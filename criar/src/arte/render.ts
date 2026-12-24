@@ -151,10 +151,12 @@ function desenharTexto(ctx: CanvasRenderingContext2D, t: Texto) {
     let x0 = pad;
     if (t.alinhamento === 'center') x0 = (t.w - l.largura) / 2;
     if (t.alinhamento === 'right') x0 = t.w - pad - l.largura;
-    if (t.fundo && l.texto) {
+    // na animação do card, a tarja cresce junto com as palavras
+    const larguraTarja = t.fundo && animPalavras?.tarja ? larguraVisivel(ctx, l.texto) : l.largura;
+    if (t.fundo && l.texto && larguraTarja > 0) {
       ctx.save();
       ctx.fillStyle = t.fundo.cor;
-      caminhoArredondado(ctx, x0 - pad, y - asc - pad * 0.6 - t.tamanho * 0.05, l.largura + pad * 2, t.tamanho + pad * 1.2, t.fundo.raio);
+      caminhoArredondado(ctx, x0 - pad, y - asc - pad * 0.6 - t.tamanho * 0.05, larguraTarja + pad * 2, t.tamanho + pad * 1.2, t.fundo.raio);
       ctx.fill();
       ctx.restore();
     }
@@ -175,6 +177,13 @@ function desenharTexto(ctx: CanvasRenderingContext2D, t: Texto) {
         ctx.save();
         restaurar = true;
         ctx.globalAlpha *= est.alfa;
+        if (est.letras != null && est.letras < 1) {
+          // digitando: mostra só as primeiras letras da palavra
+          const parte = ctx.measureText(p.slice(0, Math.ceil(p.length * est.letras))).width;
+          ctx.beginPath();
+          ctx.rect(x - t.tamanho * 0.1, y - t.tamanho * 1.3, parte + t.tamanho * 0.1, t.tamanho * 2);
+          ctx.clip();
+        }
         if (est.k !== 1) {
           const cx = x + w / 2, cy = y - t.tamanho * 0.32;
           ctx.translate(cx, cy);
@@ -225,8 +234,8 @@ function desenharTexto(ctx: CanvasRenderingContext2D, t: Texto) {
 }
 
 // animação palavra por palavra (legenda e cartões da máquina): quem desenha diz o estado de cada palavra
-export type EstadoPalavra = { alfa: number; k: number; circulo: number };
-let animPalavras: { estado: (i: number, palavra: string) => EstadoPalavra; corCirculo: string } | null = null;
+export type EstadoPalavra = { alfa: number; k: number; circulo: number; letras?: number };
+let animPalavras: { estado: (i: number, palavra: string) => EstadoPalavra; corCirculo: string; tarja?: boolean } | null = null;
 let contaPalavra = 0;
 export function comPalavras(anim: typeof animPalavras, fn: () => void) {
   animPalavras = anim;
@@ -236,6 +245,18 @@ export function comPalavras(anim: typeof animPalavras, fn: () => void) {
   } finally {
     animPalavras = null;
   }
+}
+function larguraVisivel(ctx: CanvasRenderingContext2D, linha: string): number {
+  let i = contaPalavra, x = 0, ate = 0;
+  for (const p of linha.split(/(\s+)/)) {
+    const w = ctx.measureText(p).width;
+    if (p.trim()) {
+      const est = animPalavras!.estado(i++, normaliza(p));
+      if (est.alfa > 0) ate = x + w * Math.min(est.alfa, est.letras ?? 1);
+    }
+    x += w;
+  }
+  return ate;
 }
 export function contarPalavras(texto: string) {
   return texto.split(/\s+/).filter(Boolean).length;
@@ -290,8 +311,19 @@ export function limparCacheMascara() {
   cacheComposto.clear();
 }
 
+// quadros dos vídeos do card no instante que está sendo desenhado (id do elemento → quadro)
+let quadrosVideo: Map<string, CanvasImageSource> | null = null;
+export function comQuadros(q: Map<string, CanvasImageSource> | null, fn: () => void) {
+  quadrosVideo = q;
+  try {
+    fn();
+  } finally {
+    quadrosVideo = null;
+  }
+}
+
 function desenharImagem(ctx: CanvasRenderingContext2D, im: Imagem, rascunho: boolean) {
-  const fonte = fotoComMascara(im);
+  const fonte = (im.video && quadrosVideo?.get(im.id)) || fotoComMascara(im);
   if (!im.src || !fonte) {
     // espaço reservado para foto
     ctx.save();
@@ -308,7 +340,7 @@ function desenharImagem(ctx: CanvasRenderingContext2D, im: Imagem, rascunho: boo
       ctx.font = `700 ${Math.max(18, Math.min(im.w, im.h) / 12)}px Inter, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(im.src ? 'Carregando…' : 'Solte a foto aqui', im.w / 2, im.h / 2);
+      ctx.fillText(im.src ? 'Carregando…' : /^Vídeo/.test(im.nome || '') ? 'Solte o vídeo aqui' : 'Solte a foto aqui', im.w / 2, im.h / 2);
     }
     ctx.restore();
     return;

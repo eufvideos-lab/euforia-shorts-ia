@@ -198,9 +198,9 @@ select { padding: 6px 6px; }
 .num { display: inline-flex; align-items: center; gap: 2px; }
 .num input { padding: 5px 6px; }
 .num i { color: var(--apagado); font-style: normal; }
-.deslizar { display: grid; grid-template-columns: 92px 1fr 40px; align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; color: var(--apagado); }
-.deslizar input { padding: 0; accent-color: var(--laranja); background: none; border: 0; }
-.deslizar b { text-align: right; color: var(--texto); font-weight: 500; }
+.deslizar { display: grid; grid-template-columns: 92px 1fr minmax(40px, auto); align-items: center; gap: 8px; margin: 8px 0; font-size: 12px; color: var(--apagado); }
+.deslizar input { padding: 0; min-width: 0; width: 100%; accent-color: var(--laranja); background: none; border: 0; }
+.deslizar b { text-align: right; color: var(--texto); font-weight: 500;; white-space: nowrap; }
 .alternar { display: flex; gap: 8px; align-items: center; margin: 10px 0 4px; cursor: pointer; }
 .alternar input { accent-color: var(--laranja); width: 16px; height: 16px; }
 .cor { position: relative; display: inline-flex; align-items: center; gap: 6px; }
@@ -350,3 +350,15 @@ select { padding: 6px 6px; }
 .prontas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .prontas button { aspect-ratio: 1; border-radius: 8px; border: 2px solid #3a3a3e; padding: 0; }
 .prontas button:hover { border-color: #fff; }
+
+/* Elfig: card animado */
+.estilos-anim { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.estilos-anim button { text-align: left; background: #1c1c20; border: 1px solid #34343a; border-radius: 10px; padding: 9px 10px; color: #eee; cursor: pointer; font: inherit; }
+.estilos-anim button:hover { border-color: var(--laranja); }
+.estilos-anim b { display: block; font-size: 13px; }
+.estilos-anim i { display: block; font-style: normal; font-size: 11px; line-height: 1.3; color: var(--apagado); margin-top: 2px; }
+.btn.tocar { min-width: 84px; }
+.btn.tocar.on { background: var(--laranja); color: #120600; }
+.menu .forte { font-weight: 800; color: var(--laranja); }
+.modelo .selo-anim { position: absolute; top: 10px; left: 10px; background: var(--laranja); color: #120600; border-radius: 99px; width: 18px; height: 18px; font-size: 9px; font-style: normal; display: grid; place-items: center; }
+.ocupado progress { width: 220px; accent-color: var(--laranja); }
