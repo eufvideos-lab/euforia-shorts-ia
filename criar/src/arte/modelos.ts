@@ -34,8 +34,8 @@ const BASE: ModeloPronto[] = [
         pag(COR.preto, [
           foto(940, 0, 980, 1080),
           novaForma('retangulo', { x: 0, y: 0, w: 1120, h: 1080, cor: COR.preto, cor2: null, opacidade: 0.0, nome: 'Sombra' }),
-          novaForma('retangulo', { x: 90, y: 150, w: 380, h: 74, cor: COR.laranja, raio: 10, nome: 'Etiqueta' }),
-          novoTexto({ x: 90, y: 160, w: 380, h: 60, texto: 'NOVO VÍDEO', fonte: 'Archivo', peso: 900, tamanho: 46, cor: COR.preto, alinhamento: 'center', nome: 'Etiqueta (texto)' }),
+          novaForma('retangulo', { x: 90, y: 110, w: 700, h: 126, cor: COR.laranja, raio: 14, nome: 'Etiqueta' }),
+          novoTexto({ x: 90, y: 120, w: 700, h: 110, texto: 'NOVO VÍDEO', fonte: 'Archivo', peso: 900, tamanho: 90, cor: COR.preto, alinhamento: 'center', nome: 'Etiqueta (texto)' }),
           novoTexto({
             x: 90, y: 270, w: 980, h: 560, texto: 'O TÍTULO DO VÍDEO EM CAIXA ALTA', fonte: 'Archivo Black', peso: 400, tamanho: 150,
             cor: COR.offwhite, alturaLinha: 1.0, maiusculas: true, destaque: { palavras: 'caixa alta', cor: COR.laranja },
@@ -70,7 +70,7 @@ const BASE: ModeloPronto[] = [
           foto(0, 0, 1080, 1920),
           novaForma('retangulo', { x: 0, y: 1000, w: 1080, h: 920, cor: 'rgba(5,5,5,0)', cor2: 'rgba(5,5,5,0.92)', nome: 'Degradê' }),
           novoTexto({
-            x: 80, y: 1260, w: 920, h: 420, texto: 'O GANCHO DO SHORT AQUI', fonte: 'Archivo Black', peso: 400, tamanho: 120,
+            x: 80, y: 1100, w: 920, h: 420, texto: 'O GANCHO DO SHORT AQUI', fonte: 'Archivo Black', peso: 400, tamanho: 120,
             cor: COR.offwhite, alinhamento: 'center', alturaLinha: 1.05, maiusculas: true, destaque: { palavras: 'gancho', cor: COR.laranja }, nome: 'Título',
           }),
         ]),
@@ -194,8 +194,7 @@ const BASE: ModeloPronto[] = [
           foto(1080, 60, 840, 1020, { nome: 'Foto recortada' }),
           novoTexto({ x: 90, y: 130, w: 1000, h: 380, texto: 'O AVISO QUE MUDOU MEU DIA', fonte: 'Archivo Black', peso: 400, tamanho: 140, cor: '#FFFFFF', alturaLinha: 1.02, destaque: { palavras: 'mudou', cor: '#FAC800' }, nome: 'Título' }),
           peca('vir-aviso', 60, 660, 1060, '#22B35E', '#FFFFFF', { rot: -3 }),
-          novoTexto({ x: 268, y: 718, w: 800, h: 70, texto: 'Nome do aplicativo', fonte: 'Inter', peso: 800, tamanho: 56, cor: COR.preto, rot: -3, nome: 'Aplicativo' }),
-          novoTexto({ x: 270, y: 786, w: 800, h: 70, texto: 'Você recebeu uma mensagem', fonte: 'Inter', peso: 500, tamanho: 50, cor: COR.preto, rot: -3, nome: 'Aviso' }),
+          novoTexto({ x: 268, y: 728, w: 800, h: 110, texto: 'Nova mensagem', fonte: 'Inter', peso: 800, tamanho: 90, cor: COR.preto, rot: -3, nome: 'Aplicativo' }),
         ]),
       ]),
   },
@@ -298,7 +297,7 @@ const BASE: ModeloPronto[] = [
       arte('Banner do canal', 2560, 1440, [
         pag(COR.preto, [
           foto(1500, 508, 520, 423, { nome: 'Foto (área segura)' }),
-          novoTexto({ x: 560, y: 560, w: 940, h: 200, texto: 'NOME DO CANAL', fonte: 'Archivo Black', peso: 400, tamanho: 110, cor: COR.offwhite, nome: 'Nome' }),
+          novoTexto({ x: 560, y: 560, w: 940, h: 200, texto: 'NOME DO CANAL', fonte: 'Archivo Black', peso: 400, tamanho: 98, cor: COR.offwhite, nome: 'Nome' }),
           novoTexto({ x: 560, y: 720, w: 940, h: 120, texto: 'Vídeo novo toda semana', fonte: 'Inter', peso: 700, tamanho: 56, cor: COR.laranja, nome: 'Frase' }),
         ]),
       ]),

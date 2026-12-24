@@ -1,6 +1,7 @@
 // Grava quadros de um canvas em MP4 (H.264 + AAC) ou, se o PC não tiver, WebM. Usado pelo Euforia Cut e pelo card animado do Elfig.
 import { Muxer as Mp4Muxer, ArrayBufferTarget as Mp4Alvo } from 'mp4-muxer';
 import { Muxer as WebmMuxer, ArrayBufferTarget as WebmAlvo } from 'webm-muxer';
+import { BLOCO_SOM, Som } from './som';
 
 export type Gravado = { blob: Blob; ext: string; semAudio: boolean; somOpus: boolean };
 export type Gravador = {
@@ -41,10 +42,10 @@ async function escolherAudio(tipo: 'mp4' | 'webm', taxa: number) {
   return null;
 }
 
-export async function criarGravador(W: number, H: number, fps: number, audio: AudioBuffer | null, mudo = false): Promise<Gravador> {
+export async function criarGravador(W: number, H: number, fps: number, audio: Som | null, mudo = false, aoSom?: (f: number) => void): Promise<Gravador> {
   if (typeof VideoEncoder === 'undefined') throw new Error('Este navegador não exporta vídeo. Use o Google Chrome atualizado.');
   const formato = await escolherFormato(W, H, fps);
-  const taxa = audio?.sampleRate || 48000;
+  const taxa = audio?.taxa || 48000;
   let codAudio = audio ? await escolherAudio(formato.tipo, taxa) : null;
   // trilha muda só ajuda quando é AAC; em Opus ela pode fazer o aplicativo recusar o MP4
   if (mudo && codAudio?.mux !== 'aac') codAudio = null;
@@ -75,16 +76,19 @@ export async function criarGravador(W: number, H: number, fps: number, audio: Au
   if (audio && codAudio) {
     const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: (e) => (erro = e) });
     ae.configure({ codec: codAudio.codec, sampleRate: taxa, numberOfChannels: 2, bitrate: 192000 });
-    const L = audio.getChannelData(0), R = audio.numberOfChannels > 1 ? audio.getChannelData(1) : audio.getChannelData(0);
-    const bloco = taxa; // 1 s
-    for (let i = 0; i < audio.length; i += bloco) {
-      const n = Math.min(bloco, audio.length - i);
-      const dados = new Float32Array(n * 2);
-      dados.set(L.subarray(i, i + n), 0);
-      dados.set(R.subarray(i, i + n), n);
-      const ad = new AudioData({ format: 'f32-planar', sampleRate: taxa, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((i / taxa) * 1e6), data: dados });
-      ae.encode(ad);
-      ad.close();
+    for (let t = 0; t < audio.duracao && !erro; t += BLOCO_SOM) {
+      const b = await audio.bloco(t, Math.min(BLOCO_SOM, audio.duracao - t));
+      const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+      for (let i = 0; i < b.length; i += taxa) {
+        const n = Math.min(taxa, b.length - i);
+        const dados = new Float32Array(n * 2);
+        dados.set(L.subarray(i, i + n), 0);
+        dados.set(R.subarray(i, i + n), n);
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: taxa, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round((t + i / taxa) * 1e6), data: dados });
+        ae.encode(ad);
+        ad.close();
+      }
+      aoSom?.(Math.min(1, (t + BLOCO_SOM) / audio.duracao));
     }
     await ae.flush();
     ae.close();

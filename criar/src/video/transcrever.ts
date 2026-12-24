@@ -63,13 +63,8 @@ self.onmessage = async (ev) => {
 
 let worker: Worker | null = null;
 
-export function transcrever(audio: AudioBuffer, qualidade: Qualidade, aoProgresso: (fase: string, f: number) => void): Promise<Palavra[]> {
-  // mono 16 kHz, o que o Whisper espera
-  const mono = new Float32Array(audio.length);
-  for (let c = 0; c < audio.numberOfChannels; c++) {
-    const d = audio.getChannelData(c);
-    for (let i = 0; i < d.length; i++) mono[i] += d[i] / audio.numberOfChannels;
-  }
+// mono em 16 kHz, o que o Whisper espera
+export function transcrever(mono: Float32Array, qualidade: Qualidade, aoProgresso: (fase: string, f: number) => void): Promise<Palavra[]> {
   if (!worker) worker = new Worker(URL.createObjectURL(new Blob([CODIGO_WORKER], { type: 'text/javascript' })), { type: 'module' });
   const w = worker;
   return new Promise((ok, falha) => {

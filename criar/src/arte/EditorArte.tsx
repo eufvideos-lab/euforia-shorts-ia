@@ -18,9 +18,15 @@ import { DUR_MIN, desenharPaginaEm, duracaoDe, paginaAnimada, tempoDoVideo } fro
 import { empacotarVideos, gravarPaginas, prepararVideo, tocadores } from './video-card';
 import { AnimacaoEl, PainelAnimar, VideoEl } from './PainelAnimar';
 import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
+import { Caixa, caixaDe, comGrupo, copiar, escalarEl } from './grupos';
+import { PainelVarios } from './PainelVarios';
+import { GuiasFormato, faixasDoFormato } from './GuiasFormato';
+import { Achado, conferir } from './conferir';
 
 type Arrasto =
-  | { tipo: 'mover'; id: string; ox: number; oy: number; x0: number; y0: number; moveu: boolean }
+  | { tipo: 'mover'; id: string; ox: number; oy: number; els0: Elemento[]; c0: Caixa; moveu: boolean }
+  | { tipo: 'laco'; id: string | null; x0: number; y0: number; antes: string[]; moveu: boolean }
+  | { tipo: 'escala'; id: string; dx: number; dy: number; els0: Elemento[]; c0: Caixa }
   | { tipo: 'redim'; id: string; dx: number; dy: number; e0: Elemento; px: number; py: number }
   | { tipo: 'girar'; id: string; cx: number; cy: number }
   | { tipo: 'pan-corte'; id: string; px: number; py: number; c0: Imagem['corte'] }
@@ -50,7 +56,9 @@ function paraLocal(e: Elemento, px: number, py: number) {
   return { x: r.x + e.w / 2, y: r.y + e.h / 2 };
 }
 
-let areaTransferencia: Elemento | null = null;
+// Ctrl+C de peças: elas ficam aqui e a marca vai para a área de transferência do computador,
+// para o Ctrl+V saber se o último Ctrl+C foi de peças ou de outra coisa.
+let areaTransferencia: { els: Elemento[]; marca: string; pagina: string } | null = null;
 
 function nomeFormato(w: number, h: number) {
   const f = FORMATOS.find((x) => x.w === w && x.h === h);
@@ -64,7 +72,12 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
   useIconeDaAba('elfig');
   const [doc, setDocCru] = useState<Arte>(inicial);
   const [pi, setPi] = useState(0);
-  const [sel, setSel] = useState<string | null>(null);
+  const [sels, setSels] = useState<string[]>([]);
+  const sel = sels.length === 1 ? sels[0] : null; // uma peça só: painel completo
+  const setSel = useCallback((id: string | null) => setSels(id ? [id] : []), []);
+  const [laco, setLaco] = useState<Caixa | null>(null);
+  const [verGuias, setVerGuias] = useState(() => localStorage.getItem('elfig-guias') === '1');
+  const [achados, setAchados] = useState<Achado[] | null>(null);
   const [aba, setAba] = useState('modelos');
   const [zoom, setZoom] = useState(0.4);
   const [modo, setModo] = useState<Modo>('normal');
@@ -90,6 +103,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
 
   const pagina = doc.paginas[Math.min(pi, doc.paginas.length - 1)];
   const elSel = pagina.elementos.find((e) => e.id === sel) || null;
+  const elsSel = pagina.elementos.filter((e) => sels.includes(e.id));
 
   // ---------- histórico ----------
   const setDoc = useCallback((novo: Arte, chave = '') => {
@@ -148,32 +162,47 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     }));
     semHist ? setDocSemHistorico(d) : setDoc(d, chave);
   };
+  const mudarEls = (ids: string[], fn: (e: any) => any, chave = '', semHist = false) => {
+    const d = comPagina(docRef.current, (p) => ({
+      ...p,
+      elementos: p.elementos.map((e) => (ids.includes(e.id) ? { ...e, ...fn(e) } : e)),
+    }));
+    semHist ? setDocSemHistorico(d) : setDoc(d, chave);
+  };
+  const deslocar = (m: Map<string, [number, number]>) => mudarEls([...m.keys()], (e) => ({ x: e.x + m.get(e.id)![0], y: e.y + m.get(e.id)![1] }));
   const mudarSel = (patch: any, chave = '') => sel && mudarEl(sel, patch, chave);
   const adicionar = (novos: Elemento | Elemento[]) => {
     const es = Array.isArray(novos) ? novos : [novos];
     for (const e of es) if (e.tipo === 'texto') e.h = alturaTexto(e);
     setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: [...p.elementos, ...es] })));
-    setSel(es[es.length - 1].id);
+    setSels(es.map((e) => e.id));
   };
-  const remover = (id: string) => {
-    setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: p.elementos.filter((e) => e.id !== id) })));
-    setSel(null);
+  const remover = (ids: string | string[]) => {
+    setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: p.elementos.filter((e) => !ids.includes(e.id)) })));
+    setSels([]);
   };
-  const duplicar = (id: string) => {
-    const e = pagina.elementos.find((x) => x.id === id);
-    if (!e) return;
-    const n = { ...clonar(e), id: novoId('e'), x: e.x + 30, y: e.y + 30 };
-    adicionar(n);
+  const duplicar = () => elsSel.length && adicionar(copiar(elsSel, 30, 30));
+  const agrupar = () => {
+    if (elsSel.length < 2) return;
+    const grupo = novoId('g');
+    // o grupo fica junto também nas camadas, na altura da peça mais de cima
+    setDoc(comPagina(docRef.current, (p) => {
+      const topo = Math.max(...p.elementos.map((e, i) => (sels.includes(e.id) ? i : -1)));
+      const dentro = p.elementos.filter((e) => sels.includes(e.id)).map((e) => ({ ...e, grupo }));
+      return { ...p, elementos: [...p.elementos.slice(0, topo + 1).filter((e) => !sels.includes(e.id)), ...dentro, ...p.elementos.slice(topo + 1)] };
+    }));
   };
-  const ordem = (id: string, para: 'frente' | 'tras' | 'subir' | 'descer') => {
+  const desagrupar = () => elsSel.some((e) => e.grupo) && mudarEls(sels, () => ({ grupo: undefined }));
+  const ordem = (ids: string | string[], para: 'frente' | 'tras' | 'subir' | 'descer') => {
     setDoc(
       comPagina(docRef.current, (p) => {
-        const els = [...p.elementos];
-        const i = els.findIndex((e) => e.id === id);
-        const [e] = els.splice(i, 1);
-        const j = para === 'frente' ? els.length : para === 'tras' ? 0 : para === 'subir' ? Math.min(els.length, i + 1) : Math.max(0, i - 1);
-        els.splice(j, 0, e);
-        return { ...p, elementos: els };
+        const quais = p.elementos.filter((e) => ids.includes(e.id));
+        const resto = p.elementos.filter((e) => !ids.includes(e.id));
+        // quantas peças de fora ficam embaixo
+        const i = p.elementos.filter((e, k) => !ids.includes(e.id) && k < p.elementos.indexOf(quais[0])).length;
+        const j = para === 'frente' ? resto.length : para === 'tras' ? 0 : para === 'subir' ? Math.min(resto.length, i + 1) : Math.max(0, i - 1);
+        resto.splice(j, 0, ...quais);
+        return { ...p, elementos: resto };
       }),
     );
   };
@@ -308,6 +337,14 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     return () => clearTimeout(t);
   }, [doc, salvo]);
 
+  // sair com algo por salvar: o navegador pergunta antes
+  useEffect(() => {
+    if (salvo) return;
+    const f = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', f);
+    return () => window.removeEventListener('beforeunload', f);
+  }, [salvo]);
+
   // ---------- coordenadas ----------
   const pontoDoc = (ev: { clientX: number; clientY: number }) => {
     const r = palcoRef.current!.getBoundingClientRect();
@@ -409,17 +446,40 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
       (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
       return;
     }
-    const e = acertar(pt);
-    if (modo !== 'normal' && e?.id !== sel) setModo('normal');
-    if (!e) {
-      setSel(null);
+    if (alvo.escala && elsSel.length > 1) {
+      const [dx, dy] = alvo.escala.split(',').map(Number);
+      desfazer.current.push(docRef.current);
+      refazer.current = [];
+      const els0 = elsSel.filter((q) => !q.travado);
+      if (!els0.length) return;
+      arrasto.current = { tipo: 'escala', id: els0[0].id, dx, dy, els0, c0: caixaDe(els0) };
+      (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
       return;
     }
-    setSel(e.id);
-    if (e.travado) return;
+    const e = acertar(pt);
+    if (modo !== 'normal' && e?.id !== sel) setModo('normal');
+    const somar = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+    if (!e || e.travado) {
+      // no vazio (ou no fundo travado): puxar faz o laço, clicar seleciona ou solta
+      if (!somar) setSel(e?.id || null);
+      arrasto.current = { tipo: 'laco', id: null, x0: pt.x, y0: pt.y, antes: somar ? sels : [], moveu: false };
+      (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
+      return;
+    }
+    if (somar) {
+      const g = comGrupo(pagina.elementos, [e.id]);
+      setSels(sels.includes(e.id) ? sels.filter((x) => !g.includes(x)) : [...sels, ...g.filter((x) => !sels.includes(x))]);
+      return;
+    }
+    // peça já escolhida sozinha dentro do grupo (dois cliques) continua sozinha; as irmãs também entram uma a uma
+    const irma = elSel?.grupo && elSel.grupo === e.grupo;
+    const quais = sels.includes(e.id) ? sels : irma ? [e.id] : comGrupo(pagina.elementos, [e.id]);
+    setSels(quais);
     desfazer.current.push(docRef.current);
     refazer.current = [];
-    arrasto.current = { tipo: 'mover', id: e.id, ox: pt.x - e.x, oy: pt.y - e.y, x0: e.x, y0: e.y, moveu: false };
+    const els0 = pagina.elementos.filter((q) => quais.includes(q.id) && !q.travado);
+    const c0 = els0.length === 1 ? { x: e.x, y: e.y, w: e.w, h: e.h } : caixaDe(els0);
+    arrasto.current = { tipo: 'mover', id: e.id, ox: pt.x - c0.x, oy: pt.y - c0.y, els0, c0, moveu: false };
     (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
   };
 
@@ -429,8 +489,30 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     const a = arrasto.current;
     if (!a) return;
     const d = docRef.current;
+    if (a.tipo === 'laco') {
+      if (!a.moveu && Math.hypot(pt.x - a.x0, pt.y - a.y0) < 4 / zoom) return;
+      a.moveu = true;
+      const q = { x: Math.min(a.x0, pt.x), y: Math.min(a.y0, pt.y), w: Math.abs(pt.x - a.x0), h: Math.abs(pt.y - a.y0) };
+      setLaco(q);
+      const dentro = d.paginas[pi].elementos.filter((o) => {
+        const c = caixaDe([o]);
+        if (o.oculto || o.travado || c.x > q.x + q.w || c.y > q.y + q.h || c.x + c.w < q.x || c.y + c.h < q.y) return false;
+        // fundo e foto de página inteira só entram se o laço cobrir quase tudo
+        return !(c.w >= d.largura * 0.95 && c.h >= d.altura * 0.95) || (q.w > d.largura * 0.9 && q.h > d.altura * 0.9);
+      });
+      setSels([...new Set([...a.antes, ...comGrupo(d.paginas[pi].elementos, dentro.map((o) => o.id))])]);
+      return;
+    }
     const e = d.paginas[pi].elementos.find((x) => x.id === a.id);
     if (!e) return;
+    if (a.tipo === 'escala') {
+      const { c0 } = a;
+      const nw = c0.w + a.dx * (pt.x - (a.dx > 0 ? c0.x + c0.w : c0.x)), nh = c0.h + a.dy * (pt.y - (a.dy > 0 ? c0.y + c0.h : c0.y));
+      const k = Math.max(0.03, Math.max(nw / c0.w, nh / c0.h));
+      const px = a.dx > 0 ? c0.x : c0.x + c0.w, py = a.dy > 0 ? c0.y : c0.y + c0.h;
+      mudarEls(a.els0.map((q) => q.id), (q) => escalarEl(a.els0.find((z) => z.id === q.id)!, k, px, py), '', true);
+      return;
+    }
     if (a.tipo === 'pincel') {
       pintar(pt);
       previaPincel();
@@ -438,14 +520,14 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     }
     if (a.tipo === 'mover') {
       let nx = pt.x - a.ox, ny = pt.y - a.oy;
-      if (!a.moveu && Math.hypot(nx - a.x0, ny - a.y0) < 2 / zoom) return;
+      if (!a.moveu && Math.hypot(nx - a.c0.x, ny - a.c0.y) < 2 / zoom) return;
       a.moveu = true;
       // ímã nas bordas, no meio da página e nos outros elementos
       const lim = 8 / zoom;
       const gv: number[] = [], gh: number[] = [];
       const alvosX = [0, d.largura / 2, d.largura], alvosY = [0, d.altura / 2, d.altura];
       for (const o of d.paginas[pi].elementos)
-        if (o.id !== e.id && !o.oculto && !o.rot) {
+        if (!sels.includes(o.id) && !o.oculto && !o.rot) {
           alvosX.push(o.x, o.x + o.w / 2, o.x + o.w);
           alvosY.push(o.y, o.y + o.h / 2, o.y + o.h);
         }
@@ -463,11 +545,12 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         return melhor;
       };
       if (!ev.altKey) {
-        nx = testar(nx, e.w, alvosX, gv);
-        ny = testar(ny, e.h, alvosY, gh);
+        nx = testar(nx, a.c0.w, alvosX, gv);
+        ny = testar(ny, a.c0.h, alvosY, gh);
       }
       setGuias({ v: gv, h: gh });
-      mudarEl(e.id, { x: nx, y: ny }, '', true);
+      const pos = new Map(a.els0.map((q) => [q.id, { x: q.x + nx - a.c0.x, y: q.y + ny - a.c0.y }]));
+      mudarEls([...pos.keys()], (q) => pos.get(q.id), '', true);
       return;
     }
     if (a.tipo === 'girar') {
@@ -555,15 +638,22 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     const a = arrasto.current;
     arrasto.current = null;
     setGuias({ v: [], h: [] });
+    setLaco(null);
     if (a?.tipo === 'pincel' && mascaraPintura.current && sel) {
       tPreviaPincel.current = 0;
       mudarEl(sel, { mascara: mascaraPintura.current.toDataURL('image/png') } as any, '', true);
     }
-    if (a?.tipo === 'mover' && !a.moveu) desfazer.current.pop();
+    if (a?.tipo === 'mover' && !a.moveu) {
+      desfazer.current.pop();
+      // clique sem arrastar numa peça de várias: fica só ela (ou o grupo dela)
+      if (sels.length > 1) setSels(comGrupo(pagina.elementos, [a.id]));
+    }
   };
 
   const aoDuploClique = (ev: React.MouseEvent) => {
     const e = acertar(pontoDoc(ev));
+    // dois cliques entram no grupo: o primeiro escolhe a peça, os próximos mexem nela
+    if (e?.grupo && sel !== e.id && !e.travado && e.tipo !== 'texto') return setSel(e.id);
     if (e?.tipo === 'texto' && !e.travado) {
       setSel(e.id);
       setEditandoTexto(e.id);
@@ -671,27 +761,42 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
       } else if (ctrl && ev.key.toLowerCase() === 'y') {
         ev.preventDefault();
         avancarPasso();
-      } else if (ctrl && ev.key.toLowerCase() === 'd' && sel) {
+      } else if (ctrl && ev.key.toLowerCase() === 'd' && sels.length) {
         ev.preventDefault();
-        duplicar(sel);
-      } else if (ctrl && ev.key.toLowerCase() === 'c' && elSel) {
-        areaTransferencia = clonar(elSel);
-      } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel) {
+        duplicar();
+      } else if (ctrl && ev.key.toLowerCase() === 'a') {
         ev.preventDefault();
-        remover(sel);
+        setSels(pagina.elementos.filter((e) => !e.travado && !e.oculto).map((e) => e.id));
+      } else if (ctrl && ev.key.toLowerCase() === 'g') {
+        ev.preventDefault();
+        ev.shiftKey ? desagrupar() : agrupar();
+      } else if (ctrl && (ev.key === ']' || ev.key === '[') && sels.length) {
+        ev.preventDefault();
+        ordem(sels, ev.key === ']' ? 'subir' : 'descer');
+      } else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sels.length) {
+        ev.preventDefault();
+        remover(sels);
       } else if (ev.key === 'Escape') {
         if (modo !== 'normal') setModo('normal');
         else setSel(null);
-      } else if (ev.key.startsWith('Arrow') && elSel && !elSel.travado) {
+      } else if (ev.key.startsWith('Arrow') && elsSel.some((e) => !e.travado)) {
         ev.preventDefault();
         const p = ev.shiftKey ? 10 : 1;
         const dx = ev.key === 'ArrowLeft' ? -p : ev.key === 'ArrowRight' ? p : 0;
         const dy = ev.key === 'ArrowUp' ? -p : ev.key === 'ArrowDown' ? p : 0;
-        mudarEl(elSel.id, { x: elSel.x + dx, y: elSel.y + dy }, 'seta');
+        mudarEls(elsSel.filter((e) => !e.travado).map((e) => e.id), (e) => ({ x: e.x + dx, y: e.y + dy }), 'seta');
       } else if (ev.key === 'Enter' && elSel?.tipo === 'texto') {
         ev.preventDefault();
         setEditandoTexto(elSel.id);
       }
+    };
+    const copiarPecas = (ev: ClipboardEvent) => {
+      const t = ev.target as HTMLElement;
+      if ((t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) || !elsSel.length) return;
+      ev.preventDefault();
+      areaTransferencia = { els: clonar(elsSel), marca: 'Elfig ' + novoId(), pagina: pagina.id };
+      ev.clipboardData?.setData('text/plain', areaTransferencia.marca);
+      if (ev.type === 'cut') remover(sels);
     };
     const colar = (ev: ClipboardEvent) => {
       const t = ev.target as HTMLElement;
@@ -704,22 +809,28 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         if (f) colocarFoto(f);
         return;
       }
-      if (areaTransferencia) {
+      const txt = ev.clipboardData?.getData('text/plain');
+      if (areaTransferencia && txt === areaTransferencia.marca) {
         ev.preventDefault();
-        adicionar({ ...clonar(areaTransferencia), id: novoId('e'), x: areaTransferencia.x + 30, y: areaTransferencia.y + 30 });
+        // na mesma página entra um pouco ao lado; em outra, no mesmo lugar
+        const d = areaTransferencia.pagina === pagina.id ? 30 : 0;
+        adicionar(copiar(areaTransferencia.els, d, d));
         return;
       }
-      const txt = ev.clipboardData?.getData('text/plain');
-      if (txt) {
+      if (txt?.trim()) {
         ev.preventDefault();
         adicionar(novoTexto({ texto: txt, x: 80, y: 80, w: docRef.current.largura - 160, tamanho: Math.round(docRef.current.largura / 22) }));
       }
     };
     window.addEventListener('keydown', k);
     window.addEventListener('paste', colar);
+    window.addEventListener('copy', copiarPecas);
+    window.addEventListener('cut', copiarPecas);
     return () => {
       window.removeEventListener('keydown', k);
       window.removeEventListener('paste', colar);
+      window.removeEventListener('copy', copiarPecas);
+      window.removeEventListener('cut', copiarPecas);
     };
   });
 
@@ -745,6 +856,22 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
   };
 
   // ---------- baixar ----------
+  const conferirArte = async () => {
+    setMenuBaixar(false);
+    setAchados(await conferir(docRef.current));
+  };
+  const irNoAchado = (a: Achado) => {
+    if (a.pi !== pi) setPi(a.pi);
+    setModo('normal');
+    setSel(a.id || null);
+  };
+  // baixa sempre; se passou algum erro, avisa na hora
+  const avisarBaixado = async (msg: string) => {
+    const graves = (await conferir(docRef.current).catch(() => [])).filter((a) => a.grave);
+    if (!graves.length) return avisar(msg);
+    setAchados(graves);
+    avisar(`Baixado, mas confira antes de mandar: ${graves.length === 1 ? '1 ponto' : graves.length + ' pontos'} na lista à esquerda.`, 7000);
+  };
   const baixarArte = async (formato: 'png' | 'jpg' | 'zip' | 'pdf' | 'png-transp' | 'pptx') => {
     setMenuBaixar(false);
     setOcupado('Preparando o arquivo…');
@@ -774,7 +901,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         for (const p of d.paginas) cs.push(await renderizarPagina(p, d.largura, d.altura));
         baixar(await pdfDeCanvases(cs), `${nome}.pdf`);
       }
-      avisar('Arquivo baixado.');
+      await avisarBaixado('Arquivo baixado.');
     } catch (e: any) {
       avisar('Erro ao gerar: ' + e.message, 5000);
     } finally {
@@ -874,16 +1001,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     const ox = (w - d.largura * s) / 2, oy = (h - d.altura * s) / 2;
     const paginas = d.paginas.map((p) => ({
       ...p,
-      elementos: p.elementos.map((e: any) => {
-        const n = { ...e, x: e.x * s + ox, y: e.y * s + oy, w: e.w * s, h: e.h * s };
-        if (e.tipo === 'texto') {
-          n.tamanho = e.tamanho * s;
-          if (e.contorno) n.contorno = { ...e.contorno, largura: e.contorno.largura * s };
-          if (e.fundo) n.fundo = { ...e.fundo, pad: e.fundo.pad * s, raio: e.fundo.raio * s };
-          n.h = alturaTexto(n);
-        }
-        return n;
-      }),
+      elementos: p.elementos.map((e) => escalarEl(e, s, 0, 0, ox, oy)),
     }));
     setDoc({ ...d, largura: w, altura: h, paginas });
   };
@@ -946,6 +1064,20 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         </>
       )}
     </div>
+  );
+
+  const cx = elsSel.length > 1 ? caixaDe(elsSel) : null;
+  const caixaVarios = cx && (
+    <>
+      {elsSel.map((e) => (
+        <div key={e.id} className="selecao de-varios" style={{ left: e.x * zoom, top: e.y * zoom, width: e.w * zoom, height: e.h * zoom, transform: `rotate(${e.rot}deg)` }} />
+      ))}
+      <div className={'selecao' + (elsSel.every((e) => e.travado) ? ' travado' : '')} style={{ left: cx.x * zoom, top: cx.y * zoom, width: cx.w * zoom, height: cx.h * zoom }}>
+        {!elsSel.every((e) => e.travado) && [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => (
+          <div key={dx + ',' + dy} data-escala={dx + ',' + dy} className="alca canto" style={{ left: `${(dx + 1) * 50}%`, top: `${(dy + 1) * 50}%`, cursor: dx === dy ? 'nwse-resize' : 'nesw-resize' }} />
+        ))}
+      </div>
+    </>
   );
 
   const fantasmaCorte =
@@ -1030,8 +1162,12 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         <button className={'btn tocar' + (tocando ? ' on' : '')} onClick={() => (tocando ? parar() : tocar())} title="Ver a animação desta página">
           <Icone n={tocando ? 'pausa' : 'play'} /> {tocando ? `${segundo.toFixed(1).replace('.', ',')} s` : 'Tocar'}
         </button>
+        {faixasDoFormato(doc.largura, doc.altura) && (
+          <button className={'btn' + (verGuias ? ' ligado' : '')} title="Mostra o que o aplicativo cobre ou corta neste formato. Não sai no arquivo."
+            onClick={() => { localStorage.setItem('elfig-guias', verGuias ? '0' : '1'); setVerGuias(!verGuias); }}>Guias</button>
+        )}
+        <button className={'btn' + (achados ? ' ligado' : '')} onClick={() => (achados ? setAchados(null) : conferirArte())} title="Procura letra pequena, foto esquecida, texto de exemplo e outros erros">Conferir</button>
         <button className="btn" onClick={salvarComoModelo}>Salvar como modelo</button>
-        <button className="btn" onClick={exportarProjeto} title="Arquivo .euforia para abrir em outro PC">Enviar projeto</button>
         <div className="menu-baixar">
           <button className="btn laranja" onClick={() => setMenuBaixar(!menuBaixar)}>
             <Icone n="baixar" /> Baixar
@@ -1061,14 +1197,25 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
       <div className="corpo">
         <nav className="trilho">
           {ABAS.map((a) => (
-            <button key={a.id} className={aba === a.id ? 'ativo' : ''} onClick={() => setAba(a.id)}>
+            <button key={a.id} className={aba === a.id && !achados ? 'ativo' : ''} onClick={() => { setAba(a.id); setAchados(null); }}>
               <Icone n={a.ic} />
               <span>{a.nome}</span>
             </button>
           ))}
         </nav>
         <aside className="painel-esq">
-          {aba === 'animar' ? (
+          {achados ? (
+            <div className="pe">
+              <h3>Conferência da arte</h3>
+              {!achados.length && <p className="tudo-certo">Tudo certo: letra, fotos, textos e chamada para o canal.</p>}
+              {!!achados.length && <p className="dica">Clique para ir direto ao ponto. Vermelho precisa corrigir; amarelo, dê uma olhada.</p>}
+              {achados.map((a, i) => (
+                <button key={i} className="achado" onClick={() => irNoAchado(a)}><i className={a.grave ? 'grave' : ''} /><span>{doc.paginas.length > 1 && <b>Pág. {a.pi + 1} · </b>}{a.texto}</span></button>
+              ))}
+              <button className="btn largo" onClick={conferirArte}>Conferir de novo</button>
+              <button className="link" onClick={() => setAchados(null)}>Fechar</button>
+            </div>
+          ) : aba === 'animar' ? (
             <PainelAnimar doc={doc} pagina={pagina} pi={pi} tocar={() => tocar()} colocarVideo={(b, nome, chave) => colocarVideo(b, nome, undefined, chave)}
               mudarDoc={(d) => setDoc(d)}
               mudarPagina={(f, chave = '') => setDoc(comPagina(docRef.current, (p) => ({ ...p, ...f })), chave)}
@@ -1078,7 +1225,13 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             doc={doc}
             pagina={pagina}
             sel={sel}
+            sels={sels}
             setSel={setSel}
+            tocarNaCamada={(id: string, somar: boolean) => {
+              const g = comGrupo(pagina.elementos, [id]);
+              if (!somar) setSels(sels.length > 1 && sels.includes(id) ? [id] : g);
+              else setSels(sels.includes(id) ? sels.filter((x) => !g.includes(x)) : [...sels, ...g]);
+            }}
             adicionar={adicionar}
             colocarFoto={colocarFoto}
             mudarEl={mudarEl}
@@ -1092,7 +1245,8 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
               avisar('Modelo aplicado. Clique 2x na foto para trocar.');
             }}
             aplicarCor={(c: string) => {
-              if (elSel?.tipo === 'texto') mudarEl(elSel.id, { cor: c } as any);
+              if (elsSel.length > 1) mudarEls(sels, (e) => (e.tipo === 'imagem' ? {} : { cor: c }));
+              else if (elSel?.tipo === 'texto') mudarEl(elSel.id, { cor: c } as any);
               else if (elSel?.tipo === 'forma') mudarEl(elSel.id, { cor: c } as any);
               else setDoc(comPagina(docRef.current, (p) => ({ ...p, fundo: { tipo: 'cor', cor: c } })));
             }}
@@ -1110,10 +1264,15 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
           onDragOver={(e) => e.preventDefault()}
           onDrop={aoSoltarArquivo}
           onPointerDown={(e) => {
-            if (e.target === areaRef.current) {
-              setSel(null);
-              setModo('normal');
-            }
+            if (e.target !== areaRef.current || e.button !== 0) return;
+            setEditandoTexto(null);
+            setModo('normal');
+            if (tocando) return;
+            // o laço também começa fora da página
+            const pt = pontoDoc(e);
+            if (!e.shiftKey) setSel(null);
+            arrasto.current = { tipo: 'laco', id: null, x0: pt.x, y0: pt.y, antes: e.shiftKey ? sels : [], moveu: false };
+            palcoRef.current!.setPointerCapture(e.pointerId);
           }}
           onWheel={(e) => {
             if (e.ctrlKey) {
@@ -1154,7 +1313,10 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             {guias.h.map((y, i) => (
               <div key={'h' + i} className="guia h" style={{ top: y * zoom }} />
             ))}
+            {verGuias && !tocando && <GuiasFormato W={doc.largura} H={doc.altura} zoom={zoom} />}
             {!tocando && caixa}
+            {!tocando && caixaVarios}
+            {laco && <div className="laco" style={{ left: laco.x * zoom, top: laco.y * zoom, width: laco.w * zoom, height: laco.h * zoom }} />}
             {editorTexto}
             {modo === 'pincel' && cursorPincel && (
               <div className="cursor-pincel" style={{ left: cursorPincel.x * zoom, top: cursorPincel.y * zoom, width: pincel.tamanho * zoom, height: pincel.tamanho * zoom }} />
@@ -1175,14 +1337,17 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         </main>
 
         <aside className="painel-dir">
-          <Propriedades
+          {elsSel.length > 1 ? (
+            <PainelVarios els={elsSel} W={doc.largura} H={doc.altura} mover={deslocar} mudar={(fn, chave) => mudarEls(sels, fn, chave)}
+              agrupar={agrupar} desagrupar={desagrupar} duplicar={duplicar} remover={() => remover(sels)} ordem={(o) => ordem(sels, o)} />
+          ) : <Propriedades
             doc={doc}
             pagina={pagina}
             el={elSel}
             mudar={mudarSel}
             mudarPagina={(f: any, chave = '') => setDoc(comPagina(docRef.current, (p) => ({ ...p, ...f })), chave)}
             remover={() => sel && remover(sel)}
-            duplicar={() => sel && duplicar(sel)}
+            duplicar={duplicar}
             ordem={(o: any) => sel && ordem(sel, o)}
             modo={modo}
             setModo={setModo}
@@ -1192,7 +1357,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
             redimensionar={redimensionar}
             editarTexto={() => sel && setEditandoTexto(sel)}
             tocar={() => tocar(true)}
-          />
+          />}
         </aside>
       </div>
 
@@ -1244,7 +1409,7 @@ function MiniPagina({ p, w, h, ativa, n, aoClicar, aoTirar, aoEsq, aoDir }: any)
 
 // ======================= painel da esquerda =======================
 function PainelEsquerdo(props: any) {
-  const { aba, doc, pagina, sel, setSel, adicionar, colocarFoto, mudarEl, ordem, remover, usarModelo, aplicarCor, aplicarFonte, forcar } = props;
+  const { aba, doc, pagina, sel, sels, tocarNaCamada, adicionar, colocarFoto, mudarEl, ordem, remover, usarModelo, aplicarCor, aplicarFonte, forcar } = props;
   const [salvos, setSalvos] = useState<any[]>([]);
   const [fotos, setFotos] = useState<any[]>([]);
   const [marcas, setMarcas] = useState<any[]>([]);
@@ -1475,7 +1640,7 @@ function PainelEsquerdo(props: any) {
             <p className="dica">Entram montados, com o texto pronto para trocar.</p>
             <div className="grade-modelos">
               {blocosNaTela.map((b) => (
-                <MiniModelo key={b.id} m={b} aoUsar={() => adicionar(encaixarBloco(b.montar(), W, H))} />
+                <MiniModelo key={b.id} m={b} aoUsar={() => { const grupo = novoId('g'); adicionar(encaixarBloco(b.montar(), W, H).map((e) => ({ ...e, grupo }))); }} />
               ))}
             </div>
           </>
@@ -1613,7 +1778,7 @@ function PainelEsquerdo(props: any) {
       <h3>Camadas (de cima para baixo)</h3>
       {!els.length && <p className="dica">A página está vazia.</p>}
       {els.map((e: Elemento) => (
-        <div key={e.id} className={'camada' + (e.id === sel ? ' ativa' : '')} onClick={() => setSel(e.id)}>
+        <div key={e.id} className={'camada' + (sels.includes(e.id) ? ' ativa' : '') + (e.grupo ? ' de-grupo' : '')} onClick={(ev) => tocarNaCamada(e.id, ev.shiftKey || ev.ctrlKey || ev.metaKey)}>
           <span className="tipo">{e.tipo === 'texto' ? 'T' : e.tipo === 'imagem' ? '▣' : '◆'}</span>
           <span className="nome">{e.nome || (e.tipo === 'texto' ? (e as Texto).texto.slice(0, 26) : e.tipo === 'imagem' ? 'Foto' : 'Forma')}</span>
           <button title="Subir" onClick={(ev) => { ev.stopPropagation(); ordem(e.id, 'subir'); }}><Icone n="cima" /></button>
@@ -1738,7 +1903,10 @@ function Propriedades(props: any) {
           <li><b>2 cliques</b> no texto: escrever · na foto: cortar</li>
           <li><b>Ctrl+Z / Ctrl+Y</b> desfazer / refazer</li>
           <li><b>Ctrl+D</b> duplicar · <b>Delete</b> apagar</li>
-          <li><b>Ctrl+V</b> colar foto ou texto</li>
+          <li><b>Shift + clique</b> ou <b>puxar no vazio</b>: selecionar várias · <b>Ctrl+A</b> todas</li>
+          <li><b>Ctrl+G</b> agrupar · <b>Ctrl+Shift+G</b> desagrupar</li>
+          <li><b>Ctrl+C / X / V</b> peças, foto ou texto, também entre páginas</li>
+          <li><b>Ctrl+] / Ctrl+[</b> subir / descer camada</li>
           <li><b>Setas</b> mover (Shift = 10 px) · <b>Alt</b> sem ímã</li>
           <li><b>Ctrl + rodinha</b> zoom</li>
         </ul>

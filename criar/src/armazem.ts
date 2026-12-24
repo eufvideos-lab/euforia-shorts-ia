@@ -105,3 +105,51 @@ export function lerComoDataURL(arquivo: Blob): Promise<string> {
 export function nomeArquivo(s: string) {
   return (s || 'arte').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 _-]+/g, '').trim().replace(/\s+/g, '-').toLowerCase() || 'arte';
 }
+
+async function chaves(loja: Loja): Promise<string[]> {
+  const d = await db();
+  return (await req(d.transaction(loja, 'readonly').objectStore(loja).getAllKeys())).map(String);
+}
+
+// vídeos, fotos e áudios que um projeto usa (chaves em 'arquivos')
+function arquivosDe(p: any): string[] {
+  if (p?.tipo === 'video') return (p.midias || []).map((m: any) => 'midia:' + m.id);
+  return (p?.paginas || []).flatMap((q: any) => q.elementos.map((e: any) => e.video?.chave).filter(Boolean));
+}
+
+async function emUso(): Promise<Set<string>> {
+  const s = new Set<string>();
+  for (const loja of ['projetos', 'modelos'] as const) for (const { valor } of await todos(loja)) for (const c of arquivosDe(valor)) s.add(c);
+  return s;
+}
+
+// Apaga o projeto e os vídeos que só ele usava (um projeto duplicado divide os mesmos arquivos).
+export async function apagarProjeto(id: string) {
+  const p = await ler<any>('projetos', id);
+  await apagar('projetos', id);
+  const usados = await emUso();
+  for (const c of new Set(arquivosDe(p))) if (!usados.has(c)) await apagar('arquivos', c);
+}
+
+// Vídeos importados no Euforia Cut que ficaram sem projeto ocupam gigas sem aparecer em lugar nenhum.
+// Só mexe nos de mais de 2 dias, para não pegar um projeto que outra aba acabou de começar.
+export async function limparEsquecidos() {
+  const soltos = (await chaves('arquivos')).filter((c) => c.startsWith('midia:'));
+  if (!soltos.length) return;
+  const usados = await emUso();
+  const limite = Date.now() - 2 * 864e5;
+  for (const c of soltos) {
+    const quando = parseInt(c.slice(7, 15), 36); // 'midia:m' + data do novoId
+    if (!usados.has(c) && quando < limite) await apagar('arquivos', c);
+  }
+}
+
+// Pede ao navegador para não apagar os projetos quando o disco apertar, e diz quanto está ocupado.
+export async function espacoUsado(): Promise<number> {
+  try {
+    if (!(await navigator.storage.persisted())) await navigator.storage.persist();
+    return (await navigator.storage.estimate()).usage || 0;
+  } catch {
+    return 0;
+  }
+}

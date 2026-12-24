@@ -23,6 +23,7 @@ type Base = {
   opacidade: number; // 0..1
   travado?: boolean;
   oculto?: boolean;
+  grupo?: string; // peças com o mesmo grupo são pegas juntas
 };
 
 export type Texto = Base & {

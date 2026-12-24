@@ -1,8 +1,12 @@
 import { LogoCut, useIconeDaAba } from '../logos';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt, nomeDoVideo } from './modelo';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, velDe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt, nomeDoVideo } from './modelo';
 import { desenharQuadro, buscar, brollEm, Fontes } from './motor';
-import { exportarVideo, mixarAudio } from './exportar';
+import { exportarVideo } from './exportar';
+import { acompanhar, dividirExtra, removerTrechos } from './cortes';
+import { somDoProjeto, somMono, volumeDe, ondaDe, esquecerSom } from './som';
+import { Faixas, larguraDaLinha, ALT_EXTRA, ALT_AUDIO } from './Faixas';
+import { PainelCortes, ListaLegendas } from './PainelCortes';
 import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
 import { transcrever, pararTranscricao, emBlocos, palavroesEm, Qualidade } from './transcrever';
 import { novoTexto, novaImagem, Texto, Imagem } from '../arte/modelo';
@@ -12,14 +16,19 @@ import { COR, FONTES } from '../marca';
 import { guardar, ler, novoId, baixar, nomeArquivo, todos } from '../armazem';
 import { Num, Deslizar, Cor, Alternar, Icone, avisar, escolherArquivos, prepararFoto } from '../ui';
 
-const ALT_EXTRA = 34, ALT_PRINC = 66, ALT_AUDIO = 38;
-
 type SelV = { tipo: 'clipe' | 'extra' | 'audio'; id: string } | null;
 
 type ArrastoTL =
   | { tipo: 'extra' | 'audio'; modo: 'mover' | 'esq' | 'dir'; id: string; x0: number; y0: number; orig: any; moveu: boolean }
-  | { tipo: 'clipe'; modo: 'mover' | 'esq' | 'dir'; id: string; x0: number; orig: Clipe; alvo?: number; moveu: boolean }
+  | { tipo: 'clipe'; modo: 'mover' | 'esq' | 'dir'; id: string; x0: number; orig: Clipe; antes: ProjetoVideo; alvo?: number; moveu: boolean }
   | { tipo: 'agulha' };
+
+// função que não muda de identidade mas sempre roda a versão mais nova (para os painéis memorizados)
+function useEstavel<F extends (...a: any[]) => any>(f: F): F {
+  const r = useRef(f);
+  r.current = f;
+  return useCallback(((...a: any[]) => r.current(...a)) as F, []);
+}
 
 export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo; aoSair: () => void }) {
   useIconeDaAba('cut');
@@ -34,8 +43,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   const [exportando, setExportando] = useState<{ f: number; txt: string } | null>(null);
   const [urls, setUrls] = useState<Map<string, string>>(new Map());
   const [escalaPrevia, setEscalaPrevia] = useState(0.3);
-  const [, forcar] = useState(0);
-
+  
   const pRef = useRef(p);
   pRef.current = p;
   const tempoRef = useRef(0);
@@ -52,6 +60,9 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   const cancelar = useRef(false);
   const arrastoTL = useRef<ArrastoTL | null>(null);
   const [fantasma, setFantasma] = useState<number | null>(null);
+  const [pausas, setPausas] = useState<[number, number][] | null>(null);
+  // a mudança que mexe no tamanho do vídeo apaga as marcas de pausa, que já não valem
+  useEffect(() => setPausas(null), [p.principal]);
 
   const dur = duracaoTotal(p);
 
@@ -91,7 +102,8 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   };
 
   const mudarClipe = (id: string, patch: Partial<Clipe>, chave = '', sem = false) => {
-    const n = { ...pRef.current, principal: pRef.current.principal.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
+    let n: ProjetoVideo = { ...pRef.current, principal: pRef.current.principal.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
+    if (patch.ini != null || patch.fim != null || patch.vel != null) n = acompanhar(pRef.current, n);
     sem ? setPSem(n) : setP(n, chave);
   };
   const mudarExtra = (id: string, patch: Partial<Extra> | ((e: Extra) => Partial<Extra>), chave = '', sem = false) => {
@@ -151,12 +163,24 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       cancelAnimationFrame(raf.current);
       for (const v of fontes.current.videos.values()) v.pause();
       for (const a of audiosEl.current.values()) a.pause();
+      for (const v of reservas.current.values()) v.removeAttribute('src');
+      somAlto.current?.ctx.close();
+      esquecerSom();
     };
   }, []);
+
+  // sair com algo por salvar ou no meio da exportação: o navegador pergunta antes
+  useEffect(() => {
+    if (salvo && !exportando) return;
+    const f = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', f);
+    return () => window.removeEventListener('beforeunload', f);
+  }, [salvo, !!exportando]);
 
   const importar = async (arqs: File[]) => {
     const novas: Midia[] = [];
     const mapa = new Map(urls);
+    const leves = new Set<string>();
     for (const f of arqs) {
       const tipo: Midia['tipo'] | null = f.type.startsWith('video/') ? 'video' : f.type.startsWith('audio/') ? 'audio' : f.type.startsWith('image/') ? 'imagem' : /\.(mp4|mov|webm|mkv)$/i.test(f.name) ? 'video' : /\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name) ? 'audio' : null;
       if (!tipo) {
@@ -194,7 +218,13 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         avisar(`${f.name}: ${e.message}`, 6000);
         continue;
       }
-      await guardar('arquivos', 'midia:' + id, blob);
+      try {
+        await guardar('arquivos', 'midia:' + id, blob);
+      } catch {
+        avisar(`Não coube no navegador: ${f.name}. Libere espaço no computador ou apague projetos antigos na tela inicial.`, 9000);
+        continue;
+      }
+      if (/\.(mp4|mov|m4a|m4v)$/i.test(f.name)) leves.add(id);
       const url = URL.createObjectURL(blob);
       mapa.set(id, url);
       const m: Midia = { id, nome: f.name.replace(/\.[^.]+$/, ''), tipo, duracao, w, h, capa };
@@ -212,21 +242,26 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     setP(n);
     if (!vazia && novas.some((m) => m.tipo !== 'audio')) avisar('Importado para a biblioteca. Clique para pôr no fim ou use "Pôr como B-roll".', 5000);
     // tira de quadros e onda do áudio (em segundo plano)
-    for (const m of novas) {
-      if (m.tipo === 'video') gerarQuadros(m, mapa.get(m.id)!).then((r) => r && setPSem({ ...pRef.current, midias: pRef.current.midias.map((x) => (x.id === m.id ? { ...x, ...r } : x)) }));
-      if (m.tipo === 'audio' && m.duracao < 1500) gerarOnda(mapa.get(m.id)!).then((onda) => onda && setPSem({ ...pRef.current, midias: pRef.current.midias.map((x) => (x.id === m.id ? { ...x, onda } : x)) }));
-    }
+    const juntar = (id: string, r: Partial<Midia>) => setPSem({ ...pRef.current, midias: pRef.current.midias.map((x) => (x.id === id ? { ...x, ...r } : x)) });
+    (async () => {
+      for (const m of novas) if (m.tipo === 'video') {
+        const r = await gerarQuadros(m, mapa.get(m.id)!);
+        if (r) juntar(m.id, r);
+      }
+      for (const m of novas) {
+        // MP4/MOV/M4A é lido aos pedaços; os outros abrem inteiros na memória, então os muito longos ficam sem onda
+        if (m.tipo === 'imagem' || (m.duracao > 1500 && !leves.has(m.id))) continue;
+        const v = await volumeDe(mapa.get(m.id)!);
+        if (v) juntar(m.id, { onda: ondaDe(v) });
+      }
+    })();
   };
 
-  const colocarNaLinha = (n: ProjetoVideo, m: Midia, emCima = false): ProjetoVideo => {
+  const colocarNaLinha = (n: ProjetoVideo, m: Midia): ProjetoVideo => {
     if (m.tipo === 'audio') {
       const t0 = tempoRef.current;
       const linha = linhaLivre(n.audios, t0, t0 + m.duracao);
       return { ...n, audios: [...n.audios, { id: novoId('a'), midia: m.id, t0, ini: 0, fim: m.duracao, volume: 1, linha, fadeIn: 0, fadeOut: 0 }] };
-    }
-    if (m.tipo === 'imagem' && emCima) {
-      const u = urls.get(m.id);
-      return n; // tratado em adicionarImagemPorCima
     }
     const c: Clipe = { id: novoId('c'), midia: m.id, ini: 0, fim: m.tipo === 'imagem' ? 4 : m.duracao, volume: 1, ajuste: 'cobrir', zoom: 1, px: 0, py: 0, transicao: 'nenhuma' };
     // vídeo deitado num projeto em pé (ou o contrário): começa com fundo desfocado
@@ -306,8 +341,51 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     return v || null;
   };
 
+  // Cortes secos no mesmo arquivo: um segundo <video> já espera parado no começo do próximo trecho,
+  // senão a prévia engasga a cada pausa cortada.
+  const reservas = useRef<Map<string, HTMLVideoElement>>(new Map());
+  const prepararProximo = (P: ProjetoVideo, i: number, falta: number) => {
+    const atual = P.principal[i], prox = P.principal[i + 1];
+    if (!prox || falta > 4) return;
+    if (P.midias.find((m) => m.id === prox.midia)?.tipo !== 'video') return;
+    let v = fontes.current.videos.get(prox.midia);
+    if (prox.midia === atual.midia) {
+      if (emenda(atual, prox)) return;
+      v = reservas.current.get(prox.midia);
+      const u = urls.get(prox.midia);
+      if (!v && u) {
+        v = document.createElement('video');
+        v.preload = 'auto';
+        v.playsInline = true;
+        v.src = u;
+        reservas.current.set(prox.midia, v);
+      }
+    }
+    if (v && v.paused && !v.seeking && v.readyState > 0 && Math.abs(v.currentTime - prox.ini) > 0.01) v.currentTime = prox.ini;
+  };
+
+  // volume acima de 100% (nivelar a voz): o <video> sozinho não passa de 100%
+  const somAlto = useRef<{ ctx: AudioContext; ganhos: Map<HTMLMediaElement, GainNode> } | null>(null);
+  const volumeEm = (el: HTMLMediaElement, vol: number) => {
+    el.volume = Math.max(0, Math.min(1, vol));
+    el.muted = vol <= 0;
+    let g = somAlto.current?.ganhos.get(el);
+    if (vol > 1 && !g) {
+      if (!somAlto.current) somAlto.current = { ctx: new AudioContext(), ganhos: new Map() };
+      const { ctx, ganhos } = somAlto.current;
+      g = ctx.createGain();
+      ctx.createMediaElementSource(el).connect(g).connect(ctx.destination);
+      ganhos.set(el, g);
+    }
+    if (g) {
+      g.gain.value = Math.max(1, vol);
+      if (somAlto.current!.ctx.state === 'suspended') somAlto.current!.ctx.resume();
+    }
+  };
+
   const pararTudo = () => {
     for (const v of fontes.current.videos.values()) v.pause();
+    for (const v of reservas.current.values()) v.pause();
     for (const a of audiosEl.current.values()) a.pause();
   };
 
@@ -356,28 +434,38 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     let videoAtual: HTMLVideoElement | null = null;
     if (a) {
       const m = P.midias.find((x) => x.id === a.clipe.midia);
-      const v = m?.tipo === 'video' ? fontes.current.videos.get(m.id) : null;
+      let v = m?.tipo === 'video' ? fontes.current.videos.get(m.id) : null;
       if (v) {
+        const c = a.clipe, vel = velDe(c);
+        const res = reservas.current.get(c.midia);
+        if (res && res.paused && !res.seeking && Math.abs(res.currentTime - a.local) < 0.12 && Math.abs(v.currentTime - a.local) > 0.12) {
+          v.pause();
+          fontes.current.videos.set(c.midia, res);
+          reservas.current.set(c.midia, v);
+          v = res;
+        }
         videoAtual = v;
-        v.volume = Math.min(1, a.clipe.volume);
-        v.muted = a.clipe.volume <= 0;
+        volumeEm(v, c.volume);
+        if (v.playbackRate !== vel) v.playbackRate = vel;
         if (v.paused) {
-          v.currentTime = a.local;
+          if (Math.abs(v.currentTime - a.local) > 0.12) v.currentTime = a.local;
           v.play().catch(() => {});
         } else if (!v.seeking) {
-          const tv = a.inicio + (v.currentTime - a.clipe.ini);
+          const tv = a.inicio + (v.currentTime - c.ini) / vel;
           if (Math.abs(tv - t) > 0.35) v.currentTime = a.local;
-          else if (tv >= a.inicio && tv < a.inicio + durClipe(a.clipe)) {
+          else if (tv >= a.inicio && tv < a.inicio + durClipe(c)) {
             t = tv; // o vídeo dita o relógio (fica sincronizado)
             relogio.current = { base: t, inicio: agora };
           }
         }
-        if (v.currentTime >= a.clipe.fim - 0.02) {
-          t = a.inicio + durClipe(a.clipe) + 0.0001;
+        const prox = P.principal[a.i + 1];
+        if (v.currentTime >= c.fim - 0.02 && !v.seeking) {
+          t = a.inicio + durClipe(c) + 0.0001;
           relogio.current = { base: t, inicio: agora };
-          v.pause();
+          if (!prox || !emenda(c, prox)) v.pause();
         }
-      }
+        prepararProximo(P, a.i, a.inicio + durClipe(c) - t);
+      } else prepararProximo(P, a.i, a.inicio + durClipe(a.clipe) - t);
     }
     const br = brollEm(P, Math.min(t, D - 0.0001));
     const vb = br ? videoDoBroll(br) : null;
@@ -398,7 +486,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         let vol = fa.volume;
         if (fa.fadeIn > 0) vol *= Math.min(1, (t - fa.t0) / fa.fadeIn);
         if (fa.fadeOut > 0) vol *= Math.min(1, (fa.t0 + d - t) / fa.fadeOut);
-        el.volume = Math.max(0, Math.min(1, vol));
+        volumeEm(el, vol);
         if (el.paused) {
           el.currentTime = alvo;
           el.play().catch(() => {});
@@ -418,6 +506,14 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     desenhar();
     raf.current = requestAnimationFrame(passo);
   };
+
+  // a linha do tempo acompanha a agulha enquanto toca
+  useEffect(() => {
+    const el = tlRef.current;
+    if (!tocando || !el) return;
+    const x = 12 + tempo * pxs - el.scrollLeft;
+    if (x > el.clientWidth - 60 || x < 0) el.scrollLeft = Math.max(0, 12 + tempo * pxs - 80);
+  }, [tempo, tocando]);
 
   const tocar = () => {
     if (!pRef.current.principal.length && !pRef.current.audios.length && !pRef.current.extras.length) return;
@@ -468,7 +564,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   // ajusta o zoom da linha do tempo para caber o vídeo
   const ajustarLinha = () => {
     const w = tlRef.current?.clientWidth || 1000;
-    setPxs(Math.max(4, Math.min(400, (w - 80) / Math.max(5, duracaoTotal(pRef.current)))));
+    setPxs(Math.max(0.3, Math.min(400, (w - 80) / Math.max(5, duracaoTotal(pRef.current)))));
   };
   const jaAjustou = useRef(false);
   useEffect(() => {
@@ -490,8 +586,9 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     if (sel?.tipo === 'extra') {
       const e = P.extras.find((x) => x.id === sel.id);
       if (e && t > e.t0 + 0.05 && t < e.t0 + e.dur - 0.05) {
-        const e2 = { ...e, id: novoId('x'), t0: t, dur: e.t0 + e.dur - t };
-        setP({ ...P, extras: [...P.extras.map((x) => (x.id === e.id ? { ...x, dur: t - e.t0 } : x)), e2] });
+        const [e1, e2] = dividirExtra(e, t);
+        for (const x of [e1, e2]) if (x.el.tipo === 'texto') x.el = { ...x.el, h: alturaTexto(x.el as Texto) };
+        setP({ ...P, extras: [...P.extras.map((x) => (x.id === e.id ? e1 : x)), e2] });
         return;
       }
     }
@@ -524,10 +621,22 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   const apagarSel = () => {
     if (!sel) return;
     const P = pRef.current;
-    if (sel.tipo === 'clipe') setP({ ...P, principal: P.principal.filter((c) => c.id !== sel.id) });
+    if (sel.tipo === 'clipe') setP(acompanhar(P, { ...P, principal: P.principal.filter((c) => c.id !== sel.id) }));
     if (sel.tipo === 'extra') setP({ ...P, extras: P.extras.filter((c) => c.id !== sel.id) });
     if (sel.tipo === 'audio') setP({ ...P, audios: P.audios.filter((c) => c.id !== sel.id) });
     setSel(null);
+  };
+
+  // Q e W: tira do clipe o que está antes ou depois da agulha
+  const aparar = (lado: 'antes' | 'depois') => {
+    const P = pRef.current, t = tempoRef.current;
+    const a = clipeEm(P, t);
+    if (!a) return avisar('Ponha a agulha em cima do vídeo.');
+    const fim = a.inicio + durClipe(a.clipe);
+    const trecho: [number, number] = lado === 'antes' ? [a.inicio, t] : [t, fim];
+    if (trecho[1] - trecho[0] < 0.05) return;
+    setP(removerTrechos(P, [trecho]));
+    irPara(lado === 'antes' ? a.inicio : Math.max(0, t - 0.03));
   };
 
   const duplicarSel = () => {
@@ -537,7 +646,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       const i = P.principal.findIndex((c) => c.id === sel.id);
       const pr = [...P.principal];
       pr.splice(i + 1, 0, { ...pr[i], id: novoId('c') });
-      setP({ ...P, principal: pr });
+      setP(acompanhar(P, { ...P, principal: pr }));
     }
     if (sel.tipo === 'extra') {
       const e = P.extras.find((c) => c.id === sel.id)!;
@@ -573,6 +682,10 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       } else if (ev.key.toLowerCase() === 's' && !ctrl) {
         ev.preventDefault();
         dividir();
+      } else if (ev.key.toLowerCase() === 'q' && !ctrl) {
+        aparar('antes');
+      } else if (ev.key.toLowerCase() === 'w' && !ctrl) {
+        aparar('depois');
       } else if (ev.key === 'Delete' || ev.key === 'Backspace') {
         ev.preventDefault();
         apagarSel();
@@ -646,7 +759,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
     refazer.current = [];
     const P = pRef.current;
     const orig = tipo === 'extra' ? P.extras.find((x) => x.id === id) : tipo === 'audio' ? P.audios.find((x) => x.id === id) : P.principal.find((x) => x.id === id);
-    arrastoTL.current = { tipo, modo, id, x0: ev.clientX, y0: ev.clientY, orig, moveu: false } as any;
+    arrastoTL.current = { tipo, modo, id, x0: ev.clientX, y0: ev.clientY, orig, antes: P, moveu: false } as any;
     tlRef.current!.setPointerCapture(ev.pointerId);
   };
 
@@ -702,11 +815,12 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       const o = a.orig;
       const m = P.midias.find((x) => x.id === o.midia);
       const imagem = m?.tipo === 'imagem';
+      // sempre a partir de como estava antes de arrastar, para ida e volta não acumular
+      const aparar = (patch: Partial<Clipe>) => setPSem(acompanhar(a.antes, { ...a.antes, midias: P.midias, principal: a.antes.principal.map((c) => (c.id === a.id ? { ...c, ...patch } : c)) }));
       if (a.modo === 'esq') {
-        if (imagem) mudarClipe(a.id, { fim: Math.max(0.2, o.fim - dt) }, '', true);
-        else mudarClipe(a.id, { ini: Math.max(0, Math.min(o.fim - 0.1, o.ini + dt)) }, '', true);
+        aparar(imagem ? { fim: Math.max(0.2, o.fim - dt) } : { ini: Math.max(0, Math.min(o.fim - 0.1, o.ini + dt * velDe(o))) });
       } else if (a.modo === 'dir') {
-        mudarClipe(a.id, { fim: Math.max(o.ini + 0.1, Math.min(imagem ? 3600 : m?.duracao || 1e9, o.fim + dt)) }, '', true);
+        aparar({ fim: Math.max(o.ini + 0.1, Math.min(imagem ? 3600 : m?.duracao || 1e9, o.fim + dt * velDe(o))) });
       } else {
         // reordenar: onde o meio do clipe cair
         const ini = inicios(P);
@@ -736,7 +850,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       const i = pr.findIndex((c) => c.id === a.id);
       const [c] = pr.splice(i, 1);
       pr.splice((a as any).alvo, 0, c);
-      setPSem({ ...P, principal: pr });
+      setPSem(acompanhar(P, { ...P, principal: pr }));
     }
     if (!tocandoRef.current) irPara(tempoRef.current);
   };
@@ -798,13 +912,22 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   };
 
   // ---------- render ----------
-  const linhasExtra = Math.max(1, ...p.extras.map((e) => e.linha + 1)) + 1;
-  const linhasAudio = Math.max(1, ...p.audios.map((e) => e.linha + 1)) + 1;
-  const larguraTL = Math.max((dur + 20) * pxs, (tlRef.current?.clientWidth || 1000) - 40);
-  const ini = inicios(p);
-  const marcas: number[] = [];
-  const passoMarca = pxs > 120 ? 1 : pxs > 40 ? 2 : pxs > 15 ? 5 : pxs > 6 ? 10 : 30;
-  for (let s = 0; s * pxs < larguraTL; s += passoMarca) marcas.push(s);
+  const larguraTL = larguraDaLinha(p, pxs, tlRef.current?.clientWidth || 1000);
+  const legAtual = p.extras.find((e) => e.legenda && tempo >= e.t0 && tempo < e.t0 + e.dur)?.id || null;
+  const acoes = {
+    importar: useEstavel(importar),
+    irPara: useEstavel(irPara),
+    broll: useEstavel(adicionarBroll),
+    porCima: useEstavel(adicionarImagemPorCima),
+    adicionarExtra: useEstavel(adicionarExtra),
+    colocar: useEstavel((m: Midia) => setP(colocarNaLinha(pRef.current, m))),
+    pegarP: useEstavel(() => pRef.current),
+    pegarTempo: useEstavel(() => tempoRef.current),
+    irNaLegenda: useEstavel((e: Extra) => { if (tocandoRef.current) parar(); irPara(e.t0 + 0.01); setSel({ tipo: 'extra', id: e.id }); }),
+    tirarAntes: useEstavel(() => aparar('antes')),
+    tirarDepois: useEstavel(() => aparar('depois')),
+  };
+  const apertar = useEstavel(tlApertar);
 
   return (
     <div className="editor video">
@@ -822,21 +945,13 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
       </header>
       <div className="corpo">
         <nav className="trilho">
-          {[['midia', 'Mídia', 'fotos'], ['texto', 'Texto', 'texto'], ['legendas', 'Legendas', 'camadas'], ['audio', 'Áudio', 'musica'], ['formato', 'Formato', 'modelos']].map(([id, nome, ic]) => (
+          {[['midia', 'Mídia', 'fotos'], ['cortes', 'Cortes', 'tesoura'], ['texto', 'Texto', 'texto'], ['legendas', 'Legendas', 'camadas'], ['audio', 'Áudio', 'musica'], ['formato', 'Formato', 'modelos']].map(([id, nome, ic]) => (
             <button key={id} className={aba === id ? 'ativo' : ''} onClick={() => setAba(id)}><Icone n={ic} /><span>{nome}</span></button>
           ))}
         </nav>
         <aside className="painel-esq">
           <PainelEsqVideo
-            aba={aba} p={p} pegarP={() => pRef.current} urls={urls} importar={importar}
-            colocar={(m: Midia) => setP(colocarNaLinha(pRef.current, m))}
-            porCima={adicionarImagemPorCima}
-            broll={adicionarBroll}
-            adicionarExtra={adicionarExtra}
-            setP={setP}
-            tempo={tempo}
-            irPara={irPara}
-            setSel={setSel}
+            aba={aba} p={p} urls={urls} setP={setP} legAtual={aba === 'legendas' ? legAtual : null} pausas={pausas} setPausas={setPausas} {...acoes}
           />
         </aside>
         <main className="centro-video">
@@ -872,7 +987,7 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
             <button className="btn" onClick={apagarSel} disabled={!sel} title="Apagar (Delete)"><Icone n="lixo" /></button>
             <div className="sep" />
             <span className="dim">Zoom</span>
-            <input type="range" min={4} max={400} value={pxs} onChange={(e) => setPxs(Number(e.target.value))} className="zoom-tl" />
+            <input type="range" min={Math.log(0.3)} max={Math.log(400)} step={0.01} value={Math.log(pxs)} onChange={(e) => setPxs(Math.exp(Number(e.target.value)))} className="zoom-tl" />
             <button className="btn" onClick={ajustarLinha}>Ajustar</button>
           </div>
         </main>
@@ -899,74 +1014,12 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
         onWheel={(e) => {
           if (e.ctrlKey) {
             e.preventDefault();
-            setPxs((z) => Math.max(4, Math.min(400, z * (e.deltaY < 0 ? 1.15 : 0.87))));
+            setPxs((z) => Math.max(0.3, Math.min(400, z * (e.deltaY < 0 ? 1.15 : 0.87))));
           }
         }}
       >
         <div className="tl-conteudo" style={{ width: larguraTL + 24 }}>
-          <div className="regua">
-            {marcas.map((s) => (
-              <span key={s} style={{ left: 12 + s * pxs }}>{fmtTempo(s)}</span>
-            ))}
-          </div>
-          <div className="faixas-extra" style={{ height: linhasExtra * ALT_EXTRA }}>
-            {p.extras.map((e) => (
-              <div
-                key={e.id}
-                className={'item extra ' + e.tipo + (sel?.id === e.id ? ' sel' : '') + (e.legenda ? ' legenda' : '') + (e.broll ? ' broll' : '') + (e.cartao ? ' cartao' : '')}
-                style={{ left: 12 + e.t0 * pxs, width: Math.max(6, e.dur * pxs), top: e.linha * ALT_EXTRA + 3 }}
-                onPointerDown={(ev) => tlApertar(ev, 'extra', e.id)}
-                title={e.el.tipo === 'texto' ? (e.el as Texto).texto : 'Imagem'}
-              >
-                <span>{e.broll ? '▶ B-roll · ' + (p.midias.find((m) => m.id === e.broll!.midia)?.nome || '') : e.cartao ? '▮ Cartão · ' + (e.el as Texto).texto : e.el.tipo === 'texto' ? (e.el as Texto).texto : '▣ Imagem'}</span>
-              </div>
-            ))}
-          </div>
-          <div className="faixa-principal" style={{ height: ALT_PRINC }}>
-            {p.principal.map((c, i) => {
-              const m = p.midias.find((x) => x.id === c.midia);
-              const w = durClipe(c) * pxs;
-              const fotos = m?.quadros?.length ? m.quadros : m?.capa ? [m.capa] : [];
-              return (
-                <div
-                  key={c.id}
-                  className={'item clipe' + (sel?.id === c.id ? ' sel' : '') + (m?.tipo === 'imagem' ? ' imagem' : '')}
-                  style={{ left: 12 + ini[i] * pxs, width: Math.max(6, w - 2) }}
-                  onPointerDown={(ev) => tlApertar(ev, 'clipe', c.id)}
-                  title={m?.nome}
-                >
-                  <div className="quadros">
-                    {fotos.length > 0 && Array.from({ length: Math.max(1, Math.ceil(w / 80)) }).map((_, k) => {
-                      // escolhe o quadro mais perto do tempo daquele pedaço
-                      const tt = c.ini + (k / Math.max(1, Math.ceil(w / 80))) * durClipe(c);
-                      const idx = m?.quadros?.length && m.duracao ? Math.min(m.quadros.length - 1, Math.floor((tt / m.duracao) * m.quadros.length)) : 0;
-                      return <img key={k} src={fotos[idx] || fotos[0]} />;
-                    })}
-                  </div>
-                  <span className="rot">{m?.nome} · {durClipe(c).toFixed(1)}s{c.volume === 0 ? ' · mudo' : ''}</span>
-                  {c.transicao === 'esmaecer' && i > 0 && <span className="trans" title="Transição">◆</span>}
-                </div>
-              );
-            })}
-            {fantasma != null && <div className="fantasma-tl" style={{ left: 12 + fantasma * pxs }} />}
-          </div>
-          <div className="faixas-audio" style={{ height: linhasAudio * ALT_AUDIO }}>
-            {p.audios.map((a) => {
-              const m = p.midias.find((x) => x.id === a.midia);
-              const d = a.fim - a.ini;
-              return (
-                <div
-                  key={a.id}
-                  className={'item audio' + (sel?.id === a.id ? ' sel' : '')}
-                  style={{ left: 12 + a.t0 * pxs, width: Math.max(6, d * pxs), top: a.linha * ALT_AUDIO + 3 }}
-                  onPointerDown={(ev) => tlApertar(ev, 'audio', a.id)}
-                >
-                  {m?.onda && <Onda onda={m.onda} ini={a.ini / m.duracao} fim={a.fim / m.duracao} />}
-                  <span>♪ {m?.nome}</span>
-                </div>
-              );
-            })}
-          </div>
+          <Faixas p={p} pxs={pxs} largura={larguraTL} selId={sel?.id} fantasma={fantasma} pausas={pausas} apertar={apertar} />
           <div className="agulha" style={{ left: 12 + tempo * pxs }}>
             <i />
           </div>
@@ -994,16 +1047,8 @@ export default function EditorVideo({ inicial, aoSair }: { inicial: ProjetoVideo
   );
 }
 
-function Onda({ onda, ini, fim }: { onda: number[]; ini: number; fim: number }) {
-  const a = Math.floor(ini * onda.length), b = Math.max(a + 1, Math.ceil(fim * onda.length));
-  const parte = onda.slice(a, b);
-  const d = parte.map((v, i) => `M${i},${20 - v * 18}V${20 + v * 18}`).join('');
-  return (
-    <svg className="onda" viewBox={`0 0 ${parte.length} 40`} preserveAspectRatio="none">
-      <path d={d} stroke="currentColor" strokeWidth="0.8" />
-    </svg>
-  );
-}
+// o próximo clipe continua exatamente de onde este para (corte sem tirar nada): segue tocando direto
+const emenda = (a: Clipe, b: Clipe) => a.midia === b.midia && Math.abs(b.ini - a.fim) < 0.03 && velDe(a) === velDe(b);
 
 function linhaLivre(itens: { t0: number; linha: number; dur?: number; ini?: number; fim?: number }[], t0: number, t1: number) {
   for (let l = 0; l < 50; l++) {
@@ -1065,29 +1110,8 @@ async function gerarQuadros(m: Midia, url: string): Promise<Partial<Midia> | nul
   }
 }
 
-async function gerarOnda(url: string): Promise<number[] | null> {
-  try {
-    const ac = new OfflineAudioContext(1, 1, 44100);
-    const buf = await ac.decodeAudioData(await (await fetch(url)).arrayBuffer());
-    const d = buf.getChannelData(0);
-    const n = Math.min(2000, Math.max(100, Math.round(buf.duration * 10)));
-    const bloco = Math.floor(d.length / n);
-    const out: number[] = [];
-    let max = 0.0001;
-    for (let i = 0; i < n; i++) {
-      let pico = 0;
-      for (let j = i * bloco; j < (i + 1) * bloco; j += 16) pico = Math.max(pico, Math.abs(d[j]));
-      out.push(pico);
-      max = Math.max(max, pico);
-    }
-    return out.map((v) => Math.round((v / max) * 100) / 100);
-  } catch {
-    return null;
-  }
-}
-
 // ======================= painel esquerdo =======================
-function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, broll, adicionarExtra, setP, tempo, irPara, setSel }: any) {
+const PainelEsqVideo = memo(function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, broll, adicionarExtra, setP, pegarTempo, irPara, irNaLegenda, legAtual, pausas, setPausas, tirarAntes, tirarDepois }: any) {
   const [estiloLeg, setEstiloLeg] = useState(0);
   const [txtLeg, setTxtLeg] = useState('');
   const [qualidade, setQualidade] = useState<Qualidade>('caprichada');
@@ -1146,7 +1170,8 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
     try {
       setAuto({ fase: 'Separando o áudio', f: 0 });
       // só a fala: sem a música, que atrapalha o Whisper
-      const audio = (await mixarAudio({ ...p0, audios: [] }, urls, 16000)) || (await mixarAudio(p0, urls, 16000));
+      const som = (await somDoProjeto({ ...p0, audios: [] }, urls, 16000, 1)) || (await somDoProjeto(p0, urls, 16000, 1));
+      const audio = som && (await somMono(som, (f) => setAuto({ fase: 'Separando o áudio', f })));
       if (!audio) { setAuto(null); return avisar('Esse vídeo não tem áudio para transcrever.'); }
       const t = performance.now();
       const pal = await transcrever(audio, qualidade, (fase, f) => setAuto({ fase, f }));
@@ -1166,6 +1191,8 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
       avisar('Não consegui transcrever: ' + (e?.message || e) + '. Confira a internet na 1ª vez (o modelo baixa uma vez só).', 8000);
     }
   };
+
+  if (aba === 'cortes') return <PainelCortes {...{ p, pegarP, setP, urls, pausas, setPausas, tirarAntes, tirarDepois }} />;
 
   if (aba === 'midia' || aba === 'audio') {
     const lista = p.midias.filter((m: Midia) => (aba === 'audio' ? m.tipo === 'audio' : m.tipo !== 'audio'));
@@ -1288,6 +1315,7 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
   if (aba === 'legendas') {
     return (
       <div className="pe">
+        <ListaLegendas p={p} pegarP={pegarP} setP={setP} legAtual={legAtual} ir={irNaLegenda} />
         <h3>Estilo das legendas</h3>
         <div className="estilos-leg">
           {estilosLegenda.map((e, i) => (
@@ -1344,7 +1372,7 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
             if (e.key === 'Enter' && txtLeg.trim()) {
               adicionarExtra('texto', novaLegenda(txtLeg.trim()), 2, true, { palavras: estilosLegenda[estiloLeg].palavras || null });
               setTxtLeg('');
-              irPara(tempo + 2);
+              irPara(pegarTempo() + 2);
             }
           }}
         />
@@ -1363,7 +1391,6 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
         >
           Importar legenda (.srt)
         </button>
-
       </div>
     );
   }
@@ -1405,6 +1432,7 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
       <ul className="atalhos">
         <li><b>Espaço</b> tocar / pausar</li>
         <li><b>S</b> cortar na agulha</li>
+        <li><b>Q</b> tirar antes da agulha · <b>W</b> tirar depois</li>
         <li><b>Delete</b> apagar · <b>Ctrl+D</b> duplicar</li>
         <li><b>← →</b> 1 quadro · <b>Shift</b> 1 segundo</li>
         <li><b>Ctrl + rodinha</b> zoom da linha do tempo</li>
@@ -1412,7 +1440,7 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
       </ul>
     </div>
   );
-}
+});
 
 // ======================= propriedades =======================
 function PropsVideo({ p, sel, extra, clipe, audio, mudarClipe, mudarExtra, mudarEl, mudarAudio, setP, setOcupado }: any) {
@@ -1443,6 +1471,17 @@ function PropsVideo({ p, sel, extra, clipe, audio, mudarClipe, mudarExtra, mudar
             <h3>Som</h3>
             <Deslizar rotulo="Volume" valor={Math.round(c.volume * 100)} min={0} max={200} sufixo="%" aoMudar={(n) => mudarClipe(c.id, { volume: n / 100 }, 'vol')} />
             <button className="link" onClick={() => mudarClipe(c.id, { volume: c.volume > 0 ? 0 : 1 })}>{c.volume > 0 ? 'Tirar o som deste clipe' : 'Voltar o som'}</button>
+          </>
+        )}
+        {!imagem && (
+          <>
+            <h3>Velocidade</h3>
+            <div className="linha botoes">
+              {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => (
+                <button key={v} className={velDe(c) === v ? 'ativo' : ''} onClick={() => mudarClipe(c.id, { vel: v })}>{String(v).replace('.', ',')}x</button>
+              ))}
+            </div>
+            <p className="dica">A voz mantém o tom. {p.principal.length > 1 && <button className="link" onClick={() => setP(acompanhar(p, { ...p, principal: p.principal.map((x: Clipe) => (p.midias.find((q: Midia) => q.id === x.midia)?.tipo === 'video' ? { ...x, vel: c.vel } : x)) }))}>Usar em todos os clipes</button>}</p>
           </>
         )}
         <h3>Enquadrar</h3>
@@ -1652,7 +1691,8 @@ function PropsVideo({ p, sel, extra, clipe, audio, mudarClipe, mudarExtra, mudar
       <ol className="passos">
         <li>Importe os vídeos (ficam em fila na linha do tempo).</li>
         <li>Pare a agulha e aperte <b>S</b> para cortar. Selecione o pedaço ruim e aperte <b>Delete</b>.</li>
-        <li>Puxe as pontas de um clipe para aparar o começo ou o fim.</li>
+        <li>Na aba <b>Cortes</b>, tire as pausas de uma vez.</li>
+          <li>Puxe as pontas de um clipe para aparar o começo ou o fim.</li>
         <li>Na aba <b>Texto</b> ou <b>Legendas</b>, ponha os textos. Arraste na prévia para posicionar.</li>
         <li>Na aba <b>Áudio</b>, ponha a música e baixe o volume dela.</li>
         <li>Clique em <b>Exportar vídeo</b>. Sai em MP4 1080p.</li>
