@@ -10,11 +10,13 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const ponte = require('./ponte');
 const atualizar = require('./atualizar');
+const contas = require('./contas');
+const pop = require('./pop');
 
 const VERSAO = require('./package.json').version;
 const ALTO = 124;          // altura da barra (abas + endereço + atalhos)
 const PAINEL = 360;        // largura da caixa de mensagens aberta
-const INICIO = 'euforia://inicio';
+const INICIO = 'euforia://inicio', CONTAS = 'euforia://contas';
 const UI = pathToFileURL(path.join(__dirname, 'ui')).href + '/';
 const SONECA = Number(process.env.NAV_SONECA_MS || 60 * 60000);      // aba parada este tempo sai da memória
 const REAVISO = Number(process.env.NAV_REAVISO_MS || 5 * 60000);     // aviso fechado sem "Entendi" volta depois disto
@@ -26,7 +28,7 @@ Menu.setApplicationMenu(null);
 
 let win, avisoWin, avisoAtual = null, ses;
 // Uma aba pode estar "dormindo" (view null): guarda endereço, título e ícone, e só carrega quando a pessoa clica.
-const abas = [];           // { id, view, titulo, url, icone, carregando, som, falha, digitou, vista }
+const abas = [];           // { id, view, conta, titulo, url, icone, carregando, som, falha, digitou, vista }
 const fechadas = [];       // últimas abas fechadas (Ctrl+Shift+T)
 let ativa = null, painelAberto = !!process.env.NAV_PAINEL_ABERTO, seq = 0, telaCheia = false, saindo = false, encerrando = false, calado = false, barraAbriu = false, trocaEm = 0;
 
@@ -43,14 +45,17 @@ const ACORDADA = ['studio.youtube.com', 'tiktok.com', 'instagram.com', 'facebook
 function resolverEndereco(t) {
   const s = String(t || '').trim();
   if (!s || s === INICIO) return INICIO;
+  if (s === CONTAS) return CONTAS;
   if (/^https?:\/\//i.test(s)) return s;
   if (/^(localhost|\d{1,3}(\.\d{1,3}){3})(:\d+)?(\/\S*)?$/i.test(s)) return 'http://' + s;
   if (/^[^\s/?#@:]+(\.[^\s/?#@:.]+)+(:\d+)?([/?#]\S*)?$/.test(s) && /\.[a-z\u00c0-\u024f]{2,}(:\d+)?([/?#]|$)/i.test(s)) return 'https://' + s;
   return 'https://www.google.com/search?q=' + encodeURIComponent(s);
 }
 
-function prepararSessao() {
-  ses = session.fromPartition('persist:euforia');
+// Nestes a aba carrega sozinha na abertura, sem esperar o clique: é por ela que as mensagens chegam.
+const CONVERSA = ['discord.com', 'web.whatsapp.com'];
+
+function prepararSessao(ses) {
   // Sem "Electron" nem o nome do app: alguns sites recusam navegador embutido.
   ses.setUserAgent(ses.getUserAgent().replace(/\(KHTML, like Gecko\).*?Chrome\/(\d+)\S*.*$/, '(KHTML, like Gecko) Chrome/$1.0.0.0 Safari/537.36'));
   const LIVRES = ['clipboard-sanitized-write', 'fullscreen', 'pointerLock'], DE_CASA = ['media', 'notifications', 'clipboard-read', 'fileSystem', 'persistent-storage', 'storage-access', 'top-level-storage-access', 'display-capture'];
@@ -71,18 +76,22 @@ function guardarAbas() {
 }
 function guardarAbasJa() {
   if (!abas.length) return;
-  try { fs.writeFileSync(arqSessao(), JSON.stringify({ ativa: abas.indexOf(ativa), abas: abas.map((a) => ({ url: a.url, titulo: a.titulo, icone: a.icone })) })); } catch {}
+  try { fs.writeFileSync(arqSessao(), JSON.stringify({ ativa: abas.indexOf(ativa), abas: abas.map((a) => ({ url: a.url, titulo: a.titulo, icone: a.icone, conta: a.conta })) })); } catch {}
 }
 /** Volta com as abas da última vez. Só a que estava aberta carrega; as outras esperam o clique. */
 function abrirAbas() {
   if (abas.length || !ponte.config().aceite) return;
   let s = null; try { s = JSON.parse(fs.readFileSync(arqSessao(), 'utf8')); } catch {}
-  for (const x of (s?.abas || []).slice(0, 40)) abas.push(ficha({ url: /^https?:/.test(x.url || '') ? x.url : '', titulo: x.titulo, icone: x.icone }));
+  for (const x of (s?.abas || []).slice(0, 40)) if (!x.conta || contas.achar(x.conta)) abas.push(ficha({ url: /^https?:/.test(x.url || '') || x.url === CONTAS ? x.url : '', titulo: x.titulo, icone: x.icone, conta: x.conta || null }));
   if (abas.length) selecionar((abas[s.ativa] || abas[0]).id); else novaAba(INICIO);
+  setTimeout(() => { for (const a of abas) if (!a.view && deCasa(a.url, CONVERSA)) acordar(a); enviarEstado(); }, 5000);
 }
 
 function criar() {
-  prepararSessao();
+  ses = session.fromPartition('persist:euforia');
+  prepararSessao(ses);
+  contas.iniciar({ preparar: prepararSessao, aoMudar: () => { for (const a of abas) if (a.view && a.url === CONTAS) a.view.webContents.send('contas:mudou'); enviarEstado(); } });
+  pop.iniciar(() => win);
   win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 640, title: 'Euforia Cronos', backgroundColor: '#050505',
     icon: path.join(__dirname, 'build', 'icon.png'), show: false,
@@ -124,6 +133,7 @@ async function encerrar({ reabrir = false, quieto = false } = {}) {
   await Promise.all([ponte.parar(), barraAbriu && atualizar.confirmar().catch(() => {})]);
   saindo = true;
   if (avisoWin && !avisoWin.isDestroyed()) avisoWin.destroy();
+  pop.fechar();
   win.destroy();
   if (reabrir) app.relaunch();
   app.quit();
@@ -145,11 +155,11 @@ function perguntar(texto, seguir, janela = win) {
 
 /* ------------------------------------------------------------ abas */
 
-const ficha = (o = {}) => ({ id: ++seq, view: null, titulo: '', url: '', icone: '', carregando: false, som: false, falha: '', digitou: false, vista: Date.now(), ...o, ...(o.titulo ? {} : { titulo: o.url ? host(o.url) : 'Início' }) });
+const ficha = (o = {}) => ({ id: ++seq, view: null, conta: null, canal: '', alerta: '', titulo: '', url: '', icone: '', carregando: false, som: false, falha: '', digitou: false, vista: Date.now(), ...o, ...(o.titulo ? {} : { titulo: o.url ? host(o.url) : 'Início' }) });
 
-function novaAba(url, { fundo = false, pos = abas.length, opcoes } = {}) {
+function novaAba(url, { fundo = false, pos = abas.length, opcoes, conta = null, canal = '' } = {}) {
   const u = resolverEndereco(url);
-  const a = ficha({ url: u === INICIO ? '' : u });
+  const a = ficha({ url: u === INICIO ? '' : u, conta, canal });
   abas.splice(pos, 0, a);
   if (fundo) { acordar(a, opcoes); enviarEstado(); guardarAbas(); } else selecionar(a.id, opcoes);
   return a;
@@ -158,22 +168,24 @@ function novaAba(url, { fundo = false, pos = abas.length, opcoes } = {}) {
 /** Cria a página da aba (na abertura, ou quando a pessoa volta a uma aba que estava dormindo). */
 function acordar(a, opcoes) {
   if (a.view) return;
-  a.view = new WebContentsView({ webPreferences: { session: ses, contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload-inicio.js') } });
+  a.view = new WebContentsView({ webPreferences: { session: a.conta ? contas.sessao(a.conta) : ses, contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload-inicio.js') } });
   a.view.setBackgroundColor('#050505');
   const wc = a.view.webContents;
   const local = () => wc.getURL().startsWith(UI);
   const ler = () => {
     if (!a.view) return;
-    if (!local()) { a.url = wc.getURL() || a.url; a.falha = ''; } else if (!a.falha) { a.url = ''; a.icone = ''; }
-    a.titulo = a.falha ? host(a.falha) : local() ? 'Início' : wc.getTitle() || host(a.url);
+    const naContas = wc.getURL().startsWith(UI + 'contas.html');
+    if (!local()) { a.url = wc.getURL() || a.url; a.falha = ''; } else if (!a.falha) { a.url = naContas ? CONTAS : ''; a.icone = ''; }
+    a.titulo = a.falha ? host(a.falha) : naContas ? 'Contas' : local() ? 'Início' : wc.getTitle() || host(a.url);
     enviarEstado(); guardarAbas();
   };
+  const canal = () => { if (a.conta) conferirCanal(a, wc); };
   const registrar = () => { if (a === ativa) ponte.pagina(a.falha || wc.getURL(), wc.getTitle()); };
   wc.on('page-title-updated', ler);
   wc.on('did-start-loading', () => { a.carregando = true; enviarEstado(); });
-  wc.on('did-stop-loading', () => { a.carregando = false; ler(); });
+  wc.on('did-stop-loading', () => { a.carregando = false; ler(); canal(); });
   wc.on('did-navigate', () => { a.icone = ''; a.digitou = false; a.view?.setBackgroundColor(local() ? '#050505' : '#ffffff'); ler(); registrar(); });
-  wc.on('did-navigate-in-page', (_e, _u, principal) => { if (principal) { ler(); registrar(); } }); // Studio, TikTok e painel trocam de tela sem recarregar
+  wc.on('did-navigate-in-page', (_e, _u, principal) => { if (principal) { ler(); registrar(); canal(); } }); // Studio, TikTok e painel trocam de tela sem recarregar
   wc.on('page-favicon-updated', (_e, f) => { a.icone = f.find((x) => /^(https:|data:image\/)/.test(x)) || ''; enviarEstado(); });
   wc.on('audio-state-changed', (e) => { a.som = e.audible; enviarEstado(); });
   wc.on('did-fail-load', (_e, cod, _d, u, principal) => {
@@ -213,16 +225,19 @@ function janelas(wc, a) {
     if (!/^https?:/i.test(url) && url !== 'about:blank' && !url.startsWith('blob:')) { foraDaWeb(url); return { action: 'deny' }; }
     if (disposition === 'new-window' && features || !/^https?:/i.test(url)) return { action: 'allow', overrideBrowserWindowOptions: {
       parent: win, autoHideMenuBar: true, backgroundColor: '#ffffff', icon: path.join(__dirname, 'build', 'icon.png'), webPreferences: { preload: undefined, sandbox: true, contextIsolation: true } } };
-    novaAba(url, { fundo: disposition === 'background-tab', pos: abas.indexOf(a) + 1, opcoes: { httpReferrer: referrer, ...(postBody ? { postData: postBody.data, extraHeaders: `content-type: ${postBody.contentType}` } : {}) } });
+    novaAba(url, { fundo: disposition === 'background-tab', pos: abas.indexOf(a) + 1, conta: a.conta, opcoes: { httpReferrer: referrer, ...(postBody ? { postData: postBody.data, extraHeaders: `content-type: ${postBody.contentType}` } : {}) } });
     return { action: 'deny' };
   });
   wc.on('did-create-window', (w) => { janelas(w.webContents, a); w.webContents.on('context-menu', (_e, p) => menuPagina(a, w.webContents, p)); });
 }
 
 function carregar(a, url, opcoes) {
-  const u = resolverEndereco(url), wc = a.view.webContents;
+  const u = resolverEndereco(url);
+  if (a.conta && u.startsWith('euforia:')) return void abrirLocal(u); // a aba de uma conta não vira página do Cronos
+  const wc = a.view.webContents;
   a.falha = '';
   if (u === INICIO) wc.loadFile(path.join(__dirname, 'ui', 'inicio.html')).catch(() => {});
+  else if (u === CONTAS) wc.loadFile(path.join(__dirname, 'ui', 'contas.html')).catch(() => {});
   else { a.url = u; wc.loadURL(u, opcoes).catch(() => {}); }
 }
 
@@ -268,7 +283,7 @@ async function fechar(id) {
   if (!ok) { if (ativa !== a) selecionar(a.id); return; }
   const i = abas.indexOf(a); if (i < 0) return;
   abas.splice(i, 1);
-  if (a.url) { fechadas.push({ url: a.url, titulo: a.titulo, icone: a.icone, pos: i }); if (fechadas.length > 20) fechadas.shift(); }
+  if (a.url) { fechadas.push({ conta: a.conta, url: a.url, titulo: a.titulo, icone: a.icone, pos: i }); if (fechadas.length > 20) fechadas.shift(); }
   if (ativa === a) { ativa = null; if (abas.length) selecionar(abas[Math.min(i, abas.length - 1)].id); else novaAba(INICIO); }
   enviarEstado(); guardarAbas();
 }
@@ -279,11 +294,46 @@ function reabrir() {
 
 /** Atalho de trabalho: se o site já está aberto numa aba, vai para ela. Nunca troca a página de quem está no meio de algo. */
 function atalho(url) {
+  if (url === CONTAS) return abrirLocal(CONTAS);
   const alvo = new URL(url);
-  const a = abas.find((x) => { try { const u = new URL(x.url); return host(x.url) === host(url) && (host(url) !== 'grupoeuforia.com.br' || u.pathname.startsWith(alvo.pathname)); } catch { return false; } });
+  const a = abas.find((x) => { try { const u = new URL(x.url); return !x.conta && host(x.url) === host(url) && (host(url) !== 'grupoeuforia.com.br' || u.pathname.startsWith(alvo.pathname)); } catch { return false; } });
   if (a) { selecionar(a.id); if (alvo.hash && new URL(a.url).hash !== alvo.hash) { const u = new URL(a.url); u.hash = alvo.hash; carregar(a, u.href); } }
-  else if (ativa && !ativa.url && !ativa.falha) carregar(ativa, url);
+  else if (ativa && !ativa.url && !ativa.falha && !ativa.conta) carregar(ativa, url);
   else novaAba(url);
+}
+
+/** Início ou Contas: vai para a aba que já está nela; do início para Contas, troca na mesma aba. */
+function abrirLocal(u) {
+  const a = abas.find((x) => !x.conta && !x.falha && x.url === (u === CONTAS ? CONTAS : ''));
+  if (a) selecionar(a.id); else if (u === CONTAS && ativa && !ativa.url && !ativa.conta) carregar(ativa, u); else novaAba(u);
+}
+
+/* ------------------------------------------------------------ contas */
+
+async function abrirConta(id, canal) {
+  const a = abas.find((x) => x.conta === id && (canal ? contas.canalDe(x.url) === canal : true));
+  if (a) { selecionar(a.id); return; }
+  const u = await contas.endereco(id, canal);
+  if (u) novaAba(u, { conta: id, canal: canal || '', pos: ativa ? abas.indexOf(ativa) + 1 : abas.length });
+}
+/** Aprende os canais abertos por esta conta e avisa se o Studio caiu num canal diferente do que a pessoa pediu. */
+function conferirCanal(a, wc) {
+  const c = contas.canalDe(wc.getURL()); if (!c) return;
+  if (a.canal && a.canal !== c) a.alerta = contas.achar(a.conta)?.canais.find((k) => k.id === a.canal)?.nome || 'pedido';
+  else if (!a.canal && a.chegou !== c) a.alerta = '';
+  a.canal = ''; a.chegou = c; enviarEstado();
+  clearTimeout(a.tCanal);
+  a.tCanal = setTimeout(async () => {
+    if (wc.isDestroyed() || contas.canalDe(wc.getURL()) !== c) return;
+    const nome = await wc.executeJavaScriptInIsolatedWorld(777, [{ code: "document.querySelector('#entity-name')?.innerText || ''" }]).catch(() => '');
+    if (nome) contas.lembrarCanal(a.conta, c, nome);
+  }, TESTE ? 300 : 4000);
+}
+async function removerConta(id) {
+  const c = contas.achar(id); if (!c || !perguntar(`Sair de "${c.nome}" neste PC? Para usar de novo, será preciso entrar outra vez.`, 'Sair da conta')) return;
+  for (const a of abas.filter((x) => x.conta === id)) await fechar(a.id);
+  if (!abas.some((x) => x.conta === id)) await contas.remover(id);
+  for (let i = fechadas.length - 1; i >= 0; i--) if (fechadas[i].conta === id) fechadas.splice(i, 1);
 }
 
 /** Abas que ninguém olha há 1 h saem da memória. Nunca as de envio/conversa, com som, ou onde a pessoa digitou algo. */
@@ -342,8 +392,8 @@ function zoom(d) {
 function menuPagina(a, wc, p) {
   const m = [], sep = () => { if (m.length && m.at(-1).type !== 'separator') m.push({ type: 'separator' }); };
   for (const s of p.dictionarySuggestions.slice(0, 4)) m.push({ label: s, click: () => wc.replaceMisspelling(s) });
-  if (p.misspelledWord) { m.push({ label: 'Adicionar ao dicionário', click: () => ses.addWordToSpellCheckerDictionary(p.misspelledWord) }); sep(); }
-  if (/^https?:/.test(p.linkURL)) { m.push({ label: 'Abrir link em nova aba', click: () => novaAba(p.linkURL, { fundo: true, pos: abas.indexOf(a) + 1 }) }, { label: 'Copiar endereço do link', click: () => clipboard.writeText(p.linkURL) }); sep(); }
+  if (p.misspelledWord) { m.push({ label: 'Adicionar ao dicionário', click: () => wc.session.addWordToSpellCheckerDictionary(p.misspelledWord) }); sep(); }
+  if (/^https?:/.test(p.linkURL)) { m.push({ label: 'Abrir link em nova aba', click: () => novaAba(p.linkURL, { fundo: true, conta: a.conta, pos: abas.indexOf(a) + 1 }) }, { label: 'Copiar endereço do link', click: () => clipboard.writeText(p.linkURL) }); sep(); }
   if (p.mediaType === 'image') { m.push({ label: 'Copiar imagem', click: () => wc.copyImageAt(p.x, p.y) }, { label: 'Salvar imagem', click: () => wc.downloadURL(p.srcURL) }); sep(); }
   if (p.isEditable) m.push({ label: 'Desfazer', enabled: p.editFlags.canUndo, click: () => wc.undo() }, { label: 'Recortar', enabled: p.editFlags.canCut, click: () => wc.cut() });
   if (p.isEditable || p.selectionText) m.push({ label: 'Copiar', enabled: p.editFlags.canCopy, click: () => wc.copy() });
@@ -358,7 +408,7 @@ function menuPagina(a, wc, p) {
 function menuAba(id) {
   const a = abas.find((x) => x.id === id); if (!a) return;
   Menu.buildFromTemplate([
-    { label: 'Duplicar', enabled: !!a.url, click: () => novaAba(a.url, { pos: abas.indexOf(a) + 1 }) }, { label: 'Recarregar', click: () => { selecionar(id); recarregar(); } },
+    { label: 'Duplicar', enabled: !!a.url, click: () => novaAba(a.url, { conta: a.conta, pos: abas.indexOf(a) + 1 }) }, { label: 'Recarregar', click: () => { selecionar(id); recarregar(); } },
     { label: 'Abrir no Chrome', enabled: !!a.url, click: () => shell.openExternal(a.url) }, { type: 'separator' },
     { label: 'Fechar', click: () => fechar(id) }, { label: 'Fechar as outras', enabled: abas.length > 1, click: async () => { for (const x of [...abas]) if (x !== a) await fechar(x.id); } },
     { label: 'Reabrir aba fechada', enabled: !!fechadas.length, click: reabrir },
@@ -375,8 +425,9 @@ function mandarEstado() {
   const wc = ativa?.view?.webContents, h = wc?.navigationHistory;
   win.webContents.send('nav:estado', {
     versao: VERSAO, nova: atualizar.pronta(), painelAberto, pessoa: ponte.config().pessoa || '', configurado: !!ponte.config().aceite,
-    abas: abas.map((a) => ({ id: a.id, titulo: a.titulo, url: a.url, carregando: a.carregando, icone: a.icone, som: a.som, dorme: !a.view, ativa: a === ativa })),
+    abas: abas.map((a) => ({ id: a.id, titulo: a.titulo, url: a.url, carregando: a.carregando, icone: a.icone, som: a.som, conta: contas.achar(a.conta)?.nome || '', dorme: !a.view, ativa: a === ativa })),
     url: ativa?.url || '', carregando: !!ativa?.carregando, voltar: !!h?.canGoBack(), avancar: !!h?.canGoForward(),
+    alerta: ativa?.alerta || '',
     zoom: wc ? Math.round(wc.getZoomFactor() * 100) : 100,
   });
 }
@@ -429,7 +480,13 @@ ouvir('nav:fechar', (id) => { fechar(id); });
 ouvir('nav:selecionar', (id) => selecionar(id));
 ouvir('nav:mover', (id, pos) => { const i = abas.findIndex((x) => x.id === id); if (i < 0) return; const [a] = abas.splice(i, 1); abas.splice(Math.max(0, Math.min(abas.length, pos)), 0, a); enviarEstado(); guardarAbas(); });
 ouvir('nav:ir', (url) => { if (ativa) { carregar(ativa, url); ativa.view.webContents.focus(); } else novaAba(url); });
-ouvir('nav:atalho', (url) => { if (/^https:\/\//.test(url)) atalho(url); });
+ouvir('nav:atalho', (url) => { if (/^https:\/\//.test(url) || url === CONTAS) atalho(url); });
+ouvir('contas:lista', () => contas.retrato());
+ouvir('contas:criar', (nome, servico) => { const c = contas.criar(nome, servico); if (c) return abrirConta(c.id); });
+ouvir('contas:abrir', (id, canal) => abrirConta(id, canal));
+ouvir('contas:renomear', (id, nome) => contas.renomear(id, nome));
+ouvir('contas:esquecer', (id, canal) => contas.esquecerCanal(id, canal));
+ouvir('contas:remover', (id) => removerConta(id));
 ouvir('nav:voltar', () => ir(-1));
 ouvir('nav:avancar', () => ir(1));
 ouvir('nav:recarregar', recarregar);
@@ -454,6 +511,40 @@ ouvir('aviso:abrir', (id) => {
 });
 ouvir('inicio:dados', () => ({ pessoa: ponte.config().pessoa || '', ligado: ponte.ligado(), naoLidos: ponte.avisos().filter((a) => !a.lido).slice(0, 4) }));
 
+/* ------------------------------------------------------------ mensagem no canto (Discord, WhatsApp) */
+
+const pops = new Map(); // chave → { wc, id }
+const SITES = { 'discord.com': 'Discord', 'web.whatsapp.com': 'WhatsApp' };
+/** Vem da página (preload-inicio.js). Só vale para site de trabalho, aberto numa aba; o texto é cortado e mostrado como texto. */
+ipcMain.on('pop:novo', (e, d) => {
+  const a = abas.find((x) => x.view?.webContents === e.sender), u = e.senderFrame?.url || '';
+  if (!a || e.senderFrame !== e.sender.mainFrame || !deCasa(u, CONFIO) || !d) return;
+  if (a === ativa && win.isFocused()) return; // a pessoa já está olhando
+  const t = (x, n) => String(x || '').slice(0, n), chave = `${a.id}:${t(d.tag, 80) || d.id}`;
+  pops.set(chave, { wc: e.sender, id: Number(d.id) }); if (pops.size > 50) pops.delete(pops.keys().next().value);
+  pop.mostrar({ chave, site: SITES[host(u)] || host(u), titulo: t(d.titulo, 120), texto: t(d.texto, 400), icone: /^(https:|data:image\/)/.test(d.icone || '') ? d.icone : '' });
+  if (!win.isFocused()) win.flashFrame(true);
+});
+ipcMain.on('pop:sumiu', (e, id) => { for (const [k, p] of pops) if (p.wc === e.sender && p.id === id) { pops.delete(k); pop.tirar(k); } });
+ouvir('pop:altura', (h) => pop.altura(Number(h) || 0));
+ouvir('pop:abrir', (chave) => {
+  const p = pops.get(chave), a = p && abas.find((x) => x.view?.webContents === p.wc); pops.delete(chave); if (!a) return;
+  if (win.isMinimized()) win.restore(); win.show(); win.focus(); selecionar(a.id);
+  p.wc.send('pop:clicou', p.id); // o próprio site abre a conversa certa
+});
+
+/** A atualização sozinha não troca o ícone de dentro do .exe; então os atalhos passam a apontar para o ícone desta versão. */
+function iconeDosAtalhos() {
+  try {
+    const ico = path.join(app.getPath('userData'), `icone-${VERSAO}.ico`);
+    if (!fs.existsSync(ico)) fs.writeFileSync(ico, fs.readFileSync(path.join(__dirname, 'build', 'icon.ico')));
+    for (const p of [app.getPath('desktop'), path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')]) {
+      const lnk = path.join(p, 'Euforia Cronos.lnk');
+      if (fs.existsSync(lnk) && shell.readShortcutLink(lnk).icon !== ico) shell.writeShortcutLink(lnk, 'update', { target: process.execPath, icon: ico, iconIndex: 0, appUserModelId: 'br.com.grupoeuforia.navegador' });
+    }
+  } catch (e) { ponte.log('ícone dos atalhos: ' + e.message); }
+}
+
 /* ------------------------------------------------------------ início */
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -471,6 +562,6 @@ else {
     setInterval(soneca, Math.min(60000, SONECA));
     atualizar.iniciar({ avisar: enviarEstado, log: ponte.log });
     setInterval(trocarParado, Math.min(60000, PARADO * 1000 + 500));
-    if (process.platform === 'win32' && !TESTE) app.setLoginItemSettings({ openAtLogin: true });
+    if (process.platform === 'win32' && !TESTE) { app.setLoginItemSettings({ openAtLogin: true }); setTimeout(iconeDosAtalhos, 10000); }
   });
 }

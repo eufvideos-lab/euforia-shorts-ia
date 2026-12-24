@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Mensagem</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'">
+<link rel="stylesheet" href="base.css">
+<style>
+html,body{background:transparent;overflow:hidden;user-select:none}
+#l{display:flex;flex-direction:column;gap:8px}
+.p{position:relative;display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 12px;padding:13px 40px 14px 14px;background:var(--p2);border:1px solid #3a3835;border-radius:12px;cursor:pointer;animation:e .2s ease-out}
+.p:hover{background:var(--p3)}
+@keyframes e{from{opacity:0;transform:translateY(10px)}}
+.p .f{width:40px;height:40px;border-radius:50%;grid-row:1/4;object-fit:cover;background:var(--p3);display:grid;place-items:center;font:750 16px Archivo,sans-serif}
+.p small{color:var(--cinza);font-size:11.5px;line-height:1.3}
+.p b{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p span.t{color:var(--texto);font-size:13.5px;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.p button{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--cinza)}.p button:hover{color:var(--off);background:var(--preto)}.p button svg{width:14px;height:14px}
+</style></head><body><div id="l"></div><script src="pop.js"></script></body></html>

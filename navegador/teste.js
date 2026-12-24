@@ -49,6 +49,18 @@ const tecla = async (parte, combo) => { await pag(parte); await app.evaluate(({ 
 }, { parte, combo }); };
 const avisar = (id, o) => { fs.mkdirSync(path.join(DRIVE, 'avisos'), { recursive: true }); fs.writeFileSync(path.join(DRIVE, 'avisos', id + '.json'), JSON.stringify({ id, para: 'todos', titulo: id, texto: 'texto', criado: new Date().toISOString(), ...o })); };
 const print = async (nome, p = ui) => { if (process.env.PRINTS) await p.screenshot({ path: path.join(process.env.PRINTS, nome + '.png') }); };
+const UC = (x) => 'UC' + x.repeat(22);
+/** Discord, Google e Studio falsos, em qualquer sessão que o Cronos abrir. */
+const falsos = () => app.evaluate(({ app, session }) => {
+  const html = (t, c = '') => new Response(`<meta charset=utf-8><title>${t}</title>${c}`, { headers: { 'content-type': 'text/html' } });
+  const poe = (s) => s.protocol.handle('https', (r) => {
+    const u = new URL(r.url);
+    if (u.hostname === 'discord.com') return html('Discord', '<script>window.vivas=[];function avisa(t,b,c){const n=new Notification(t,{body:b,tag:c});n.onclick=()=>{window.abriu=c};vivas.push(n)}</script>');
+    if (u.hostname === 'studio.youtube.com') { if (global.desvia && u.pathname.includes('A')) return Response.redirect('https://studio.youtube.com/channel/UC' + 'B'.repeat(22)); return html('Studio', `<span id="entity-name">Canal ${u.pathname.slice(-1)}</span>`); }
+    return html(u.hostname);
+  });
+  poe(session.fromPartition('persist:euforia')); app.on('session-created', poe);
+});
 const ok = (c, m) => { if (!c) throw new Error(m); };
 async function caso(nome, f) {
   if (process.env.SO && !nome.includes(process.env.SO) && !/^0/.test(nome)) return;
@@ -86,7 +98,7 @@ async function caso(nome, f) {
   await caso('5 teclado: Ctrl+1, Ctrl+Tab, Ctrl+T, Ctrl+W dentro da página', async () => {
     await tecla('/um', 'control+1'); await ate(async () => await ativa() === 'Pagina dois');
     await tecla('/dois', 'control+tab'); await ate(async () => await ativa() === 'Pagina tres');
-    await tecla('/tres', 'control+t'); await ate(async () => await ativa() === 'Início' && await ui.evaluate(() => document.activeElement.id === 'endereco'));
+    await tecla('/tres', 'control+t'); await ate(async () => await ativa() === 'Início' && await ui.evaluate(() => document.activeElement.id === 'endereco' && !document.activeElement.value));
     await tecla('/ui/index.html', 'control+w'); await ate(async () => (await titulos()).length === 3);
   });
   await caso('6 voltar e avançar', async () => {
@@ -135,8 +147,8 @@ async function caso(nome, f) {
   await caso('18 mensagens abrem ao lado, com texto protegido', async () => { avisar('d-html', { titulo: '<img src=x onerror=alert(1)>', criado: '2026-12-24T10:00:00-03:00' }); const w = await pag('/ui/aviso.html'); await w.click('#ok').catch(() => {}); await ui.click('#mensagens'); await ui.waitForSelector('#painel:not([hidden])'); ok(!(await ui.$('#lista img')), 'HTML do aviso virou página'); await ui.click('#fecharPainel'); });
   await caso('19 atalho vai para a aba que já está aberta', async () => {
     await app.evaluate(({ session }) => session.fromPartition('persist:euforia').protocol.handle('https', (r) => new Response(`<title>${new URL(r.url).hostname}</title>ok`, { headers: { 'content-type': 'text/html' } })));
-    const n = (await titulos()).length; await ui.click('.at:nth-child(4)'); await ate(async () => await ativa() === 'studio.youtube.com'); await ui.click('.at:nth-child(5)'); await ate(async () => (await titulos()).length === n + 2);
-    await ui.click('.at:nth-child(4)'); await ate(async () => await ativa() === 'studio.youtube.com'); ok((await titulos()).length === n + 2, 'abriu repetido'); await ate(() => ui.$('.at:nth-child(4).on'));
+    const n = (await titulos()).length; await ui.click('.at:nth-child(6)'); await ate(async () => await ativa() === 'studio.youtube.com'); await ui.click('.at:nth-child(7)'); await ate(async () => (await titulos()).length === n + 2);
+    await ui.click('.at:nth-child(6)'); await ate(async () => await ativa() === 'studio.youtube.com'); ok((await titulos()).length === n + 2, 'abriu repetido'); await ate(() => ui.$('.at:nth-child(6).on'));
   });
   await app.close().catch(() => {});
 
@@ -159,6 +171,35 @@ async function caso(nome, f) {
     fs.writeFileSync(path.join(DADOS, 'abas.json'), JSON.stringify({ ativa: 0, abas: [{ url: base + '/a', titulo: 'a' }, { url: base + '/b', titulo: 'b' }, { url: base + '/c', titulo: 'c' }] }));
     await abrir({ NAV_SONECA_MS: '1500' }); await ate(async () => (await titulos()).length === 3); await ui.click('.aba:nth-child(2)'); await tecla('/b', 'x'); await ui.click('.aba:nth-child(3)');
     await ate(async () => (await ui.$$eval('.aba', (l) => l.map((x) => x.classList.contains('dorme')).join())) === 'true,false,false', 9000, 'dormir só a primeira'); await app.close().catch(() => {});
+  });
+
+  await caso('24 Discord em segundo plano vira pop-up no canto; clicar abre a conversa certa', async () => {
+    fs.writeFileSync(path.join(DADOS, 'abas.json'), JSON.stringify({ ativa: 0, abas: [{ url: base + '/a', titulo: 'a' }] })); await abrir(); await falsos();
+    await ui.click('.at:nth-child(4)'); const d = await pag('discord.com/app'); await ate(() => d.evaluate(() => typeof avisa === 'function'));
+    ok(await d.evaluate(() => Notification.permission) === 'granted', 'sem permissão'); await ui.click('.aba:nth-child(1)'); await ate(async () => await ativa() === 'Pagina a');
+    await d.evaluate(() => { avisa('#avisos', '<b>Oi</b>, chegou o vídeo da cliente', 'c1'); avisa('Rômulo', 'Pode conferir a capa?', 'c2'); });
+    const p = await pag('/ui/pop.html'); await ate(async () => (await p.$$('.p')).length === 2); ok((await p.textContent('.p .t')).includes('<b>Oi</b>'), 'texto virou HTML'); await espera(400); await print('pop', p);
+    ok(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes('pop.html') && w.isVisible())), 'não apareceu');
+    await p.click('.p:nth-child(2)'); await ate(async () => await ativa() === 'Discord' && await d.evaluate(() => window.abriu) === 'c2'); ok((await p.$$('.p')).length === 1, 'não tirou');
+    await d.evaluate(() => vivas[0].close()); await ate(async () => !(await p.$$('.p')).length, 4000, 'sumir quando o site fecha');
+  });
+  await caso('25 site que não é do trabalho não ganha pop-up', async () => { const a = await pag('/a'); ok(await a.evaluate(() => !('_id' in new Notification('x'))), 'trocou a notificação de site comum'); });
+  await caso('26 contas: entra uma vez, cada uma na sua sessão, e guarda o canal aberto', async () => {
+    await ui.click('.at:nth-child(1)'); const c = await pag('/ui/contas.html'); await c.waitForSelector('#f');
+    await c.fill('#n', 'operacao@exemplo.com'); await c.click('#f .b1'); await ate(async () => (await ui.inputValue('#endereco')).includes('accounts.google.com'), 8000, 'abrir o login do Google'); ok(await ui.textContent('#conta') === 'operacao@exemplo.com', 'faltou mostrar a conta');
+    const id = JSON.parse(fs.readFileSync(path.join(DADOS, 'contas.json')))[0].id;
+    await app.evaluate(({ session }, id) => session.fromPartition('persist:conta-' + id).cookies.set({ url: 'https://accounts.google.com', domain: '.google.com', name: 'SID', value: 'x', secure: true, expirationDate: Date.now() / 1000 + 9999 }), id);
+    await ate(async () => /Conectada/.test(await c.textContent('.c small')), 5000, 'ver que entrou'); ok(!(await app.evaluate(({ session }) => session.fromPartition('persist:euforia').cookies.get({ name: 'SID' }))).length, 'vazou para a sessão comum');
+    await ir('https://studio.youtube.com/channel/' + UC('A')); await ate(async () => /Canal A/.test(await c.textContent('#l')), 6000, 'aprender o canal');
+  });
+  await caso('27 contas: canal abre pela conta certa e avisa se o Studio cair em outro', async () => {
+    const c = await pag('/ui/contas.html'); await ui.click('.at:nth-child(1)'); await c.click('.k .ir'); await ate(async () => (await ui.inputValue('#endereco')).endsWith(UC('A'))); ok(await ui.isHidden('#alerta'), 'avisou à toa');
+    await app.evaluate(() => { global.desvia = true; }); await ui.click('.aba.on .x'); await ate(async () => await ativa() !== 'Studio'); await ui.click('.at:nth-child(1)'); await c.click('.k .ir');
+    await ate(async () => (await ui.isVisible('#alerta')) && /Canal A/.test(await ui.textContent('#alerta')), 6000, 'avisar do canal trocado'); await app.evaluate(() => { global.desvia = false; });
+  });
+  await caso('28 contas: sair apaga o login deste PC', async () => {
+    await app.evaluate(() => { process.env.NAV_RESPOSTA = 'seguir'; }); const id = JSON.parse(fs.readFileSync(path.join(DADOS, 'contas.json')))[0].id, c = await pag('/ui/contas.html'); await ui.click('.at:nth-child(1)'); await c.click('.sai');
+    await ate(async () => /Nenhuma conta/.test(await c.textContent('#l'))); ok(!(await app.evaluate(({ session }, id) => session.fromPartition('persist:conta-' + id).cookies.get({}), id)).length, 'sobrou login'); ok(!(await ui.$$eval('.aba', (l) => l.filter((x) => x.dataset.conta).length)), 'sobrou aba'); await app.close().catch(() => {});
   });
 
   site.close(); const n = resultados.filter(Boolean).length; console.log(`\n${n}/${resultados.length}`);

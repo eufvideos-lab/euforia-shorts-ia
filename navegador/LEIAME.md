@@ -1,4 +1,4 @@
-# Euforia Cronos (antes "Navegador Euforia"; 0.4.0, 24/12/2026)
+# Euforia Cronos (antes "Navegador Euforia"; 0.5.0, 24/12/2026)
 
 Nome e logo dados pelo Henrique em 24/12: Euforia Cronos, logo na família da Euforia Play (mesmas 3 barras; a do
 meio vira o ponteiro de um mostrador). Logo em `ui/cronos.svg`, ícone em `build/`. A 0.2.0 instala em
@@ -11,6 +11,11 @@ logado até alguém sair, mostra avisos grandes da diretoria na tela e registra 
 - **Abas e atalhos**: Painel (grupoeuforia.com.br/equipe), YouTube Studio, TikTok Studio, Instagram, LinkedIn, Drive,
   Notion, WhatsApp e Erros e acertos. O atalho vai para a aba que já está aberta. Volta com as abas da última vez; aba
   parada há 1 h sai da memória (menos as de envio, conversa, com som ou onde a pessoa digitou).
+- **Contas** (`contas.js`): cada conta (Google, TikTok, Instagram, LinkedIn) tem sessão própria neste PC; login na página do
+  próprio site, o Cronos não vê nem guarda senha. Canal aberto no Studio por uma conta entra na lista dela; se o Studio cair em
+  outro canal, a barra avisa.
+- **Mensagem no canto** (`pop.js`): notificação de Discord, WhatsApp e outros sites do trabalho vira pop-up do Cronos; clicar abre
+  a conversa. Precisa da aba do site aberta e das notificações ligadas no próprio site. O texto não é gravado.
 - **De navegador**: botão direito, buscar na página (Ctrl+F), zoom, reabrir aba (Ctrl+Shift+T), arrastar abas, imprimir,
   downloads sem passar por cima de arquivo igual, pergunta antes de fechar página com envio, tela de erro própria.
 - **Logins guardados** na sessão própria (`persist:euforia`), separada do Chrome pessoal. Botão "abrir no Chrome" na

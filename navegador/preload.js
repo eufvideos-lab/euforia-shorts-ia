@@ -9,5 +9,6 @@ contextBridge.exposeInMainWorld('nav', {
   achar: inv('nav:achar'), acharFim: inv('nav:achar-fim'), zoom: inv('nav:zoom'), baixado: inv('nav:baixado'), menuAba: inv('nav:menu-aba'),
   lido: inv('aviso:lido'), abrirAviso: inv('aviso:abrir'),
   aoEstado: ouve('nav:estado'), aoAvisos: ouve('nav:avisos'), aoFocarEndereco: ouve('nav:focar-endereco'),
+  popAltura: inv('pop:altura'), popAbrir: inv('pop:abrir'), aoPop: ouve('pop:novo'), aoPopTirar: ouve('pop:tirar'),
   aoAchar: ouve('nav:abrir-achar'), aoAchado: ouve('nav:achado'), aoBaixar: ouve('nav:baixando'), aoAviso: ouve('aviso:dados'),
 });

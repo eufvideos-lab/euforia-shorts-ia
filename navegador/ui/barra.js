@@ -12,12 +12,12 @@ function noAba(id) {
 }
 function letra(ic, a) { const b = document.createElement('b'); b.textContent = (a.titulo || '?').trim()[0] || '?'; ic.replaceChildren(b); }
 function pintaIcone(n, a) {
-  const chave = a.carregando ? 'gira' : !a.url ? 'inicio' : a.icone || 'letra:' + (a.titulo || '')[0];
+  const chave = a.carregando ? 'gira' : !/^http/.test(a.url) ? 'inicio' : a.icone || 'letra:' + (a.titulo || '')[0];
   if (n._ic === chave) return; n._ic = chave;
   const ic = n.firstChild;
   if (a.carregando) { const g = document.createElement('span'); g.className = 'gira'; return ic.replaceChildren(g); }
-  if (a.url && !a.icone) return letra(ic, a);
-  const im = new Image(); im.src = a.url ? a.icone : 'logo-simbolo.svg'; im.alt = ''; im.draggable = false; im.onerror = () => letra(ic, a);
+  if (chave !== 'inicio' && !a.icone) return letra(ic, a);
+  const im = new Image(); im.src = chave !== 'inicio' ? a.icone : 'logo-simbolo.svg'; im.alt = ''; im.draggable = false; im.onerror = () => letra(ic, a);
   ic.replaceChildren(im);
 }
 function pintaAbas(s) {
@@ -28,6 +28,7 @@ function pintaAbas(s) {
     if (fila.children[i] !== n) fila.insertBefore(n, fila.children[i] || null);
     n.classList.toggle('on', a.ativa); n.classList.toggle('dorme', a.dorme); n.setAttribute('aria-selected', a.ativa);
     if (n._t !== a.titulo) { n._t = a.titulo; n.children[1].textContent = a.titulo; n.title = a.titulo; }
+    n.dataset.conta = a.conta ? a.conta.trim()[0].toUpperCase() : ''; if (a.conta) n.title = `${a.titulo}\n${a.conta}`;
     n.children[2].toggleAttribute('hidden', !a.som);
     pintaIcone(n, a);
   });
@@ -50,10 +51,14 @@ $('mais').onclick = () => nav.nova();
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 function pintaEndereco(s) {
   const i = $('endereco');
-  if (document.activeElement !== i) i.value = s.url;
-  const h = host(s.url), resto = h ? s.url.slice(s.url.indexOf(h) + h.length).replace(/^\/$/, '') : '';
+  const local = s.url.startsWith('euforia:');
+  // Com o cursor no endereço, só troca o que o próprio Cronos pôs ali: nunca o que a pessoa já começou a digitar.
+  if (document.activeElement !== i || i.value === i._posto) i.value = i._posto = local ? '' : s.url;
+  const h = local ? '' : host(s.url), resto = h ? s.url.slice(s.url.indexOf(h) + h.length).replace(/^\/$/, '') : '';
   $('bonito').replaceChildren(...(h ? [Object.assign(document.createElement('b'), { textContent: h }), resto] : []));
   $('iCad').toggleAttribute('hidden', !s.url.startsWith('https:')); $('iLupa').toggleAttribute('hidden', s.url.startsWith('https:'));
+  const conta = s.abas.find((a) => a.ativa)?.conta; $('conta').hidden = !conta; $('conta').textContent = conta || ''; $('conta').title = `Aba logada em ${conta}`;
+  $('alerta').hidden = !s.alerta; $('alerta').textContent = `Este não é o canal ${s.alerta}. Troque de conta no avatar do Studio.`;
   $('zoom').hidden = s.zoom === 100; $('zoom').textContent = s.zoom + '%';
 }
 $('endereco').onkeydown = (e) => {
@@ -61,7 +66,7 @@ $('endereco').onkeydown = (e) => {
   if (e.key === 'Escape') { e.target.value = est.url || ''; e.target.blur(); }
 };
 $('endereco').onfocus = (e) => setTimeout(() => e.target.select(), 0);
-$('endereco').onblur = () => { $('endereco').value = est.url || ''; };
+$('endereco').onblur = () => { $('endereco').value = (est.url || '').startsWith('euforia:') ? '' : est.url || ''; };
 nav.aoFocarEndereco(() => { $('endereco').focus(); $('endereco').select(); });
 $('zoom').onclick = (e) => { e.preventDefault(); nav.zoom(0); };
 
@@ -70,7 +75,7 @@ $('atalhos').innerHTML = ATALHOS.map(([i, n, , u]) => `<button class="at" data-u
 $('atalhos').onclick = (e) => { const b = e.target.closest('.at'); if (b) nav.atalho(b.dataset.u); };
 function pintaAtalhos(s) {
   const h = host(s.url), erros = /#erros/.test(s.url);
-  for (const b of $('atalhos').children) b.classList.toggle('on', !!h && host(b.dataset.u) === h && (h !== 'grupoeuforia.com.br' || (/\/equipe/.test(s.url) && /#erros/.test(b.dataset.u) === erros)));
+  for (const b of $('atalhos').children) b.classList.toggle('on', b.dataset.u === s.url || !!h && host(b.dataset.u) === h && (h !== 'grupoeuforia.com.br' || (/\/equipe/.test(s.url) && /#erros/.test(b.dataset.u) === erros)));
 }
 
 /* ---------- botões */
@@ -84,7 +89,7 @@ nav.aoEstado((s) => {
   est = s;
   if (!arrasta) pintaAbas(s);
   pintaEndereco(s); pintaAtalhos(s);
-  $('voltar').disabled = !s.voltar; $('avancar').disabled = !s.avancar; $('externo').disabled = !s.url;
+  $('voltar').disabled = !s.voltar; $('avancar').disabled = !s.avancar; $('externo').disabled = !/^http/.test(s.url);
   $('iRec').toggleAttribute('hidden', s.carregando); $('iPara').toggleAttribute('hidden', !s.carregando); $('recarregar').title = s.carregando ? 'Parar' : 'Recarregar (F5)';
   $('mensagens').classList.toggle('on', s.painelAberto); $('painel').hidden = !s.painelAberto;
   $('ini').textContent = (s.pessoa || 'E').trim()[0].toUpperCase(); $('ini').title = `${s.pessoa} · Cronos ${s.versao}`;

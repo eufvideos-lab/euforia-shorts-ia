@@ -40,6 +40,10 @@ body{height:100vh;overflow:hidden;user-select:none}
 .end .bonito{position:absolute;inset:0;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cinza);pointer-events:none}
 .end .bonito b{color:var(--off);font-weight:500}
 .end:focus-within .bonito{display:none}.end:not(:focus-within) input:not(:placeholder-shown){opacity:0}
+.conta{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:24px;line-height:24px;padding:0 9px;border-radius:6px;background:var(--p3);font-size:12px;font-weight:600;flex:none}
+.alerta{height:27px;line-height:27px;padding:0 12px;border-radius:7px;background:var(--brasa);color:#fff;font-size:12.5px;font-weight:600;white-space:nowrap;flex:none}
+.aba:not([data-conta=""])::after{content:attr(data-conta);order:3;width:17px;height:17px;border-radius:50%;background:var(--p3);color:var(--off);font:700 10px/17px Inter,sans-serif;text-align:center;flex:none}
+.aba .x{order:4}
 .zoom{height:24px;padding:0 9px;border-radius:6px;background:var(--p3);font-size:12px;font-variant-numeric:tabular-nums}
 .msg{height:34px;padding:0 12px 0 10px;border-radius:9px;display:flex;align-items:center;gap:8px;font-weight:550;font-size:13px;margin-left:2px}
 .msg:hover,.msg.on{background:var(--p3)}
@@ -98,13 +102,14 @@ body{height:100vh;overflow:hidden;user-select:none}
   <button class="bt" id="recarregar" title="Recarregar (F5)" aria-label="Recarregar"><svg viewBox="0 0 24 24" id="iRec"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><svg viewBox="0 0 24 24" id="iPara" hidden><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <button class="bt" id="casa" title="Início" aria-label="Início"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
   <label class="end"><svg viewBox="0 0 24 24" id="iLupa"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><svg viewBox="0 0 24 24" id="iCad" hidden><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-    <span class="campo"><input id="endereco" placeholder="Pesquisar ou digitar o endereço" spellcheck="false" autocomplete="off" aria-label="Endereço"><span class="bonito" id="bonito"></span></span>
+    <span class="conta" id="conta" hidden></span><span class="campo"><input id="endereco" placeholder="Pesquisar ou digitar o endereço" spellcheck="false" autocomplete="off" aria-label="Endereço"><span class="bonito" id="bonito"></span></span>
     <button class="zoom" id="zoom" title="Voltar ao tamanho normal (Ctrl+0)" hidden></button></label>
   <button class="bt" id="externo" title="Abrir esta página no Chrome (se o site recusar o login aqui)" aria-label="Abrir no Chrome"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
   <button class="msg" id="mensagens"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Mensagens<span class="n" id="badge" hidden></span></button>
   <span class="av" id="ini" title=""></span>
 </div>
 <div class="linha3"><nav class="atalhos" id="atalhos" aria-label="Atalhos de trabalho"></nav>
+  <span class="alerta" id="alerta" hidden></span>
   <button class="nova" id="nova" hidden></button>
   <button class="baixa" id="baixa" hidden><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span class="nm" id="bNome"></span><span class="st" id="bEst"></span><i id="bPct"></i></button>
   <div class="acha" id="acha" hidden><input id="achaTxt" placeholder="Buscar na página" aria-label="Buscar na página"><span id="achaN"></span>

@@ -6,7 +6,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { version } = require('./package.json');
 
-const ARQUIVOS = ['arranque.js', 'main.js', 'atualizar.js', 'ponte.js', 'preload.js', 'preload-inicio.js', 'ui', 'build/icon.png'];
+const ARQUIVOS = ['arranque.js', 'main.js', 'atualizar.js', 'contas.js', 'pop.js', 'ponte.js', 'preload.js', 'preload-inicio.js', 'ui', 'build/icon.png', 'build/icon.ico'];
 const NOME = 'Euforia Cronos';
 
 /** Junta o código num arquivo só (abre mais rápido e copia de uma vez). */
