@@ -4917,7 +4917,7 @@ setInterval(() => { if (D && view === 'conversas' && !document.hidden && VIEWS.c
 setInterval(() => { if (D && view === 'conversas' && CVA && !document.hidden && VIEWS.conversas.pode()) abrirConversa(CVA, true); }, 15000);
 
 // Aba fica escondida até o Henrique aprovar a prévia (na demonstração ela aparece).
-const ERROS_NO_AR = false;
+const ERROS_NO_AR = true;
 // Erros e acertos da semana (24/12/2026, pedido do Henrique): "toda vez que eles fizerem uma cagada, tem uma reclamação lá e o que
 // fazer para não repetir, e também os acertos para incentivar a continuar". Fonte: tabela equipe_erros_acertos (Postgres), lida e
 // marcada pelo fluxo euforia-painel-erros. O detector (fluxo "Equipe | Detectar erros e acertos") preenche sozinho a partir de
