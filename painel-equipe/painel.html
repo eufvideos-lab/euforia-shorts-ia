@@ -600,6 +600,44 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 .dica-lista>div{background:var(--surface-2);border-radius:14px;padding:14px 18px}.dica-lista h3{margin:0 0 8px;font-size:15px}.dica-lista ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .ln-alerta{display:flex;flex-direction:column;gap:6px;background:var(--bad-soft);color:var(--bad);border-radius:10px;padding:12px 14px;font-size:15px}
 .ln-seta{align-self:center;color:var(--accent);font-size:22px;font-weight:800}
+/* Erros e acertos da semana (24/12/2026) */
+.eaplacar{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:14px}
+.eapes{all:unset;box-sizing:border-box;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--surface);cursor:pointer}
+.eapes[disabled]{cursor:default}
+.eapes.sel{border-color:var(--accent);background:var(--accent-soft)}
+.eanome{font-weight:800;font-size:18px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.eapts{font:900 40px/1 Archivo,Inter,sans-serif;color:var(--ok)}
+.eapts.neg{color:var(--bad)}
+.eapts small{font:600 14px Inter,sans-serif;color:var(--muted);margin-left:4px}
+.eanums{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600}
+.eanums .ok{color:var(--ok)} .eanums .bad{color:var(--bad)} .eanums .warn{color:var(--warn)}
+.eabar{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.eabar span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#FFB37F);border-radius:99px}
+.eaaviso{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:var(--bad-soft);color:var(--bad);font-weight:700}
+.eaitem{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:12px;padding:14px 16px;background:var(--surface);margin-bottom:10px;list-style:none}
+.eaitem.erro{border-left-color:var(--bad)}
+.eaitem.rasc{border-style:dashed;opacity:.92}
+.eaitem .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.eaitem .t{font-weight:800;font-size:16px}
+.eaitem .act{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.eaico{font-size:26px;line-height:1}
+.eatx{margin:0;color:var(--ink)}
+.eaquote{margin:0;padding:8px 12px;border-left:3px solid var(--line);color:var(--muted);font-style:italic;background:var(--surface-2);border-radius:0 8px 8px 0}
+.earegra{padding:10px 12px;border-radius:10px;background:var(--warn-soft)}
+.earegra.ok{background:var(--ok-soft)}
+.earegra b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.earegra p{margin:0;font-weight:600}
+.eaent{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.eaent textarea{width:100%;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.eanovo{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:10px 14px}
+.eanovo summary{cursor:pointer;font-weight:700}
+.eanovo textarea,.eanovo input,.eanovo select{width:100%}
+.eacont{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2)}
+.eacont>b{font-size:13px}.eacont p{margin:2px 0 0}
+.eacresp{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--bad-soft)}
+.eacresp.aceita{background:var(--ok-soft)}
+.eacresp b{font-size:13px}
+@media (max-width:640px){.eaitem{flex-direction:column}.eaitem .act{flex-direction:row;flex-wrap:wrap}}
 </style>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-14 -28 178 178'%3E%3Crect x='-14' y='-28' width='178' height='178' rx='36' fill='%23050505'/%3E%3Cpath fill='%23FF6518' d='M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z'/%3E%3C/svg%3E"><style id="play-skin">h1,h2,h3{font-stretch:125%;letter-spacing:-.01em}.btn-main{text-shadow:none;box-shadow:none}</style></head>
 <body>
@@ -651,7 +689,10 @@ kbd{font-family:var(--f-mono);font-size:11px;border:1px solid currentColor;borde
 const BASE = 'https://n8n.grupoeuforia.tech/webhook/';
 const Q = new URLSearchParams(location.search);
 const DEMO = Q.get('demo') === '1';
-const U = DEMO ? 'demo' : (Q.get('u') || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+// Atalho do Euforia Cronos (24/12/2026): o link fixo grupoeuforia.com.br/equipe#erros vem sem ?u=; usa o último login deste aparelho.
+const U_ULT = (() => { try { return localStorage.getItem('painel-ultimo-u') || ''; } catch (e) { return ''; } })();
+const U = DEMO ? 'demo' : (Q.get('u') || U_ULT).toLowerCase().replace(/[^0-9a-f]/g, '');
+try { if (!DEMO && Q.get('u')) localStorage.setItem('painel-ultimo-u', U); } catch (e) {}
 const KEY = 'painel-pin-' + U;
 const ETAPAS = ['A fazer','Fazendo','Em revisão','Ajustes','Aguardando cliente','Aprovado','Agendado','Postado'];
 // Feito (05/11/2026): fim do que não vai ao ar (roteiro, página, apresentação...). Fica logo depois de Aprovado.
@@ -801,6 +842,7 @@ let CL = null, CLQ = '', CLF = '', CLO = 'atencao';
 let EV = null, EVJ = '', EVP = '1', EVT = '';
 let DD = null, MM = null, PF = 'abertos', PQ = '', TQ = '', TS = '', TP = '', TT = '', MQ = '', MW = '';
 try { PIN = localStorage.getItem(KEY) || ''; view = localStorage.getItem('painel-view') || ''; } catch (e) {}
+if (/erros/.test(location.hash)) view = 'erros';
 // Link de um clique (21/12/2026, pedido do Henrique para o espelho): ?u=token#pin=1234 já entra com o PIN e tira o PIN da barra de endereço.
 { const hp = (location.hash.match(/pin=(\d{4,6})/) || [])[1]; if (hp && U && !DEMO) { PIN = hp; try { localStorage.setItem(KEY, hp); } catch (e) {} try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } }
 if (DEMO) PIN = '0000';
@@ -852,6 +894,7 @@ async function carregar(silencioso){
     if (VIEWS.calls.pode() && !CC) carregarCalls();
     if (VIEWS.conversas.pode() && !CV) carregarConversas(true);
     if (diretor()) carregarDiretor();
+    if (VIEWS.erros.pode() && !EA) carregarErros();
   } catch (e) {
     if (!D) { tela('tela-aviso'); $('#aviso-t').textContent = 'Não abriu agora'; $('#aviso-p').textContent = 'Confira a internet e tente de novo em alguns minutos. Se continuar, avise a diretoria.'; }
   }
@@ -1452,6 +1495,7 @@ function linhaEquipeLista(i){
 const VIEWS = {
   linha: { nome: '▶ Minha estação', pode: () => linhaLigada() && !diretor(), badge: () => linhaFila().length, html(){ return linhaHtml(); } },
   linhaeq: { nome: '▶ A linha da equipe', pode: () => linhaLigada() && diretor(), badge: () => 0, html(){ return linhaEquipeHtml(); } },
+  erros: { nome: '🏆 Erros e acertos', pode: () => ERROS_NO_AR || DEMO, badge: () => EA && EA.itens ? (diretor() ? EA.itens.filter(i => i.status === 'rascunho').length : EA.itens.filter(i => i.tipo === 'erro' && i.pessoa === primeiro() && !i.entendido_em && i.status !== 'rascunho').length) : 0, html(){ return errosHtml(); } },
   geral: { nome: 'Visão geral', pode: diretor,
     html(){
       if (!DD) return `<div class="head"><div><p class="eyebrow">Diretoria</p><h1>Visão geral</h1></div></div><p class="sub">Carregando a operação…</p>`;
@@ -2320,9 +2364,10 @@ function render(){
   // Modo linha (19/12/2026, Henrique): todas as abas continuam; a Minha estação fica em destaque no topo e o resto
   // fica recolhido em "Mais ferramentas" até a pessoa abrir. A aba aberta aparece mesmo com o resto recolhido.
   const abas = Object.keys(VIEWS).filter(abaOk), est = abas.includes('linha') ? 'linha' : '';
+  const fixa = abas.includes('erros') ? ['erros'] : [];
   if (est) {
-    const resto = abas.filter(k => k !== est), bMais = resto.reduce((n, k) => n + (k === view ? 0 : (VIEWS[k].badge ? Number(VIEWS[k].badge()) || 0 : 0)), 0);
-    $('#nav').innerHTML = `<div class="nav-est">${botaoAba(est)}</div>
+    const resto = abas.filter(k => k !== est && !fixa.includes(k)), bMais = resto.reduce((n, k) => n + (k === view ? 0 : (VIEWS[k].badge ? Number(VIEWS[k].badge()) || 0 : 0)), 0);
+    $('#nav').innerHTML = `<div class="nav-est">${botaoAba(est)}${fixa.map(botaoAba).join('')}</div>
       <button class="nav-mais" data-navmais type="button" aria-expanded="${NAV_MAIS}"><span>${NAV_MAIS ? '▾' : '▸'} Mais ferramentas</span>${!NAV_MAIS && bMais ? `<span class="badge">${bMais}</span>` : ''}</button>
       ${(NAV_MAIS ? resto : resto.filter(k => k === view)).map(botaoAba).join('')}`;
   } else $('#nav').innerHTML = abas.map(botaoAba).join('');
@@ -4836,7 +4881,160 @@ document.addEventListener('click', async e => {
 setInterval(() => { if (D && view === 'conversas' && !document.hidden && VIEWS.conversas.pode()) carregarConversas(true); }, 30000);
 setInterval(() => { if (D && view === 'conversas' && CVA && !document.hidden && VIEWS.conversas.pode()) abrirConversa(CVA, true); }, 15000);
 
+// Aba fica escondida até o Henrique aprovar a prévia (na demonstração ela aparece).
+const ERROS_NO_AR = false;
+// Erros e acertos da semana (24/12/2026, pedido do Henrique): "toda vez que eles fizerem uma cagada, tem uma reclamação lá e o que
+// fazer para não repetir, e também os acertos para incentivar a continuar". Fonte: tabela equipe_erros_acertos (Postgres), lida e
+// marcada pelo fluxo euforia-painel-erros. O detector (fluxo "Equipe | Detectar erros e acertos") preenche sozinho a partir de
+// promessas, reclamações e elogios nos grupos; a diretoria também lança à mão. Erro só aparece para a equipe depois que a diretoria
+// publica (rascunho = só diretoria). Pontos: acerto +10, erro -10, erro com "Entendi" +4 de volta, erro repetido na semana -5.
+let EA = null, EAS = '', EAP = '', EAF = '', EAABRE = '', EACONT = '', EARESP = '';
+// Contestação (24/12/2026, Henrique): a pessoa explica a parte dela; a diretoria responde "não faz sentido, o erro continua"
+// ou agradece pelo trabalho e tira o erro do placar. A resposta nunca pede desculpas (trava abaixo, também no fluxo).
+const EA_RESP = {
+  mantido: 'Lemos a sua explicação. Não faz sentido: o erro continua valendo e foi seu. Leia o "Como não repetir" e marque Entendi.',
+  aceita: 'Obrigado pela explicação e pelo trabalho. Este erro sai do seu placar.' };
+const EA_DESCULPA = /desculp|perd[aã]o|foi mal|lament|erramos|nossa culpa|culpa (foi )?nossa/i;
+const EA_PESSOAS = ['Rômulo', 'Ismael'];
+async function carregarErros(semana){
+  if (carregarErros.indo) return; carregarErros.indo = true;
+  try { const r = await api('euforia-painel-erros', { acao: 'listar', semana: semana || EAS || '' }); EA = r && r.ok ? r : { erro: true }; if (EA.semana) EAS = EA.semana; }
+  catch (e) { EA = { erro: true }; }
+  carregarErros.indo = false;
+  if (!ocupado && view === 'erros') render();
+}
+const eaSemTxt = s => { const a = dia(s); if (!a) return ''; const f = new Date(a); f.setDate(f.getDate() + 6); const o = { day: '2-digit', month: '2-digit' }; return a.toLocaleDateString('pt-BR', o) + ' a ' + f.toLocaleDateString('pt-BR', o); };
+const eaMeus = () => diretor() ? (EAP ? EA.itens.filter(i => i.pessoa === EAP) : EA.itens) : EA.itens.filter(i => i.pessoa === primeiro() || i.pessoa === 'Equipe' || i.tipo === 'acerto');
+function eaPlacar(){
+  const P = EA.placar || {};
+  const nomes = diretor() ? Object.keys(P) : [primeiro()].filter(n => P[n]);
+  const lider = Object.entries(P).filter(([n]) => n !== 'Escritório').sort((a, b) => b[1].pontos - a[1].pontos)[0];
+  return `<div class="eaplacar">${nomes.map(n => { const x = P[n]; const ouro = x.erros_abertos === 0 && x.acertos >= 3;
+    return `<button class="eapes ${EAP === n ? 'sel' : ''}" data-eap="${esc(n)}" ${diretor() ? '' : 'disabled'}>
+      <span class="eanome">${esc(n)}${lider && lider[0] === n && x.pontos > 0 ? ' 🥇' : ''}${ouro ? ' <span class="chip ok">Semana de ouro</span>' : ''}</span>
+      <span class="eapts ${x.pontos < 0 ? 'neg' : ''}">${x.pontos > 0 ? '+' : ''}${x.pontos}<small> pontos</small></span>
+      <span class="eanums"><span class="ok">✅ ${x.acertos} acerto${x.acertos === 1 ? '' : 's'}</span><span class="bad">⚠️ ${x.erros} erro${x.erros === 1 ? '' : 's'}</span>${x.erros_abertos ? `<span class="warn">${x.erros_abertos} sem "Entendi"</span>` : x.erros ? '<span class="ok">todos entendidos</span>' : ''}</span>
+      <span class="eabar"><span style="width:${Math.max(4, Math.min(100, 50 + x.pontos))}%"></span></span>
+      ${x.dias_sem_erro !== undefined && x.dias_sem_erro !== null ? `<span class="sub">${x.dias_sem_erro ? x.dias_sem_erro + ' dia' + (x.dias_sem_erro === 1 ? '' : 's') + ' sem erro novo' : 'Erro novo hoje'}</span>` : ''}
+    </button>`; }).join('')}</div>`;
+}
+function eaItem(i){
+  const erro = i.tipo === 'erro', rasc = i.status === 'rascunho', meu = i.pessoa === primeiro(), aberto = EAABRE === String(i.id);
+  const jaAplaudi = (i.aplausos || []).includes(primeiro());
+  return `<li class="eaitem ${erro ? 'erro' : 'acerto'} ${rasc ? 'rasc' : ''}">
+    <div class="eaico">${erro ? '⚠️' : '🏆'}</div>
+    <div class="main">
+      <span class="meta">${rasc ? '<span class="chip warn">Rascunho · só a diretoria vê</span>' : ''}<span class="chip ${erro ? 'red' : 'ok'}">${erro ? 'Erro' : 'Acerto'}</span>${i.gravidade === 'grave' ? '<span class="chip red">🚨 Grave · vale o dobro</span>' : ''}${i.contestacao && !i.contestacao.decisao ? '<span class="chip warn">Contestado</span>' : ''}${diretor() || i.pessoa === 'Equipe' ? `<span class="chip org">${esc(i.pessoa)}</span>` : ''}${i.cliente ? `<span class="chip">${esc(i.cliente)}</span>` : ''}${i.repetido ? '<span class="chip red">Repetiu na semana</span>' : ''}<span class="sub">${esc(i.quando || '')}</span></span>
+      <span class="t">${esc(i.titulo)}</span>
+      ${i.o_que ? `<p class="eatx">${esc(i.o_que)}</p>` : ''}
+      ${i.reclamacao ? `<blockquote class="eaquote">${esc(i.reclamacao)}</blockquote>` : ''}
+      ${erro && i.regra ? `<div class="earegra"><b>Como não repetir</b><p>${esc(i.regra)}</p></div>` : ''}
+      ${!erro && i.regra ? `<div class="earegra ok"><b>Continue assim</b><p>${esc(i.regra)}</p></div>` : ''}
+      ${erro && i.entendido_em ? `<p class="sub" style="margin:6px 0 0">✔ ${esc(i.pessoa)} marcou "Entendi" em ${esc(i.entendido_em)}${i.compromisso ? `: <i>"${esc(i.compromisso)}"</i>` : ''}</p>` : ''}
+      ${erro && i.contestacao ? `<div class="eacont"><b>Contestação de ${esc(i.contestacao.por || i.pessoa)}${i.contestacao.em ? ' · ' + esc(i.contestacao.em) : ''}</b><p>${esc(i.contestacao.texto)}</p>
+        ${i.contestacao.decisao ? `<div class="eacresp ${i.contestacao.decisao}"><b>${i.contestacao.decisao === 'aceita' ? '✔ Diretoria: contestação aceita, erro fora do placar' : '✖ Diretoria: o erro continua'}</b><p>${esc(i.contestacao.resposta || '')}</p></div>`
+          : diretor() ? (EARESP === String(i.id) ? `<div class="eaent"><label for="eacresp">Resposta da diretoria</label><textarea id="eacresp" rows="3"></textarea>
+              <div class="actions"><button class="btn" data-eacmod="mantido">Texto: não faz sentido</button><button class="btn" data-eacmod="aceita">Texto: agradecer</button></div>
+              <div class="actions"><button class="btn primary" data-eacdec="mantido|${i.id}">Manter o erro</button><button class="btn primary" data-eacdec="aceita|${i.id}" style="background:var(--ok);border-color:var(--ok)">Aceitar e agradecer</button><button class="btn" data-eafecha>Voltar</button></div></div>`
+            : `<div class="actions"><button class="btn primary" data-eacabre="${i.id}">Responder a contestação</button></div>`) : '<p class="sub" style="margin:4px 0 0">Em análise pela diretoria.</p>'}</div>` : ''}
+      ${EACONT === String(i.id) ? `<div class="eaent"><label for="eactx">Explique a sua parte: o que aconteceu do seu lado?</label>
+        <textarea id="eactx" rows="3" placeholder="Fatos, datas e o que você fez. A diretoria lê e responde aqui."></textarea>
+        <div class="actions"><button class="btn primary" data-eacok="${i.id}">Enviar contestação</button><button class="btn" data-eafecha>Voltar</button></div></div>` : ''}
+      ${!erro && (i.aplausos || []).length ? `<p class="sub" style="margin:6px 0 0">👏 ${esc(i.aplausos.join(', '))}</p>` : ''}
+      ${aberto ? `<div class="eaent"><label for="eacomp">Com as suas palavras: o que você vai fazer da próxima vez?</label>
+        <textarea id="eacomp" rows="2" placeholder="Ex.: só passo data no grupo depois de ver o material na pasta e o card com prazo."></textarea>
+        <div class="actions"><button class="btn primary" data-eaok="${i.id}">Entendi, não vou repetir</button><button class="btn" data-eafecha>Voltar</button></div></div>` : ''}
+    </div>
+    <span class="act">
+      ${erro && meu && !i.entendido_em && !rasc && !aberto && !EACONT && !(i.contestacao && !i.contestacao.decisao) && !(i.contestacao && i.contestacao.decisao === 'aceita') ? `<button class="btn primary" data-eaent="${i.id}">Entendi</button>` : ''}
+      ${erro && meu && !i.contestacao && !i.entendido_em && !rasc && !aberto && EACONT !== String(i.id) ? `<button class="btn" data-eacon="${i.id}">Contestar</button>` : ''}
+      ${!erro && !rasc && !jaAplaudi && !meu && !ESPELHO() ? `<button class="btn" data-eaapl="${i.id}">👏 Aplaudir</button>` : ''}
+      ${diretor() && rasc ? `${i.pessoa !== 'Escritório' ? `<button class="btn primary" data-eapub="${i.id}">Publicar</button>` : ''}<button class="btn" data-eades="${i.id}">Descartar</button>` : ''}
+      ${diretor() && !rasc ? `<button class="btn" data-eades="${i.id}" title="Tirar do painel">Tirar</button>` : ''}
+      ${i.link ? `<a class="btn" href="${esc(i.link)}" target="_blank" rel="noopener">Ver</a>` : ''}
+    </span></li>`;
+}
+function eaNovoForm(){
+  return `<details class="eanovo"><summary>+ Lançar erro ou acerto à mão</summary>
+    <div class="filtros" style="flex-wrap:wrap">
+      <label>Tipo<select id="ean-tipo"><option value="erro">Erro</option><option value="acerto">Acerto</option></select></label>
+      <label>Quem<select id="ean-pes">${EA_PESSOAS.concat(['Equipe']).map(n => `<option>${n}</option>`).join('')}</select></label>
+      <label>Cliente<input id="ean-cli" type="text" placeholder="Opcional"></label>
+      <label style="flex:1 1 100%">Título (o que aconteceu, numa linha)<input id="ean-tit" type="text" maxlength="160"></label>
+      <label style="flex:1 1 100%">Detalhe<textarea id="ean-oque" rows="2"></textarea></label>
+      <label style="flex:1 1 100%">O que o cliente disse (opcional)<textarea id="ean-rec" rows="2"></textarea></label>
+      <label style="flex:1 1 100%">Como não repetir / continue assim<textarea id="ean-reg" rows="2"></textarea></label>
+      <label style="flex:1 1 100%">Link (opcional)<input id="ean-link" type="url" placeholder="https://"></label>
+    </div>
+    <label class="sub" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="ean-grave"> 🚨 Erro grave (vale o dobro)</label>
+    <label class="sub" style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" id="ean-pub"> Publicar já para a equipe</label>
+    <button class="btn primary" data-eanovo>Salvar</button></details>`;
+}
+function errosHtml(){
+  const topo = `<div class="head"><div><p class="eyebrow">${EA && EA.semana ? 'Semana de ' + esc(eaSemTxt(EA.semana)) : 'Semana atual'}</p><h1>Erros e acertos</h1></div>
+    <p class="sub">${diretor() ? 'O que a equipe errou e acertou na semana. O detector lança sozinho como rascunho; só vai para a equipe depois que você publica.' : 'Cada erro mostra o que aconteceu e como não repetir. Marque "Entendi" e recupere pontos. Cada acerto soma pontos: continue fazendo.'}</p></div>`;
+  if (!EA) { carregarErros(); return topo + '<p class="sub">Carregando a semana…</p>'; }
+  if (EA.erro) return topo + '<p class="empty">Não consegui ler agora. Tente de novo em alguns minutos.</p>';
+  const sem = (EA.semanas || []).map(s => `<button data-eas="${s}" aria-selected="${s === EA.semana}">${esc(eaSemTxt(s))}</button>`).join('');
+  const L = eaMeus().filter(i => !EAF || (EAF === 'rasc' ? i.status === 'rascunho' : i.tipo === EAF && i.status !== 'rascunho'));
+  const erros = L.filter(i => i.tipo === 'erro'), acertos = L.filter(i => i.tipo === 'acerto');
+  const nr = EA.itens.filter(i => i.status === 'rascunho').length;
+  const fil = `<div class="svseg" style="margin-top:12px"><button data-eaf="" aria-selected="${!EAF}">Tudo</button><button data-eaf="erro" aria-selected="${EAF === 'erro'}">Erros</button><button data-eaf="acerto" aria-selected="${EAF === 'acerto'}">Acertos</button>${diretor() ? `<button data-eaf="rasc" aria-selected="${EAF === 'rasc'}">Rascunhos · ${nr}</button>` : ''}</div>`;
+  const pend = !diretor() ? erros.filter(i => i.pessoa === primeiro() && !i.entendido_em).length : 0;
+  return topo + eaPlacar() + (pend ? `<p class="eaaviso">Você tem ${pend} erro${pend === 1 ? '' : 's'} esperando o seu "Entendi". Leia o "Como não repetir" e marque.</p>` : '')
+    + `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">${sem ? `<div class="svseg" style="margin-top:12px;flex-wrap:wrap">${sem}</div>` : ''}${fil}</div>`
+    + (diretor() ? eaNovoForm() : '')
+    + `<section class="group"><h2>⚠️ Erros <span class="count">${erros.length}</span></h2>${erros.length ? `<ul class="rows">${erros.map(eaItem).join('')}</ul>` : '<p class="empty">Nenhum erro nesta semana. Assim que se faz.</p>'}</section>
+    <section class="group"><h2>🏆 Acertos <span class="count">${acertos.length}</span></h2>${acertos.length ? `<ul class="rows">${acertos.map(eaItem).join('')}</ul>` : '<p class="empty">Nenhum acerto lançado ainda nesta semana.</p>'}</section>
+    <p class="note">Pontos: acerto +10 · erro −10 (grave −20) · erro com "Entendi" devolve +4 · contestação aceita tira o erro · o mesmo erro duas vezes na semana tira mais 5. Semana de ouro = 3 acertos ou mais e nenhum erro sem "Entendi". O placar zera toda segunda.</p>`;
+}
+async function eaAcao(body, ok){
+  if (ocupado) return; ocupado = true;
+  try { const r = await api('euforia-painel-erros', Object.assign({ semana: EAS }, body)); ocupado = false;
+    if (r && r.ok) { if (r.itens) { EA = r; } toast(ok); EAABRE = ''; if (!r.itens) { EA = null; carregarErros(EAS); } else render(); }
+    else toast(r && r.motivo === 'espelho' ? MOTIVO.espelho : 'Não deu agora. Tente de novo.'); }
+  catch (e) { ocupado = false; toast('Não deu agora. Tente de novo.'); }
+}
+document.addEventListener('click', e => {
+  if (view !== 'erros') return;
+  const g = s => e.target.closest('#main ' + s);
+  let b;
+  if ((b = g('[data-eas]'))) { EA = null; EAS = b.dataset.eas; carregarErros(EAS); render(); return; }
+  if ((b = g('[data-eaf]'))) { EAF = b.dataset.eaf; render(); return; }
+  if ((b = g('[data-eap]'))) { EAP = EAP === b.dataset.eap ? '' : b.dataset.eap; render(); return; }
+  if ((b = g('[data-eaent]'))) { EAABRE = b.dataset.eaent; render(); const t = $('#eacomp'); if (t) t.focus(); return; }
+  if (g('[data-eafecha]')) { EAABRE = ''; EACONT = ''; EARESP = ''; render(); return; }
+  if ((b = g('[data-eacon]'))) { EACONT = b.dataset.eacon; EAABRE = ''; render(); const t = $('#eactx'); if (t) t.focus(); return; }
+  if ((b = g('[data-eacok]'))) { const c = (($('#eactx') || {}).value || '').trim(); if (c.length < 20) { toast('Explique com um pouco mais de detalhe.'); return; } EACONT = ''; eaAcao({ acao: 'contestar', id: b.dataset.eacok, texto: c.slice(0, 1200) }, 'Contestação enviada à diretoria.'); return; }
+  if ((b = g('[data-eacabre]'))) { EARESP = b.dataset.eacabre; render(); return; }
+  if ((b = g('[data-eacmod]'))) { const t = $('#eacresp'); if (t) { t.value = EA_RESP[b.dataset.eacmod]; t.focus(); } return; }
+  if ((b = g('[data-eacdec]'))) { const [dec, id] = b.dataset.eacdec.split('|'); const r = (($('#eacresp') || {}).value || '').trim() || EA_RESP[dec];
+    if (EA_DESCULPA.test(r)) { toast('Sem pedir desculpas: tire "desculpa", "perdão" e parecidos da resposta.'); return; }
+    EARESP = ''; eaAcao({ acao: 'responder_contestacao', id, decisao: dec, resposta: r.slice(0, 800) }, dec === 'aceita' ? 'Aceita. O erro saiu do placar.' : 'Resposta enviada. O erro continua.'); return; }
+  if ((b = g('[data-eaok]'))) { const c = ($('#eacomp') || {}).value || ''; if (c.trim().length < 10) { toast('Escreva em uma frase o que você vai fazer diferente.'); return; } eaAcao({ acao: 'entendi', id: b.dataset.eaok, compromisso: c.trim().slice(0, 400) }, 'Anotado. +4 pontos de volta.'); return; }
+  if ((b = g('[data-eaapl]'))) { eaAcao({ acao: 'aplaudir', id: b.dataset.eaapl }, '👏 Aplauso registrado.'); return; }
+  if ((b = g('[data-eapub]'))) { eaAcao({ acao: 'publicar', id: b.dataset.eapub }, 'Publicado para a equipe.'); return; }
+  if ((b = g('[data-eades]'))) { eaAcao({ acao: 'descartar', id: b.dataset.eades }, 'Tirado do painel.'); return; }
+  if (g('[data-eanovo]')) { const v = id => (($('#' + id) || {}).value || '').trim();
+    if (v('ean-tit').length < 5) { toast('Escreva o título.'); return; }
+    eaAcao({ acao: 'novo', tipo: v('ean-tipo'), pessoa: v('ean-pes'), cliente: v('ean-cli'), titulo: v('ean-tit'), o_que: v('ean-oque'), reclamacao: v('ean-rec'), regra: v('ean-reg'), link: v('ean-link'), gravidade: ($('#ean-grave') || {}).checked ? 'grave' : '', publicar: !!($('#ean-pub') || {}).checked }, 'Lançado.'); }
+});
+setInterval(() => { if (D && view === 'erros' && !document.hidden && !EAABRE && !ocupado) carregarErros(EAS); }, 180000);
+
 // Demonstração (?demo=1): dados de exemplo, nada é enviado.
+// Mesma conta do fluxo euforia-painel-erros (nó "Montar resposta"); usada só na demonstração.
+function eaPlacarCalc(itens, dir){
+  const P = {}; const nomes = ['Rômulo', 'Ismael'].concat(dir ? ['Escritório'] : []);
+  for (const n of nomes) P[n] = { pontos: 0, acertos: 0, erros: 0, erros_abertos: 0, dias_sem_erro: null };
+  const vistos = {};
+  for (const i of itens) { const x = P[i.pessoa]; if (!x) continue;
+    if (i.tipo === 'acerto') { x.acertos++; x.pontos += 10; continue; }
+    if (i.contestacao && i.contestacao.decisao === 'aceita') continue;
+    const peso = i.gravidade === 'grave' ? 2 : 1;
+    x.erros++; x.pontos -= 10 * peso; if (i.entendido_em) x.pontos += 4; else x.erros_abertos++;
+    const k = i.pessoa + '|' + (i.regra_tipo || i.id); if (vistos[k]) { x.pontos -= 5; i.repetido = true; } vistos[k] = 1; }
+  return P;
+}
 function demoApi(path, b){
   const wait = v => new Promise(r => setTimeout(() => r(v), 350));
   if (path === 'euforia-painel-saldo') { const L = (cliente, trilha, plano, inicio, fim, sr, lc, le, sc, se, fr, situacao, obs) => ({ cliente, trilha, plano, faixa: 'B', inicio, fim, semanas_restantes: sr, longos_contratados: lc, longos_entregues: le, saldo_longos: lc === null ? null : lc - le, shorts_contratados: sc, shorts_entregues: se, saldo_shorts: sc === null ? null : sc - se, carrosseis_contratados: lc, carrosseis_entregues: 0, saldo_carrosseis: lc, semanas_a_frente: fr, ultimo_longo_pronto: fr ? '2026-12-24' : null, situacao, obs: obs || '' });
@@ -4846,6 +5044,59 @@ function demoApi(path, b){
       L('Cliente Exemplo C', '4 Assessoria 4 semanas à frente', 'Anual', '2026-05-07', '2027-05-07', 20, 40, 7, 120, 3, 4, '4 semanas à frente'),
       L('Cliente Exemplo D', '4 Assessoria 4 semanas à frente', 'Semestral', '2026-09-24', '2027-03-24', 14, 20, 6, 60, 1, 1, 'adiantado 1 sem.'),
       L('Cliente Exemplo E', '4 Assessoria 4 semanas à frente', 'Anual', '2026-06-05', '2027-06-05', 24, 40, 0, 120, 0, 0, 'nada programado')] }); }
+  if (path === 'euforia-painel-erros') {
+    // Prévia de 24/12/2026 com os casos reais da semana de 21/12 (promessas do banco 🗓️ Promessas e mensagens dos grupos).
+    if (!demoApi.EA) demoApi.EA = [
+      { id: 1, semana: '2026-12-21', pessoa: 'Rômulo', tipo: 'erro', status: 'rascunho', cliente: 'Além do CNPJ', quando: 'ter 22/12 17:05', fonte: 'diretoria', regra_tipo: 'promessa_sem_material',
+        gravidade: 'grave',
+        titulo: 'Prometeu entrega no meio do recesso sem falar com ninguém',
+        o_que: 'Em 22/12 às 17h05 foi dito no grupo que a retrospectiva ficaria pronta "até amanhã", ou seja, 23/12, primeiro dia do recesso, com a equipe parada até 28/12. Ninguém da diretoria ou da equipe foi consultado. Além disso, desde 18/12 havia um card urgente parado avisando que faltavam o vídeo bruto e a lista de episódios. A Tayara pediu em 11/12 e quer o episódio no ar terça, 29/12.',
+        reclamacao: '"A retrospectiva estará pronta até amanhã." (mensagem no grupo, 22/12 17:05)',
+        regra: 'Nunca prometa entrega em recesso, feriado ou domingo sem a diretoria aprovar antes. E só passe data quando as três coisas existirem: o material está na pasta, o card tem prazo e dono, e o dono confirmou. Faltou uma? Responda: "Vou confirmar com a equipe e te retorno hoje até as 18h com a data."' },
+      { id: 2, semana: '2026-12-21', pessoa: 'Rômulo', tipo: 'erro', status: 'rascunho', cliente: '', quando: 'de 17 a 22/12', fonte: 'detector', regra_tipo: 'promessa_vencida',
+        titulo: '4 promessas que só dependiam de nós passaram do prazo sem baixa de cumprida',
+        o_que: 'Retorno à Maíra Trajano sobre as observações da edição (18/12), Call Audiovisual do Marcio Campos (17/12), retorno à Sônia Jordão sobre a publicação (17/12) e previsão do pen drive do Dr. Gustavo (22/12). Outras 5 estão vencidas mas dependiam do cliente mandar material.',
+        regra: 'Promessa feita no grupo vira card na hora. Cumpriu? Marque Cumprido no mesmo dia. Depende do cliente? Escreva assim: "assim que você enviar, te entrego em até 2 dias úteis", sem data fixa.' },
+      { id: 3, semana: '2026-12-21', pessoa: 'Ismael', tipo: 'erro', status: 'rascunho', cliente: '', quando: 'de 20 a 23/12', fonte: 'detector', regra_tipo: 'promessa_vencida',
+        titulo: '6 promessas com o Ismael de responsável passaram do prazo sem baixa',
+        o_que: 'Fotos da página aprovada da Karina Casarin (22/12), texto da capa 3 e legendas dos cortes do Além do CNPJ (20/12), link do site revisado ao Maelcio da Sentra (22/12), cortes da pasta da Alana para a Betânia (22/12), landing page do Horus (23/12) e capas para aprovação do Além do CNPJ (dependia do cliente).',
+        regra: 'Abra a Minha estação antes de qualquer outra aba: promessa é sempre a primeira tarefa da fila. Não vai dar tempo? Aperte "Travei" ou peça ao escritório ANTES do prazo vencer, nunca depois.' },
+      { id: 4, semana: '2026-12-21', pessoa: 'Ismael', tipo: 'acerto', status: 'publicado', cliente: 'Daniele Malafronte', quando: 'ter 22/12 08:56', fonte: 'detector', aplausos: [],
+        titulo: 'Cortou os trechos travados e reenviou o vídeo no prazo; a cliente aprovou na hora',
+        o_que: 'A promessa era para 22/12. A versão ajustada foi para o grupo às 8h56 e a Daniele aprovou às 9h4x.',
+        regra: 'Entregar no dia prometido, com o arquivo no grupo, é o que faz o cliente aprovar sem discussão.' },
+      { id: 5, semana: '2026-12-21', pessoa: 'Rômulo', tipo: 'acerto', status: 'publicado', cliente: 'Meryele Queiroz', quando: 'seg 21/12', fonte: 'detector', aplausos: [],
+        titulo: 'Prometeu o retorno para 22/12 às 10h e entregou um dia antes',
+        o_que: '"Irei analisar com a equipe e passo o feedback": retorno dado no mesmo dia.',
+        regra: 'Prometer com folga e entregar antes é a melhor promessa que existe.' },
+      { id: 6, semana: '2026-12-21', pessoa: 'Rômulo', tipo: 'acerto', status: 'publicado', cliente: 'Daniele Malafronte', quando: 'seg 21/12', fonte: 'detector', aplausos: [],
+        titulo: 'Deu a previsão do primeiro vídeo no mesmo dia em que foi pedida',
+        regra: 'Cliente que pergunta e recebe resposta no mesmo dia não vira cobrança.' },
+      { id: 7, semana: '2026-12-21', pessoa: 'Rômulo', tipo: 'acerto', status: 'publicado', cliente: 'Cia da Gestão', quando: 'ter 22/12 09:54', fonte: 'detector', aplausos: [],
+        titulo: 'Deixou o Onboarding agendado no grupo com dia, hora e nome da reunião',
+        reclamacao: '"Olá, perfeito! Deixo agendado aqui. Reunião de Onboarding + Oferta, segunda-feira, 28 de dezembro, 15:00"',
+        regra: 'Data e hora por escrito no grupo evitam remarcação e esquecimento.' },
+      { id: 8, semana: '2026-12-21', pessoa: 'Rômulo', tipo: 'acerto', status: 'publicado', cliente: 'Marcio Campos', quando: 'ter 22/12 20:12', fonte: 'detector', aplausos: [],
+        titulo: 'Cliente aprovou o material e saiu animado para continuar',
+        regra: 'Fechar a semana com aprovação do cliente é o melhor sinal. Continue mandando o pacote completo para aprovar de uma vez.' },
+      { id: 9, semana: '2026-12-21', pessoa: 'Escritório', tipo: 'erro', status: 'rascunho', cliente: '', quando: 'de 17 a 22/12', fonte: 'detector', regra_tipo: 'promessa_vencida',
+        titulo: '5 promessas das máquinas passaram do prazo (só a diretoria vê)',
+        o_que: 'Vídeo com ajustes finais da Consult e do Christian Metz (18/12), vídeo ajustado da Sônia Jordão (17/12), calendário da Loredana e cruzamento da campanha do Mauro Longo (dependiam do cliente).',
+        regra: 'Erro das máquinas fica com a diretoria: conferir se é baixa esquecida ou atraso de verdade.' }
+    ];
+    const L = demoApi.EA, eu = primeiro(), dir = diretor();
+    const a = b.acao, it = L.find(x => String(x.id) === String(b.id));
+    if (a === 'entendi' && it) { it.entendido_em = 'agora'; it.compromisso = b.compromisso; }
+    if (a === 'aplaudir' && it) { it.aplausos = (it.aplausos || []).concat([eu]); }
+    if (a === 'publicar' && it) it.status = 'publicado';
+    if (a === 'contestar' && it) it.contestacao = { texto: b.texto, em: 'agora', por: eu };
+    if (a === 'responder_contestacao' && it && it.contestacao) Object.assign(it.contestacao, { decisao: b.decisao, resposta: b.resposta, respondido_em: 'agora' });
+    if (a === 'descartar' && it) L.splice(L.indexOf(it), 1);
+    if (a === 'novo') L.unshift({ id: Date.now(), semana: '2026-12-21', pessoa: b.pessoa, tipo: b.tipo, gravidade: b.gravidade, status: b.publicar ? 'publicado' : 'rascunho', cliente: b.cliente, quando: 'agora', titulo: b.titulo, o_que: b.o_que, reclamacao: b.reclamacao, regra: b.regra, link: b.link, aplausos: [] });
+    // Na prévia, a visão da equipe mostra os rascunhos como se já estivessem publicados.
+    const vis = dir ? L : L.filter(x => x.pessoa !== 'Escritório' && (x.tipo === 'acerto' || x.pessoa === eu || x.pessoa === 'Equipe')).map(x => Object.assign({}, x, { status: 'publicado' }));
+    return wait(Object.assign({ ok: true, semana: '2026-12-21', semanas: ['2026-12-21', '2026-12-14'], itens: b.semana === '2026-12-14' ? [] : vis }, { placar: eaPlacarCalc(b.semana === '2026-12-14' ? [] : vis, dir) }));
+  }
   if (path === 'euforia-painel-fila') return wait(DEMO_D);
   if (path === 'euforia-ajustes-dados') return wait(b.acao === 'lista' ? { ok: true, todos: [
       { cliente: 'Ana Exemplo', peca: 'COMO COMEÇAR NO YOUTUBE', tipo: 'Vídeo longo', por: 'Rômulo', origem: 'painel', resumo: 'trocar a imagem do minuto 3', previsao: DEMO_D.hoje, criado: DEMO_D.hoje + ' 09:10', pronto: false },
