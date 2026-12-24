@@ -17,5 +17,12 @@ python3 -c "import cv2, numpy, PIL" 2>/dev/null || python3 -m pip install --brea
 # O PIL do sistema às vezes importa mas quebra no uso (versão de outro Python): testa de verdade e reinstala.
 python3 -c "from PIL import Image, ImageDraw, ImageFont; ImageDraw.Draw(Image.new('RGB', (8, 8))).text((0, 0), 'a', font=ImageFont.load_default())" 2>/dev/null \
   || python3 -m pip install --break-system-packages -q --upgrade --force-reinstall pillow
+# Transcrição gratuita na própria máquina (só quando o ambiente liga): instala e já baixa o modelo (1,6 GB).
+if [ "${TRANSCRITOR:-}" = local ]; then
+  python3 -c "import faster_whisper" 2>/dev/null || python3 -m pip install --break-system-packages -q "faster-whisper==1.2.1" \
+    || echo "AVISO: faster-whisper não instalou; a transcrição vai pela ponte"
+  (cd "$DIR/pipeline" && python3 -c "import transcrever_local as t; t._carregar()") >/dev/null 2>&1 \
+    || echo "AVISO: modelo de transcrição não carregou; a transcrição vai pela ponte"
+fi
 which ffmpeg >/dev/null || { echo "ffmpeg ausente"; exit 1; }
 echo "máquina pronta em $DIR"
