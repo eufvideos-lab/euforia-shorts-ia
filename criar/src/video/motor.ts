@@ -16,18 +16,19 @@ function desenharMidia(ctx: CanvasRenderingContext2D, fonte: CanvasImageSource, 
   let z = c.zoom || 1;
   if (c.zoomLento) z *= 1 + 0.1 * progresso;
   if (c.ajuste === 'desfocado') {
-    // fundo desfocado: reduz muito e amplia de novo (rápido, sem filtro de blur)
+    // fundo desfocado: desenha a imagem cobrindo a tela, reduz muito e amplia de novo (rápido, sem filtro de blur)
     const s = Math.max(W / sw, H / sh);
+    ctx.drawImage(fonte, (W - sw * s) / 2, (H - sh * s) / 2, sw * s, sh * s);
     const bw = Math.max(2, Math.round(W / 24)), bh = Math.max(2, Math.round(H / 24));
     if (borrao.width !== bw || borrao.height !== bh) {
       borrao.width = bw;
       borrao.height = bh;
-      borrao2.width = bw * 3;
-      borrao2.height = bh * 3;
+      borrao2.width = bw * 4;
+      borrao2.height = bh * 4;
     }
     const b2 = borrao2.getContext('2d')!;
     b2.imageSmoothingQuality = 'high';
-    b2.drawImage(fonte, (bw * 3 - (sw * s * 3) / 24) / 2, (bh * 3 - (sh * s * 3) / 24) / 2, (sw * s * 3) / 24, (sh * s * 3) / 24);
+    b2.drawImage(ctx.canvas, 0, 0, ctx.canvas.width, ctx.canvas.height, 0, 0, bw * 4, bh * 4);
     const b = borrao.getContext('2d')!;
     b.imageSmoothingQuality = 'high';
     b.drawImage(borrao2, 0, 0, bw, bh);

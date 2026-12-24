@@ -37,6 +37,17 @@ export class LeitorQuadros {
       pos = pede > pos ? pede : pos + BLOCO;
     }
     if (!info) throw new Error('não achei o índice do MP4');
+    if (info.isFragmented) {
+      // MP4 fragmentado (OBS, alguns gravadores): lê o resto do arquivo para montar o índice de todos os quadros
+      if (tam > 1.5 * 1024 * 1024 * 1024) throw new Error('MP4 fragmentado muito grande (usa o caminho antigo)');
+      while (pos < tam && !this.erro) {
+        const ab = (await this.arquivo.slice(pos, pos + BLOCO).arrayBuffer()) as MP4BoxBuffer;
+        ab.fileStart = pos;
+        const pede = mp4.appendBuffer(ab, pos + BLOCO >= tam);
+        pos = pede > pos ? pede : pos + BLOCO;
+      }
+      mp4.flush();
+    }
     const tv = info.videoTracks?.[0];
     if (!tv) throw new Error('sem trilha de vídeo');
     const m = tv.matrix ? Array.from(tv.matrix as ArrayLike<number>) : null;
@@ -62,6 +73,10 @@ export class LeitorQuadros {
     const lista = mp4.getTrackSamplesInfo(tv.id);
     this.amostras = lista.map((s: any) => ({ offset: s.offset, size: s.size, cts: s.cts / s.timescale, dts: s.dts / s.timescale, dur: s.duration / s.timescale, sync: s.is_sync }));
     if (!this.amostras.length) throw new Error('vídeo sem quadros');
+    // MP4 fragmentado (OBS, alguns gravadores): o índice não tem todos os quadros → caminho antigo
+    const ultimo = Math.max(...this.amostras.slice(-50).map((a) => a.cts));
+    const duracao = (tv.duration || info.duration) / (tv.timescale || info.timescale);
+    if (duracao > 0 && ultimo < duracao - 1.5) throw new Error('MP4 fragmentado (usa o caminho antigo)');
   }
 
   private novoDecoder() {

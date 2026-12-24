@@ -307,3 +307,5 @@ function TirarFundoRapido({ aoSair }: { aoSair: () => void }) {
 }
 
 createRoot(document.getElementById('app')!).render(<App />);
+
+if (location.search.includes('depurar')) import('./video/leitor').then((m) => ((window as any).LeitorQuadros = m.LeitorQuadros));
