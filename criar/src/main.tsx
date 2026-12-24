@@ -16,8 +16,29 @@ const EditorVideo = lazy(() => import('./video/EditorVideo'));
 
 type Tela = { t: 'inicio' } | { t: 'arte'; doc: Arte } | { t: 'video'; doc: any } | { t: 'fundo' };
 
+// arquivo "editável para o cliente": a arte vem dentro do próprio HTML
+function projetoEmbutido(): any | null {
+  const el = document.getElementById('euforia-projeto');
+  if (!el) return null;
+  try {
+    return JSON.parse(el.textContent || '').projeto || null;
+  } catch {
+    return null;
+  }
+}
+
 function App() {
   const [tela, setTela] = useState<Tela>({ t: 'inicio' });
+  useEffect(() => {
+    const p = projetoEmbutido();
+    if (!p?.tipo) return;
+    // se o cliente já editou neste PC, abre a versão dele; senão, a que veio no arquivo
+    ler<any>('projetos', p.id).then(async (salvo) => {
+      const doc = salvo && salvo.atualizado >= p.atualizado ? salvo : p;
+      if (doc === p) await guardar('projetos', p.id, p);
+      setTela(doc.tipo === 'video' ? { t: 'video', doc } : { t: 'arte', doc });
+    });
+  }, []);
   const [aviso, setAviso] = useState<string | null>(null);
   useEffect(() => {
     registrarAviso(setAviso);

@@ -669,6 +669,27 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     }
   };
 
+  // Um único arquivo .html com o Elfig inteiro e esta arte dentro: o cliente abre com dois cliques,
+  // edita, baixa PNG/PDF e tira fundo, sem conta e sem instalar nada. As mudanças ficam salvas no PC dele.
+  const editavelCliente = async () => {
+    setMenuBaixar(false);
+    setOcupado('Preparando o editável…');
+    try {
+      const d = docRef.current;
+      const html = (window as any).__EUFORIA_HTML__ || (await (await fetch(location.href.split('#')[0], { cache: 'force-cache' })).text());
+      const ID = 'euforia-' + 'projeto'; // montado aqui para o próprio código não conter a marca
+      const limpo = html.replace(new RegExp('<head><script id="' + ID + '"[^<]*</script>'), '<head>');
+      const dados = JSON.stringify({ euforiaCriar: 1, cliente: true, projeto: d }).replace(/</g, '\\u003c');
+      const final = limpo.replace(/<head>/i, () => '<head><script id="' + ID + '" type="application/json">' + dados + '</' + 'script>');
+      baixar(new Blob([final], { type: 'text/html' }), `${nomeArquivo(nomeDaArte(d))}-editavel.html`);
+      avisar('Baixado. Mande esse arquivo ao cliente: ele abre com dois cliques no Chrome e edita no Elfig.', 9000);
+    } catch (e: any) {
+      avisar('Não consegui gerar o editável: ' + e.message, 6000);
+    } finally {
+      setOcupado(null);
+    }
+  };
+
   const exportarProjeto = () => {
     const d = docRef.current;
     baixar(new Blob([JSON.stringify({ euforiaCriar: 1, projeto: d })], { type: 'application/json' }), `${nomeArquivo(nomeDaArte(d))}.euforia`);
@@ -858,7 +879,8 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
               {doc.paginas.length > 1 && <button onClick={() => baixarArte('zip')}>Todas as páginas (ZIP de PNG)</button>}
               <button onClick={() => baixarArte('pdf')}>PDF (todas as páginas)</button>
               <button onClick={() => baixarArte('pptx')}>Editável para o Canva (.pptx)</button>
-              <button onClick={() => { setMenuBaixar(false); exportarProjeto(); }}>Editável no Elfig (.euforia)</button>
+              <button onClick={editavelCliente}>Editável para o cliente (abre no navegador)</button>
+              <button onClick={() => { setMenuBaixar(false); exportarProjeto(); }}>Projeto para outro PC da equipe (.euforia)</button>
             </div>
           )}
         </div>
