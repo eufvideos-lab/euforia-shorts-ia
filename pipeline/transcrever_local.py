@@ -7,13 +7,14 @@ depende de crédito na OpenAI, que desliga o whisper-1 em 26/02/2027.
 DESLIGADA por padrão. ponte.transcrever só usa esta quando o ambiente tem TRANSCRITOR=local.
 Uso avulso: python3 pipeline/transcrever_local.py audio.mp3 saida.json
 
-O instalar.sh instala o faster-whisper e baixa o modelo (1,6 GB) quando TRANSCRITOR=local. O modelo vem do Hugging Face; onde esse site é bloqueado,
+Na primeira transcrição da rodada, instala o faster-whisper e baixa o modelo (1,6 GB). O modelo vem do Hugging Face; onde esse site é bloqueado,
 aponte WHISPER_MODELO para uma pasta com o modelo já baixado."""
 import json, os, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 MODELO = os.environ.get('WHISPER_MODELO', 'large-v3-turbo')
+VERSAO = 'faster-whisper==1.2.1'
 _modelo = None
 
 
@@ -21,7 +22,11 @@ def _carregar():
     global _modelo
     if _modelo is None:
         os.environ.setdefault('HF_HUB_DISABLE_XET', '1')  # o servidor xet é bloqueado em algumas redes; o comum não
-        from faster_whisper import WhisperModel
+        try:
+            from faster_whisper import WhisperModel
+        except ImportError:  # só instala quando vai transcrever: a rodada com fila vazia não gasta tempo com isso
+            subprocess.run([sys.executable, '-m', 'pip', 'install', '--break-system-packages', '-q', VERSAO], check=True)
+            from faster_whisper import WhisperModel
         _modelo = WhisperModel(MODELO, device=os.environ.get('WHISPER_PLACA', 'cpu'), compute_type='int8',
                                cpu_threads=os.cpu_count() or 4)
     return _modelo

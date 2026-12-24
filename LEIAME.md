@@ -11,9 +11,9 @@ Ficha dos modelos no Notion: Central do Flau › Projeto: Edição e Postagem co
    POST `https://n8n.grupoeuforia.tech/webhook/shorts-ia-transcrever`
    corpo: `{"audio_base64": "...", "filename": "audio.mp3", "language": "pt"}` → devolve `{text, words}`
    (para vídeos acima de ~25 min, cortar o áudio em partes: o limite da OpenAI é 25 MB por arquivo)
-   **Gratuita, na própria máquina (24/12/2026, desligada por padrão):** com `TRANSCRITOR=local` no ambiente, o `instalar.sh`
-   instala o faster-whisper e baixa o modelo (1,6 GB), e `ponte.transcrever` usa `pipeline/transcrever_local.py`. Se falhar,
-   avisa e segue pela ponte (paga). Nome próprio errado se corrige no `vocabulario`/`correcoes` do cliente, como hoje.
+   **Gratuita, na própria máquina (24/12/2026, desligada por padrão):** com `TRANSCRITOR=local` no ambiente,
+   `ponte.transcrever` usa `pipeline/transcrever_local.py`, que na primeira vez instala o faster-whisper e baixa o modelo
+   (1,6 GB). Se falhar, avisa e segue pela ponte (paga). Nome próprio errado se corrige no `vocabulario`/`correcoes` do cliente, como hoje.
    A OpenAI desliga o modelo pago (whisper-1) em 26/02/2027.
 3. **Escolha dos trechos** — o Claude recebe a transcrição com `prompts/escolher_trechos.md`
    e devolve `plano.json` (3 shorts, correções de legenda, destaques, B-rolls ou cartões).
