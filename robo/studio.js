@@ -243,6 +243,11 @@ class Studio {
   }
 
   /** Campo contenteditable do Studio (título/descrição): apaga e escreve. */
+  /** Texto atual de um campo do Studio (contenteditable ou input). */
+  async textoDe(sel) {
+    return this.page.locator(sel).first().evaluate((e) => (e.value !== undefined ? e.value : e.innerText) || '').catch(() => '');
+  }
+
   async escrever(sel, texto) {
     await this.achar(sel);
     const el = this.page.locator(sel).first();
@@ -450,9 +455,24 @@ class Studio {
           }
           await campo.waitFor({ state: 'attached', timeout: 10000 });
           await campo.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
-          await campo.click({ timeout: 8000 }).catch(() => campo.evaluate((e) => e.focus()));
+          // 24/12 (6 shorts do Além): o clique falhou, o foco ficou na descrição e as tags foram parar no fim dela.
+          // Só digita com o foco DENTRO do campo de tags; senão vira aviso e nada é digitado.
+          const descAntes = await this.textoDe(S.descricao);
+          const focoNasTags = () => campo.evaluate((e) => document.activeElement === e).catch(() => false);
+          for (let i = 0; i < 3 && !(await focoNasTags()); i++) {
+            await campo.click({ timeout: 8000 }).catch(() => {});
+            if (!(await focoNasTags())) await campo.evaluate((e) => e.focus()).catch(() => {});
+            await espera(400);
+          }
+          if (!(await focoNasTags())) throw new Error('o campo de tags não pegou o foco; nada foi digitado');
           await this.page.keyboard.insertText(t.tags.join(',') + ',');
           await espera(500);
+          // Confere: a descrição não pode ter mudado. Mudou → reescreve a descrição pedida.
+          if (t.descricao && (await this.textoDe(S.descricao)) !== descAntes) {
+            this.log('  ! a descrição mudou ao digitar as tags: reescrevo a descrição');
+            await this.escrever(S.descricao, t.descricao);
+            throw new Error('as tags caíram na descrição (descrição reescrita)');
+          }
         });
       } catch (e) { avisoTags = 'as tags não entraram (' + String(e.message).slice(0, 60) + '); colar as tags à mão'; this.log('  ! ' + avisoTags); }
       // volta ao topo do diálogo para o botão Próximo

@@ -4,6 +4,8 @@ Pasta do app: %LOCALAPPDATA%\EuforiaRobo\app\resources\app (onde estão robo.js,
 NUNCA finalizar o Chrome do robô à força.
 
 1. Conferir que o robô está parado (sem tarefa em "fazendo" na pasta ROBO).
+1b. ATENÇÃO (24/12): o studio.js do PC tem código que não está no repositório (publica_manual, feito no PC).
+   Antes de copiar, trazer o studio.js e o robo.js instalados para o repositório e juntar com a 0.5.0. Não copiar por cima sem juntar.
 2. Backup: copiar main.js, robo.js, studio.js, chrome.js, fila.js, preload.js, package.json e ui\index.html para *.bak-0.4.
 3. Copiar estes arquivos por cima (mesmos nomes; ui\index.html dentro de ui\).
 4. Ícone e nome: numa pasta temporária, `npm i resedit@2.0.3 pe-library@1.0.1`, depois
