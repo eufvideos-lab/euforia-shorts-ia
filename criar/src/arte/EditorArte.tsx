@@ -3,14 +3,15 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import JSZip from 'jszip';
 import { arteParaPptx } from './pptx';
 import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, novoTexto, novaPagina, encaixarCobrir, clonar, nomeDaArte } from './modelo';
-import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara } from './render';
+import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara, esperarImagens, srcsDaPagina } from './render';
 import { tirarFundoPessoa, tirarFundoObjeto, abrirMascaraParaPintar } from './recorte';
 import { MODELOS, deModeloSalvo } from './modelos';
 import { COR, FONTES, FORMATOS } from '../marca';
 import { guardar, todos, apagar, baixar, nomeArquivo, novoId, adicionarFonte } from '../armazem';
 import { Num, Deslizar, Cor, Alternar, Icone, avisar, escolherArquivos, prepararFoto, recarregarCoresMarca } from '../ui';
 import { pdfDeCanvases } from '../pdf';
-import { ELEMENTOS, CATEGORIAS, svgDoElemento, svgParaSrc } from './elementos';
+import { BLOCOS, encaixarBloco, textoPara } from './blocos';
+import { ELEMENTOS, CATEGORIAS, svgDoElemento, svgParaSrc, miniatura } from './elementos';
 import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
 
 type Arrasto =
@@ -138,10 +139,11 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     semHist ? setDocSemHistorico(d) : setDoc(d, chave);
   };
   const mudarSel = (patch: any, chave = '') => sel && mudarEl(sel, patch, chave);
-  const adicionar = (e: Elemento) => {
-    if (e.tipo === 'texto') e.h = alturaTexto(e);
-    setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: [...p.elementos, e] })));
-    setSel(e.id);
+  const adicionar = (novos: Elemento | Elemento[]) => {
+    const es = Array.isArray(novos) ? novos : [novos];
+    for (const e of es) if (e.tipo === 'texto') e.h = alturaTexto(e);
+    setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: [...p.elementos, ...es] })));
+    setSel(es[es.length - 1].id);
   };
   const remover = (id: string) => {
     setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: p.elementos.filter((e) => e.id !== id) })));
@@ -1034,9 +1036,11 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
 function MiniPagina({ p, w, h, ativa, n, aoClicar, aoTirar, aoEsq, aoDir }: any) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const t = setTimeout(() => {
+    let parou = false;
+    const t = setTimeout(async () => {
+      await esperarImagens(srcsDaPagina(p));
       const c = ref.current;
-      if (!c) return;
+      if (!c || parou) return;
       const s = 90 / h;
       c.width = Math.round(w * s);
       c.height = 90;
@@ -1044,7 +1048,7 @@ function MiniPagina({ p, w, h, ativa, n, aoClicar, aoTirar, aoEsq, aoDir }: any)
       ctx.scale(s, s);
       desenharPagina(ctx, p, w, h);
     }, 300);
-    return () => clearTimeout(t);
+    return () => { parou = true; clearTimeout(t); };
   }, [p, w, h]);
   return (
     <div className={'mini' + (ativa ? ' ativa' : '')}>
@@ -1091,6 +1095,13 @@ function PainelEsquerdo(props: any) {
       avisar(e.message, 5000);
     }
   };
+
+  // blocos prontos com as cores escolhidas e o texto na cor que se lê neste fundo
+  const fundoPag = pagina.fundo.tipo === 'cor' ? pagina.fundo.cor : pagina.fundo.de;
+  const blocos = useMemo(() => {
+    const c = { cor: corEl.c || COR.laranja, texto: textoPara(fundoPag), fundo: fundoPag };
+    return BLOCOS.map((b) => ({ id: b.id, nome: b.nome, montar: () => b.montar(c), criar: () => ({ largura: 1080, altura: 1350, paginas: [{ id: b.id, fundo: { tipo: 'cor', cor: fundoPag }, elementos: b.montar(c) }] }) }));
+  }, [corEl.c, fundoPag]);
 
   const recarregar = async () => {
     setSalvos((await todos('modelos')).map((x) => ({ ...x.valor, _chave: x.chave })));
@@ -1250,13 +1261,17 @@ function PainelEsquerdo(props: any) {
   }
 
   if (aba === 'elementos') {
-    const termo = buscaEl.trim().toLowerCase();
-    const lista = ELEMENTOS.filter((e) => (!catEl || e.cat === catEl) && (!termo || (e.nome + ' ' + e.cat).toLowerCase().includes(termo)));
+    const semAcento = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const termo = semAcento(buscaEl.trim());
+    const lista = ELEMENTOS.filter((e) => (!catEl || e.cat === catEl) && (!termo || semAcento(e.nome + ' ' + e.cat).includes(termo)));
     const por = (cat: string) => lista.filter((e) => e.cat === cat);
+    const blocosNaTela = blocos.filter((b) => !termo || semAcento(b.nome).includes(termo));
     const pôr = (e: (typeof ELEMENTOS)[number]) => {
       const c = corEl.c || e.c, c2 = corEl.c2 || e.c2;
-      const k = (base * 0.38) / Math.max(e.w, e.h);
-      const im = novaImagem(svgParaSrc(svgDoElemento(e, c, c2)), e.w * 2, e.h * 2, { w: e.w * k, h: e.h * k, nome: e.nome, vetor: { id: e.id, c, c2 } });
+      // fundos, luzes e sombras entram cobrindo a página; o resto entra no meio
+      const k = e.cheio ? 1 : (base * 0.38) / Math.max(e.w, e.h);
+      const im = novaImagem(svgParaSrc(svgDoElemento(e, c, c2)), e.w * 2, e.h * 2, { w: e.cheio ? W + 4 : e.w * k, h: e.cheio ? H + 4 : e.h * k, nome: e.nome, vetor: { id: e.id, c, c2 } });
+      if (e.cheio === 'cobrir') encaixarCobrir(im, W + 4, H + 4);
       im.x = (W - im.w) / 2;
       im.y = (H - im.h) / 2;
       adicionar(im);
@@ -1266,6 +1281,7 @@ function PainelEsquerdo(props: any) {
         <input className="campo-busca" placeholder="Buscar elemento (seta, selo, balão…)" value={buscaEl} onChange={(e) => setBuscaEl(e.target.value)} />
         <div className="chips">
           <button className={!catEl ? 'ativo' : ''} onClick={() => setCatEl('')}>Todos</button>
+          <button className={catEl === 'blocos' ? 'ativo' : ''} onClick={() => setCatEl('blocos')}>Blocos prontos</button>
           {CATEGORIAS.map((c) => <button key={c} className={catEl === c ? 'ativo' : ''} onClick={() => setCatEl(c)}>{c}</button>)}
         </div>
         <div className="linha cores-el">
@@ -1273,19 +1289,30 @@ function PainelEsquerdo(props: any) {
           <Cor rotulo="Apoio" valor={corEl.c2 || '#FFFFFF'} aoMudar={(c2) => setCorEl({ ...corEl, c2 })} />
           {(corEl.c || corEl.c2) && <button className="link" onClick={() => setCorEl({ c: null, c2: null })}>cores originais</button>}
         </div>
+        {(!catEl || catEl === 'blocos') && blocosNaTela.length > 0 && (
+          <>
+            <h3>Blocos prontos</h3>
+            <p className="dica">Entram montados, com o texto pronto para trocar.</p>
+            <div className="grade-modelos">
+              {blocosNaTela.map((b) => (
+                <MiniModelo key={b.id} m={b} aoUsar={() => adicionar(encaixarBloco(b.montar(), W, H))} />
+              ))}
+            </div>
+          </>
+        )}
         {CATEGORIAS.filter((c) => por(c).length).map((cat) => (
           <div key={cat}>
             <h3>{cat}</h3>
             <div className="grade-el">
               {por(cat).map((e) => (
                 <button key={e.id} title={e.nome} onClick={() => pôr(e)}>
-                  <img src={svgParaSrc(svgDoElemento(e, corEl.c || e.c, corEl.c2 || e.c2))} alt={e.nome} />
+                  <img loading="lazy" src={miniatura(e, corEl.c || e.c, corEl.c2 || e.c2)} alt={e.nome} />
                 </button>
               ))}
             </div>
           </div>
         ))}
-        {!lista.length && <p className="dica">Nenhum elemento com esse nome.</p>}
+        {!lista.length && !blocosNaTela.length && <p className="dica">Nenhum elemento com esse nome.</p>}
         <p className="dica">Clique para pôr na arte. Depois, no painel da direita, dá para trocar as cores sem perder qualidade.</p>
       </div>
     );
@@ -1433,7 +1460,7 @@ function MiniModelo({ m, aoUsar }: { m: any; aoUsar: () => void }) {
       ctx.scale(s, s);
       desenharPagina(ctx, a.paginas[0], a.largura, a.altura, { rascunho: true });
     };
-    carregarFontesDe(a.paginas).then(draw);
+    Promise.all([carregarFontesDe(a.paginas), esperarImagens(srcsDaPagina(a.paginas[0]))]).then(draw);
     draw();
   }, [a]);
   return (

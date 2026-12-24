@@ -1,6 +1,7 @@
 // Modelos prontos com a marca Euforia (a equipe troca foto e texto). Modelos salvos pela equipe ficam no navegador.
 import { COR } from '../marca';
 import { novoId } from '../armazem';
+import { BLOCOS, CoresBloco } from './blocos';
 import { Arte, Pagina, novaForma, novaImagem, novoTexto, novaPagina, clonar } from './modelo';
 
 export type ModeloPronto = { id: string; nome: string; formato: string; criar: () => Arte };
@@ -18,6 +19,8 @@ function pag(cor: string, elementos: any[]): Pagina {
   p.elementos = elementos;
   return p;
 }
+
+const bloco = (id: string, c: CoresBloco) => BLOCOS.find((b) => b.id === id)!.montar(c);
 
 const BASE: ModeloPronto[] = [
   {
@@ -95,6 +98,40 @@ const BASE: ModeloPronto[] = [
         novoTexto({ x: 90, y: 980, w: 900, h: 80, texto: '@seucanal', fonte: 'Inter', peso: 800, tamanho: 56, cor: COR.offwhite, alinhamento: 'center', nome: '@' }),
       ]);
       return arte('Carrossel', 1080, 1350, [capa, interno(1), interno(2), interno(3), cta]);
+    },
+  },
+  {
+    id: 'carrossel-passos',
+    nome: 'Carrossel de conteúdo (claro e escuro)',
+    formato: 'carrossel',
+    criar: () => {
+      const claro = { cor: COR.brasa, texto: COR.preto, fundo: COR.offwhite }, escuro = { cor: COR.laranja, texto: COR.offwhite, fundo: COR.preto };
+      const total = 7;
+      const card = (n: number, c: CoresBloco, id: string) => {
+        const els = [...bloco('topo', c), ...bloco(id, c), ...(n < total ? bloco('rodape', c) : [])];
+        const p = els.find((e: any) => e.nome === 'Página') as any;
+        p.texto = `0${n} / 0${total}`;
+        const num = els.find((e: any) => e.nome === 'Número') as any;
+        if (num) num.texto = '0' + (n - 2);
+        return pag(c.fundo, els);
+      };
+      const capa = pag(COR.preto, [
+        foto(0, 0, 1080, 780),
+        novaForma('retangulo', { x: 0, y: 480, w: 1080, h: 300, cor: 'rgba(5,5,5,0)', cor2: 'rgba(5,5,5,1)', nome: 'Degradê' }),
+        novoTexto({ x: 90, y: 800, w: 900, h: 60, texto: 'ASSUNTO', fonte: 'Archivo', peso: 800, tamanho: 44, espacamento: 3, cor: COR.laranja, nome: 'Assunto' }),
+        novoTexto({ x: 90, y: 868, w: 900, h: 290, texto: 'O título que faz a pessoa arrastar', fonte: 'Archivo', peso: 900, tamanho: 88, cor: COR.offwhite, alturaLinha: 1.06, destaque: { palavras: 'arrastar', cor: COR.laranja }, nome: 'Título' }),
+        ...bloco('rodape', escuro),
+      ]);
+      return arte('Carrossel', 1080, 1350, [capa, card(2, claro, 'titulo'), card(3, escuro, 'numeral'), card(4, claro, 'numeral'), card(5, escuro, 'citacao'), card(6, claro, 'passos'), card(7, escuro, 'botao')]);
+    },
+  },
+  {
+    id: 'carrossel-mito',
+    nome: 'Carrossel mito ou verdade',
+    formato: 'carrossel',
+    criar: () => {
+      const claro = { cor: COR.brasa, texto: COR.preto, fundo: COR.offwhite }, escuro = { cor: COR.laranja, texto: COR.offwhite, fundo: COR.preto };
+      return arte('Carrossel', 1080, 1350, [pag(COR.preto, [...bloco('impacto', escuro), ...bloco('rodape', escuro)]), ...[1, 2, 3].map(() => pag(COR.offwhite, [...bloco('mito-verdade', claro), ...bloco('rodape', claro)])), pag(COR.preto, bloco('botao', escuro))]);
     },
   },
   {

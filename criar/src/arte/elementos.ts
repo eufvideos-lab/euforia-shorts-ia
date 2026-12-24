@@ -2,12 +2,12 @@
 // Cada elemento é um SVG com {c} (cor principal) e {c2} (cor de apoio). Vira imagem na arte
 // e guarda o desenho em `vetor`, para trocar a cor depois sem perder qualidade.
 
-export type ElementoBanco = { id: string; nome: string; cat: string; w: number; h: number; c: string; c2: string; svg: string };
+import { ElementoBanco, L, P, B, W, A, mao } from './elementos-base';
+import { DE_CARROSSEL } from './elementos-carrossel';
+import { PREMIUM } from './elementos-premium';
+import { ICONES } from './elementos-icones';
 
-const L = '#FF6518', P = '#050505', B = '#F2EFEA', W = '#FFFFFF', A = '#FAC800';
-
-// traço "feito à mão": linha grossa, ponta redonda
-const mao = (d: string, larg = 10) => `<path d="${d}" fill="none" stroke="{c}" stroke-width="${larg}" stroke-linecap="round" stroke-linejoin="round"/>`;
+export type { ElementoBanco };
 
 const E: ElementoBanco[] = [
   // ---------- Setas ----------
@@ -82,8 +82,8 @@ const E: ElementoBanco[] = [
   { id: 'cartao-numero', nome: 'Cartão com faixa', cat: 'Euforia', w: 600, h: 360, c: B, c2: L, svg: `<rect x="4" y="4" width="592" height="352" rx="28" fill="{c}"/><rect x="4" y="4" width="22" height="352" rx="11" fill="{c2}"/>` },
 ];
 
-export const ELEMENTOS = E;
-export const CATEGORIAS = [...new Set(E.map((e) => e.cat))];
+export const ELEMENTOS: ElementoBanco[] = [...DE_CARROSSEL, ...PREMIUM, ...E, ...ICONES];
+export const CATEGORIAS = [...new Set(ELEMENTOS.map((e) => e.cat))];
 
 export function svgDoElemento(e: { svg: string; w: number; h: number }, c: string, c2: string) {
   const corpo = e.svg.replace(/\{c\}/g, c).replace(/\{c2\}/g, c2);
@@ -91,3 +91,15 @@ export function svgDoElemento(e: { svg: string; w: number; h: number }, c: strin
 }
 
 export const svgParaSrc = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+
+// miniaturas da aba Elementos: guardadas, para não redesenhar o banco inteiro a cada clique
+const guardadas = new Map<string, string>();
+export function miniatura(e: ElementoBanco, c: string, c2: string) {
+  const k = e.id + c + c2;
+  let v = guardadas.get(k);
+  if (!v) {
+    if (guardadas.size > 3000) guardadas.clear();
+    guardadas.set(k, (v = svgParaSrc(svgDoElemento(e, c, c2))));
+  }
+  return v;
+}
