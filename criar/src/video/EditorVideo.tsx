@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { ProjetoVideo, Midia, Clipe, Extra, FaixaAudio, durClipe, inicios, duracaoTotal, clipeEm, fmtTempo, lerSrt, nomeDoVideo } from './modelo';
 import { desenharQuadro, buscar, brollEm, Fontes } from './motor';
 import { exportarVideo, mixarAudio } from './exportar';
+import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
 import { transcrever, pararTranscricao, emBlocos, palavroesEm, Qualidade } from './transcrever';
 import { novoTexto, novaImagem, Texto, Imagem } from '../arte/modelo';
 import { alturaTexto, carregarFontesDe, quandoCarregarImagem } from '../arte/render';
@@ -1090,6 +1091,33 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
   const [txtLeg, setTxtLeg] = useState('');
   const [qualidade, setQualidade] = useState<Qualidade>('caprichada');
   const [auto, setAuto] = useState<{ fase: string; f: number } | null>(null);
+  const [banco, setBanco] = useState<{ tipo: 'video' | 'foto'; q: string; pagina: number; itens: ItemBanco[]; total: number; carregando: boolean; erro?: string }>({ tipo: 'video', q: '', pagina: 0, itens: [], total: 0, carregando: false });
+  const [baixando, setBaixando] = useState<number | null>(null);
+  const buscarBanco = async (q: string, pagina = 1, tipo = banco.tipo) => {
+    if (!q.trim()) return;
+    setBanco((b) => ({ ...b, q, tipo, carregando: true, erro: undefined, ...(pagina === 1 ? { itens: [] } : {}) }));
+    try {
+      const r = await buscarNoBanco(tipo, q.trim(), pagina);
+      setBanco((b) => ({ ...b, q, tipo, pagina, total: r.total, itens: pagina === 1 ? r.itens : [...b.itens, ...r.itens], carregando: false }));
+    } catch (e: any) {
+      setBanco((b) => ({ ...b, carregando: false, erro: 'Não consegui buscar: ' + e.message }));
+    }
+  };
+  const usarDoBanco = async (it: ItemBanco) => {
+    setBaixando(it.id);
+    try {
+      // vídeo em 1080 quando o projeto é grande, senão o médio (mais leve)
+      const url = it.tipo === 'video' ? (Math.max(W, H) >= 1600 ? it.grande : it.medio || it.grande) : it.grande;
+      const blob = await baixarDoBanco(url);
+      const ext = it.tipo === 'video' ? 'mp4' : 'jpg';
+      const nome = (it.tags.split(',')[0] || 'banco').trim().replace(/\s+/g, '-') + '-' + it.id + '.' + ext;
+      await importar([new File([blob], nome, { type: it.tipo === 'video' ? 'video/mp4' : 'image/jpeg' })]);
+    } catch (e: any) {
+      avisar(e.message, 5000);
+    } finally {
+      setBaixando(null);
+    }
+  };
   const W = p.largura, H = p.altura, base = Math.min(W, H);
   const vertical = H > W;
 
@@ -1160,6 +1188,38 @@ function PainelEsqVideo({ aba, p, pegarP, urls, importar, colocar, porCima, brol
           ))}
         </div>
         {!lista.length && <p className="dica">Nada importado ainda.</p>}
+        {aba === 'midia' && (
+          <>
+            <h3>Banco grátis de vídeos e fotos</h3>
+            <div className="seg">
+              <button className={banco.tipo === 'video' ? 'ativo' : ''} onClick={() => (banco.q ? buscarBanco(banco.q, 1, 'video') : setBanco({ ...banco, tipo: 'video' }))}>Vídeos</button>
+              <button className={banco.tipo === 'foto' ? 'ativo' : ''} onClick={() => (banco.q ? buscarBanco(banco.q, 1, 'foto') : setBanco({ ...banco, tipo: 'foto' }))}>Fotos</button>
+            </div>
+            <form className="busca-banco" onSubmit={(e) => { e.preventDefault(); buscarBanco(banco.q); }}>
+              <input placeholder="Ex.: dinheiro, hospital, cidade" value={banco.q} onChange={(e) => setBanco({ ...banco, q: e.target.value })} />
+              <button className="btn">Buscar</button>
+            </form>
+            {banco.erro && <p className="dica erro">{banco.erro}</p>}
+            {banco.carregando && !banco.itens.length && <p className="dica">Buscando…</p>}
+            <div className="grade-banco">
+              {banco.itens.map((it) => (
+                <div key={it.id} className={'item-banco' + (baixando === it.id ? ' baixando' : '')} title={it.tags + (it.dur ? ' · ' + it.dur + ' s' : '')} onClick={() => baixando == null && usarDoBanco(it)}>
+                  {it.tipo === 'video' && it.previa ? (
+                    <video src={it.previa} poster={it.mini} muted loop playsInline preload="none" onMouseEnter={(e) => e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />
+                  ) : (
+                    <img src={it.mini} loading="lazy" />
+                  )}
+                  {it.dur ? <i>{fmtTempo(it.dur)}</i> : null}
+                  {baixando === it.id && <span>Baixando…</span>}
+                </div>
+              ))}
+            </div>
+            {banco.itens.length > 0 && banco.itens.length < Math.min(banco.total, 300) && (
+              <button className="btn largo" disabled={banco.carregando} onClick={() => buscarBanco(banco.q, banco.pagina + 1)}>{banco.carregando ? 'Buscando…' : 'Ver mais'}</button>
+            )}
+            {banco.itens.length > 0 && <p className="dica">Do Pixabay, uso livre. Clique para trazer para a biblioteca e depois "Pôr como B-roll".</p>}
+          </>
+        )}
       </div>
     );
   }
