@@ -6,6 +6,9 @@ import { ElementoBanco, L, P, B, W, A, mao } from './elementos-base';
 import { DE_CARROSSEL } from './elementos-carrossel';
 import { PREMIUM } from './elementos-premium';
 import { ICONES } from './elementos-icones';
+import { REDES_SOCIAIS, BARRAS_REDES } from './elementos-redes';
+import { VIRAIS } from './elementos-virais';
+import { pintar } from './pintura';
 
 export type { ElementoBanco };
 
@@ -82,13 +85,11 @@ const E: ElementoBanco[] = [
   { id: 'cartao-numero', nome: 'Cartão com faixa', cat: 'Euforia', w: 600, h: 360, c: B, c2: L, svg: `<rect x="4" y="4" width="592" height="352" rx="28" fill="{c}"/><rect x="4" y="4" width="22" height="352" rx="11" fill="{c2}"/>` },
 ];
 
-export const ELEMENTOS: ElementoBanco[] = [...DE_CARROSSEL, ...PREMIUM, ...E, ...ICONES];
+export const ELEMENTOS: ElementoBanco[] = [...REDES_SOCIAIS, ...BARRAS_REDES, ...VIRAIS, ...DE_CARROSSEL, ...PREMIUM, ...E, ...ICONES];
 export const CATEGORIAS = [...new Set(ELEMENTOS.map((e) => e.cat))];
 
-export function svgDoElemento(e: { svg: string; w: number; h: number }, c: string, c2: string) {
-  const corpo = e.svg.replace(/\{c\}/g, c).replace(/\{c2\}/g, c2);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${e.w} ${e.h}" width="${e.w * 2}" height="${e.h * 2}">${corpo}</svg>`;
-}
+// c e c2 aceitam cor lisa (#hex) ou degradê (ver pintura.ts)
+export const svgDoElemento = (e: { svg: string; w: number; h: number }, c: string, c2: string) => pintar(e.svg, e.w, e.h, c, c2);
 
 export const svgParaSrc = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 

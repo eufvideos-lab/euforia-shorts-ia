@@ -20,7 +20,7 @@ const titulo = (y: number, texto: string, cor: string, o: any = {}) =>
 const corpo = (y: number, texto: string, cor: string, o: any = {}) =>
   novoTexto({ x: 90, y, w: 900, h: 200, texto, fonte: 'Inter', peso: 500, tamanho: 48, cor, alturaLinha: 1.32, nome: 'Texto', ...o });
 const forma = (x: number, y: number, w: number, h: number, cor: string, o: any = {}) => novaForma('retangulo', { x, y, w, h, cor, ...o });
-function peca(id: string, x: number, y: number, w: number, c: string, c2: string, o: any = {}) {
+export function peca(id: string, x: number, y: number, w: number, c: string, c2: string, o: any = {}) {
   const e = ELEMENTOS.find((k) => k.id === id)!;
   return novaImagem(svgParaSrc(svgDoElemento(e, c, c2)), e.w * 2, e.h * 2, { x, y, w, h: (w * e.h) / e.w, nome: e.nome, vetor: { id, c, c2 }, ...o });
 }
@@ -31,7 +31,38 @@ const passo = (n: number, y: number, t: string, s: string, c: CoresBloco) => [
   novoTexto({ x: 206, y: y + 62, w: 784, h: 60, texto: s, fonte: 'Inter', peso: 500, tamanho: 44, cor: c.texto, opacidade: 0.8, alturaLinha: 1.25, nome: 'Explicação ' + n }),
 ];
 
+// cabeçalho dos posts de perfil: foto redonda, nome, verificado e @
+export const perfil = (x: number, y: number, texto: string) => [
+  novaImagem('', 132, 132, { x, y, w: 132, h: 132, raio: 66, nome: 'Foto do perfil' }),
+  novoTexto({ x: x + 160, y: y + 10, w: 440, h: 60, texto: 'Nome do cliente', fonte: 'Inter', peso: 800, tamanho: 48, cor: texto, nome: 'Perfil' }),
+  peca('cv-verificado', x + 566, y + 12, 52, '#1D9BF0', '#FFFFFF'),
+  novoTexto({ x: x + 160, y: y + 72, w: 600, h: 56, texto: '@seucanal', fonte: 'Inter', peso: 500, tamanho: 44, cor: texto, opacidade: 0.6, nome: '@' }),
+];
+
 export const BLOCOS: Bloco[] = [
+  { id: 'perfil', nome: 'Post de perfil com verificado', montar: (c) => [
+    ...perfil(90, 330, c.texto),
+    novoTexto({ x: 90, y: 510, w: 900, h: 420, texto: 'Uma ideia só, escrita do jeito que a pessoa fala. Sem enfeite e fácil de mandar para alguém.', fonte: 'Inter', peso: 500, tamanho: 66, cor: c.texto, alturaLinha: 1.28, nome: 'Texto' }),
+  ] },
+  { id: 'aviso', nome: 'Aviso no celular', montar: (c) => [
+    peca('vir-aviso', 60, 540, 960, '#22B35E', '#FFFFFF'),
+    novoTexto({ x: 246, y: 592, w: 700, h: 56, texto: 'Nome do aplicativo', fonte: 'Inter', peso: 800, tamanho: 44, cor: COR.preto, nome: 'Aplicativo' }),
+    novoTexto({ x: 246, y: 650, w: 700, h: 56, texto: 'Você recebeu uma mensagem', fonte: 'Inter', peso: 500, tamanho: 44, cor: COR.preto, nome: 'Aviso' }),
+  ] },
+  { id: 'resposta-ia', nome: 'Resposta da IA', montar: () => [
+    peca('vir-resposta-ia', 60, 520, 960, '#10A37F', '#3A3B45'),
+    novoTexto({ x: 256, y: 584, w: 700, h: 110, texto: 'A resposta curta que surpreende.', fonte: 'Inter', peso: 500, tamanho: 46, cor: '#FFFFFF', nome: 'Resposta' }),
+  ] },
+  { id: 'zero-milhao', nome: 'De um número ao outro, com seta', montar: (c) => [
+    peca('vir-arco', 190, 400, 700, '#E5322D', '#FFFFFF'),
+    novoTexto({ x: 60, y: 690, w: 440, h: 130, texto: 'ANTES', fonte: 'Archivo Black', peso: 400, tamanho: 112, cor: c.texto, alinhamento: 'center', nome: 'Começo' }),
+    novoTexto({ x: 580, y: 690, w: 440, h: 130, texto: 'HOJE', fonte: 'Archivo Black', peso: 400, tamanho: 112, cor: c.cor, alinhamento: 'center', nome: 'Chegada' }),
+  ] },
+  { id: 'redes', nome: 'Final: canal e redes', montar: (c) => [
+    titulo(380, 'O vídeo completo está no canal', c.texto, { alinhamento: 'center', destaque: { palavras: 'canal', cor: c.cor } }),
+    peca('rd-app-youtube', 300, 690, 200, '#FF0000', '#FFFFFF'), peca('rd-app-instagram', 580, 690, 200, 'deg:45:#FEC053:#F2203E:#B729A8:#5342D6', '#FFFFFF'),
+    novoTexto({ x: 90, y: 930, w: 900, h: 80, texto: '@seucanal', fonte: 'Inter', peso: 800, tamanho: 56, cor: c.texto, alinhamento: 'center', nome: '@' }),
+  ] },
   { id: 'topo', nome: 'Topo: assunto e página', montar: (c) => [
     novoTexto({ x: 90, y: 84, w: 640, h: 60, texto: 'ASSUNTO', fonte: 'Archivo', peso: 800, tamanho: 44, espacamento: 3, cor: c.cor, nome: 'Assunto' }),
     novoTexto({ x: 730, y: 84, w: 260, h: 60, texto: '02 / 08', fonte: 'Inter', peso: 600, tamanho: 44, cor: c.texto, opacidade: 0.75, alinhamento: 'right', nome: 'Página' }),

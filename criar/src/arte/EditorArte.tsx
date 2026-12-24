@@ -6,6 +6,8 @@ import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, no
 import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara, esperarImagens, srcsDaPagina } from './render';
 import { tirarFundoPessoa, tirarFundoObjeto, abrirMascaraParaPintar } from './recorte';
 import { MODELOS, deModeloSalvo } from './modelos';
+import { CoresElemento } from './CoresElemento';
+import { corLisa } from './pintura';
 import { COR, FONTES, FORMATOS } from '../marca';
 import { guardar, todos, apagar, baixar, nomeArquivo, novoId, adicionarFonte } from '../armazem';
 import { Num, Deslizar, Cor, Alternar, Icone, avisar, escolherArquivos, prepararFoto, recarregarCoresMarca } from '../ui';
@@ -1100,7 +1102,7 @@ function PainelEsquerdo(props: any) {
   // blocos prontos com as cores escolhidas e o texto na cor que se lê neste fundo
   const fundoPag = pagina.fundo.tipo === 'cor' ? pagina.fundo.cor : pagina.fundo.de;
   const blocos = useMemo(() => {
-    const c = { cor: corEl.c || COR.laranja, texto: textoPara(fundoPag), fundo: fundoPag };
+    const c = { cor: corLisa(corEl.c || COR.laranja), texto: textoPara(fundoPag), fundo: fundoPag };
     return BLOCOS.map((b) => ({ id: b.id, nome: b.nome, montar: () => b.montar(c), criar: () => ({ largura: 1080, altura: 1350, paginas: [{ id: b.id, fundo: { tipo: 'cor', cor: fundoPag }, elementos: b.montar(c) }] }) }));
   }, [corEl.c, fundoPag]);
 
@@ -1285,11 +1287,12 @@ function PainelEsquerdo(props: any) {
           <button className={catEl === 'blocos' ? 'ativo' : ''} onClick={() => setCatEl('blocos')}>Blocos prontos</button>
           {CATEGORIAS.map((c) => <button key={c} className={catEl === c ? 'ativo' : ''} onClick={() => setCatEl(c)}>{c}</button>)}
         </div>
-        <div className="linha cores-el">
-          <Cor rotulo="Cor" valor={corEl.c || COR.laranja} aoMudar={(c) => setCorEl({ ...corEl, c })} />
-          <Cor rotulo="Apoio" valor={corEl.c2 || '#FFFFFF'} aoMudar={(c2) => setCorEl({ ...corEl, c2 })} />
-          {(corEl.c || corEl.c2) && <button className="link" onClick={() => setCorEl({ c: null, c2: null })}>cores originais</button>}
-        </div>
+        <CoresElemento
+          c={corEl.c || COR.laranja}
+          c2={corEl.c2 || '#FFFFFF'}
+          aoMudar={(v, quais) => setCorEl({ c: quais === 'c2' ? corEl.c : v.c, c2: quais === 'c' ? corEl.c2 : v.c2 })}
+        />
+        {(corEl.c || corEl.c2) && <button className="btn largo" onClick={() => setCorEl({ c: null, c2: null })}>Voltar às cores originais</button>}
         {(!catEl || catEl === 'blocos') && blocosNaTela.length > 0 && (
           <>
             <h3>Blocos prontos</h3>
@@ -1476,6 +1479,14 @@ function MiniModelo({ m, aoUsar }: { m: any; aoUsar: () => void }) {
 }
 
 // ======================= propriedades (direita) =======================
+// o mesmo elemento do banco com outras cores (o resto da página fica como está)
+function recolorido(e: any, cores: { c: string; c2: string }) {
+  const def = e.vetor && ELEMENTOS.find((x) => x.id === e.vetor.id);
+  if (!def || e.travado) return e;
+  const { c, c2 } = cores;
+  return { ...e, src: svgParaSrc(svgDoElemento(def, c, c2)), vetor: { id: def.id, c, c2 } };
+}
+
 function Propriedades(props: any) {
   const { doc, pagina, el, mudar, mudarPagina, remover, duplicar, ordem, modo, setModo, tirarFundo, entrarPincel, trocarFoto, redimensionar, editarTexto } = props;
   const [fontesEnviadas, setFontesEnviadas] = useState<string[]>([]);
@@ -1682,15 +1693,18 @@ function Propriedades(props: any) {
           return (
             <>
               <h3>Elemento · {def.nome}</h3>
-              <div className="linha">
-                <Cor rotulo="Cor" valor={im.vetor!.c} aoMudar={(c) => recolor({ c, c2: im.vetor!.c2 })} />
-                {def.svg.includes('{c2}') && <Cor rotulo="Apoio" valor={im.vetor!.c2} aoMudar={(c2) => recolor({ c: im.vetor!.c, c2 })} />}
-              </div>
+              <CoresElemento c={im.vetor!.c} c2={im.vetor!.c2} temPrincipal={def.svg.includes('{c}')} temApoio={def.svg.includes('{c2}')} aoMudar={recolor} />
               <div className="cores-marca">
                 {[COR.laranja, COR.preto, COR.offwhite, '#FFFFFF', '#FAC800', COR.brasa].map((c) => (
                   <button key={c} style={{ background: c }} onClick={() => recolor({ c, c2: im.vetor!.c2 })} title={c} />
                 ))}
               </div>
+              <button className="btn largo" onClick={() => recolor({ c: def.c, c2: def.c2 })}>Voltar às cores originais</button>
+              {pagina.elementos.filter((e: any) => e.vetor).length > 1 && (
+                <button className="btn largo" onClick={() => mudarPagina({ elementos: pagina.elementos.map((e: any) => recolorido(e, im.vetor!)) })}>
+                  Usar estas cores na página toda
+                </button>
+              )}
             </>
           );
         })()}
