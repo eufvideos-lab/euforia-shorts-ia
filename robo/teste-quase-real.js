@@ -6,6 +6,7 @@ Object.assign(process.env, {
   ROBO_PASTA: path.join(tmp, 'ROBO'), ROBO_PERFIL: path.join(tmp, 'perfil-yt'), ROBO_REDES: path.join(tmp, 'redes'), ROBO_HEADLESS: '1',
   ROBO_STUDIO: 'http://127.0.0.1:9444', ROBO_TIKTOK: 'http://127.0.0.1:9455', ROBO_INSTAGRAM: 'http://127.0.0.1:9456', ROBO_LINKEDIN: 'http://127.0.0.1:9457',
   ROBO_LOGIN_ESPERA_MS: '1000', ROBO_REDES_CONFIRMA_MS: '15000',
+  ...(Number(process.argv[2] || 1) > 1 ? { ROBO_REDES_LIMITE: '100' } : {}), // repetindo, o limite por dia (que funcionou) não deixa testar o resto
 });
 fs.mkdirSync(path.join(process.env.ROBO_PASTA, 'prints'), { recursive: true });
 const falso = require('./teste/redes-realista');

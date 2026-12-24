@@ -1,11 +1,11 @@
-﻿# Euforia Robô Redes 0.6.0 (24/12/2026): instala uma CÓPIA SEPARADA só das redes (TikTok, Instagram, LinkedIn).
+﻿# Euforia Robô Redes 0.6.1 (24/12/2026): instala uma CÓPIA SEPARADA só das redes (TikTok, Instagram, LinkedIn).
 # Não fecha, não troca e não mexe no Euforia Robô do YouTube que está rodando, nem nos logins dele.
 $ErrorActionPreference = 'Stop'
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $origem = Join-Path $env:LOCALAPPDATA 'EuforiaRobo\app'
 $destino = Join-Path $env:LOCALAPPDATA 'EuforiaRoboRedes\app'
 Write-Host ''
-Write-Host 'Euforia Robô Redes 0.6.0' -ForegroundColor DarkYellow
+Write-Host 'Euforia Robô Redes 0.6.1' -ForegroundColor DarkYellow
 if (-not (Test-Path $origem)) { throw "Não achei o Euforia Robô em $origem" }
 
 # 1) Copia o app atual (só lê; o robô do YouTube segue rodando)

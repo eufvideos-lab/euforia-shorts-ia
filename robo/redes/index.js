@@ -182,7 +182,8 @@ async function executar(t, pastaPrints, log, aoPasso = () => {}) {
 
   if (acao === 'publicar') {
     const n = postsHoje(rede, conta);
-    if (n >= R.limiteDia && !t.forcar) return { ok: false, adiar: true, erro: `LIMITE_DIA: a conta ${conta} já teve ${n} posts hoje no ${R.nome} (limite ${R.limiteDia}); fica para amanhã` };
+    const lim = Number(process.env.ROBO_REDES_LIMITE) || R.limiteDia; // ROBO_REDES_LIMITE só nos testes de repetição
+    if (n >= lim && !t.forcar) return { ok: false, adiar: true, erro: `LIMITE_DIA: a conta ${conta} já teve ${n} posts hoje no ${R.nome} (limite ${lim}); fica para amanhã` };
     const a = assinatura(rede, conta, t, arquivos(t));
     const igual = ((nav.registro()[nav.chave(rede, conta)] || {}).recentes || []).find((x) => x.a === a && Date.now() - new Date(x.em) < 48 * 3600e3);
     if (igual && !t.forcar && !t.simular) return { ok: false, erro: `DUPLICADO: este mesmo post já saiu na conta ${conta} do ${R.nome} em ${igual.em} (pedido ${igual.id}); para repetir de propósito, mandar "forcar": true` };
