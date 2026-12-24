@@ -1,12 +1,13 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './estilo.css';
 import logo from './logo-claro.svg';
 import { LogoCut, LogoElfig, useIconeDaAba } from './logos';
 import { FORMATOS } from './marca';
-import { listarProjetos, ler, apagar, guardar, carregarFontesGuardadas, Resumo, baixar, novoId } from './armazem';
+import { listarProjetos, ler, guardar, apagarProjeto, limparEsquecidos, espacoUsado, carregarFontesGuardadas, Resumo, baixar, novoId } from './armazem';
 import { novaArte, Arte } from './arte/modelo';
 import { MODELOS } from './arte/modelos';
+import { carregarFontesDe, desenharPagina, esperarImagens, srcsDaPagina } from './arte/render';
 import EditorArte from './arte/EditorArte';
 import { Aviso, registrarAviso, recarregarCoresMarca, escolherArquivos, avisar, Icone, prepararFoto } from './ui';
 import { tirarFundoPessoa, pngSemFundo } from './arte/recorte';
@@ -71,6 +72,47 @@ const FORMATOS_VIDEO = [
   { id: 'v45', nome: 'Feed 4:5', w: 1080, h: 1350 },
 ];
 
+// caixa da miniatura na proporção certa, sempre cabendo em 96 px de altura
+const Moldura = ({ w, h, classe = '', children }: { w: number; h: number; classe?: string; children?: React.ReactNode }) => (
+  <div className="caixa-prev">
+    <div className={'forma-prev ' + classe} style={{ aspectRatio: `${w}/${h}`, width: `min(100%, ${(96 * w) / h}px)` }}>{children}</div>
+  </div>
+);
+
+// miniatura do formato com um modelo de verdade dentro
+function PreviaFormato({ id, w, h }: { id: string; w: number; h: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const modelo = MODELOS.find((m) => m.formato === id) || MODELOS.find((m) => m.formato === (id === 'story' ? 'capa-short' : id));
+  useEffect(() => {
+    if (!modelo) return;
+    let vivo = true;
+    const a = modelo.criar();
+    const pg = a.paginas[0];
+    Promise.all([carregarFontesDe([pg]), esperarImagens(srcsDaPagina(pg))]).then(() => {
+      const c = ref.current;
+      if (!vivo || !c) return;
+      const s = 240 / Math.max(a.largura, a.altura);
+      c.width = Math.round(a.largura * s);
+      c.height = Math.round(a.altura * s);
+      const ctx = c.getContext('2d')!;
+      ctx.scale(s, s);
+      desenharPagina(ctx, pg, a.largura, a.altura);
+    });
+    return () => { vivo = false; };
+  }, []);
+  return (
+    <Moldura w={w} h={h} classe={modelo ? 'com-arte' : 'prev-' + id}>
+      {modelo ? <canvas ref={ref} /> : id === 'perfil' ? (
+        <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#ff6518" /><circle cx="50" cy="40" r="17" fill="#120600" /><path d="M16 100a34 32 0 0 1 68 0z" fill="#120600" /></svg>
+      ) : id === 'a4' ? (
+        <svg viewBox="0 0 100 141"><rect width="100" height="141" fill="#f2efea" /><rect x="12" y="16" width="52" height="9" fill="#ff6518" /><path d="M12 42h76M12 54h76M12 66h60M12 86h76M12 98h76M12 110h44" stroke="#9a968f" strokeWidth="4" /></svg>
+      ) : (
+        <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f2efea" /><rect x="12" y="20" width="16" height="4" fill="#ff6518" /><path d="M12 40h70M12 54h76M12 68h48" stroke="#050505" strokeWidth="9" /></svg>
+      )}
+    </Moldura>
+  );
+}
+
 function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
   useIconeDaAba('inicio');
   const [projetos, setProjetos] = useState<Resumo[]>([]);
@@ -78,8 +120,10 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
   const [busca, setBusca] = useState('');
   const [livre, setLivre] = useState({ w: 1080, h: 1080, aberto: false });
   const recarregar = () => listarProjetos().then(setProjetos);
+  const [ocupado, setOcupado] = useState(0);
   useEffect(() => {
     recarregar();
+    limparEsquecidos().catch(() => null).then(espacoUsado).then(setOcupado);
   }, []);
 
   const abrirProjeto = async (id: string) => {
@@ -89,9 +133,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
   };
 
   const novaDeFormato = (f: { nome: string; w: number; h: number; id?: string }) => {
-    const m = MODELOS.find((x) => x.formato === f.id);
-    const a = novaArte(f.nome, f.w, f.h);
-    abrir({ t: 'arte', doc: a });
+    abrir({ t: 'arte', doc: novaArte(f.nome, f.w, f.h) });
   };
 
   const novoVideo = async (f: { nome: string; w: number; h: number }) => {
@@ -113,11 +155,49 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
       avisar('Projeto importado.');
       recarregar();
     } catch {
-      avisar('Esse arquivo não é um projeto do Euforia Criar.', 4000);
+      avisar('Esse arquivo não é um projeto do Elfig nem do Euforia Cut.', 4000);
     }
   };
 
   const lista = projetos.filter((p) => (filtro === 'todos' || p.tipo === filtro) && (!busca || p.nome.toLowerCase().includes(busca.toLowerCase())));
+
+  const cartaoProjeto = (p: Resumo) => (
+    <div key={p.id} className="projeto" onClick={() => abrirProjeto(p.id)}>
+      <div className="capa">{p.capa ? <img src={p.capa} /> : <span>{p.tipo === 'video' ? '▶' : '▣'}</span>}</div>
+      <b>{p.nome}</b>
+      <i>
+        {p.tipo === 'video' ? 'Vídeo' : 'Arte'} · {p.formato} · {new Date(p.atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+      </i>
+      <div className="acoes-proj">
+        <button
+          title="Duplicar"
+          onClick={async (e) => {
+            e.stopPropagation();
+            const d = await ler<any>('projetos', p.id);
+            d.id = novoId(d.tipo === 'video' ? 'v' : 'a');
+            d.nome = d.nome + ' (cópia)'; d.nomeManual = true;
+            d.atualizado = Date.now();
+            await guardar('projetos', d.id, d);
+            recarregar();
+          }}
+        >
+          <Icone n="copiar" />
+        </button>
+        <button
+          title="Apagar"
+          onClick={async (e) => {
+            e.stopPropagation();
+            if (!confirm(`Apagar "${p.nome}"? Não dá para desfazer.`)) return;
+            await apagarProjeto(p.id);
+            recarregar();
+            espacoUsado().then(setOcupado);
+          }}
+        >
+          <Icone n="lixo" />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="inicio">
@@ -135,6 +215,16 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
         <p><b>Elfig</b> para as artes, <b>Euforia Cut</b> para os vídeos. Direto no navegador, tudo salvo neste computador.</p>
       </section>
 
+      {projetos.length > 0 && (
+        <section className="bloco">
+          <div className="titulo-lista">
+            <h2>Continue de onde parou</h2>
+            {projetos.length > 5 && <button className="link" onClick={() => document.getElementById('todos-projetos')?.scrollIntoView({ behavior: 'smooth' })}>Ver os {projetos.length} projetos</button>}
+          </div>
+          <div className="projetos recentes">{projetos.slice(0, 5).map(cartaoProjeto)}</div>
+        </section>
+      )}
+
       <section className="bloco">
         <h2 className="marca-prod">
           <LogoElfig altura={46} /> <span>artes, thumbs, carrosséis</span>
@@ -142,7 +232,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
         <div className="cartoes">
           {FORMATOS.map((f) => (
             <button key={f.id} className="cartao" onClick={() => novaDeFormato(f)}>
-              <div className="forma-prev" style={{ aspectRatio: `${f.w}/${f.h}` }} />
+              <PreviaFormato id={f.id} w={f.w} h={f.h} />
               <b>{f.nome}</b>
               <i>
                 {f.w} × {f.h}
@@ -150,7 +240,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
             </button>
           ))}
           <button className="cartao" onClick={() => setLivre({ ...livre, aberto: !livre.aberto })}>
-            <div className="forma-prev livre">+</div>
+            <Moldura w={1} h={1} classe="livre">+</Moldura>
             <b>Tamanho livre</b>
             <i>você escolhe</i>
           </button>
@@ -175,9 +265,10 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
         <div className="cartoes">
           {FORMATOS_VIDEO.map((f) => (
             <button key={f.id} className="cartao video" onClick={() => novoVideo(f)}>
-              <div className="forma-prev" style={{ aspectRatio: `${f.w}/${f.h}` }}>
+              <Moldura w={f.w} h={f.h} classe="video-prev">
                 <Icone n="play" />
-              </div>
+                <span>legenda <b>aqui</b></span>
+              </Moldura>
               <b>{f.nome}</b>
               <i>
                 {f.w} × {f.h}
@@ -214,59 +305,26 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
         </div>
       </section>
 
-      <section className="bloco">
-        <div className="titulo-lista">
-          <h2>Seus projetos</h2>
-          <div className="filtros">
-            {(['todos', 'arte', 'video'] as const).map((f) => (
-              <button key={f} className={filtro === f ? 'ativo' : ''} onClick={() => setFiltro(f)}>
-                {f === 'todos' ? 'Todos' : f === 'arte' ? 'Artes' : 'Vídeos'}
-              </button>
-            ))}
-            <input placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </div>
-        </div>
-        {!lista.length && <p className="vazio">Nenhum projeto ainda. Escolha um formato acima para começar.</p>}
-        <div className="projetos">
-          {lista.map((p) => (
-            <div key={p.id} className="projeto" onClick={() => abrirProjeto(p.id)}>
-              <div className="capa">{p.capa ? <img src={p.capa} /> : <span>{p.tipo === 'video' ? '▶' : '▣'}</span>}</div>
-              <b>{p.nome}</b>
-              <i>
-                {p.tipo === 'video' ? 'Vídeo' : 'Arte'} · {p.formato} · {new Date(p.atualizado).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
-              </i>
-              <div className="acoes-proj">
-                <button
-                  title="Duplicar"
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    const d = await ler<any>('projetos', p.id);
-                    d.id = novoId(d.tipo === 'video' ? 'v' : 'a');
-                    d.nome = d.nome + ' (cópia)'; d.nomeManual = true;
-                    d.atualizado = Date.now();
-                    await guardar('projetos', d.id, d);
-                    recarregar();
-                  }}
-                >
-                  <Icone n="copiar" />
+      {projetos.length > 5 && (
+        <section className="bloco" id="todos-projetos">
+          <div className="titulo-lista">
+            <h2>Todos os projetos</h2>
+            <div className="filtros">
+              {(['todos', 'arte', 'video'] as const).map((f) => (
+                <button key={f} className={filtro === f ? 'ativo' : ''} onClick={() => setFiltro(f)}>
+                  {f === 'todos' ? 'Todos' : f === 'arte' ? 'Artes' : 'Vídeos'}
                 </button>
-                <button
-                  title="Apagar"
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    if (!confirm(`Apagar "${p.nome}"? Não dá para desfazer.`)) return;
-                    await apagar('projetos', p.id);
-                    recarregar();
-                  }}
-                >
-                  <Icone n="lixo" />
-                </button>
-              </div>
+              ))}
+              <input placeholder="Buscar pelo nome" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
-          ))}
-        </div>
-      </section>
-      <footer className="rodape">Euforia Criar · uso interno do Grupo Euforia</footer>
+          </div>
+          {!lista.length && <p className="vazio">Nenhum projeto com esse filtro.</p>}
+          <div className="projetos">
+            {lista.map(cartaoProjeto)}
+          </div>
+        </section>
+      )}
+      <footer className="rodape">Elfig e Euforia Cut · uso interno do Grupo Euforia{ocupado > 5e7 ? ` · ${ocupado > 1e9 ? (ocupado / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.round(ocupado / 1e6) + ' MB'} guardados neste computador` : ''}</footer>
     </div>
   );
 }
@@ -335,4 +393,7 @@ function TirarFundoRapido({ aoSair }: { aoSair: () => void }) {
 
 createRoot(document.getElementById('app')!).render(<App />);
 
-if (location.search.includes('depurar')) import('./video/leitor').then((m) => ((window as any).LeitorQuadros = m.LeitorQuadros));
+if (location.search.includes('depurar')) {
+  import('./video/leitor').then((m) => ((window as any).LeitorQuadros = m.LeitorQuadros));
+  import('./arte/conferir').then((m) => Object.assign(window, { conferir: m.conferir, MODELOS }));
+}

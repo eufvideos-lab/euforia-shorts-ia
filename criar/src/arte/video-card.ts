@@ -2,6 +2,7 @@
 import { apagar, guardar, ler, lerComoDataURL, novoId } from '../armazem';
 import { buscar } from '../video/motor';
 import { LeitorQuadros } from '../video/leitor';
+import { FonteAudio, fonteDe, Som } from '../video/som';
 import { criarGravador, Gravado } from '../video/gravador';
 import { desenharPaginaEm, duracaoDe, tempoDoVideo } from './animacao';
 import { carregarFontesDe, esperarImagens, fotoComMascara, srcsDaPagina } from './render';
@@ -108,31 +109,38 @@ export async function desempacotarVideos(videos?: Record<string, any>) {
 // ---------- gravar ----------
 type Progresso = (fracao: number, texto: string) => void;
 
-async function audioDasPaginas(paginas: Pagina[]): Promise<AudioBuffer> {
+async function somDasPaginas(paginas: Pagina[]): Promise<Som> {
   const taxa = 48000;
-  const total = paginas.reduce((s, p) => s + duracaoDe(p), 0);
-  // sem som nenhum, a trilha sai muda: alguns aplicativos recusam vídeo sem trilha de áudio
-  const off = new OfflineAudioContext(2, Math.ceil(total * taxa), taxa);
+  const duracao = paginas.reduce((s, p) => s + duracaoDe(p), 0);
+  const pecas: { t0: number; ini: number; dur: number; f: FonteAudio }[] = [];
   let t0 = 0;
   for (const p of paginas) {
     const dur = duracaoDe(p);
     for (const e of p.elementos) {
       const v = (e as Imagem).video;
-      if (!v?.som || e.oculto) continue;
-      const guardado = await ler<VideoGuardado>('arquivos', v.chave);
-      const ab = guardado && (await off.decodeAudioData(await guardado.blob.arrayBuffer()).catch(() => null));
-      if (!ab) continue;
-      for (let t = 0; t < dur - 0.01; t += v.dur) {
-        const s = off.createBufferSource();
-        s.buffer = ab;
-        s.connect(off.destination);
-        s.start(t0 + t, v.ini, Math.min(v.dur, dur - t));
-        if (v.dur <= 0) break;
-      }
+      const f = v?.som && !e.oculto && v.dur > 0 ? await fonteDe(await urlDoVideo(v.chave)) : null;
+      if (v && f) for (let t = 0; t < dur - 0.01; t += v.dur) pecas.push({ t0: t0 + t, ini: v.ini, dur: Math.min(v.dur, dur - t), f });
     }
     t0 += dur;
   }
-  return off.startRendering();
+  return {
+    taxa,
+    duracao,
+    // sem som nenhum, a trilha sai muda: alguns aplicativos recusam vídeo sem trilha de áudio
+    async bloco(de, dur) {
+      const off = new OfflineAudioContext(2, Math.max(1, Math.round(dur * taxa)), taxa);
+      for (const q of pecas) {
+        const a = Math.max(de, q.t0), b = Math.min(de + dur, q.t0 + q.dur);
+        const ab = b - a > 0.001 ? await q.f.trecho(q.ini + a - q.t0, b - a) : null;
+        if (!ab) continue;
+        const s = off.createBufferSource();
+        s.buffer = ab;
+        s.connect(off.destination);
+        s.start(a - de);
+      }
+      return off.startRendering();
+    },
+  };
 }
 
 // Grava uma ou mais páginas num vídeo só.
@@ -144,7 +152,7 @@ export async function gravarPaginas(d: Arte, paginas: Pagina[], aoProgresso: Pro
   const k = Math.min(1, 1920 / Math.max(d.largura, d.altura), Math.sqrt((1920 * 1080) / (d.largura * d.altura)));
   const par = (n: number) => 2 * Math.round((n * k) / 2);
   const W = par(d.largura), H = par(d.altura);
-  const g = await criarGravador(W, H, FPS, await audioDasPaginas(paginas), !paginas.some((p) => p.elementos.some((e) => !e.oculto && (e as Imagem).video?.som)));
+  const g = await criarGravador(W, H, FPS, await somDasPaginas(paginas), !paginas.some((p) => p.elementos.some((e) => !e.oculto && (e as Imagem).video?.som)));
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;

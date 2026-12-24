@@ -1,68 +1,13 @@
 // Exporta o vídeo no próprio navegador (WebCodecs): MP4 H.264 + AAC quando o PC tem, senão WebM.
 // Usa a placa de vídeo do computador quando existe; não precisa de servidor.
 import { criarGravador } from './gravador';
-import { ProjetoVideo, duracaoTotal, clipeEm, durClipe, inicios } from './modelo';
+import { somDoProjeto } from './som';
+import { ProjetoVideo, duracaoTotal, clipeEm } from './modelo';
 import { desenharQuadro, buscar, brollEm, Fontes } from './motor';
 import { esperarImagens } from '../arte/render';
 import { LeitorQuadros } from './leitor';
 
 type Progresso = (fracao: number, texto: string) => void;
-
-const cacheAudio = new Map<string, AudioBuffer | null>();
-
-async function decodificar(url: string, ac: BaseAudioContext): Promise<AudioBuffer | null> {
-  if (cacheAudio.has(url)) return cacheAudio.get(url)!;
-  try {
-    const buf = await (await fetch(url)).arrayBuffer();
-    const a = await ac.decodeAudioData(buf);
-    cacheAudio.set(url, a);
-    return a;
-  } catch {
-    cacheAudio.set(url, null);
-    return null;
-  }
-}
-
-export async function mixarAudio(p: ProjetoVideo, urls: Map<string, string>, taxa = 48000): Promise<AudioBuffer | null> {
-  const dur = duracaoTotal(p);
-  if (dur <= 0) return null;
-  const off = new OfflineAudioContext(2, Math.ceil(dur * taxa), taxa);
-  let algum = false;
-  const ini = inicios(p);
-  for (let i = 0; i < p.principal.length; i++) {
-    const c = p.principal[i];
-    const m = p.midias.find((x) => x.id === c.midia);
-    if (!m || m.tipo !== 'video' || c.volume <= 0) continue;
-    const ab = await decodificar(urls.get(m.id)!, off);
-    if (!ab) continue;
-    const s = off.createBufferSource();
-    s.buffer = ab;
-    const g = off.createGain();
-    g.gain.value = c.volume;
-    s.connect(g).connect(off.destination);
-    s.start(ini[i], c.ini, durClipe(c));
-    algum = true;
-  }
-  for (const a of p.audios) {
-    const ab = await decodificar(urls.get(a.midia)!, off);
-    if (!ab || a.volume <= 0) continue;
-    const s = off.createBufferSource();
-    s.buffer = ab;
-    const g = off.createGain();
-    const d = a.fim - a.ini;
-    g.gain.setValueAtTime(a.fadeIn > 0 ? 0 : a.volume, a.t0);
-    if (a.fadeIn > 0) g.gain.linearRampToValueAtTime(a.volume, a.t0 + a.fadeIn);
-    if (a.fadeOut > 0) {
-      g.gain.setValueAtTime(a.volume, Math.max(a.t0, a.t0 + d - a.fadeOut));
-      g.gain.linearRampToValueAtTime(0, a.t0 + d);
-    }
-    s.connect(g).connect(off.destination);
-    s.start(a.t0, a.ini, d);
-    algum = true;
-  }
-  if (!algum) return null;
-  return off.startRendering();
-}
 
 export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, aoProgresso: Progresso, cancelado: () => boolean): Promise<{ blob: Blob; ext: string; semAudio: boolean }> {
   if (typeof VideoEncoder === 'undefined') throw new Error('Este navegador não exporta vídeo. Use o Google Chrome atualizado.');
@@ -74,8 +19,7 @@ export async function exportarVideo(p: ProjetoVideo, urls: Map<string, string>, 
   const total = Math.max(1, Math.round(dur * fps));
 
   aoProgresso(0, 'Juntando o áudio…');
-  const audio = await mixarAudio(p, urls);
-  const g = await criarGravador(W, H, fps, audio);
+  const g = await criarGravador(W, H, fps, await somDoProjeto(p, urls), false, (f) => aoProgresso(0, `Juntando o áudio… ${Math.round(f * 100)}%`));
 
   // fontes próprias da exportação (não mexe na prévia)
   const fontes: Fontes = { videos: new Map(), imagens: new Map(), quadros: new Map() };

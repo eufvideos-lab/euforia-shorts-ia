@@ -23,6 +23,7 @@ export type Clipe = {
   zoom: number; // 1 = normal
   px: number; // deslocamento -1..1
   py: number;
+  vel?: number; // velocidade (1 = normal)
   zoomLento?: boolean; // efeito "Ken Burns"
   transicao?: 'nenhuma' | 'esmaecer'; // na entrada deste clipe
 };
@@ -70,6 +71,7 @@ export type ProjetoVideo = {
   principal: Clipe[];
   extras: Extra[];
   audios: FaixaAudio[];
+  solto?: boolean; // textos e B-roll não acompanham os cortes do vídeo
   atualizado: number;
   capa?: string;
   nomeManual?: boolean;
@@ -79,7 +81,9 @@ export function novoProjetoVideo(nome: string, w: number, h: number): ProjetoVid
   return { id: novoId('v'), tipo: 'video', nome, largura: w, altura: h, fps: 30, fundo: '#000000', midias: [], principal: [], extras: [], audios: [], atualizado: Date.now() };
 }
 
-export const durClipe = (c: Clipe) => Math.max(0.05, c.fim - c.ini);
+export const velDe = (c: Clipe) => c.vel || 1;
+// quanto o clipe ocupa na linha do tempo
+export const durClipe = (c: Clipe) => Math.max(0.05, (c.fim - c.ini) / velDe(c));
 
 export function inicios(p: ProjetoVideo): number[] {
   const r: number[] = [];
@@ -105,7 +109,7 @@ export function clipeEm(p: ProjetoVideo, t: number): { clipe: Clipe; i: number; 
     const d = durClipe(c);
     if (t < acc + d || i === p.principal.length - 1) {
       if (t > acc + d) return null;
-      return { clipe: c, i, inicio: acc, local: c.ini + Math.max(0, t - acc) };
+      return { clipe: c, i, inicio: acc, local: c.ini + Math.max(0, t - acc) * velDe(c) };
     }
     acc += d;
   }
@@ -152,4 +156,17 @@ export function nomeDoVideo(p: ProjetoVideo): string {
   const pal = resto.split(' ');
   if (pal.length > 6) resto = pal.slice(0, 6).join(' ') + '…';
   return resto ? `${base} · ${resto}` : base;
+}
+
+export function fazerSrt(p: ProjetoVideo): string {
+  const f = (s: number) => {
+    const ms = Math.round(s * 1000);
+    const d = (n: number, k = 2) => String(n).padStart(k, '0');
+    return `${d(Math.floor(ms / 3600000))}:${d(Math.floor(ms / 60000) % 60)}:${d(Math.floor(ms / 1000) % 60)},${d(ms % 1000, 3)}`;
+  };
+  return p.extras
+    .filter((e) => e.legenda && e.el.tipo === 'texto')
+    .sort((a, b) => a.t0 - b.t0)
+    .map((e, i) => `${i + 1}\n${f(e.t0)} --> ${f(e.t0 + e.dur)}\n${(e.el as Texto).texto}\n`)
+    .join('\n');
 }
