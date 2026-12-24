@@ -18,8 +18,8 @@ function calcularProntidao(clientes, cards, hojeISO) {
     const fase = parseInt(String(c.fase || '0'), 10) || 0;
     if (fase === 4 || fase === 5) motivo.push(fase === 5 ? 'está em saída' : 'está em renovação');
     if (/rescis/i.test(c.clima || '')) motivo.push('está em rescisão');
-    // Implementação dura 45 dias no total: só entra na regra do fim nos últimos 10.
-    const perto = /implementa/i.test(c.plano || '') ? 10 : 45;
+    // Implementação dura 45 dias no total: a que acabou de entrar só cai na regra do fim nos últimos 10.
+    const perto = c.novo && /implementa/i.test(c.plano || '') ? 10 : 45;
     if (dataOk(c.contrato_fim) && dias(c.contrato_fim) < 0) motivo.push('contrato venceu');
     else if (dataOk(c.contrato_fim) && dias(c.contrato_fim) <= perto) motivo.push('contrato termina em até ' + perto + ' dias');
     if (!dataOk(c.contrato_ini) && !dataOk(c.contrato_fim) && !dataOk(c.entrada)) motivo.push('sem contrato na ficha');

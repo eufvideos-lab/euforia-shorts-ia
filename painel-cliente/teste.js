@@ -39,7 +39,7 @@ assert.equal(calcularProntidao([ficha], [], HOJE)[0].faixa, 'arrumar');
 assert.equal(calcularProntidao([{ ...ficha, contrato_fim: '2026-12-01' }], [card], HOJE)[0].faixa, 'diretoria');
 // Implementação recém-assinada não é "perto do fim"; sem contrato e rescisão vão para a diretoria; peça vencida só segura quem aprova antes.
 const pr = (f, cs = [card]) => calcularProntidao([{ ...ficha, ...f }], cs, HOJE)[0], velha = { ...card, st: 'Aguardando cliente', lk: true, postar: '2026-12-18' };
-assert.equal(pr({ plano: 'Implementação', contrato_ini: '2026-12-18', contrato_fim: '2027-02-01' }).faixa, 'pronto');
+assert.equal(pr({ novo: true, tem_link: true, plano: 'Implementação', contrato_ini: '2026-12-18', contrato_fim: '2027-02-01' }).faixa, 'pronto');
 assert.equal(pr({ contrato_ini: null, contrato_fim: null }).faixa, 'diretoria');
 assert.equal(pr({ contrato_ini: null, contrato_fim: null, entrada: '2026-11-24' }).aviso.length, 1);
 assert.equal(pr({ clima: 'Em rescisão' }).faixa, 'diretoria');
