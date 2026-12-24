@@ -318,3 +318,35 @@ select { padding: 6px 6px; }
 .seg button.ativo { background: #34343a; color: #fff; }
 .auto-leg { display: grid; gap: 6px; margin-bottom: 8px; }
 .auto-leg span { font-size: 12px; color: #bbb; }
+
+.busca-banco { display: flex; gap: 6px; margin-bottom: 8px; }
+.busca-banco input, .campo-busca { flex: 1; width: 100%; box-sizing: border-box; background: #1c1c20; border: 1px solid #34343a; color: #fff; border-radius: 8px; padding: 8px 10px; font: inherit; }
+.campo-busca { margin-bottom: 8px; }
+.grade-banco { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.grade-banco img, .grade-banco video { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 6px; cursor: pointer; background: #222; }
+.grade-banco img:hover, .grade-banco video:hover { outline: 2px solid var(--laranja); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.chips button { border: 1px solid #34343a; background: none; color: #bbb; border-radius: 99px; padding: 4px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+.chips button.ativo { background: var(--laranja); border-color: var(--laranja); color: #050505; }
+.grade-el { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.grade-el button { aspect-ratio: 1; background: #2a2a2e; border: 1px solid transparent; border-radius: 8px; padding: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.grade-el button:hover { border-color: var(--laranja); }
+.grade-el img { max-width: 100%; max-height: 100%; }
+.dica.erro { color: #ff8a7a; }
+
+.item-banco { position: relative; cursor: pointer; }
+.item-banco i { position: absolute; right: 4px; bottom: 6px; font-style: normal; font-size: 11px; background: rgba(0,0,0,.7); padding: 1px 4px; border-radius: 4px; }
+.item-banco span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); border-radius: 6px; font-size: 12px; }
+.item-banco.baixando { pointer-events: none; }
+
+/* cores do elemento: principal, apoio, degradê e prontas */
+.cores-elemento { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.cores-elemento .rot { color: var(--apagado); font-size: 12px; }
+.uma-cor .linha { align-items: center; gap: 8px; flex-wrap: wrap; }
+.uma-cor .amostra { width: 30px; height: 30px; }
+.sentidos { margin-top: 6px; }
+.sentidos button { width: 32px; height: 28px; background: var(--painel2); border: 1px solid var(--linha); border-radius: 7px; }
+.sentidos button.ativo { background: var(--laranja); color: #120600; border-color: var(--laranja); }
+.prontas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.prontas button { aspect-ratio: 1; border-radius: 8px; border: 2px solid #3a3a3e; padding: 0; }
+.prontas button:hover { border-color: #fff; }

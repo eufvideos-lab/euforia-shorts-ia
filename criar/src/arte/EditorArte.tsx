@@ -1,15 +1,20 @@
-import { LogoElfig } from '../logos';
+import { LogoElfig, useIconeDaAba } from '../logos';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { arteParaPptx } from './pptx';
 import { Arte, Elemento, Imagem, Pagina, Texto, Forma, novaForma, novaImagem, novoTexto, novaPagina, encaixarCobrir, clonar, nomeDaArte } from './modelo';
-import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara } from './render';
+import { desenharPagina, quandoCarregarImagem, alturaTexto, tamanhoQueCabe, renderizarPagina, carregarFontesDe, imagemDe, fotoComMascara, esperarImagens, srcsDaPagina } from './render';
 import { tirarFundoPessoa, tirarFundoObjeto, abrirMascaraParaPintar } from './recorte';
 import { MODELOS, deModeloSalvo } from './modelos';
+import { CoresElemento } from './CoresElemento';
+import { corLisa } from './pintura';
 import { COR, FONTES, FORMATOS } from '../marca';
 import { guardar, todos, apagar, baixar, nomeArquivo, novoId, adicionarFonte } from '../armazem';
 import { Num, Deslizar, Cor, Alternar, Icone, avisar, escolherArquivos, prepararFoto, recarregarCoresMarca } from '../ui';
 import { pdfDeCanvases } from '../pdf';
+import { BLOCOS, encaixarBloco, textoPara } from './blocos';
+import { ELEMENTOS, CATEGORIAS, svgDoElemento, svgParaSrc, miniatura } from './elementos';
+import { buscarNoBanco, baixarDoBanco, ItemBanco } from '../banco';
 
 type Arrasto =
   | { tipo: 'mover'; id: string; ox: number; oy: number; x0: number; y0: number; moveu: boolean }
@@ -24,6 +29,7 @@ const ABAS = [
   { id: 'modelos', nome: 'Modelos', ic: 'modelos' },
   { id: 'texto', nome: 'Texto', ic: 'texto' },
   { id: 'fotos', nome: 'Fotos', ic: 'fotos' },
+  { id: 'elementos', nome: 'Elementos', ic: 'elementos' },
   { id: 'formas', nome: 'Formas', ic: 'formas' },
   { id: 'marca', nome: 'Marca', ic: 'marca' },
   { id: 'camadas', nome: 'Camadas', ic: 'camadas' },
@@ -48,6 +54,7 @@ function nomeFormato(w: number, h: number) {
 }
 
 export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair: () => void }) {
+  useIconeDaAba('elfig');
   const [doc, setDocCru] = useState<Arte>(inicial);
   const [pi, setPi] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
@@ -135,10 +142,11 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     semHist ? setDocSemHistorico(d) : setDoc(d, chave);
   };
   const mudarSel = (patch: any, chave = '') => sel && mudarEl(sel, patch, chave);
-  const adicionar = (e: Elemento) => {
-    if (e.tipo === 'texto') e.h = alturaTexto(e);
-    setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: [...p.elementos, e] })));
-    setSel(e.id);
+  const adicionar = (novos: Elemento | Elemento[]) => {
+    const es = Array.isArray(novos) ? novos : [novos];
+    for (const e of es) if (e.tipo === 'texto') e.h = alturaTexto(e);
+    setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: [...p.elementos, ...es] })));
+    setSel(es[es.length - 1].id);
   };
   const remover = (id: string) => {
     setDoc(comPagina(docRef.current, (p) => ({ ...p, elementos: p.elementos.filter((e) => e.id !== id) })));
@@ -669,6 +677,27 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
     }
   };
 
+  // Um único arquivo .html com o Elfig inteiro e esta arte dentro: o cliente abre com dois cliques,
+  // edita, baixa PNG/PDF e tira fundo, sem conta e sem instalar nada. As mudanças ficam salvas no PC dele.
+  const editavelCliente = async () => {
+    setMenuBaixar(false);
+    setOcupado('Preparando o editável…');
+    try {
+      const d = docRef.current;
+      const html = (window as any).__EUFORIA_HTML__ || (await (await fetch(location.href.split('#')[0], { cache: 'force-cache' })).text());
+      const ID = 'euforia-' + 'projeto'; // montado aqui para o próprio código não conter a marca
+      const limpo = html.replace(new RegExp('<head><script id="' + ID + '"[^<]*</script>'), '<head>');
+      const dados = JSON.stringify({ euforiaCriar: 1, cliente: true, projeto: d }).replace(/</g, '\\u003c');
+      const final = limpo.replace(/<head>/i, () => '<head><script id="' + ID + '" type="application/json">' + dados + '</' + 'script>');
+      baixar(new Blob([final], { type: 'text/html' }), `${nomeArquivo(nomeDaArte(d))}-editavel.html`);
+      avisar('Baixado. Mande esse arquivo ao cliente: ele abre com dois cliques no Chrome e edita no Elfig.', 9000);
+    } catch (e: any) {
+      avisar('Não consegui gerar o editável: ' + e.message, 6000);
+    } finally {
+      setOcupado(null);
+    }
+  };
+
   const exportarProjeto = () => {
     const d = docRef.current;
     baixar(new Blob([JSON.stringify({ euforiaCriar: 1, projeto: d })], { type: 'application/json' }), `${nomeArquivo(nomeDaArte(d))}.euforia`);
@@ -825,7 +854,7 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
         <button className="btn-ic" onClick={aoSair} title="Voltar ao início">
           <Icone n="voltar" />
         </button>
-        <span className="marca-mini"><LogoElfig altura={16} /></span>
+        <span className="marca-mini"><LogoElfig altura={26} /></span>
         <input className="nome-projeto" value={nomeDaArte(doc)} onChange={(e) => setDoc({ ...doc, nome: e.target.value, nomeManual: true }, 'nome')} />
         <span className="salvo">{salvo ? 'Salvo neste PC' : 'Salvando…'}</span>
         <div className="sep" />
@@ -858,7 +887,8 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
               {doc.paginas.length > 1 && <button onClick={() => baixarArte('zip')}>Todas as páginas (ZIP de PNG)</button>}
               <button onClick={() => baixarArte('pdf')}>PDF (todas as páginas)</button>
               <button onClick={() => baixarArte('pptx')}>Editável para o Canva (.pptx)</button>
-              <button onClick={() => { setMenuBaixar(false); exportarProjeto(); }}>Editável no Elfig (.euforia)</button>
+              <button onClick={editavelCliente}>Editável para o cliente (abre no navegador)</button>
+              <button onClick={() => { setMenuBaixar(false); exportarProjeto(); }}>Projeto para outro PC da equipe (.euforia)</button>
             </div>
           )}
         </div>
@@ -1009,9 +1039,11 @@ export default function EditorArte({ inicial, aoSair }: { inicial: Arte; aoSair:
 function MiniPagina({ p, w, h, ativa, n, aoClicar, aoTirar, aoEsq, aoDir }: any) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const t = setTimeout(() => {
+    let parou = false;
+    const t = setTimeout(async () => {
+      await esperarImagens(srcsDaPagina(p));
       const c = ref.current;
-      if (!c) return;
+      if (!c || parou) return;
       const s = 90 / h;
       c.width = Math.round(w * s);
       c.height = 90;
@@ -1019,7 +1051,7 @@ function MiniPagina({ p, w, h, ativa, n, aoClicar, aoTirar, aoEsq, aoDir }: any)
       ctx.scale(s, s);
       desenharPagina(ctx, p, w, h);
     }, 300);
-    return () => clearTimeout(t);
+    return () => { parou = true; clearTimeout(t); };
   }, [p, w, h]);
   return (
     <div className={'mini' + (ativa ? ' ativa' : '')}>
@@ -1042,6 +1074,37 @@ function PainelEsquerdo(props: any) {
   const [marcas, setMarcas] = useState<any[]>([]);
   const [fontesEnviadas, setFontesEnviadas] = useState<string[]>([]);
   const [novaMarca, setNovaMarca] = useState<{ nome: string; cores: string } | null>(null);
+  const [buscaEl, setBuscaEl] = useState('');
+  const [catEl, setCatEl] = useState('');
+  const [corEl, setCorEl] = useState<{ c: string | null; c2: string | null }>({ c: null, c2: null });
+  const [banco, setBanco] = useState<{ q: string; pagina: number; itens: ItemBanco[]; total: number; carregando: boolean; erro?: string }>({ q: '', pagina: 0, itens: [], total: 0, carregando: false });
+  const buscarFotos = async (q: string, pagina = 1) => {
+    if (!q.trim()) return;
+    setBanco((b) => ({ ...b, q, carregando: true, erro: undefined }));
+    try {
+      const r = await buscarNoBanco('foto', q.trim(), pagina, { orientacao: W > H * 1.2 ? 'horizontal' : H > W * 1.2 ? 'vertical' : 'all' });
+      setBanco((b) => ({ q, pagina, total: r.total, itens: pagina === 1 ? r.itens : [...b.itens, ...r.itens], carregando: false }));
+    } catch (e: any) {
+      setBanco((b) => ({ ...b, carregando: false, erro: 'Não consegui buscar: ' + e.message }));
+    }
+  };
+  const usarDoBanco = async (it: ItemBanco) => {
+    try {
+      avisar('Baixando a foto em alta…');
+      const blob = await baixarDoBanco(it.grande);
+      await colocarFoto(blob, sel && pagina.elementos.find((e: any) => e.id === sel && e.tipo === 'imagem' && !e.vetor) ? sel : undefined);
+      recarregar();
+    } catch (e: any) {
+      avisar(e.message, 5000);
+    }
+  };
+
+  // blocos prontos com as cores escolhidas e o texto na cor que se lê neste fundo
+  const fundoPag = pagina.fundo.tipo === 'cor' ? pagina.fundo.cor : pagina.fundo.de;
+  const blocos = useMemo(() => {
+    const c = { cor: corLisa(corEl.c || COR.laranja), texto: textoPara(fundoPag), fundo: fundoPag };
+    return BLOCOS.map((b) => ({ id: b.id, nome: b.nome, montar: () => b.montar(c), criar: () => ({ largura: 1080, altura: 1350, paginas: [{ id: b.id, fundo: { tipo: 'cor', cor: fundoPag }, elementos: b.montar(c) }] }) }));
+  }, [corEl.c, fundoPag]);
 
   const recarregar = async () => {
     setSalvos((await todos('modelos')).map((x) => ({ ...x.valor, _chave: x.chave })));
@@ -1153,6 +1216,26 @@ function PainelEsquerdo(props: any) {
         <button className="btn largo" onClick={() => adicionar(novaImagem('', 600, 600, { x: (W - 600) / 2, y: (H - 600) / 2, nome: 'Espaço para foto' }))}>
           + Espaço para foto
         </button>
+        <h3>Banco de fotos grátis</h3>
+        <form className="busca-banco" onSubmit={(e) => { e.preventDefault(); buscarFotos(banco.q); }}>
+          <input placeholder="Ex.: escritório, médico, dinheiro" value={banco.q} onChange={(e) => setBanco({ ...banco, q: e.target.value })} />
+          <button className="btn">Buscar</button>
+        </form>
+        {banco.erro && <p className="dica erro">{banco.erro}</p>}
+        {banco.itens.length > 0 && (
+          <>
+            <div className="grade-banco">
+              {banco.itens.map((it) => (
+                <img key={it.id} src={it.mini} loading="lazy" title={it.tags + ' · por ' + it.autor} onClick={() => usarDoBanco(it)} />
+              ))}
+            </div>
+            {banco.itens.length < Math.min(banco.total, 300) && (
+              <button className="btn largo" disabled={banco.carregando} onClick={() => buscarFotos(banco.q, banco.pagina + 1)}>{banco.carregando ? 'Buscando…' : 'Ver mais'}</button>
+            )}
+            <p className="dica">Fotos do Pixabay, de uso livre (inclusive comercial). Clique para pôr na arte; com uma foto selecionada, troca ela.</p>
+          </>
+        )}
+        {banco.carregando && !banco.itens.length && <p className="dica">Buscando…</p>}
         <h3>Enviadas neste PC</h3>
         <div className="grade-fotos">
           {fotos.map((f) => (
@@ -1176,6 +1259,65 @@ function PainelEsquerdo(props: any) {
             </div>
           ))}
         </div>
+      </div>
+    );
+  }
+
+  if (aba === 'elementos') {
+    const semAcento = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const termo = semAcento(buscaEl.trim());
+    const lista = ELEMENTOS.filter((e) => (!catEl || e.cat === catEl) && (!termo || semAcento(e.nome + ' ' + e.cat).includes(termo)));
+    const por = (cat: string) => lista.filter((e) => e.cat === cat);
+    const blocosNaTela = blocos.filter((b) => !termo || semAcento(b.nome).includes(termo));
+    const pôr = (e: (typeof ELEMENTOS)[number]) => {
+      const c = corEl.c || e.c, c2 = corEl.c2 || e.c2;
+      // fundos, luzes e sombras entram cobrindo a página; o resto entra no meio
+      const k = e.cheio ? 1 : (base * 0.38) / Math.max(e.w, e.h);
+      const im = novaImagem(svgParaSrc(svgDoElemento(e, c, c2)), e.w * 2, e.h * 2, { w: e.cheio ? W + 4 : e.w * k, h: e.cheio ? H + 4 : e.h * k, nome: e.nome, vetor: { id: e.id, c, c2 } });
+      if (e.cheio === 'cobrir') encaixarCobrir(im, W + 4, H + 4);
+      im.x = (W - im.w) / 2;
+      im.y = (H - im.h) / 2;
+      adicionar(im);
+    };
+    return (
+      <div className="pe">
+        <input className="campo-busca" placeholder="Buscar elemento (seta, selo, balão…)" value={buscaEl} onChange={(e) => setBuscaEl(e.target.value)} />
+        <div className="chips">
+          <button className={!catEl ? 'ativo' : ''} onClick={() => setCatEl('')}>Todos</button>
+          <button className={catEl === 'blocos' ? 'ativo' : ''} onClick={() => setCatEl('blocos')}>Blocos prontos</button>
+          {CATEGORIAS.map((c) => <button key={c} className={catEl === c ? 'ativo' : ''} onClick={() => setCatEl(c)}>{c}</button>)}
+        </div>
+        <CoresElemento
+          c={corEl.c || COR.laranja}
+          c2={corEl.c2 || '#FFFFFF'}
+          aoMudar={(v, quais) => setCorEl({ c: quais === 'c2' ? corEl.c : v.c, c2: quais === 'c' ? corEl.c2 : v.c2 })}
+        />
+        {(corEl.c || corEl.c2) && <button className="btn largo" onClick={() => setCorEl({ c: null, c2: null })}>Voltar às cores originais</button>}
+        {(!catEl || catEl === 'blocos') && blocosNaTela.length > 0 && (
+          <>
+            <h3>Blocos prontos</h3>
+            <p className="dica">Entram montados, com o texto pronto para trocar.</p>
+            <div className="grade-modelos">
+              {blocosNaTela.map((b) => (
+                <MiniModelo key={b.id} m={b} aoUsar={() => adicionar(encaixarBloco(b.montar(), W, H))} />
+              ))}
+            </div>
+          </>
+        )}
+        {CATEGORIAS.filter((c) => por(c).length).map((cat) => (
+          <div key={cat}>
+            <h3>{cat}</h3>
+            <div className="grade-el">
+              {por(cat).map((e) => (
+                <button key={e.id} title={e.nome} onClick={() => pôr(e)}>
+                  <img loading="lazy" src={miniatura(e, corEl.c || e.c, corEl.c2 || e.c2)} alt={e.nome} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {!lista.length && !blocosNaTela.length && <p className="dica">Nenhum elemento com esse nome.</p>}
+        <p className="dica">Clique para pôr na arte. Depois, no painel da direita, dá para trocar as cores sem perder qualidade.</p>
       </div>
     );
   }
@@ -1322,7 +1464,7 @@ function MiniModelo({ m, aoUsar }: { m: any; aoUsar: () => void }) {
       ctx.scale(s, s);
       desenharPagina(ctx, a.paginas[0], a.largura, a.altura, { rascunho: true });
     };
-    carregarFontesDe(a.paginas).then(draw);
+    Promise.all([carregarFontesDe(a.paginas), esperarImagens(srcsDaPagina(a.paginas[0]))]).then(draw);
     draw();
   }, [a]);
   return (
@@ -1337,6 +1479,14 @@ function MiniModelo({ m, aoUsar }: { m: any; aoUsar: () => void }) {
 }
 
 // ======================= propriedades (direita) =======================
+// o mesmo elemento do banco com outras cores (o resto da página fica como está)
+function recolorido(e: any, cores: { c: string; c2: string }) {
+  const def = e.vetor && ELEMENTOS.find((x) => x.id === e.vetor.id);
+  if (!def || e.travado) return e;
+  const { c, c2 } = cores;
+  return { ...e, src: svgParaSrc(svgDoElemento(def, c, c2)), vetor: { id: def.id, c, c2 } };
+}
+
 function Propriedades(props: any) {
   const { doc, pagina, el, mudar, mudarPagina, remover, duplicar, ordem, modo, setModo, tirarFundo, entrarPincel, trocarFoto, redimensionar, editarTexto } = props;
   const [fontesEnviadas, setFontesEnviadas] = useState<string[]>([]);
@@ -1536,9 +1686,31 @@ function Propriedades(props: any) {
     const f = im.filtros;
     return (
       <div className="pd">
-        <h3>Foto</h3>
-        <button className="btn largo" onClick={trocarFoto}>{im.src ? 'Trocar foto' : 'Escolher foto'}</button>
-        {im.src && (
+        {im.vetor && (() => {
+          const def = ELEMENTOS.find((x) => x.id === im.vetor!.id);
+          if (!def) return null;
+          const recolor = (v: { c: string; c2: string }) => mudar({ src: svgParaSrc(svgDoElemento(def, v.c, v.c2)), vetor: { ...im.vetor!, ...v } }, 'corvetor');
+          return (
+            <>
+              <h3>Elemento · {def.nome}</h3>
+              <CoresElemento c={im.vetor!.c} c2={im.vetor!.c2} temPrincipal={def.svg.includes('{c}')} temApoio={def.svg.includes('{c2}')} aoMudar={recolor} />
+              <div className="cores-marca">
+                {[COR.laranja, COR.preto, COR.offwhite, '#FFFFFF', '#FAC800', COR.brasa].map((c) => (
+                  <button key={c} style={{ background: c }} onClick={() => recolor({ c, c2: im.vetor!.c2 })} title={c} />
+                ))}
+              </div>
+              <button className="btn largo" onClick={() => recolor({ c: def.c, c2: def.c2 })}>Voltar às cores originais</button>
+              {pagina.elementos.filter((e: any) => e.vetor).length > 1 && (
+                <button className="btn largo" onClick={() => mudarPagina({ elementos: pagina.elementos.map((e: any) => recolorido(e, im.vetor!)) })}>
+                  Usar estas cores na página toda
+                </button>
+              )}
+            </>
+          );
+        })()}
+        {!im.vetor && <h3>Foto</h3>}
+        {!im.vetor && <button className="btn largo" onClick={trocarFoto}>{im.src ? 'Trocar foto' : 'Escolher foto'}</button>}
+        {im.src && !im.vetor && (
           <>
             <div className="linha botoes">
               <button className={modo === 'cortar' ? 'ativo' : ''} onClick={() => setModo(modo === 'cortar' ? 'normal' : 'cortar')}>

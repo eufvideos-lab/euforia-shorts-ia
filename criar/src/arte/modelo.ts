@@ -49,6 +49,7 @@ export type Imagem = Base & {
   raio: number; // canto arredondado (px). 9999 = círculo
   borda: { cor: string; largura: number } | null;
   sombra: Sombra;
+  vetor?: { id: string; c: string; c2: string } | null; // elemento do banco: redesenha ao trocar a cor
 };
 
 export type Forma = Base & {

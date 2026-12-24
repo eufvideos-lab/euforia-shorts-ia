@@ -2,7 +2,7 @@ import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import './estilo.css';
 import logo from './logo-claro.svg';
-import { LogoCut, LogoElfig } from './logos';
+import { LogoCut, LogoElfig, useIconeDaAba } from './logos';
 import { FORMATOS } from './marca';
 import { listarProjetos, ler, apagar, guardar, carregarFontesGuardadas, Resumo, baixar, novoId } from './armazem';
 import { novaArte, Arte } from './arte/modelo';
@@ -16,8 +16,29 @@ const EditorVideo = lazy(() => import('./video/EditorVideo'));
 
 type Tela = { t: 'inicio' } | { t: 'arte'; doc: Arte } | { t: 'video'; doc: any } | { t: 'fundo' };
 
+// arquivo "editável para o cliente": a arte vem dentro do próprio HTML
+function projetoEmbutido(): any | null {
+  const el = document.getElementById('euforia-projeto');
+  if (!el) return null;
+  try {
+    return JSON.parse(el.textContent || '').projeto || null;
+  } catch {
+    return null;
+  }
+}
+
 function App() {
   const [tela, setTela] = useState<Tela>({ t: 'inicio' });
+  useEffect(() => {
+    const p = projetoEmbutido();
+    if (!p?.tipo) return;
+    // se o cliente já editou neste PC, abre a versão dele; senão, a que veio no arquivo
+    ler<any>('projetos', p.id).then(async (salvo) => {
+      const doc = salvo && salvo.atualizado >= p.atualizado ? salvo : p;
+      if (doc === p) await guardar('projetos', p.id, p);
+      setTela(doc.tipo === 'video' ? { t: 'video', doc } : { t: 'arte', doc });
+    });
+  }, []);
   const [aviso, setAviso] = useState<string | null>(null);
   useEffect(() => {
     registrarAviso(setAviso);
@@ -48,6 +69,7 @@ const FORMATOS_VIDEO = [
 ];
 
 function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
+  useIconeDaAba('inicio');
   const [projetos, setProjetos] = useState<Resumo[]>([]);
   const [filtro, setFiltro] = useState<'todos' | 'arte' | 'video'>('todos');
   const [busca, setBusca] = useState('');
@@ -111,7 +133,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
 
       <section className="bloco">
         <h2 className="marca-prod">
-          <LogoElfig altura={30} /> <span>artes, thumbs, carrosséis</span>
+          <LogoElfig altura={46} /> <span>artes, thumbs, carrosséis</span>
         </h2>
         <div className="cartoes">
           {FORMATOS.map((f) => (
@@ -144,7 +166,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
 
       <section className="bloco">
         <h2 className="marca-prod">
-          <LogoCut altura={30} /> <span>cortes, shorts, legendas</span>
+          <LogoCut altura={42} /> <span>cortes, shorts, legendas</span>
         </h2>
         <div className="cartoes">
           {FORMATOS_VIDEO.map((f) => (
