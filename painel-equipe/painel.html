@@ -3978,7 +3978,10 @@ document.addEventListener('click', async e => {
   if (rs) {
     const m = rs.dataset.responder, t = (RASC[m] || '').trim();
     if (t.length < 2) { toast('Escreva a resposta antes de mandar.'); return; }
-    rs.disabled = true; ocupado = true;
+    rs.disabled = true;
+    const td = await travaData(rs.dataset.chat, t);
+    if (td) { rs.disabled = false; travaDataTela(td, s => { RASC[m] = s; render(); }); return; }
+    ocupado = true;
     try { const r = await api('euforia-painel-responder', { msg: m, chat: rs.dataset.chat, texto: t }); if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro'); delete RASC[m]; R.itens = R.itens.filter(x => x.msg !== m); ocupado = false; render(); toast('Resposta enviada no grupo pelo ' + (r.pelo || 'WhatsApp') + '.'); }
     catch (err) { ocupado = false; rs.disabled = false; toast(MOTIVO[err.message] || ERRO); }
     return;
@@ -4704,6 +4707,32 @@ const proibidos = t => { const n = semAcento(t); const r = PROIB.filter(p => p[1
 const limparProibidas = t => { const tir = new Set();
   const pars = String(t || '').split(/\n\s*\n/).map(p => (p.match(/[^.!?\n]+[.!?]*\s*|\n/g) || []).filter(f => { const q = proibidos(f); q.forEach(x => tir.add(x)); return !q.length; }).join('').trim()).filter(Boolean);
   return { texto: pars.join('\n\n'), tirou: Array.from(tir) }; };
+// Trava de promessa de data (24/12/2026, Henrique, caso Além do CNPJ: "está proibido de prometer datas se não tiver total certeza").
+// Antes de sair, o fluxo "Painel | Trava de promessa de data (V1)" (webhook euforia-painel-trava-data, só regra, sem IA) confere:
+// data em recesso ou domingo, card FALTA MATERIAL aberto da peça, ou nenhum card que garanta o prazo. Se barrar, a gaveta mostra o motivo
+// e o texto sem data. Diretoria não passa pela trava. Se a trava estiver fora do ar, o envio segue (não trava a equipe por erro nosso).
+async function travaData(chat, texto){
+  if (diretor() || DEMO) return null;
+  try { const r = await api('euforia-painel-trava-data', { chat, texto }); return r && r.ok === false && r.motivo === 'data' ? r : null; }
+  catch (e) { console.warn('trava de data fora do ar', e); return null; }
+}
+const TRAVA_TIPO = { recesso: '🎄 Cai no recesso', domingo: '📅 Cai num domingo', material: '📦 Falta material', sem_garantia: '🧾 Nada garante o prazo' };
+function travaDataTela(r, usar){
+  const itens = (r.razoes || []).map(x => `<li><b>${esc(TRAVA_TIPO[x.tipo] || 'Data sem garantia')}</b><br><span class="sub">"${esc(x.frase)}"</span><br>${esc(x.detalhe)}</li>`).join('');
+  $('#layer').innerHTML = `<div class="scrim" data-x></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="td-t"><div class="drawer-in">
+    <button class="close" data-x>Fechar</button>
+    <div><p class="eyebrow">Não saiu · trava de data</p><h2 id="td-t" style="font-size:26px">Essa resposta promete uma data que não está garantida</h2>
+      <p class="sub" style="margin-top:6px">Regra da diretoria: só prometa data quando houver certeza. Nada foi enviado ao cliente.</p></div>
+    <ul style="display:grid;gap:10px;padding-left:18px">${itens}</ul>
+    ${r.sugestao ? `<div><p><b>Texto sem data (sugestão):</b></p><pre style="white-space:pre-wrap;font:inherit;background:var(--surface);padding:10px 12px;border-radius:10px">${esc(r.sugestao)}</pre></div>` : ''}
+    <p class="actions" style="gap:12px">${r.sugestao ? '<button class="btn primary" data-tdusar>Usar o texto sem data</button>' : ''}<button class="btn" data-x>Voltar e reescrever</button></p>
+    <p class="note">Para prometer data, primeiro garanta o card da peça (pronto, em revisão ou com prazo antes da data) e confira que não falta material.</p>
+  </div></aside>`;
+  $('#layer').onclick = e => {
+    if (e.target.closest('[data-x]')) { fechar(); return; }
+    if (e.target.closest('[data-tdusar]')) { fechar(); if (usar) usar(r.sugestao); }
+  };
+}
 // Porta de saída (27/11/2026, Henrique, caso "seguem agora" sem peça): não sai marcador entre colchetes nem "segue agora" sem o link da peça.
 const portaSaida = t => { const n = semAcento(t);
   if (/\[[a-z][a-z0-9 ]{2,40}\]/.test(n)) return 'Tem um marcador entre colchetes no texto. Troque pela informação certa antes de enviar.';
@@ -4785,6 +4814,7 @@ document.addEventListener('change', async e => {
   const chat = CVA, x = CV && CV.conversas.find(c => c.chat === chat) || {}, leg = (CVRASC[chat] || '').trim();
   if (f.size > 10 * 1024 * 1024) { toast(CV_EXTRA_MOTIVO.grande); return; }
   if (leg) { const pr = diretor() ? [] : proibidos(leg); if (pr.length) { toast('Não pode ir para o cliente: ' + pr.join(', ') + '. Reescreva a legenda sem isso.'); return; } }
+  if (leg) { const td = await travaData(chat, leg); if (td) { travaDataTela(td, s => { CVRASC[chat] = s; delete CVTPOS[chat]; render(); }); return; } }
   if (!confirm(`Mandar "${f.name}" (${(f.size / 1048576).toFixed(1)} MB) no grupo de ${x.nome || 'cliente'}?` + (leg ? '\n\nLegenda: ' + leg.slice(0, 300) : '\n\nSem legenda. Para escrever algo junto, cancele, escreva na caixa e escolha o arquivo de novo.'))) return;
   CVARQ = true; render(); toast('Enviando o arquivo…');
   try { const b64 = await cvLerBase64(f);
@@ -4854,6 +4884,8 @@ document.addEventListener('click', async e => {
     if (t.length < 2) { toast(CV_MOTIVO.texto); return; }
     const pr = diretor() ? [] : proibidos(t); if (pr.length) { toast('Não pode ir para o cliente: ' + pr.join(', ') + '. Reescreva sem isso.'); return; }
     const ps = diretor() ? '' : portaSaida(t); if (ps) { toast(ps); return; }
+    const td = await travaData(chat, t);
+    if (td) { travaDataTela(td, s => { CVRASC[chat] = s; delete CVTPOS[chat]; render(); }); return; }
     ocupado = true; env.disabled = true; env.textContent = 'Salvando…';
     try { const r = await api('euforia-painel-conversas-extra', { acao: 'corrigir', chat, msg: ed.msg, texto: t }); if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
       const m = CVM && CVM.chat === chat && CVM.mensagens.find(x => x.id === ed.msg); if (m) m.texto = r.texto || m.texto;
@@ -4866,6 +4898,9 @@ document.addEventListener('click', async e => {
     if (t.length < 2) { toast(CV_MOTIVO.texto); return; }
     const pr = diretor() ? [] : proibidos(t); if (pr.length) { toast('Não pode ir para o cliente: ' + pr.join(', ') + '. Reescreva sem isso.'); return; }
     const ps = diretor() ? '' : portaSaida(t); if (ps) { toast(ps); return; }
+    env.disabled = true; env.textContent = 'Conferindo…';
+    const td = await travaData(chat, t);
+    if (td) { env.disabled = false; env.textContent = 'Enviar'; travaDataTela(td, s => { CVRASC[chat] = s; delete CVTPOS[chat]; render(); }); return; }
     ocupado = true; env.disabled = true; env.textContent = 'Enviando…';
     try { const r = await api('euforia-painel-conversas', { acao: 'mandar', chat, texto: t }); if (!r || !r.ok) throw new Error((r && r.motivo) || 'erro');
       delete CVRASC[chat]; delete CVTPOS[chat]; ocupado = false;
