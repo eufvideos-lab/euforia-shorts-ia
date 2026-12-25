@@ -105,6 +105,9 @@ apt-get install -y -q libegl1 libgles2 >/dev/null 2>&1 || (apt-get update -q >/d
    começa/termina uma palavra antes ou depois; tire a 1ª tomada) e rode `cortar.py` de novo; depois a conferência de
    novo. Até 3 voltas. **Palavrão nunca vai para entrega** (30/11/2026): se a conferência acusar "palavrão", tire a frase
    do plano e corte de novo; se não der, pare o pedido e avise no #ia-status.
+   **"bastidor" (25/12/2026) nunca vai para entrega:** comando da equipe ("desce um pouco", "volta um pouquinho", marcado
+   🎬 no palavras.txt), tosse e pigarro. Tire do plano o pedaço e a espera em volta e corte de novo; se não der, pare o
+   pedido e avise no #ia-status. Podcast com duas pessoas: rode com `--podcast`.
    **"voz sem palavra" (11/12/2026):** a transcrição apaga palavra repetida e começo de frase abandonado ("com segurança,
    segurança, o curso" vira "com segurança o curso"), então a conferência agora também mede o SOM
    (`pipeline/voz_solta.py`): pedaço de voz de 0,3 s ou mais, com silêncio dos dois lados, sem nenhuma palavra da

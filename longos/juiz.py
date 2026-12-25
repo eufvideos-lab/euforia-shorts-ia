@@ -36,6 +36,7 @@ CRITERIOS = {
     'frame_solto': ('corte', 'pedaço curto perdido: pigarro, olhada para o lado, andando até a câmera'),
     'fala_desconexa': ('corte', 'trecho que não faz sentido onde está (ex.: fala solta antes da vinheta)'),
     'palavrao': ('corte', 'palavrão no áudio'),
+    'bastidor': ('corte', 'bastidor de gravação: comando da equipe, tosse, pigarro, mão ou pessoa da equipe, equipamento'),
     'broll_sem_relacao': ('imagem', 'a imagem não mostra o que a fala diz'),
     'broll_ruim': ('imagem', 'imagem amadora, tremida, desenho/3D, com marca d\'água ou esticada'),
     'cabeca_cortada': ('imagem', 'cabeça do cliente cortada no enquadramento'),
@@ -414,6 +415,17 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
     except ImportError:
         pass
 
+    # bastidor de gravação (Henrique, 25/12/2026): comando da equipe, tosse, mão ou pessoa entrando no quadro. Em
+    # conversa (podcast) tosse e fala curta são da conversa: ali tudo é para conferir.
+    import bastidor
+    bast = [(o['t'], o['fim'], o['t'], o['texto'], o['certo']) for o in bastidor.fala(palavras)] \
+        + [(o['t'], o['fim'], (o['t'] + o['fim']) / 2, o['texto'], o['certo']) for o in bastidor.som(wav)] \
+        + [(o['t'], o['fim'], o['pico'], o['texto'], False) for o in bastidor.imagem(video)]
+    bast.sort()
+    for a, b, _, txt, certo in bast:
+        suspeita(a, 'bastidor', txt, 'reprova' if certo and modelo != 'podcast' else 'conferir')
+    medidas['bastidor'] = len(bast)
+
     # som
     passo = 0.05
     env = envelope(wav, passo)
@@ -570,6 +582,14 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
                 pts.append({'img': q, 'alerta': None, 'rotulo': f'{nome_p} · {fmt(t)}', 'fala': fala_em(palavras, t, 0.3, 1.4)})
             t += 1.5
     gravar(pts, 'pontas', 'ABERTURA E FINAL: antes do título/vinheta e antes da tela final é só o rosto, falando para a câmera?')
+    bsq = []  # antes, no pico e no fim de cada momento: a mão de 0,4 s não aparece no quadro a cada 8 s
+    for a, b, pico, txt, _ in bast:
+        for t, nome_q in ((max(0, a - 0.6), 'antes'), (pico, 'NO MOMENTO'), (min(dur - 0.1, b + 0.1), 'fim')):
+            q = quadro(video, t)
+            if q is not None:
+                bsq.append({'img': q, 'alerta': nome_q == 'NO MOMENTO', 'rotulo': f'{int(t // 60)}:{t % 60:04.1f} · {nome_q}',
+                            'fala': txt if nome_q == 'NO MOMENTO' else fala_em(palavras, t)})
+    gravar(bsq, 'bastidor', 'BASTIDOR: mão, braço, pessoa da equipe, equipamento, tosse ou espera entre tomadas?')
     psq = []
     for a, b in ps:
         q = quadro(video, (a + b) / 2)
@@ -595,11 +615,40 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
 
 # ---------- fechar ----------
 
+def digital(video):
+    """Identidade barata do arquivo: tamanho e resumo do primeiro e do último 1 MB. O robô confere igual (robo/fila.js)."""
+    import hashlib
+    n, mb = os.path.getsize(video), 1 << 20
+    with open(video, 'rb') as f:
+        h = hashlib.sha256(f.read(mb))
+        f.seek(max(0, n - mb))
+        h.update(f.read(mb))
+    return {'bytes': n, 'sha256_pontas': h.hexdigest()}
+
+
+def selar(ev, saida, aprovado):
+    """Selo do Juiz ao lado do vídeo (VIDEO.mp4.selo.json): só o arquivo exato que foi aprovado tem. O robô do YouTube
+    recusa vídeo sem selo quando a trava está ligada (25/12/2026: um lote subiu sem passar pelo Juiz)."""
+    video = ev.get('video') or ''
+    if not os.path.isfile(video):
+        return
+    selo = video + '.selo.json'
+    if not aprovado:
+        if os.path.exists(selo):
+            os.remove(selo)
+        return
+    import time
+    dados = {'aprovado': True, 'arquivo': os.path.basename(video), **digital(video), 'bastidor': 'bastidor' in ev['medidas'],
+             'quando': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+    for arq in (os.path.join(saida, 'selo.json'), selo):
+        json.dump(dados, open(arq, 'w'), ensure_ascii=False, indent=1)
+
+
 # Defeito objetivo: reprova em qualquer volta, mesmo aparecendo só depois de um conserto (a emenda nova pode comer uma
 # palavra). O resto é juízo de gosto: só reprova na 1ª volta ou se já tinha sido apontado; achado de gosto que nasce na
 # 2ª ou 3ª volta vira aviso para o revisor, senão cada juiz novo acha outra coisa e o vídeo nunca sai.
 DUROS = {'abertura_suja', 'final_sujo', 'palavra_cortada', 'tomada_errada', 'fala_repetida', 'texto_errado', 'imagem_deitada', 'cabeca_cortada',
-         'trilha_alta', 'audio_ruim'}
+         'trilha_alta', 'audio_ruim', 'bastidor'}
 
 
 def _fixo(a, fixos):
@@ -705,6 +754,7 @@ def fechar(saida, anterior=None):
          'reprovas': len(reprova), 'avisos': len(achados) - len(reprova), 'medidas': ev['medidas'],
          'estacoes': sorted({a['estacao'] for a in reprova})}
     json.dump(V, open(os.path.join(saida, 'veredito.json'), 'w'), ensure_ascii=False, indent=1)
+    selar(ev, saida, aprovado)
     L = [f"# Juiz: {'APROVADO ✅' if aprovado else 'REPROVADO ❌'}", '',
          'Notas: ' + ' · '.join(f'{n} {notas[n]:g}' for n in NOTAS), '']
     if baixa and not reprova:

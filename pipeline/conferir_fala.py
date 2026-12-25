@@ -5,7 +5,9 @@ Transcreve de novo o áudio JÁ CORTADO e compara com o que o plano manda falar.
 - palavra comida numa emenda (some do áudio ou sobra pedaço: "gundo", "ultrapassar");
 - frase repetida (a 1ª tomada ficou: "E uma briga imensa começa... E uma briga imensa começa...");
 - pedaço de menos de 0,5 s entre cortes (frame solto);
-- palavrão no áudio do corte (regra do Henrique, 30/11/2026: nenhum palavrão em nenhuma peça).
+- palavrão no áudio do corte (regra do Henrique, 30/11/2026: nenhum palavrão em nenhuma peça);
+- bastidor de gravação (25/12/2026): comando da equipe ("desce um pouco"), tosse, pigarro. A mão da equipe na imagem
+  é com o Juiz, no vídeo pronto.
 Cada um desses foi um pedido de ajuste da revisão entre 06 e 19/11.
 
 Uso:
@@ -18,6 +20,7 @@ import difflib, json, os, re, subprocess, sys, unicodedata
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
+import bastidor
 import palavroes
 import voz_solta
 
@@ -172,12 +175,20 @@ def main():
                                    f"\"{o['depois']}\": palavra repetida, gaguejo ou começo de frase abandonado. Tire esse "
                                    f"pedaço do plano{onde}"})
         probs.sort(key=lambda p: p['t'])
+    if '--podcast' not in sys.argv:  # em conversa, tosse e fala curta são da conversa
+        achados = [o for o in bastidor.fala(ouvido_w) if o['certo']]
+        achados += [o for o in bastidor.som(audio) if o['certo']] if os.path.exists(audio) else []
+        for o in achados:
+            onde = origem(pasta, o['t'], o['fim']) if modo == 'longo' else ''
+            probs.append({'tipo': 'bastidor', 't': o['t'], 'fim': o['fim'],
+                          'texto': f"{o['texto']}. Tire do plano esse pedaço e a espera em volta dele{onde}"})
+        probs.sort(key=lambda p: p['t'])
     json.dump({'problemas': probs, 'emendas': len(emendas)}, open(os.path.join(pasta, base + '.json'), 'w'),
               ensure_ascii=False, indent=1)
     linhas = [f'# Conferência da fala ({len(emendas)} emendas ouvidas)', '']
     linhas += [f"- {fmt(p['t'])} · {p['tipo']}: {p['texto']}" for p in probs] or ['Nenhum problema: nenhuma palavra comida, '
                                                                                   'nenhuma frase repetida, nenhum frame solto, '
-                                                                                  'nenhum palavrão.']
+                                                                                  'nenhum palavrão, nenhum bastidor.']
     open(os.path.join(pasta, base + '.md'), 'w').write('\n'.join(linhas) + '\n')
     print('\n'.join(linhas))
     sys.exit(2 if probs else 0)

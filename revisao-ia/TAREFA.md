@@ -65,7 +65,8 @@ Abra o "Link do arquivo" do card. Se for pasta, julgue cada peça dentro dela (t
 **Vídeo longo**
 - Se o Obs do card ou o "Log da máquina" do pedido de longos (link no Obs) tem `⚖️ Juiz: APROVADO`, o vídeo já foi
   assistido pelo Juiz: confira só se o link do card é o mesmo arquivo aprovado e se a "Memória do Juiz" não ganhou regra
-  "Reprovar sempre" depois disso. Bateu = APROVADO, sem rodar de novo.
+  "Reprovar sempre" depois disso. Bateu = APROVADO, sem rodar de novo. Selo dado antes de 26/12/2026 não vale para este
+  atalho: o Juiz ainda não procurava bastidor (mão da equipe, tosse, comando de gravação). Rode de novo.
 - Senão: baixe, rode `python3 longos/juiz.py examinar final.mp4 juiz --cliente cliente.json --memoria memoria.json`
   (`--modelo podcast` se o cliente é podcast), parecer pelo agente novo seguindo `longos/prompts/juiz.md`,
   `python3 longos/juiz.py fechar juiz`. Código 0 = APROVADO, 2 = REPROVADO, 3 = parecer incompleto (peça de novo uma vez;
