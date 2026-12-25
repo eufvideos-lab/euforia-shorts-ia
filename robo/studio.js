@@ -110,6 +110,13 @@ class Studio {
   }
 
   async abrir(url) {
+    // 25/12 (Dr. Gustavo, 18h): a tela de envio/conteúdo às vezes não termina de carregar, mas já funciona.
+    // Nas telas /videos não espera o carregamento todo: segue quando a navegação começa e dá até 45 s para o resto.
+    if (/studio\.youtube\.com\/channel\/[^/]+\/videos/.test(url)) {
+      await this.page.goto(url, { waitUntil: 'commit', timeout: 90000 });
+      await this.page.waitForLoadState('domcontentloaded', { timeout: 45000 }).catch(() => this.log('  · a tela segue carregando; sigo assim mesmo'));
+      return;
+    }
     try { await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }); }
     catch (e) {
       if (!/Timeout/i.test(String(e && e.message))) throw e;
@@ -593,7 +600,18 @@ class Studio {
     catch (e) {
       this.log(`  ! a tela de envio não abriu (${e.message}); tentando de novo`);
       await this.etapa('abrir a tela de envio de novo', () => this.ir(`${BASE}/channel/${t.canal}/videos/upload?d=ud`));
-      await this.etapa('escolher o arquivo (2ª tentativa)', () => this.arquivo(S.arquivo, t.video));
+      try { await this.etapa('escolher o arquivo (2ª tentativa)', () => this.arquivo(S.arquivo, t.video)); }
+      catch (e2) {
+        // 3ª: abre o envio pelo botão Criar › Enviar vídeos da própria tela (como faria uma pessoa).
+        this.log(`  ! a tela de envio não abriu de novo (${e2.message}); abro pelo botão Criar`);
+        await this.etapa('abrir o envio pelo botão Criar', async () => {
+          await this.page.locator('ytcp-button#create-icon, #create-icon').first().click({ timeout: 15000 });
+          await espera(1500);
+          await this.page.locator('tp-yt-paper-item#text-item-0, tp-yt-paper-item').filter({ hasText: /Enviar vídeos|Upload videos/i }).first().click({ timeout: 10000 });
+          await espera(3000);
+        });
+        await this.etapa('escolher o arquivo (3ª tentativa)', () => this.arquivo(S.arquivo, t.video));
+      }
     }
     await this.etapa('esperar a tela de detalhes', () => this.achar(S.titulo, 120000));
     await espera(2500);
