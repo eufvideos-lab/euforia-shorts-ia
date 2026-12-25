@@ -269,11 +269,11 @@ class Studio {
     // fix11: o seletor de canais às vezes ainda está carregando (só "All channels" + spinner); lentidão não pode virar "sem acesso".
     try { return await this.ativarCanal1(canal, dica, soDireto); }
     catch (e) {
-      if (soDireto || !/não abre o Studio deste canal/.test(String(e && e.message))) throw e;
+      if (soDireto === true || !/não abre o Studio deste canal/.test(String(e && e.message))) throw e;
       this.log('  · não achei o canal na 1ª tentativa; espero a lista de canais carregar e tento de novo');
       await espera(10000);
       this._contas = null;
-      return await this.ativarCanal1(canal, dica, soDireto);
+      return await this.ativarCanal1(canal, dica, 'pular'); // o caminho direto já foi tentado: só a troca
     }
   }
 
@@ -284,34 +284,39 @@ class Studio {
     // 25/12 (Dr. Gustavo, conta 2): a conta que já abriu este canal vai primeiro; cada conta errada custava ~1 min de "sem permissão".
     const lembrado = this.mapa[canal];
     if (lembrado && Number.isInteger(lembrado.au)) aus = [lembrado.au, ...aus.filter((a) => a !== lembrado.au)];
+    // 25/12 (Regina): com cargo limitado o painel do canal pode dar "sem permissão" e a tela Conteúdo abrir. Confere as duas.
+    const entrar = async (au) => {
+      for (const tela of ['', '/videos/upload']) {
+        await this.ir((au ? `${alvo}${tela}?authuser=${au}` : `${alvo}${tela}`));
+        if (await this.noCanal(canal)) return true;
+      }
+      return false;
+    };
     const tentar = async (nome, au) => {
       if (!(await this.trocarPara(nome, au, alvo))) return false;
-      await this.ir(au ? `${alvo}?authuser=${au}` : alvo); // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
-      if (await this.noCanal(canal)) { this.auCanal = au; return true; }
-      // 25/12 (Junior Campos/KIAI na conta 4, Regina): depois da troca, com ?authuser o Studio volta para outro canal;
-      // SEM authuser ele abre o canal trocado. Tenta assim e, dando certo, as telas seguintes vão sem authuser.
-      if (au) {
-        this.auCanal = 0;
-        await this.ir(alvo);
-        if (await this.noCanal(canal)) { this.log('  · canal abriu pela troca sem authuser'); return true; }
-      }
+      const antes = this._sondando; this._sondando = 'lembrado';
+      try {
+        if (await entrar(au)) { this.auCanal = au; return true; } // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
+        // 25/12 (Junior Campos/KIAI na conta 4): depois da troca, com ?authuser o Studio volta para outro canal;
+        // SEM authuser ele abre o canal trocado. Tenta assim e, dando certo, as telas seguintes vão sem authuser.
+        if (au) { this.auCanal = 0; if (await entrar(0)) { this.log('  · canal abriu pela troca sem authuser'); return true; } }
+      } finally { this._sondando = antes; }
       await this.garantirBase(au); // troca errada: volta ao canal pessoal antes de seguir
       return false;
     };
     const m = this.mapa[canal];
     // 25/12 (Junior Campos): canal que já abriu pela troca vai direto para a troca (o link direto só dava "sem permissão").
-    const trocaConhecida = !soDireto && m && m.nome;
+    const trocaConhecida = soDireto !== true && m && m.nome;
     if (trocaConhecida && await tentar(m.nome, m.au || 0)) return 'troca';
-    try {
+    if (soDireto !== 'pular') try {
       for (const au of aus) {
         // Sondar conta por conta: só a conta lembrada ganha 1 clique em "Ir ao Studio"; nas outras, "sem permissão" = não é aqui.
         this._sondando = lembrado && lembrado.au === au ? 'lembrado' : true;
         await this.garantirBase(au);
-        await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
-        if (await this.noCanal(canal)) { this.auCanal = au; if (!lembrado || lembrado.au !== au) this.lembrar(canal, (lembrado && lembrado.nome) || '', au); return 'direto'; }
+        if (await entrar(au)) { this.auCanal = au; if (!lembrado || lembrado.au !== au) this.lembrar(canal, (lembrado && lembrado.nome) || '', au); return 'direto'; }
       }
     } finally { this._sondando = false; }
-    if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
+    if (soDireto === true) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
     if (m) { delete this.mapa[canal]; this.lembrar(''); }
     const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     // Nome parecido: todas as palavras do cliente (até 2 primeiras com 4+ letras) no nome do canal. Sempre conferido pelo ID.
@@ -462,7 +467,7 @@ class Studio {
     }
     for (const c of resto) {
       this.passo = `troca ${c.cliente || c.canal}`;
-      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente), 6, c) }); }
+      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente, 'pular'), 6, c) }); }
       catch (e) { if (/SEM_LOGIN|PRESO|TRAVOU/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
       try { await this.garantirBase(0); } catch {}
     }

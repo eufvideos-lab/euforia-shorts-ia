@@ -13,6 +13,10 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.5 (25/12/2026)
+- Para saber se entrou no canal, confere o painel e, se ele negar, a tela Conteúdo (cargo limitado pode ver Conteúdo sem ver o painel).
+- Passada pela troca (varredura e 2ª tentativa) não repete o caminho direto; durante a troca, "sem permissão" ganha só 1 clique.
+
 ## 0.5.4 (25/12/2026)
 - Toda leitura da página tem 60 s (antes podia ficar 20 min com o Chrome travado): vira TRAVOU, o robô renova o Chrome e tenta 1 vez mais.
 - Varredura de acesso (canais): ao sondar contas, "sem permissão" numa conta que não é a lembrada não gasta clique; 1 canal estourado na passada direta não para a varredura (2 seguidos param); a passada pela troca tem 6 min por canal.
