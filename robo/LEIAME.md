@@ -13,6 +13,13 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.1 (25/12/2026)
+- Envio passa passo a passo até a Visibilidade (canal com Monetização tem 5 passos). Se o Studio pede a escolha de monetização, o robô põe **Desativada** (dá para ligar depois) e avisa. Nunca responde à autoclassificação de anúncios: para com erro `MONETIZACAO` e deixa o rascunho.
+- Campo opcional `playlist` (nome de uma playlist que já existe no canal) no `publicar`. Não achou: sobe igual e vira aviso.
+- Erro de envio diz qual rascunho ficou no canal (`rascunho no canal: <ID>`).
+- Página do Studio que demora mais de 90 s não derruba a tarefa (segue se já abriu, senão tenta de novo). Canal aberto por outra conta (ex.: Dr. Gustavo, conta 2) tenta essa conta primeiro.
+- `js()` tenta de novo em "Execution context was destroyed".
+
 ## Robustez (0.5.0, 22/12/2026)
 - **Um Chrome só, sempre com a porta de controle.** Antes o login abria um Chrome sem porta que, fechado no X, ficava
   escondido e prendia o perfil: o robô não abria o dele e era preciso fechar tudo. Agora o login usa o mesmo Chrome.
