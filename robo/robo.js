@@ -132,7 +132,7 @@ class Robo {
         const passo = st?.passo || '';
         this.log(`  ! ${t.id} passou de ${lim} min (parado em "${passo}"): encerro esta tarefa e sigo a fila`);
         const print = st ? await Promise.race([st.print(`${t.id}-tempo`), espera(15000)]).catch(() => '') : '';
-        res = { ok: false, erro: `TEMPO: a tarefa passou de ${lim} min parada em "${passo}"; conferir no Studio se ficou rascunho e pedir de novo`, passo, print: print || '' };
+        res = { ok: false, erro: `TEMPO: a tarefa passou de ${lim} min parada em "${passo}"; ${st?.rascunho ? 'rascunho no canal: ' + st.rascunho : 'conferir no Studio se ficou rascunho'} e pedir de novo`, passo, print: print || '' };
         trabalho.catch(() => {}); // o que sobrou dela morre com a aba fechada
       }
     } finally {

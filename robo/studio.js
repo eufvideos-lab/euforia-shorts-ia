@@ -75,12 +75,35 @@ class Studio {
     for (const k of Object.keys(this.mapa)) if (!this.mapa[k] || typeof this.mapa[k] !== 'object' || !this.mapa[k].ok) delete this.mapa[k];
   }
 
-  js(code) { return this.page.evaluate(code); }
+  /** 25/12: o Studio às vezes navega sozinho no meio da leitura ("Execution context was destroyed"); espera a página e tenta de novo (até 3x). */
+  async js(code) {
+    for (let i = 0; ; i++) {
+      try { return await this.page.evaluate(code); }
+      catch (e) {
+        if (i >= 2 || !/Execution context was destroyed|Cannot find context|navigat/i.test(e.message)) throw e;
+        await this.page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {});
+        await espera(1500);
+      }
+    }
+  }
 
   async ir(url) {
     // fix25 (22/12): canal aberto por outra conta (authuser) perde a conta nas telas seguintes; repõe o authuser
     if (this.auCanal && /studio\.youtube\.com\/channel\//.test(url) && !/[?&]authuser=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'authuser=' + this.auCanal;
-    await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    // 25/12 (Dr. Gustavo, Fatos, Elis): o Studio às vezes não termina de "carregar" em 90 s, mas a página já está lá.
+    // Timeout: se a tela já abriu no endereço pedido, segue; senão tenta mais uma vez esperando só o início da navegação.
+    try { await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }); }
+    catch (e) {
+      if (!/Timeout/i.test(String(e && e.message))) throw e;
+      const caminho = (x) => { try { return new URL(x).pathname.replace(/\/$/, ''); } catch { return x; } };
+      const chegou = caminho(this.page.url()) === caminho(url) && (await this.js('document.body ? document.body.innerText.length : 0').catch(() => 0)) > 200;
+      if (chegou) this.log('  · a página demorou para terminar de carregar, mas já abriu; sigo');
+      else {
+        this.log('  · a página não abriu em 90 s; tento de novo');
+        await this.page.goto(url, { waitUntil: 'commit', timeout: 90000 });
+        await this.page.waitForLoadState('domcontentloaded', { timeout: 60000 }).catch(() => {});
+      }
+    }
     await espera(2500);
     const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
     if (/accounts\.google\.com|ServiceLogin|signin/i.test(u)) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
@@ -200,11 +223,14 @@ class Studio {
   async ativarCanal1(canal, dica, soDireto) {
     const alvo = `${BASE}/channel/${canal}`; this.auCanal = 0;
     if (process.env.ROBO_STUDIO) { await this.ir(alvo); return 'direto'; }
-    const aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
+    let aus = Object.keys(this.base).length ? Object.keys(this.base).map(Number) : [0];
+    // 25/12 (Dr. Gustavo, conta 2): a conta que já abriu este canal vai primeiro; cada conta errada custava ~1 min de "sem permissão".
+    const lembrado = this.mapa[canal];
+    if (lembrado && Number.isInteger(lembrado.au)) aus = [lembrado.au, ...aus.filter((a) => a !== lembrado.au)];
     for (const au of aus) {
       await this.garantirBase(au);
       await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
-      if (await this.noCanal(canal)) { this.auCanal = au; return 'direto'; }
+      if (await this.noCanal(canal)) { this.auCanal = au; if (!lembrado || lembrado.au !== au) this.lembrar(canal, (lembrado && lembrado.nome) || '', au); return 'direto'; }
     }
     if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
     const tentar = async (nome, au) => {
@@ -215,7 +241,7 @@ class Studio {
       return false;
     };
     const m = this.mapa[canal];
-    if (m && await tentar(m.nome, m.au || 0)) return 'troca';
+    if (m && m.nome && await tentar(m.nome, m.au || 0)) return 'troca';
     if (m) { delete this.mapa[canal]; this.lembrar(''); }
     const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     // Nome parecido: todas as palavras do cliente (até 2 primeiras com 4+ letras) no nome do canal. Sempre conferido pelo ID.
@@ -454,6 +480,16 @@ class Studio {
   }
 
   async publicar(t) {
+    this.rascunho = '';
+    try { return await this.publicar1(t); }
+    catch (e) {
+      // O vídeo já subiu e ficou como rascunho: o erro diz qual é, para terminar à mão ou apagar.
+      if (this.rascunho && e && e.message && !e.message.includes(this.rascunho)) e.message += ` · rascunho no canal: ${this.rascunho}`;
+      throw e;
+    }
+  }
+
+  async publicar1(t) {
     const vis = t.visibilidade || 'privado';
     await this.etapa('ativar o canal', () => this.ativarCanal(t.canal, t.cliente));
     await this.etapa('conferir se já existe no canal (antiduplicado)', () => dup.travar(this, t));
@@ -468,12 +504,20 @@ class Studio {
     }
     await this.etapa('esperar a tela de detalhes', () => this.achar(S.titulo, 120000));
     await espera(2500);
+    // 25/12: envio que para no meio fica como rascunho com o nome do arquivo; o erro passa a dizer qual é o rascunho.
+    const linkCedo = await this.js(`(document.querySelector(${JSON.stringify(S.link)})||{}).href||''`).catch(() => '');
+    this.rascunho = (linkCedo.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/) || [])[1] || '';
     await this.etapa('título', () => this.escrever(S.titulo, t.titulo));
     if (t.descricao) await this.etapa('descrição', () => this.escrever(S.descricao, t.descricao));
     let avisoThumb;
     if (t.thumb) {
       try { await this.etapa('thumb', () => this.arquivo(S.thumb, t.thumb)); }
       catch (e) { avisoThumb = 'a thumb não entrou (canal sem thumb personalizada liberada?); subir a thumb à mão'; this.log('  ! ' + avisoThumb); }
+    }
+    let avisoPlaylist;
+    if (t.playlist) {
+      try { await this.etapa(`playlist "${t.playlist}"`, () => this.escolherPlaylist(t.playlist)); }
+      catch (e) { avisoPlaylist = `a playlist não entrou (${String(e.message).slice(0, 80)}); pôr na playlist à mão`; this.log('  ! ' + avisoPlaylist); await this.page.keyboard.press('Escape').catch(() => {}); }
     }
     await this.etapa('marcar "não é conteúdo para crianças"', () => this.clicar(S.naoInfantil));
     let avisoTags;
@@ -550,17 +594,32 @@ class Studio {
         }
       }
     });
-    for (let i = 0; i < 3; i++) {
-      await this.etapa(`avançar (${i + 1}/3)`, async () => {
+    // 25/12: canal com monetização tem 5 passos (Detalhes, Monetização, Elementos, Verificações, Visibilidade).
+    // Avança passo a passo até a Visibilidade, lendo qual passo está na tela (workflow-step do diálogo).
+    const passoAtual = () => this.js(`(() => { const d = document.querySelector('ytcp-uploads-dialog'); return (d && d.getAttribute('workflow-step')) || ''; })()`).catch(() => '');
+    const naVisibilidade = () => this.page.locator(S.vis.privado).first().isVisible().catch(() => false);
+    let avisoMonet;
+    for (let i = 0; i < 7 && !(await naVisibilidade()); i++) {
+      const passo = await passoAtual();
+      if (/REVIEW|VISIBILITY/i.test(passo)) { await this.achar(S.vis.privado, 15000); break; }
+      // Nunca responde à autoclassificação de anúncios (não dá para desfazer): para e deixa o rascunho.
+      if (/SUITAB|RATING|QUESTION/i.test(passo) || (await this.js(`/Adequação de anúncios|Ad suitability|autoclassifica/i.test(((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)||'')`).catch(() => false) && !/MONETIZ|DETAILS/i.test(passo)))
+        throw new Error('MONETIZACAO: o canal pede a autoclassificação de anúncios; o robô não responde isso sozinho. Terminar o rascunho à mão no Studio');
+      if (/MONETIZ/i.test(passo)) avisoMonet = (await this.etapa('monetização', () => this.monetizacao(t))) || avisoMonet;
+      await this.etapa(`avançar (${passo ? passo.toLowerCase() : i + 1})`, async () => {
         const bt = this.page.locator(S.proximo).first();
         await this.achar(S.proximo);
-        const off = await bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
-        if (off) { await espera(4000); }
-        const off2 = await bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
-        if (off2) throw new Error('o botão Próximo está bloqueado nos Detalhes: ' + ((await errosDetalhes()) || 'campo com erro (ver print)'));
+        const fora = () => bt.evaluate((e) => e.hasAttribute('disabled') || e.getAttribute('aria-disabled') === 'true').catch(() => false);
+        if (await fora()) await espera(4000);
+        if (await fora()) {
+          if (/MONETIZ/i.test(passo)) throw new Error('MONETIZACAO: o botão Próximo está bloqueado na Monetização; escolher a monetização à mão no rascunho');
+          throw new Error('o botão Próximo está bloqueado nos Detalhes: ' + ((await errosDetalhes()) || 'campo com erro (ver print)'));
+        }
         await this.clicar(S.proximo);
+        await espera(1200);
       });
     }
+    if (!(await naVisibilidade())) await this.etapa('chegar na Visibilidade', () => this.achar(S.vis.privado, 15000).then((ok) => { if (!ok) throw new Error('não cheguei na tela de Visibilidade'); }));
     let agendado = false;
     if (vis === 'agendar') {
       try {
@@ -597,9 +656,63 @@ class Studio {
       videoId, link: videoId ? `https://youtu.be/${videoId}` : link,
       visibilidade: vis === 'agendar' ? (agendado ? `agendado ${t.quando}` : 'privado (agendar à mão)') : vis,
       status_studio: status || undefined,
-      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || '', avisoTags || '', avisoStatus || ''].filter(Boolean).join(' · ') || undefined,
+      aviso: [vis === 'agendar' && !agendado ? 'o agendamento não foi aceito pela tela; o vídeo ficou privado' : '', avisoThumb || '', avisoPlaylist || '', avisoMonet || '', avisoTags || '', avisoStatus || ''].filter(Boolean).join(' · ') || undefined,
       print,
     };
+  }
+
+  /** Passo Monetização do envio (25/12, Além do CNPJ: "Seu vídeo precisa de uma configuração de monetização").
+   *  Já escolhido (Ativada/Desativada): segue. Sem escolha: põe DESATIVADA (dá para ligar depois no Studio) e devolve um aviso.
+   *  Nunca liga os anúncios: ligar abre a autoclassificação de anúncios, que o robô não responde. */
+  async monetizacao(t) {
+    const caixa = 'ytcp-uploads-monetization, ytcp-video-metadata-monetization';
+    const ler = () => this.js(`(() => { const e = document.querySelector(${JSON.stringify(caixa)}); return e ? e.innerText.replace(/\\s+/g, ' ').trim() : ''; })()`).catch(() => '');
+    const pendente = (x) => /precisa de uma configuração|needs a monetization/i.test(x) || (/\b(Selecionar|Select)\b/i.test(x) && !/ativad|\b(On|Off)\b/i.test(x));
+    let txt = await ler();
+    this.log(`  · monetização na tela: ${txt.slice(0, 120) || '(vazia)'}`);
+    if (!pendente(txt) && /Desativad|Ativad|\bOff\b|\bOn\b/i.test(txt)) return '';
+    if (t.anuncios === 'ligados') throw new Error('MONETIZACAO: o pedido quer anúncios ligados; escolher à mão no rascunho (o robô não liga anúncios)');
+    const abrir = this.page.locator('ytcp-video-monetization .m10n-text, ytcp-video-monetization ytcp-icon-button, ytcp-video-monetization #select-button, ytcp-video-monetization ytcp-dropdown-trigger').first();
+    await abrir.click({ timeout: 10000 }).catch(() => abrir.evaluate((e) => e.click()));
+    await espera(1200);
+    const opcao = this.page.locator('tp-yt-paper-radio-button:visible, [role="radio"]:visible, tp-yt-paper-item:visible, ytcp-ve[role="option"]:visible').filter({ hasText: /^\s*(Desativad[ao]|Off)\s*$/i }).first();
+    await opcao.click({ timeout: 10000 }).catch(() => { throw new Error('MONETIZACAO: não achei a opção "Desativada"; escolher à mão no rascunho'); });
+    await espera(800);
+    const pronto = this.page.locator('ytcp-video-monetization ytcp-button:visible, tp-yt-paper-dialog ytcp-button:visible, ytcp-dialog ytcp-button:visible, tp-yt-iron-dropdown ytcp-button:visible').filter({ hasText: /^\s*(Concluído|Concluir|Done|OK)\s*$/i }).first();
+    await pronto.click({ timeout: 6000 }).catch(() => {});
+    await espera(1200);
+    txt = await ler();
+    if (pendente(txt) || !/Desativad|\bOff\b/i.test(txt)) throw new Error('MONETIZACAO: a monetização não ficou escolhida (' + txt.slice(0, 80) + '); escolher à mão no rascunho');
+    return 'anúncios DESATIVADOS neste vídeo (o Studio pediu a escolha); ligar no Studio se o cliente quiser';
+  }
+
+  /** Coloca o vídeo numa playlist que já existe no canal (Detalhes › Playlists). Procura pelo nome, sem diferença de acento/maiúscula. */
+  async escolherPlaylist(nome) {
+    const trig = this.page.locator('ytcp-video-metadata-playlists ytcp-dropdown-trigger, ytcp-video-metadata-playlists ytcp-text-dropdown-trigger').first();
+    await trig.evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {});
+    await trig.click({ timeout: 10000 }).catch(() => trig.evaluate((e) => e.click()));
+    const concluir = this.page.locator('ytcp-playlist-dialog .done-button').first();
+    await concluir.waitFor({ state: 'visible', timeout: 15000 });
+    const busca = this.page.locator('ytcp-playlist-dialog #search-input input, ytcp-playlist-dialog ytcp-search-bar input').first();
+    if (await busca.isVisible().catch(() => false)) { await busca.fill(String(nome).slice(0, 40)); await espera(1500); }
+    const r = await this.js(`(() => {
+      const n = (s) => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+      const alvo = n(${JSON.stringify(String(nome))});
+      const itens = [...document.querySelectorAll('ytcp-playlist-dialog #playlists-list ytcp-checkbox-lit')].map((c) => {
+        const l = document.getElementById(c.getAttribute('aria-labelledby') || '') || c.parentElement;
+        return { c, nome: ((l && (l.querySelector('.label-text') || l)).innerText || '').trim() };
+      });
+      const it = itens.find((i) => n(i.nome) === alvo) || itens.find((i) => n(i.nome).includes(alvo));
+      if (!it) return { ok: false, vistas: itens.map((i) => i.nome).slice(0, 8) };
+      const box = it.c.querySelector('[role="checkbox"]') || it.c;
+      if (box.getAttribute('aria-checked') !== 'true') box.click();
+      return { ok: true, nome: it.nome, marcado: (it.c.querySelector('[role="checkbox"]') || it.c).getAttribute('aria-checked') };
+    })()`);
+    if (!r.ok) { await concluir.click().catch(() => {}); throw new Error(`não achei a playlist "${nome}" (vi: ${r.vistas.join(', ') || 'nenhuma'})`); }
+    await espera(600);
+    await concluir.click({ timeout: 8000 });
+    await espera(800);
+    this.log(`  · playlist: ${r.nome}`);
   }
 
   /** Clica em Ok/Entendi de avisos que aparecem depois do Salvar e espera o diálogo de envio fechar (até 60 s). */

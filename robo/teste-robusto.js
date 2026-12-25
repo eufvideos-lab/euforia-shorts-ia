@@ -7,7 +7,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'robo-r-'));
 process.env.ROBO_PASTA = path.join(tmp, 'ROBO'); fs.mkdirSync(process.env.ROBO_PASTA);
 process.env.ROBO_PERFIL = path.join(tmp, 'perfil'); process.env.ROBO_HEADLESS = '1';
 process.env.ROBO_STUDIO = 'http://127.0.0.1:9445'; process.env.ROBO_PORTA = '9335';
-const { srv, salvo, modoFocoRuim } = require('./teste/studio-falso');
+const { srv, salvo, modoFocoRuim, modoMonet } = require('./teste/studio-falso');
 const falhas = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHA') + ' ' + m); if (!c) falhas.push(m); };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 srv.listen(9445, async () => {
@@ -66,6 +66,24 @@ srv.listen(9445, async () => {
   r.pedir({ tipo: 'publicar', canal, cliente: 'Foco bom', video, titulo: 'TAGS', descricao: 'Descrição certa', tags: ['tag1', 'tag2'], visibilidade: 'privado' });
   await r.rodada();
   ok(porCliente('Foco bom').ok && salvo()?.desc === 'Descrição certa' && salvo()?.tags === 'tag1,tag2,', 'foco normal: tags no campo de tags e descrição intacta');
+  // 9) Monetização (Além, 24/12) e playlist (25/12)
+  const pub = (cliente, extra = {}) => r.pedir({ tipo: 'publicar', canal, cliente, video, titulo: 'MONET', descricao: 'D', visibilidade: 'privado', ...extra });
+  modoMonet('desativada'); pub('Monet desativada'); await r.rodada();
+  ok(porCliente('Monet desativada').ok && salvo()?.vis === 'PRIVATE' && salvo()?.monet === 'Desativada', 'canal com Monetização já escolhida: passou os 5 passos e salvou');
+  modoMonet('vazio'); pub('Monet vazia'); await r.rodada();
+  const mv = porCliente('Monet vazia');
+  ok(mv.ok && salvo()?.monet === 'Desativada' && /DESATIVADOS/.test(mv.aviso || ''), 'Monetização sem escolha: robô pôs Desativada e avisou: ' + (mv.aviso || mv.erro));
+  modoMonet('ativada'); pub('Monet ativada'); await r.rodada();
+  const ma = porCliente('Monet ativada');
+  ok(!ma.ok && /^MONETIZACAO/.test(ma.erro || '') && /autoclassifica/.test(ma.erro) && /rascunho no canal: AbCdEfGhIjK/.test(ma.erro), 'anúncios ligados: parou na autoclassificação sem responder, com o ID do rascunho: ' + ma.erro);
+  modoMonet('vazio'); pub('Monet ligar', { anuncios: 'ligados' }); await r.rodada();
+  ok(!porCliente('Monet ligar').ok && /MONETIZACAO/.test(porCliente('Monet ligar').erro || ''), 'pedido com anúncios ligados: não liga sozinho, para e avisa');
+  modoMonet('');
+  pub('Playlist', { playlist: 'cortes podcast alem do cnpj' }); await r.rodada();
+  ok(porCliente('Playlist').ok && JSON.stringify(salvo()?.playlists) === '["Cortes Podcast Além do CNPJ"]', 'playlist escolhida pelo nome (sem acento/maiúscula): ' + JSON.stringify(salvo()?.playlists));
+  pub('Playlist errada', { playlist: 'Não existe' }); await r.rodada();
+  const pe = porCliente('Playlist errada');
+  ok(pe.ok && /playlist não entrou/.test(pe.aviso || '') && JSON.stringify(salvo()?.playlists) === '[]', 'playlist que não existe: sobe igual e vira aviso: ' + pe.aviso);
   // 5) estado.json
   r.gravarEstado(); const est = JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'estado.json'), 'utf8'));
   ok(est.versao === require('./package.json').version && est.ultimo_ok && est.ultimo_erro && est.batida, 'estado.json com versão, último ok, último erro e batida');
