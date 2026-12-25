@@ -414,6 +414,15 @@ def examinar(video, saida, cliente=None, modelo='padrao', sem_transcrever=False,
             suspeita(palavras[k]['start'], 'palavrao', f'"{w}" no áudio', 'reprova')
     except ImportError:
         pass
+    # tema que o cliente recusou (Henrique, 22/12/2026; caso Priscilia, vendas)
+    try:
+        import temas_recusados
+        temas = temas_recusados.carregar(cliente)
+        for t, tipo, tema, termo, trecho in temas_recusados.nas_palavras(palavras, temas):
+            crit = 'tema_recusado' if tipo == 'reprova' else 'tema_conferir'
+            suspeita(t, crit, f'"{termo}" toca o tema recusado "{tema.split(" (")[0]}": {trecho}', tipo)
+    except ImportError:
+        pass
 
     # bastidor de gravação (Henrique, 25/12/2026): comando da equipe, tosse, mão ou pessoa entrando no quadro. Em
     # conversa (podcast) tosse e fala curta são da conversa: ali tudo é para conferir.
