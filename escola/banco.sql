@@ -1,5 +1,6 @@
 -- Acesso único (escola e CRM) e escola. Dois esquemas separados: "acesso" pode mudar de servidor sozinho.
 -- Pode rodar de novo sem perder dados.
+-- Nas expressões, \Z marca o fim: o n8n estraga o cifrão seguido de aspas.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE SCHEMA IF NOT EXISTS acesso;
 CREATE SCHEMA IF NOT EXISTS escola;
@@ -22,7 +23,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS pessoas_email ON acesso.pessoas (lower(email))
 
 CREATE TABLE IF NOT EXISTS acesso.produtos (
   pessoa_id uuid NOT NULL REFERENCES acesso.pessoas(id) ON DELETE CASCADE,
-  produto text NOT NULL CHECK (produto ~ '^[a-z0-9-]{2,30}$'),
+  produto text NOT NULL CHECK (produto ~ '^[a-z0-9-]{2,30}\Z'),
   liberado_em timestamptz NOT NULL DEFAULT now(),
   ate timestamptz,
   PRIMARY KEY (pessoa_id, produto)
@@ -92,7 +93,7 @@ CREATE OR REPLACE FUNCTION acesso.liberar(p_nome text, p_email text, p_cliente t
 RETURNS jsonb LANGUAGE plpgsql AS $f$
 DECLARE v uuid; e text := lower(trim(p_email));
 BEGIN
-  IF e !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' THEN RETURN jsonb_build_object('ok', false, 'motivo', 'email'); END IF;
+  IF e !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+\Z' THEN RETURN jsonb_build_object('ok', false, 'motivo', 'email'); END IF;
   SELECT id INTO v FROM acesso.pessoas WHERE lower(email) = e;
   IF v IS NULL THEN
     INSERT INTO acesso.pessoas (nome, email, cliente, vagas_extra) VALUES (trim(p_nome), e, p_cliente, greatest(p_vagas, 0)) RETURNING id INTO v;
@@ -184,7 +185,7 @@ BEGIN
          FROM acesso.pessoas WHERE convidada_por = v), '[]'::jsonb));
 
   ELSIF a = 'vista' THEN
-    IF coalesce(p->>'aula','') !~ '^[a-z0-9-]{1,40}$' THEN RETURN jsonb_build_object('ok', false, 'motivo', 'aula'); END IF;
+    IF coalesce(p->>'aula','') !~ '^[a-z0-9-]{1,40}\Z' THEN RETURN jsonb_build_object('ok', false, 'motivo', 'aula'); END IF;
     IF (p->>'vista') = 'false' THEN DELETE FROM escola.progresso WHERE pessoa_id = v AND aula = p->>'aula';
     ELSE
       IF NOT EXISTS (SELECT 1 FROM escola.conteudo c, jsonb_path_query(c.dados, '$.trilhas[*].modulos[*].aulas[*].id') i
@@ -197,7 +198,7 @@ BEGIN
     -- Ingresso duplo: a pessoa libera a segunda vaga e recebe um link para entregar.
     SELECT * INTO pes FROM acesso.pessoas WHERE id = v FOR UPDATE;
     e := lower(trim(coalesce(p->>'email','')));
-    IF e !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' OR length(e) > 120 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'email'); END IF;
+    IF e !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+\Z' OR length(e) > 120 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'email'); END IF;
     IF length(trim(coalesce(p->>'nome',''))) NOT BETWEEN 2 AND 60 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'nome'); END IF;
     SELECT * INTO par FROM acesso.pessoas WHERE lower(email) = e;
     IF par.id IS NOT NULL THEN
