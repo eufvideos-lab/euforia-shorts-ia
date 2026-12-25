@@ -25,7 +25,7 @@ function raiz() {
   return achada;
 }
 
-const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais'];
+const TIPOS = ['conferir', 'publicar', 'ocultar', 'canais', 'canal', 'convites', 'duplicados'];
 
 /** "@drive:EUFORIA MEDIA/CLIENTES/.../video.mp4" (vem do n8n) → caminho no PC pelo Drive para computador. */
 function resolver(c) {
@@ -35,7 +35,23 @@ function resolver(c) {
   if (process.env.ROBO_DRIVES) bases.push(process.env.ROBO_DRIVES);
   if (process.platform === 'win32') for (const l of ['G', ...'DEFHIJKLMNOPQRSTUVWXYZ'.split('')]) for (const d of ['Drives compartilhados', 'Shared drives']) bases.push(`${l}:\\${d}`);
   for (const b of bases) { const x = path.join(b, ...resto); if (fs.existsSync(x)) return x; }
-  return path.join(bases[0] || '', ...resto);
+  // 12/12: o Drive para Windows troca : | ? * " < > por espaço no nome local ("EMPREENDER: A FÉ | BM" → "EMPREENDER  A FÉ   BM").
+  // Anda parte por parte e, se o nome exato não existir, compara com o readdir normalizando esses caracteres.
+  const norm = (n) => String(n).replace(/[<>:"\\/|?*]/g, ' ').normalize('NFC').toLowerCase().trim();
+  for (const b of bases) {
+    if (!fs.existsSync(b)) continue;
+    let atual = b, ok = true;
+    for (const parte of resto) {
+      const exato = path.join(atual, parte);
+      if (fs.existsSync(exato)) { atual = exato; continue; }
+      let achou = '';
+      try { achou = fs.readdirSync(atual).find((n) => norm(n) === norm(parte)) || ''; } catch {}
+      if (!achou) { ok = false; break; }
+      atual = path.join(atual, achou);
+    }
+    if (ok) return atual;
+  }
+  return path.join(bases[0] || '', ...resto.map((r) => r.replace(/[<>:"|?*]/g, ' ')));
 }
 
 /** Pedido do n8n chega antes do Drive terminar de baixar o vídeo no PC: espera até 60 min. */
@@ -80,7 +96,8 @@ function validar(t, cobrarSelo = exigeSelo()) {
   const erros = [];
   t.video = resolver(t.video); t.thumb = resolver(t.thumb);
   if (!TIPOS.includes(t.tipo)) erros.push(`tipo deve ser ${TIPOS.join('/')}`);
-  if (t.tipo === 'canais') { if (!Array.isArray(t.lista) || !t.lista.length) erros.push('canais precisa de lista [{canal, cliente}]'); else if (t.lista.some((c) => !/^UC[\w-]{22}$/.test(c.canal || ''))) erros.push('lista com canal inválido'); }
+  if (t.tipo === 'canais' || t.tipo === 'duplicados') { if (!Array.isArray(t.lista) || !t.lista.length) erros.push('canais precisa de lista [{canal, cliente}]'); else if (t.lista.some((c) => !/^UC[\w-]{22}$/.test(c.canal || ''))) erros.push('lista com canal inválido'); }
+  else if (t.tipo === 'convites') { /* não precisa de canal: lê o Gmail da conta do robô */ }
   else if (!/^UC[\w-]{22}$/.test(t.canal || '')) erros.push('canal deve ser o ID do canal (UC... com 24 caracteres)');
   if (t.tipo === 'publicar') {
     if (!t.video) erros.push('falta o caminho do vídeo');
@@ -98,6 +115,18 @@ function validar(t, cobrarSelo = exigeSelo()) {
       else if (q - Date.now() < 20 * 60 * 1000) erros.push('"quando" precisa ser ao menos 20 min no futuro');
     }
   }
+  if (t.tipo === 'canal') {
+    const im = t.imagens || {};
+    for (const k of ['banner', 'foto', 'marca']) if (im[k]) { im[k] = resolver(im[k]); if (!fs.existsSync(im[k])) erros.push(`${k} não encontrado no PC: ${im[k]}`); }
+    const pf = t.perfil || {};
+    if (!['perfil', 'imagens', 'config', 'padroes', 'playlists'].some((k) => t[k] && Object.keys(t[k]).length)) erros.push('canal precisa de perfil, imagens, config, padroes ou playlists');
+    if (pf.nome && String(pf.nome).length > 50) erros.push('nome passa de 50 caracteres');
+    if (pf.handle && !/^@?[\w.-]{3,30}$/.test(pf.handle)) erros.push('handle inválido (3 a 30 letras, números, ponto, hífen ou _)');
+    if (pf.descricao && String(pf.descricao).length > 1000) erros.push('descrição do canal passa de 1000 caracteres');
+    if ((pf.links || []).some((l) => !/^https?:\/\//.test(l.url || ''))) erros.push('link sem URL completa (https://...)');
+    if ((t.padroes?.descricao || '').length > 5000) erros.push('descrição padrão passa de 5000 caracteres');
+    if ((t.playlists || []).some((p) => !p.titulo || String(p.titulo).length > 150)) erros.push('playlist sem título ou com título longo demais');
+  }
   if (t.tipo === 'ocultar' && !/^[\w-]{11}$/.test(t.videoId || '')) erros.push('ocultar precisa do videoId (11 caracteres)');
   return erros;
 }
@@ -107,9 +136,23 @@ function proxima(r) {
   const nomes = fs.readdirSync(path.join(r, 'fila')).filter((n) => n.endsWith('.json')).sort();
   for (const n of nomes) {
     if ((esperar[n] || 0) > Date.now()) continue;
-    if (fs.existsSync(path.join(r, 'feito', n))) { // já feito (pedido repetido): não publica duas vezes
-      try { fs.renameSync(path.join(r, 'fila', n), path.join(r, 'feito', n.replace(/\.json$/, '') + '.repetido.json')); } catch {}
-      continue;
+    const jaFeito = path.join(r, 'feito', n);
+    if (fs.existsSync(jaFeito)) {
+      // 25/12 (elis-0401-longo): pedido com o mesmo id de um que FALHOU é aceito de novo (o resultado da falha fica guardado).
+      // Só o que deu certo (ou foi barrado como duplicado) é descartado, e o descarte fica escrito com o motivo.
+      let antes = null; try { antes = JSON.parse(fs.readFileSync(jaFeito, 'utf8')); } catch {}
+      if (antes && antes.ok === false && !antes.duplicado) {
+        const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
+        try { fs.renameSync(jaFeito, path.join(r, 'feito', n.replace(/\.json$/, '') + `.falha-${carimbo}.json`)); } catch {}
+      } else {
+        let pedido = {}; try { pedido = JSON.parse(fs.readFileSync(path.join(r, 'fila', n), 'utf8')); } catch {}
+        const motivo = antes && antes.duplicado ? 'já barrado como duplicado' : 'já feito com sucesso';
+        try {
+          fs.writeFileSync(path.join(r, 'feito', n.replace(/\.json$/, '') + '.repetido.json'), JSON.stringify({ ...pedido, repetido: true, motivo: `pedido descartado: ${motivo} com este id (feito/${n}). Para fazer de novo, usar um id novo.`, em: new Date().toISOString() }, null, 2));
+          fs.rmSync(path.join(r, 'fila', n), { force: true });
+        } catch {}
+        continue;
+      }
     }
     const de = path.join(r, 'fila', n), para = path.join(r, 'fazendo', n);
     try {

@@ -25,13 +25,23 @@ app.whenReady().then(() => {
 app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
 
 ipcMain.handle('robo:estado', () => robo.estado());
-ipcMain.handle('robo:ligar', (_e, on) => { robo.ligado = !!on; robo.log(on ? '▶ robô ligado' : '⏸ robô pausado'); return robo.estado(); });
-ipcMain.handle('robo:logar', () => {
-  robo.ligado = false;
-  chrome.abrirParaLogin();
-  robo.log('Chrome do robô aberto para login. Entre com a conta Editor, feche o Chrome e clique em Ligar.');
+ipcMain.handle('robo:ligar', (_e, on) => {
+  robo.ligado = !!on;
+  if (on) robo.login = 'ok'; // Ligar à mão: se o login ainda estiver fora, a primeira tarefa pausa de novo
+  robo.log(on ? '▶ robô ligado' : '⏸ robô pausado');
   return robo.estado();
 });
+ipcMain.handle('robo:logar', async () => { await robo.abrirLogin(); return robo.estado(); });
 ipcMain.handle('robo:conferir', (_e, canal) => robo.pedir({ tipo: 'conferir', canal: String(canal || '').trim(), cliente: 'teste manual' }));
 ipcMain.handle('robo:pasta', () => shell.openPath(robo.raiz));
-ipcMain.handle('robo:sair', () => { app.sair = true; chrome.fecharRobo(); app.quit(); });
+// "Fechar de vez": espera a tarefa em andamento (até 2 min) e fecha o Chrome do robô do jeito certo, sem matar processo.
+ipcMain.handle('robo:sair', async () => {
+  app.sair = true; robo.ligado = false; robo.parar();
+  for (let i = 0; i < 120 && robo.ocupado; i++) await new Promise((r) => setTimeout(r, 1000));
+  try { await chrome.fecharGracioso(); } catch {}
+  app.quit();
+});
+
+// Um erro solto não derruba o robô: vai para o robo.log e ele segue.
+process.on('uncaughtException', (e) => { try { robo?.log('erro solto: ' + (e?.stack || e)); } catch {} });
+process.on('unhandledRejection', (e) => { try { robo?.log('erro solto (promessa): ' + (e?.message || e)); } catch {} });
