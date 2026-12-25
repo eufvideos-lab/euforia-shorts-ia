@@ -35,7 +35,7 @@ Object.assign(A, {
       if (new Set(assuntos).size < assuntos.length || assuntos.some(a => e.conteudos.some(p => p.gravacao === a))) return 'Cada vídeo precisa de um assunto diferente dos que já existem.';
       const ps = CRMConteudo.mes({ assuntos, inicio: v.inicio, redes: REDES.map(r => r[0]).filter(k => k !== 'whatsapp') });
       U.gravacao = null; U.soAprovar = false;
-      mudar(ps.length + ' peças criadas', () => ps.forEach((p, i) => E().conteudos.push({ id: 'p' + Date.now() + i, palavra: v.palavra, situacao: 'producao', ...p })));
+      mudar(ps.length + ' peças criadas', () => ps.forEach(p => E().conteudos.push({ id: novoId(), palavra: v.palavra, situacao: 'producao', ...p })));
     });
   },
   gravacao: () => {
@@ -50,7 +50,7 @@ Object.assign(A, {
       const ps = CRMConteudo.distribuir({ gravacao: t, inicio: v.inicio, cortes: Math.min(12, +v.cortes || 0), redes });
       if (!ps.length) return 'Só com estas redes e sem cortes não sai nenhuma peça.';
       U.gravacao = t; U.soAprovar = false;
-      mudar(ps.length + ' peças criadas', () => ps.forEach((p, i) => E().conteudos.push({ id: 'p' + Date.now() + i, palavra: v.palavra, situacao: 'producao', ...p })));
+      mudar(ps.length + ' peças criadas', () => ps.forEach(p => E().conteudos.push({ id: novoId(), palavra: v.palavra, situacao: 'producao', ...p })));
     });
   },
   peca: id => {

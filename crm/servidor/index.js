@@ -1,9 +1,9 @@
 // Servidor do CRM: recebe os avisos das redes e mantém o vigia, a fila e as conversas rodando.
 const http = require('node:http');
 const avisos = require('./avisos');
-const TAMANHO = 5e6;
+const corpo = require('./corpo');
 
-function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap }) {
+function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap, api = null }) {
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://local'), fim = (n, t = '') => { res.writeHead(n, { 'content-type': 'text/plain; charset=utf-8' }); res.end(t); };
     try {
@@ -13,6 +13,7 @@ function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap }) {
         const faltam = ['vigia', 'fila', 'conversas', ...outras].filter(p => !vivos.some(v => v.parte === p));
         return fim(faltam.length ? 503 : 200, faltam.length ? `parado: ${faltam.join(', ')}` : 'ok');
       }
+      if (api && u.pathname.startsWith('/api/')) return await api(req, res, u);
       const zap = u.pathname === '/avisos/whatsapp';
       if (u.pathname !== '/avisos/meta' && !zap) return fim(404);
       if (req.method === 'GET' && !zap) {
@@ -20,9 +21,7 @@ function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap }) {
         return certo ? fim(200, u.searchParams.get('hub.challenge') || '') : fim(403);
       }
       if (req.method !== 'POST') return fim(405);
-      const partes = []; let n = 0;
-      for await (const p of req) { if ((n += p.length) > TAMANHO) return fim(413); partes.push(p); }
-      const bytes = Buffer.concat(partes);
+      const bytes = await corpo(req); if (!bytes) return fim(413);
       if (!(zap ? avisos.senhaVale(req.headers['x-crm-senha'], senhaZap) : segredos.some(s => avisos.assinaturaVale(bytes, req.headers['x-hub-signature-256'], s)))) return fim(401);
       // Só responde 200 depois de guardar. Se o banco falhar, a rede manda de novo.
       await avisos.guardar(banco, (zap ? avisos.separarComum : avisos.separar)(JSON.parse(bytes)));
@@ -49,10 +48,13 @@ function montar(env) {
   if (env.EVOLUTION_URL) redes.whatsapp_nao_oficial = zap.naoOficial({ base: env.EVOLUTION_URL });
   const conexoes = require('./conexoes')({ banco, cofre, redes }), fila = require('./fila')({ banco, conexoes, redes });
   const enderecos = (env.CRM_OUVIDO || '').split(',').map(x => x.trim()).filter(Boolean);
+  const ia = require('./ia')({ modelo: env.CRM_MODELO || undefined });
   const ouvir = enderecos.length ? require('./ouvir')({ banco, conexoes, redes, enderecos }) : null;
-  const conversas = require('./conversas')({ banco, fila, ouvir, ia: require('./ia')({ modelo: env.CRM_MODELO || undefined }) });
+  const conversas = require('./conversas')({ banco, fila, ouvir, ia });
   if (ouvir) ouvir.avisar = conversas.ouvida;
-  return { banco, conexoes, fila, conversas, ouvir, porta: porta({ banco, outras: ouvir ? ['ouvido'] : [], senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
+  const telas = require('./telas')({ banco, conexoes, conversas, ia, entrar: require('./acesso')(env.CRM_ACESSO || env.CRM_BANCO) });
+  const api = require('./api')({ telas, origens: (env.CRM_ORIGEM || 'https://grupoeuforia.com.br').split(',').map(x => x.trim()) });
+  return { banco, conexoes, fila, conversas, ouvir, telas, porta: porta({ banco, api, outras: ouvir ? ['ouvido'] : [], senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
 }
 
 if (require.main === module) {

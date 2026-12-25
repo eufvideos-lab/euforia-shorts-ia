@@ -68,7 +68,7 @@ create table crm.contatos (
   id uuid primary key default gen_random_uuid(),
   empresa_id uuid not null references crm.empresas on delete cascade,
   nome text, telefone text, email text, etiquetas text[] not null default '{}',
-  origem_rede text, origem_gatilho text, origem_conteudo uuid,
+  origem_rede text, origem_gatilho text, origem_conteudo uuid, origem_texto text,
   saiu_em timestamptz,                   -- pediu para não receber mais mensagem
   criado_em timestamptz not null default now(),
   unique (id, empresa_id)
@@ -156,7 +156,8 @@ create table crm.regras (
   id uuid primary key default gen_random_uuid(),
   empresa_id uuid not null references crm.empresas on delete cascade,
   nome text not null, gatilho text not null, palavras text[] not null default '{}', post text,
-  resposta_publica text[] not null default '{}', abertura text not null, ativa boolean not null default false
+  resposta_publica text[] not null default '{}', abertura text not null, ativa boolean not null default false,
+  criada_em timestamptz not null default now()
 );
 
 -- Tudo que a Meta ou o WhatsApp avisa entra aqui primeiro. A chave impede tratar o mesmo aviso duas vezes.

@@ -36,8 +36,8 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
   };
 
   /** Escreve na conversa e coloca na fila, na mesma transação: ou acontecem os dois, ou nenhum. */
-  async function falar(q, k, conexao, texto, corpo, valeAte) {
-    const id = await anotar(q, k, 'robo', texto, { estado: 'na_fila' });
+  async function falar(q, k, conexao, texto, corpo, valeAte, de = 'robo') {
+    const id = await anotar(q, k, de, texto, { estado: 'na_fila' });
     await q(`insert into crm.tarefas (empresa_id, conexao_id, tipo, corpo, chave, vale_ate) values ($1,$2,'responder',$3,$4,$5)`,
       [k.empresa_id, conexao, { modo: 'direct', para: k.destino, texto, ...corpo, mensagem: id }, `msg:${id}`, new Date(valeAte || ms(k.ultima_do_contato) + R.LIMITES.janela)]);
   }
@@ -51,15 +51,27 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
       saiu: !!p.saiu_em, humano: k.quem === 'pessoa', seguidas: s.seguidas, enviadasHoje: s.hoje, ...extra });
   }
 
+  /** A equipe já tinha cadastrado esta pessoa, à mão ou por planilha? Compara DDD e 8 últimos números: o WhatsApp às vezes esconde o nono dígito. */
+  async function cadastrado(q, canal, p) {
+    if (canal === 'instagram' && p.arroba) {
+      const [i] = await q(`delete from crm.identidades where rede='instagram' and externo_id=$1 returning contato_id`, ['perfil:' + p.arroba.toLowerCase()]);
+      return i && i.contato_id;
+    }
+    if (canal !== 'whatsapp' || !p.telefone) return null;
+    const chave = t => t.slice(0, 4) + t.slice(-8);
+    const l = await q(`select id, telefone from crm.contatos c where right(telefone, 8) = right($1, 8) and not exists (select 1 from crm.identidades i where i.contato_id=c.id and i.rede='whatsapp') order by criado_em`, [p.telefone]);
+    const c = l.find(x => chave(x.telefone) === chave(p.telefone)); return c && c.id;
+  }
+
   /** Acha ou cria a pessoa e a conversa neste canal. */
-  async function abrir(q, empresaId, canal, p, gatilho) {
+  async function abrir(q, empresaId, canal, p, gatilho, origem = null) {
     let [i] = await q('select contato_id from crm.identidades where rede=$1 and externo_id=$2', [canal, p.pessoa]);
     if (!i) {
       // veio do Instagram com o código: é a mesma pessoa, não um contato novo
       const cod = canal === 'whatsapp' && Passagem.achar(p.texto, (await q('select contato_id, codigo, vence_em, usado_em from crm.passes where vence_em > now()'))
         .map(x => ({ id: x.contato_id, passe: { codigo: x.codigo, usado: !!x.usado_em, vence: ms(x.vence_em) } })), Date.now());
       if (cod) await q('update crm.passes set usado_em=now() where codigo=$1', [cod.passe.codigo]);
-      const contato = cod ? cod.id : (await q('insert into crm.contatos (empresa_id, nome, telefone, origem_rede, origem_gatilho) values ($1,$2,$3,$4,$5) returning id', [empresaId, p.nome || null, p.telefone, canal, gatilho]))[0].id;
+      const contato = cod ? cod.id : await cadastrado(q, canal, p) || (await q('insert into crm.contatos (empresa_id, nome, telefone, origem_rede, origem_gatilho, origem_texto) values ($1,$2,$3,$4,$5,$6) returning id', [empresaId, p.nome || null, p.telefone, canal, gatilho, origem]))[0].id;
       await q('insert into crm.identidades (empresa_id, contato_id, rede, externo_id, arroba) values ($1,$2,$3,$4,$5)', [empresaId, contato, canal, p.pessoa, p.arroba || null]);
       if (cod && p.telefone) await q('update crm.contatos set telefone=coalesce(telefone,$2) where id=$1', [contato, p.telefone]);
       i = { contato_id: contato, passou: !!cod };
@@ -86,7 +98,7 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
 
       if (ev.gatilho === 'comentario') {
         if (!regra) return fim('sem palavra combinada');
-        const k = await abrir(q, empresaId, canal, p, ev.gatilho);
+        const k = await abrir(q, empresaId, canal, p, ev.gatilho, regra.nome);
         await anotar(q, k, 'contato', p.texto, { externoId });
         if (!emp.assistente_em.includes(canal)) { await passar(q, k, 'assistente desligado'); return fim('desligado'); }
         // quem comenta em vários posts no mesmo dia recebe um convite só
@@ -259,6 +271,30 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
     await falar(q, k, conexaoId, frase + Passagem.link(w.conta, passe));
   }
 
+  const conversaDe = async (q, contatoId, canal) => (await q(`select k.* from crm.conversas k where contato_id=$1 and ($2::text is null or canal=$2) order by (select max(id) from crm.mensagens where conversa_id=k.id) desc nulls last limit 1 for update`, [contatoId, canal || null]))[0];
+
+  /** A equipe assume a conversa ou devolve ao assistente. Vale para todos os canais da pessoa. */
+  async function dono(q, contatoId, quem) {
+    for (const k of await q('select * from crm.conversas where contato_id=$1 and quem<>$2 for update', [contatoId, quem])) {
+      // ao devolver, se a última fala é da pessoa, o assistente responde
+      const [u] = await q(`select de from crm.mensagens where conversa_id=$1 and de<>'sistema' order by id desc limit 1`, [k.id]), falta = quem === 'robo' && u && u.de === 'contato';
+      await q('update crm.conversas set quem=$2, motivo_pessoa=$3, responder_em=$4, tentativas=0 where id=$1', [k.id, quem, quem === 'pessoa' ? 'equipe assumiu' : null, falta ? new Date() : null]);
+      await anotar(q, k, 'sistema', quem === 'pessoa' ? 'A equipe assumiu a conversa' : 'A conversa voltou para o assistente');
+    }
+  }
+
+  /** Mensagem escrita por uma pessoa da equipe na tela. Devolve o motivo quando não pode sair. */
+  async function equipe(q, contatoId, texto, canal) {
+    const k = await conversaDe(q, contatoId, canal); if (!k) return 'Esta pessoa ainda não escreveu. A conversa começa quando ela chamar.';
+    const [conexao] = await q(`select * from crm.conexoes where rede like $1 || '%' and situacao <> 'desligada' order by (situacao='conectada') desc limit 1`, [k.canal]);
+    if (!conexao) return 'Este canal não está conectado.';
+    const x = await pode(q, k, conexao, { humano: false, seguidas: 0, enviadasHoje: 0 });
+    if (!x.pode) return x.motivo;
+    if (x.modo === 'modelo_aprovado') return 'Passaram 24 h da última mensagem da pessoa. Agora só com um modelo aprovado pelo WhatsApp.';
+    if (k.quem !== 'pessoa') await dono(q, contatoId, 'pessoa');
+    await falar(q, k, conexao.id, texto, {}, null, 'pessoa'); return null;
+  }
+
   async function rodada(limite = 20) {
     // em ordem de chegada, um de cada vez: a conversa não pode ficar fora de ordem
     for (const e of await banco.fora('select * from crm.eventos_parados($1)', [100])) await receber(e.empresa_id, e.externo_id).catch(async x => {
@@ -272,5 +308,5 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
     return lista.length;
   }
 
-  return { receber, responder, ouvida, rodada };
+  return { receber, responder, ouvida, rodada, dono, equipe };
 };

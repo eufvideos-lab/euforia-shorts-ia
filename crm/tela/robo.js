@@ -67,11 +67,12 @@ const Robo = (() => {
 
   async function perguntar(e, l, hs) {
     if (!ia) return ensaio(e, l, hs);
+    if (CRM_API) return ia(e, l, hs);
     const pedido = CRMCerebro.instrucoes({ ...e.robo, nome: e.nome, oque: e.oque }) + '\n\n---\n' + CRMCerebro.contexto({
       agora: CRMAgenda.rotulo(Date.now()), canal: l.canal === 'instagram' ? 'direct do Instagram' : 'WhatsApp', origem: CRMRegras.GATILHOS[l.origem.gatilho].nome, nome: l.nome,
       marcada: l.marcada > Date.now() ? CRMAgenda.rotulo(l.marcada) : '', horarios: hs, mensagens: l.msgs.filter(m => m.de !== 'sistema') });
     try { return (await ia(pedido, { modelTier: 'default', cache: false })).text; }
-    catch (x) { if (x && x.code === 'not_granted') ia = null; return ensaio(e, l, hs); }
+    catch (x) { if (CRM_API) avisar(x.message); else if (x && x.code === 'not_granted') ia = null; return ensaio(e, l, hs); }
   }
 
   function aplicar(e, l, r, hs) {
