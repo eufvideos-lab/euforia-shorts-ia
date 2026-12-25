@@ -12,11 +12,12 @@ import EditorArte from './arte/EditorArte';
 import { Aviso, registrarAviso, recarregarCoresMarca, escolherArquivos, avisar, Icone, prepararFoto } from './ui';
 import { tirarFundoPessoa, pngSemFundo } from './arte/recorte';
 import { desempacotarVideos } from './arte/video-card';
+import { acabouDeAtualizar, semTrocar, telaAtual, trocar, useVersaoNova, voltarPara } from './atualizar';
 import JSZip from 'jszip';
 
 const EditorVideo = lazy(() => import('./video/EditorVideo'));
 
-type Tela = { t: 'inicio' } | { t: 'arte'; doc: Arte } | { t: 'video'; doc: any } | { t: 'fundo' };
+type Tela = { t: 'inicio' } | { t: 'arte'; doc: Arte; onde?: number } | { t: 'video'; doc: any; onde?: number } | { t: 'fundo' };
 
 // arquivo "editável para o cliente": a arte vem dentro do próprio HTML
 function projetoEmbutido(): any | null {
@@ -34,7 +35,13 @@ function App() {
   const [tela, setTela] = useState<Tela>({ t: 'inicio' });
   useEffect(() => {
     const { videosJunto, ...p } = projetoEmbutido() || ({} as any);
-    if (!p.tipo) return;
+    if (!p.tipo) {
+      // a página trocou de versão sozinha: volta para o projeto que estava aberto
+      const v = voltarPara();
+      if (acabouDeAtualizar()) setTimeout(() => avisar('Atualizado para a versão nova.', 4000), 300);
+      if (v) ler<any>('projetos', v.id).then((doc) => doc && setTela({ t: doc.tipo === 'video' ? 'video' : 'arte', doc, onde: v.onde }));
+      return;
+    }
     // se o cliente já editou neste PC, abre a versão dele; senão, a que veio no arquivo
     ler<any>('projetos', p.id).then(async (salvo) => {
       const doc = salvo && salvo.atualizado >= p.atualizado ? salvo : p;
@@ -43,6 +50,12 @@ function App() {
       setTela(doc.tipo === 'video' ? { t: 'video', doc } : { t: 'arte', doc });
     });
   }, []);
+  const versaoNova = useVersaoNova();
+  useEffect(() => {
+    // os editores se registram sozinhos
+    if (tela.t === 'inicio') telaAtual('inicio');
+    if (tela.t === 'fundo') telaAtual('ocupada');
+  }, [tela.t]);
   const [aviso, setAviso] = useState<string | null>(null);
   useEffect(() => {
     registrarAviso(setAviso);
@@ -53,13 +66,23 @@ function App() {
   return (
     <>
       {tela.t === 'inicio' && <Inicio abrir={setTela} />}
-      {tela.t === 'arte' && <EditorArte inicial={tela.doc} aoSair={() => setTela({ t: 'inicio' })} />}
+      {tela.t === 'arte' && <EditorArte inicial={tela.doc} onde={tela.onde} aoSair={() => setTela({ t: 'inicio' })} />}
       {tela.t === 'video' && (
         <Suspense fallback={<div className="carregando">Abrindo o editor de vídeo…</div>}>
-          <EditorVideo inicial={tela.doc} aoSair={() => setTela({ t: 'inicio' })} />
+          <EditorVideo inicial={tela.doc} onde={tela.onde} aoSair={() => setTela({ t: 'inicio' })} />
         </Suspense>
       )}
       {tela.t === 'fundo' && <TirarFundoRapido aoSair={() => setTela({ t: 'inicio' })} />}
+      {versaoNova && (tela.t === 'arte' || tela.t === 'video') && (
+        <button className="versao-nova" title="Guarda o projeto e volta para este mesmo ponto"
+          onClick={async () => {
+            (document.activeElement as HTMLElement)?.blur();
+            await new Promise((ok) => setTimeout(ok, 50));
+            if (!(await trocar())) avisar('Espere terminar o que está rodando e clique de novo.', 4000);
+          }}>
+          <b>Versão nova</b> Atualizar agora
+        </button>
+      )}
       <Aviso texto={aviso} />
     </>
   );
@@ -150,7 +173,7 @@ function Inicio({ abrir }: { abrir: (t: Tela) => void }) {
       if (!p?.tipo) throw new Error();
       p.id = novoId(p.tipo === 'video' ? 'v' : 'a');
       p.atualizado = Date.now();
-      await desempacotarVideos(j.videos);
+      await semTrocar(desempacotarVideos(j.videos));
       await guardar('projetos', p.id, p);
       avisar('Projeto importado.');
       recarregar();

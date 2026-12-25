@@ -62,12 +62,15 @@ self.onmessage = async (ev) => {
 `;
 
 let worker: Worker | null = null;
+let ouvindo = false;
+export const transcrevendo = () => ouvindo;
 
 // mono em 16 kHz, o que o Whisper espera
 export function transcrever(mono: Float32Array, qualidade: Qualidade, aoProgresso: (fase: string, f: number) => void): Promise<Palavra[]> {
   if (!worker) worker = new Worker(URL.createObjectURL(new Blob([CODIGO_WORKER], { type: 'text/javascript' })), { type: 'module' });
   const w = worker;
-  return new Promise((ok, falha) => {
+  ouvindo = true;
+  return new Promise<Palavra[]>((ok, falha) => {
     w.onmessage = (ev) => {
       const m = ev.data;
       if (m.tipo === 'baixando') aoProgresso('Baixando o modelo (só na 1ª vez)', m.f);
@@ -77,10 +80,11 @@ export function transcrever(mono: Float32Array, qualidade: Qualidade, aoProgress
     };
     w.onerror = (e) => falha(new Error(e.message || 'erro no transcritor'));
     w.postMessage({ pcm: mono, modelo: MODELOS[qualidade], versao: VERSAO }, [mono.buffer]);
-  });
+  }).finally(() => (ouvindo = false));
 }
 
 export function pararTranscricao() {
+  ouvindo = false;
   worker?.terminate();
   worker = null;
 }
