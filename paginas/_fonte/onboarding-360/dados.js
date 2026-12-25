@@ -3,12 +3,14 @@
 const PRAZOS_APROVADOS = false;
 // O CRM ainda é prévia (25/12/2026). Trocar para true quando ligar as redes de verdade.
 const CRM_PRONTO = false;
+// A escola está sendo montada. Trocar para true quando o acesso do cliente funcionar.
+const ESCOLA_PRONTA = false;
 const APRESENTACAO = { slug: '/apresentacao-onboarding-360', previa: 'https://claude.ai/artifact/KwBobVunsKA7pCjnrXQKPA' };
 
 const SEMANAS = [
   { n: 1, nome: 'Conectar', dias: [1, 5], frase: 'Ligamos as suas redes em um lugar só.',
-    cliente: ['Entrar nas contas com a gente', 'Contar tudo sobre o seu produto', 'Mandar fotos e logo'],
-    nos: ['Reunião de Onboarding', 'Cadastrar as redes no CRM', 'Organizar as respostas do produto'],
+    cliente: ['Entrar no CRM, na escola e nas redes', 'Contar tudo sobre o seu produto', 'Mandar fotos e logo'],
+    nos: ['Reunião de Onboarding', 'Entregar o acesso ao CRM e à escola', 'Cadastrar as redes no CRM', 'Organizar as respostas do produto'],
     fecha: 'Cada rede está conectada ou com a pendência anotada, e as 8 perguntas estão respondidas.' },
   { n: 2, nome: 'Preparar', dias: [6, 10], frase: 'O assistente aprende e os perfis ficam prontos.',
     cliente: ['Aprovar os perfis', 'Gravar o primeiro vídeo'],
@@ -30,6 +32,11 @@ const RECONEXAO = {
   para: ['As postagens', 'Os ajustes no perfil', 'As respostas do assistente'],
   passos: ['A gente avisa você no grupo', 'Você entra na conta de novo, no seu aparelho', 'A rede volta, e as publicações guardadas seguem'],
 };
+
+const ACESSOS = [
+  ['CRM', 'O seu painel do dia a dia', ['As suas redes conectadas', 'As conversas e os contatos', 'As reuniões marcadas']],
+  ['Escola', 'As suas aulas', ['Aulas para você aprender no seu ritmo', 'Um acesso só seu, com senha', 'Para rever sempre que quiser']],
+];
 
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
