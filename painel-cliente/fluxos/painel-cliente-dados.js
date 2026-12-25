@@ -1,0 +1,92 @@
+// Painel do cliente | Jornada, aulas e conversa (V1) · 19/12/2026
+// Webhook POST euforia-painel-cliente, chamado pelo portal (grupoeuforia.com.br/portal) com a sessão do PIN (a = id do acesso).
+// Ações: ler (jornada + aulas + conversa + cronograma), enviar (mensagem para a equipe; fica no painel, não vai ao grupo),
+// canal (cliente avisa que deu o acesso, ou pede que a Euforia crie o canal e informa o e-mail de gerente), aula (marca vista).
+import { workflow, node, trigger, expr } from '@n8n/workflow-sdk';
+
+const PG = { postgres: { id: '2QBGXkxxr41tWTQw', name: 'Postgres account' } };
+const NOTION = { httpHeaderAuth: { id: 'VYOze6gUMvjy3QXF', name: 'Notion Euforia' } };
+const NH = { parameters: [{ name: 'Notion-Version', value: '2022-06-28' }] };
+const ORIG = 'https://grupoeuforia.com.br,https://www.grupoeuforia.com.br,https://lp.grupoeuforia.tech';
+
+const gancho = trigger({ type: 'n8n-nodes-base.webhook', version: 2.1, config: { name: 'Portal pede a jornada', parameters: { httpMethod: 'POST', path: 'euforia-painel-cliente', responseMode: 'responseNode', options: { allowedOrigins: ORIG } } } });
+
+const ler = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Ler pedido', parameters: { jsCode:
+`const b = $input.first().json.body || {};
+const a = String(b.a || '').replace(/-/g, '').toLowerCase();
+const acao = ['ler', 'enviar', 'canal', 'aula'].includes(b.acao) ? b.acao : 'ler';
+const texto = typeof b.texto === 'string' ? b.texto.trim().slice(0, 3000) : '';
+const email = typeof b.email === 'string' && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(b.email.trim()) ? b.email.trim().toLowerCase().slice(0, 120) : '';
+const canal = ['dei_acesso', 'euforia_cria'].includes(b.canal) ? b.canal : '';
+const aula = /^[a-z0-9-]{2,40}$/.test(String(b.aula || '')) ? String(b.aula) : '';
+return [{ json: { a: /^[0-9a-f]{32}$/.test(a) ? a : '00000000000000000000000000000000', acao, texto, email, canal, aula } }];` } } });
+
+const acesso = node({ type: 'n8n-nodes-base.httpRequest', version: 4.4, config: { name: 'Acesso da pessoa', credentials: NOTION, alwaysOutputData: true, onError: 'continueRegularOutput', parameters: {
+  method: 'GET', url: expr('https://api.notion.com/v1/pages/{{ $json.a }}'),
+  authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', sendHeaders: true, headerParameters: NH, options: {} } } });
+
+const conferir = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Conferir acesso', parameters: { jsCode:
+`const p = $('Ler pedido').first().json;
+const a = $input.first().json || {};
+const pr = a.properties || {};
+const txt = v => { if (!v) return ''; const t = v.title || v.rich_text; if (t) return t.map(x => x.plain_text).join('').trim(); if (v.select) return v.select.name; return ''; };
+const valido = a.object === 'page' && !a.archived && !a.in_trash && ((a.parent || {}).database_id || '').replace(/-/g, '') === 'a95cdc41664547f58c0f99a85e31fb4e' && (pr['Ativo'] || {}).checkbox === true;
+const cli = valido ? ((((pr['Cliente'] || {}).relation || [])[0] || {}).id || '').replace(/-/g, '') : '';
+const pessoa = valido ? txt(pr['Pessoa']).replace(/\\s*\\(.*?\\)\\s*$/, '') : '';
+const extra = {};
+if (p.acao === 'canal' && p.canal === 'dei_acesso') { extra.acesso_ok = true; extra.acesso_ok_em = $now.setZone('America/Recife').toISODate(); }
+if (p.acao === 'canal' && p.canal === 'euforia_cria') { extra.canal_criar = 'euforia'; if (p.email) extra.email_gerente = p.email; }
+return [{ json: { ok: valido && /^[0-9a-f]{32}$/.test(cli), cli: /^[0-9a-f]{32}$/.test(cli) ? cli : 'x', pessoa, papel: txt(pr['Papel']) || 'Equipe',
+  acao: p.acao, texto: Buffer.from(p.acao === 'enviar' ? p.texto : '', 'utf8').toString('base64'), pessoa64: Buffer.from(pessoa, 'utf8').toString('base64'), aula: p.acao === 'aula' ? p.aula : '',
+  extra: Object.keys(extra).length ? Buffer.from(JSON.stringify(extra), 'utf8').toString('base64') : '' } }];` } } });
+
+const agir = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { name: 'Agir e ler', credentials: PG, alwaysOutputData: true, parameters: { operation: 'executeQuery', query:
+`WITH p AS (SELECT $1::text AS cli, $2::text AS acao, convert_from(decode($3, 'base64'), 'UTF8') AS texto, convert_from(decode($4, 'base64'), 'UTF8') AS pessoa, $5::text AS aula, $6::text AS extra),
+ins AS (
+  INSERT INTO painel_conversa (cliente_id, autor, pessoa, texto)
+  SELECT p.cli, 'cliente', p.pessoa, p.texto FROM p WHERE p.acao = 'enviar' AND length(p.texto) > 0 AND p.cli <> 'x'
+  RETURNING id, autor, pessoa, texto, criado),
+lido AS (UPDATE painel_conversa SET lido_cliente_em = now() WHERE cliente_id = (SELECT cli FROM p) AND autor = 'equipe' AND lido_cliente_em IS NULL RETURNING 1),
+vista AS (UPDATE jornada_aula SET vista_em = coalesce(vista_em, now()) WHERE cliente_id = (SELECT cli FROM p) AND aula = (SELECT aula FROM p) RETURNING 1),
+canal AS (
+  INSERT INTO entrada_resposta (cliente_id, dados)
+  SELECT p.cli, convert_from(decode(p.extra, 'base64'), 'UTF8')::jsonb FROM p WHERE p.acao = 'canal' AND p.extra <> '' AND p.cli <> 'x'
+  ON CONFLICT (cliente_id) DO UPDATE SET dados = entrada_resposta.dados || EXCLUDED.dados, atualizado = now()
+  RETURNING 1)
+SELECT
+  (SELECT coalesce(json_agg(json_build_object('etapa', e.etapa, 'fase', e.fase, 'titulo', e.titulo, 'dono', e.dono, 'status', e.status, 'prazo', e.prazo, 'feito_em', e.feito_em, 'detalhe', e.detalhe, 'acao', e.acao) ORDER BY e.ordem), '[]'::json)
+     FROM jornada_etapa e WHERE e.cliente_id = (SELECT cli FROM p)) AS etapas,
+  (SELECT coalesce(json_agg(json_build_object('aula', x.aula, 'titulo', x.titulo, 'liberada', x.liberada, 'liberada_em', x.liberada_em, 'nova', x.nova, 'vista', x.vista_em IS NOT NULL OR x.aula = (SELECT aula FROM p))), '[]'::json)
+     FROM jornada_aula x WHERE x.cliente_id = (SELECT cli FROM p)) AS aulas,
+  (SELECT coalesce(json_agg(m ORDER BY m.criado), '[]'::json) FROM (
+     SELECT * FROM (SELECT id, autor, pessoa, texto, criado FROM painel_conversa WHERE cliente_id = (SELECT cli FROM p) ORDER BY criado DESC LIMIT 120) h
+     UNION ALL SELECT id, autor, pessoa, texto, criado FROM ins) m) AS conversa,
+  (SELECT coalesce(json_agg(json_build_object('tipo', k.tipo, 'n', k.n, 'data', k.data, 'titulo', k.titulo, 'prazo_bruto', k.prazo_bruto) ORDER BY k.data, k.tipo, k.n), '[]'::json)
+     FROM entrada_cronograma k WHERE k.cliente_id = (SELECT cli FROM p) AND k.data >= current_date - 14) AS cronograma,
+  (SELECT dados FROM entrada_resposta WHERE cliente_id = (SELECT cli FROM p)) AS dados,
+  (SELECT token FROM entrada_link WHERE cliente_id = (SELECT cli FROM p) AND ativo LIMIT 1) AS token_entrada,
+  (SELECT count(*) FROM ins) AS enviou, (SELECT count(*) FROM canal) AS canal_ok`,
+  options: { queryReplacement: expr("{{ [ $json.cli, $json.acao, $json.texto, $json.pessoa64, $json.aula, $json.extra ] }}") } } } });
+
+const montar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Montar resposta', parameters: { jsCode:
+`const A = $('Conferir acesso').first().json;
+if (!A.ok) return [{ json: { resposta: { ok: false, motivo: 'link' } } }];
+const r = $input.first().json || {};
+const J = v => typeof v === 'string' ? JSON.parse(v || 'null') : v;
+const dados = J(r.dados) || {};
+const etapas = J(r.etapas) || [];
+const agora = etapas.filter(e => ['agora', 'atrasado'].includes(e.status));
+const feitas = etapas.filter(e => e.status === 'feito').length;
+return [{ json: { resposta: { ok: true, pessoa: A.pessoa,
+  etapas, aulas: J(r.aulas) || [], conversa: (J(r.conversa) || []).map(m => ({ id: m.id, autor: m.autor, pessoa: m.pessoa, texto: m.texto, criado: m.criado })),
+  cronograma: J(r.cronograma) || [], pct: etapas.length ? Math.round(feitas * 100 / etapas.length) : 0,
+  suaVez: agora.filter(e => e.dono === 'cliente').map(e => e.etapa),
+  formulario: r.token_entrada ? 'https://grupoeuforia.com.br/entrada?c=' + r.token_entrada : '',
+  agendar: 'https://grupoeuforia.com.br/agendar-call-1?c=' + A.cli,
+  canal: { tem: dados.tem_canal || '', criar: dados.canal_criar || '', acesso_ok: !!dados.acesso_ok, email_gerente: dados.email_gerente || '' },
+  enviou: Number(r.enviou || 0) > 0, canal_ok: Number(r.canal_ok || 0) > 0 } } }];` } } });
+
+const responder = node({ type: 'n8n-nodes-base.respondToWebhook', version: 1.4, config: { name: 'Responder', parameters: { respondWith: 'json', responseBody: expr('{{ JSON.stringify($json.resposta) }}'), options: {} } } });
+
+export default workflow('painel-cliente-dados', 'Painel do cliente | Jornada, aulas e conversa (V1)')
+  .add(gancho).to(ler).to(acesso).to(conferir).to(agir).to(montar).to(responder);
