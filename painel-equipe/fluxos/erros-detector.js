@@ -10,7 +10,7 @@ import { workflow, node, trigger, sticky } from '@n8n/workflow-sdk';
 //  4 cliente elogiou ou aprovou logo depois de mensagem nossa pelo número do Rômulo → acerto do Rômulo, 1 por grupo por dia
 //  5 card marcado Postado/Agendado pelo Ismael sem link da postagem → erro do Ismael, 1 por dia
 //  6 Ismael fechou 3 ou mais postagens com link no dia → acerto do Ismael
-// Depois de gravar, manda aviso no Euforia Cronos para o que foi PUBLICADO e ainda não avisou (fluxo de avisos, quando ligado).
+// O aviso no Euforia Cronos sai pelo fluxo erros-avisos.js, só para o que foi publicado.
 const PG = { postgres: { id: '2QBGXkxxr41tWTQw', name: 'Postgres account' } };
 const ROMULO = '3ea98c0c-dde0-8129-9709-cf901fac7275', ISMAEL = '3ea98c0c-dde0-812d-9cb4-c41ce70df4ae';
 const INICIO = '2026-12-21'; // começa a contar na semana do pedido
