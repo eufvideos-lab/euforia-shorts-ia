@@ -44,7 +44,7 @@ for (const x of (r.ev || [])) {
     continue;
   }
   if (x.para === 'Fazendo') { push(ts, st0, c, 'Começou: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'prod']], d: 30 }); continue; }
-  if (x.para === 'Em revisão') { push(ts, st0, c, (x.de === 'Aguardando cliente' ? 'Voltou do cliente para revisão: ' : 'Pronto para a revisão da Lorena: ') + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'rev']] }); continue; }
+  if (x.para === 'Em revisão') { push(ts, st0, c, (x.de === 'Aguardando cliente' ? 'Voltou do cliente para revisão: ' : 'Pronto para a revisão: ') + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'rev']] }); continue; }
   if (x.para === 'Aguardando cliente') { push(ts, 'lorena', c, 'Revisado e liberado para o cliente aprovar: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'cli']] }); continue; }
   if (x.para === 'Ajustes' || (x.de === 'Em revisão' && x.para === 'A fazer')) { push(ts, 'lorena', c, 'Pediu ajuste: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'prod']] }); continue; }
   if (x.para === 'Aprovado' && x.de === 'Aguardando cliente') { push(ts, 'cliente', c, 'Cliente aprovou: ' + tp.toLowerCase(), { pc: [[t, c + ' · ' + tp, 'post']] }); continue; }
