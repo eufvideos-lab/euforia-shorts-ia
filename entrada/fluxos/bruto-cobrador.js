@@ -1,7 +1,8 @@
 // Produção | Cobrador de bruto com plano B (V1)
 // MODO SOMBRA: só grava rascunhos na tabela bruto_cobranca (status 'rascunho'). Nada sai para cliente e nenhum card muda.
 // Regra (15/12/2026, decisões do Henrique no mapa da linha):
-//  - olha os longos com Status "Aguardando cliente" e "Postar em" nos próximos 7 dias, de clientes com Situação Ativo;
+//  - olha os longos com Status "A fazer", sem "Link do arquivo" e sem outro longo pronto na mesma data, com "Postar em" nos próximos 7 dias, de clientes Ativos
+//    ("Aguardando cliente" NÃO serve: é peça pronta esperando a aprovação do cliente, não gravação faltando);
 //  - escada pela data do cronograma: 7 dias antes (lembrete), 5 (cobrança), 3 (último aviso), 2 (decisão);
 //  - na decisão: plano B se o cliente autorizou no formulário de entrada; senão o vídeo passa para a próxima data;
 //  - cada passo de cada card é montado uma vez só; dois vídeos do mesmo cliente na mesma data viram uma mensagem;
@@ -33,7 +34,13 @@ FROM notion_cache e
 JOIN notion_cache c ON c.db = 'clientes' AND replace(c.id, '-', '') = replace(e.props->'Cliente'->'relation'->0->>'id', '-', '')
 WHERE e.db = 'entregas' AND NOT coalesce(e.arquivado, false)
   AND e.props->'Tipo'->'select'->>'name' = 'Vídeo longo'
-  AND e.props->'Status'->'select'->>'name' = 'Aguardando cliente'
+  AND e.props->'Status'->'select'->>'name' = 'A fazer'
+  AND coalesce(e.props->'Link do arquivo'->>'url', '') = ''
+  AND NOT EXISTS (SELECT 1 FROM notion_cache o WHERE o.db = 'entregas' AND NOT coalesce(o.arquivado, false) AND o.id <> e.id
+    AND o.props->'Tipo'->'select'->>'name' = 'Vídeo longo'
+    AND o.props->'Cliente'->'relation'->0->>'id' = e.props->'Cliente'->'relation'->0->>'id'
+    AND o.props->'Postar em'->'date'->>'start' = e.props->'Postar em'->'date'->>'start'
+    AND coalesce(o.props->'Link do arquivo'->>'url', '') <> '')
   AND (e.props->'Postar em'->'date'->>'start')::date BETWEEN (SELECT d FROM hoje) AND (SELECT d FROM hoje) + 7
   AND c.props->'Situação'->'select'->>'name' = 'Ativo'
   AND coalesce(c.props->'Fase'->'select'->>'name', '') NOT ILIKE '%sa_da%'
@@ -46,7 +53,7 @@ const vigia = node({ type: 'n8n-nodes-base.dataTable', version: 1.1, config: { n
 const montar = node({ type: 'n8n-nodes-base.code', version: 2, config: { name: 'Montar rascunhos', parameters: { jsCode:
 `const SEM = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const ASS = '\\n\\nÉrica, time de suporte, Grupo Euforia';
-const FORA = /al[eé]m do cnpj|^teste/i; // canal interno e fichas de teste não recebem cobrança
+const FORA = /al[eé]m do cnpj|^teste|nova acr[oó]pole|bet[aâ]nia/i; // interno, teste e canais de cortes (palestra/podcast), que não gravam
 const limpa = v => String(v || '').replace(/-/g, '').toLowerCase();
 const chegou = new Set($input.all().map(i => limpa((i.json || {}).cliente)).filter(Boolean));
 const cards = $('Longos esperando gravação').all().map(i => i.json).filter(c => c && c.card_id);
