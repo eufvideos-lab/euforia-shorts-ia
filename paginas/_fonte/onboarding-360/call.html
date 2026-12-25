@@ -47,17 +47,28 @@ p{font-size:38px;line-height:1.35;max-width:1400px}
 .q b{font:800 36px/1.1 Archivo;display:block}.q i{font:850 44px Archivo;color:var(--l)}.q .on{background:var(--ok)}.q .on i{color:#fff}
 .not{display:flex;gap:18px}.not button{width:240px;height:190px;border:0;border-radius:28px;background:var(--p);color:var(--o);font:850 44px Archivo}.not button.on{background:#fff;color:var(--p)}
 ul.ls{list-style:none;display:grid;gap:22px}ul.ls li{font-size:38px;line-height:1.3;padding-left:52px;position:relative}ul.ls li::before{content:"";position:absolute;left:0;top:14px;width:26px;height:26px;background:var(--l);border-radius:6px}
+/* preparar para o cliente */
+.s.cf{padding-right:840px}.cf h1{font-size:112px}.foto{position:absolute;right:0;top:0;width:760px;height:100%;object-fit:cover}
+dialog{margin:auto;border:0;border-radius:18px;padding:26px;width:min(560px,94vw);max-height:94vh;overflow:auto;background:var(--o);color:var(--p);font-size:16px}dialog::backdrop{background:#050505cc}
+dialog h2{font-size:28px;margin-bottom:6px}dialog p{font-size:16px;margin-bottom:14px}dialog label{display:block;font-weight:700;margin-bottom:14px}dialog input{display:block;width:100%;font:inherit;font-weight:400;margin-top:6px}
+dialog input:not([type=range]){border:2px solid #8a837a;border-radius:9px;padding:10px;min-height:46px;background:#fff}
+dialog .bs{display:flex;flex-wrap:wrap;gap:10px}dialog button{border:2px solid var(--p);border-radius:9px;min-height:46px;padding:0 18px;font-weight:700;background:none}dialog .ok{background:var(--l);border-color:var(--l)}
 </style></head><body><div id="palco"></div>
-<div class="nav"><span id="cont"></span><button id="ant" aria-label="Tela anterior">‹</button><button id="pro" aria-label="Próxima tela">›</button></div>
+<dialog id="prep" aria-labelledby="pt"><h2 id="pt">Preparar para o cliente</h2><p>Mude só estes três itens. O resto é igual para todos.</p>
+<label>Nome do cliente<input id="pnome" autocomplete="off"></label><label>Produto escolhido<input id="pprod" autocomplete="off"></label>
+<label>Foto do cliente, em alta<input id="pfoto" type="file" accept="image/*"></label><p id="paviso" role="status"></p><label id="ppos">Subir ou descer a foto<input id="pos" type="range" min="0" max="100"></label>
+<div class="bs"><button class="ok" id="pok">Pronto</button><button id="psem">Tirar a foto</button><button id="pnovo">Novo cliente</button></div></dialog>
+<div class="nav"><button id="abre" style="padding:0 16px;margin-right:auto">Preparar para o cliente</button><span id="cont"></span><button id="ant" aria-label="Tela anterior">‹</button><button id="pro" aria-label="Próxima tela">›</button></div>
 <script>
 /*DADOS*/
 {
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
-const CH='call360';let st={i:0,sem:0,sim:0,redes:{},q:{},nota:'',nome:''};
-try{Object.assign(st,JSON.parse(sessionStorage.getItem(CH)))}catch{}
+const CH='call360',zero=()=>({i:0,sem:0,sim:0,redes:{},q:{},nota:'',nome:'',produto:'',foto:'',pos:30});let st=zero();
+try{Object.assign(st,JSON.parse(localStorage.getItem(CH)))}catch{}
 Object.assign(st,window.claude?.hot?.data||{});
-const qn=new URLSearchParams(location.search).get('cliente');if(qn&&!st.nome)st.nome=qn;
-const salva=()=>{try{sessionStorage.setItem(CH,JSON.stringify(st))}catch{}};window.claude?.hot?.snapshot?.(()=>st);
+const qn=new URLSearchParams(location.search).get('cliente');if(qn&&qn!=st.nome)st=Object.assign(zero(),{nome:qn}); // cliente novo não herda nada do anterior
+const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(st))}catch{}};window.claude?.hot?.snapshot?.(()=>st);
+const prod=()=>esc(st.produto.trim()||PRODUTO_PADRAO);
 const li=a=>`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`;
 const SIM=[
 ['A Marina vê o seu post','<div class="t">Instagram</div><div class="m"><div class="post">COMENTE QUERO E EU TE EXPLICO</div><div><strong>marina.alves</strong> QUERO</div></div>'],
@@ -66,13 +77,14 @@ const SIM=[
 ['Você vê tudo no CRM','<div class="t">CRM <small>contatos</small></div><div class="m"><div class="cart"><b>Marina Alves</b>Veio do Instagram. Quer organizar a equipe.<br><i>Reunião: quinta, 15h</i></div><div class="cart" style="border-color:#d9d4cc"><b>Paulo Reis</b>Veio do TikTok. Tirando dúvidas.<br><i style="background:#ece7df">Em conversa</i></div></div>']];
 const RS={'':'Toque quando conectar',ok:'Conectada',fa:'Falta um passo'};
 const T=[
-['f',()=>`<img src="%LOGO%" alt="Grupo Euforia" style="height:70px;align-self:flex-start;filter:brightness(0)"><h1><span id="nome" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Nome do cliente">${esc(st.nome||'Nome do cliente')}</span>, vamos ligar as suas redes</h1><p style="font-size:46px;font-weight:600">Reunião de Onboarding · Ecossistema 360</p>`],
+['f',()=>`<img src="%LOGO%" alt="Grupo Euforia" style="height:70px;align-self:flex-start;filter:brightness(0)"><h1><span id="nome" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Nome do cliente">${esc(st.nome||'Nome do cliente')}</span>, vamos ligar as suas redes</h1><p style="font-size:46px;font-weight:600">Reunião de Onboarding · ${prod()}</p>${st.foto?`<img class="foto" src="${st.foto}" alt="" style="object-position:50% ${st.pos}%">`:''}`],
 ['',()=>`<h2>O que vamos fazer hoje</h2><div class="g g4" style="grid-template-columns:repeat(5,1fr)">${['Entender o caminho','Ver o cronograma','Conectar as redes','Ensinar o assistente','Combinar o que vem'].map((x,i)=>`<div class="c" style="min-height:380px;display:grid;align-content:space-between"><span class="big">${i+1}</span><h3 style="font-size:36px">${x}</h3></div>`).join('')}</div>`],
 ['e',()=>`<h2>Grupo Euforia: uma empresa de mídia e tecnologia</h2><div class="g g3">${[['+380','ecossistemas de especialistas construídos'],['+R$ 18,2 mi','que ajudamos nossos clientes a faturar'],['+2,1 bi','de visualizações']].map(x=>`<div><span class="big">${x[0]}</span><p style="margin-top:20px">${x[1]}</p></div>`).join('')}</div>`],
 ['f',()=>`<h1 style="font-size:138px">Você grava. O sistema publica, responde e marca a reunião.</h1>`],
 ['',()=>`<h2>É como cuidar de uma loja</h2><div class="g g3">${[['Conteúdo','É a vitrine. Faz as pessoas pararem para olhar.'],['Assistente','É o atendente na porta. Ninguém entra e fica sem resposta.'],['CRM','É o seu caderno de clientes. Mostra quem chegou e quem marcou.']].map((x,i)=>`<div class="c" style="min-height:400px;display:grid;align-content:end;${['background:var(--l)','background:var(--p);color:var(--o)',''][i]}"><h3 style="font-size:72px">${x[0]}</h3><p style="font-size:38px">${x[1]}</p></div>`).join('')}</div>`],
 ['e',()=>`<h2>Todas as redes levam para um lugar só: a reunião</h2><div class="cam"><div><b>Suas redes</b><p>YouTube, TikTok, LinkedIn e blog chamam a pessoa</p></div><div><b>Instagram</b><p>Ela comenta e o assistente responde</p></div><div><b>WhatsApp</b><p>Quem quer avançar tira as dúvidas</p></div><div><b>Reunião</b><p>Marcada na sua agenda</p></div><div><b>CRM</b><p>Tudo anotado para você</p></div></div>`],
 ['e',()=>`<div class="sim"><div class="cel">${SIM[st.sim][1]}</div><div><h2 style="font-size:76px;margin-bottom:44px">Do comentário até a reunião</h2><div class="et">${SIM.map((x,i)=>`<button data-sim="${i}" class="${i==st.sim?'on':''}">${i+1}. ${x[0]}</button>`).join('')}</div><p style="font-size:26px;margin-top:30px;color:#a8a299">Exemplo ilustrativo</p></div></div>`],
+['',()=>`<h2>O que você recebe</h2><p style="font-size:44px;font-weight:600;margin-top:-24px">Produto: ${prod()}</p><div class="g g3">${ENTREGAS.map(x=>`<div class="c" style="min-height:260px"><h3>${x[0]}</h3><p style="font-size:34px">${x[1]}</p></div>`).join('')}</div>`],
 ['',()=>{const s=SEMANAS[st.sem];return `${PRAZOS_APROVADOS?'':'<span class="pr">Prazos em proposta: não usar com cliente ainda</span>'}<h2>O seu cronograma: 4 semanas, uma etapa de cada vez</h2><div class="sem">${SEMANAS.map((x,i)=>`<button data-sem="${i}" class="${i==st.sem?'on':''}" aria-pressed="${i==st.sem}"><b>${x.n}. ${x.nome}</b><small>Dia útil ${x.dias[0]} ao ${x.dias[1]}</small></button>`).join('')}</div><div class="det"><div><h3>A sua parte</h3>${li(s.cliente)}</div><div><h3>A nossa parte</h3>${li(s.nos)}</div><div><h3>A etapa fecha quando</h3><p>${s.fecha.replace('O cliente aprovou','Você aprovou').replace('O cliente testou','Você testou')}</p></div></div>`}],
 ['f',()=>`<h2 style="font-size:104px">A próxima etapa só começa quando a anterior está pronta</h2><p style="font-size:46px">Assim nada vai ao ar pela metade. E você sempre sabe em que ponto estamos.</p>`],
 ['e',()=>`<div class="g" style="grid-template-columns:1fr 620px;gap:80px;align-items:center"><div class="g" style="gap:44px"><h2>Primeiro ele cria raiz. Depois, ninguém segura.</h2><p>É assim com o bambu, e é assim com as suas redes. Conectar, preparar e testar são a raiz. A constância desde o primeiro dia no ar é o que faz crescer.</p></div><svg viewBox="0 0 620 800" aria-hidden="true"><path d="M0 560h620v240H0z" fill="#C2410C"/><g fill="#F2EFEA"><path d="M250 20h46v120h-46zM250 150h46v120h-46zM250 280h46v130h-46zM250 420h46v140h-46zM390 200h38v110h-38zM390 320h38v110h-38zM390 440h38v120h-38zM130 330h34v100h-34zM130 440h34v120h-34z"/></g><g fill="#FF6518"><path d="M296 145q90-70 170-50-60 70-170 50zM250 275Q160 205 80 225q60 70 170 50zM428 315q70-55 130-40-45 60-130 40zM130 435Q70 385 14 400q46 55 116 35z"/></g><path d="M273 560c0 90-120 90-150 190M273 560c0 100 20 120 10 220M273 560c10 90 130 80 170 190M409 560c0 80 70 80 110 150M147 560c0 70-60 70-90 130" stroke="#F2EFEA" stroke-width="12" fill="none" stroke-linecap="round"/></svg></div>`],
@@ -89,7 +101,7 @@ const T=[
 ];
 const P=document.getElementById('palco');
 P.innerHTML=T.map(t=>`<section class="s ${t[0]}"></section>`).join('');
-const des=()=>{const i=st.i;[...P.children].forEach((s,k)=>s.classList.toggle('on',k==i));P.children[i].innerHTML=T[i][1]();document.getElementById('cont').textContent=`${i+1} de ${T.length}`;salva();
+const des=()=>{const i=st.i;[...P.children].forEach((s,k)=>s.classList.toggle('on',k==i));P.children[i].innerHTML=T[i][1]();P.children[i].classList.toggle('cf',!i&&!!st.foto);document.getElementById('abre').hidden=!!i;document.getElementById('cont').textContent=`${i+1} de ${T.length}`;salva();
  const nm=document.getElementById('nome');if(nm){nm.onfocus=()=>{if(!st.nome)getSelection().selectAllChildren(nm)};nm.oninput=()=>{st.nome=nm.textContent.trim();salva()}}};
 const ir=d=>{const k=Math.min(T.length-1,Math.max(0,st.i+d));if(k!=st.i){st.i=k;des()}};
 P.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -97,7 +109,17 @@ P.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.rede){const o=['','ok','fa'];st.redes[d.rede]=o[(o.indexOf(st.redes[d.rede]||'')+1)%3]}
  const at=[...P.children[st.i].querySelectorAll('button')].indexOf(b);des();P.children[st.i].querySelectorAll('button')[at]?.focus({preventScroll:true})};
 document.getElementById('ant').onclick=()=>ir(-1);document.getElementById('pro').onclick=()=>ir(1);
-addEventListener('keydown',e=>{if(e.target.isContentEditable){if(e.key=='Enter'){e.preventDefault();e.target.blur()}return}if(['ArrowRight','PageDown'].includes(e.key)||(e.key==' '&&e.target.tagName!='BUTTON')){e.preventDefault();ir(1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();ir(-1)}});
+addEventListener('keydown',e=>{if(D.open)return;if(e.target.isContentEditable){if(e.key=='Enter'){e.preventDefault();e.target.blur()}return}if(['ArrowRight','PageDown'].includes(e.key)||(e.key==' '&&e.target.tagName!='BUTTON')){e.preventDefault();ir(1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();ir(-1)}});
+const $=i=>document.getElementById(i),D=$('prep');
+const campos=()=>{$('pnome').value=st.nome;$('pprod').value=st.produto||PRODUTO_PADRAO;$('pos').value=st.pos;$('pfoto').value='';$('ppos').hidden=$('psem').hidden=!st.foto;$('paviso').textContent=''};
+$('abre').onclick=()=>{campos();D.showModal()};$('pok').onclick=()=>D.close();
+$('pnome').oninput=e=>{st.nome=e.target.value.trim();des()};$('pprod').oninput=e=>{st.produto=e.target.value;des()};$('pos').oninput=e=>{st.pos=+e.target.value;des()};
+$('psem').onclick=()=>{st.foto='';des();campos()};
+$('pnovo').onclick=e=>{const b=e.target;if(b.dataset.c){st=zero();des();campos();delete b.dataset.c;b.textContent='Novo cliente'}else{b.dataset.c=1;b.textContent='Apagar tudo? Toque de novo';setTimeout(()=>{delete b.dataset.c;b.textContent='Novo cliente'},3500)}};
+$('pfoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f),m=new Image();
+ m.onload=()=>{const k=Math.min(1,1600/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  st.foto=c.toDataURL('image/webp',.88);des();const p=Math.min(m.width,m.height)<800;campos();$('paviso').textContent=p?'Esta foto é pequena e pode ficar embaçada. Peça uma em alta.':'Foto pronta.'};
+ m.onerror=()=>{URL.revokeObjectURL(u);$('paviso').textContent='Não consegui abrir esta foto. Use uma imagem JPG ou PNG.'};m.src=u};
 const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);P.style.transform=`scale(${k}) translate(-50%,-50%)`};addEventListener('resize',fit);fit();des();
 }
 </script></body></html>

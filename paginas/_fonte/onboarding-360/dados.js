@@ -38,6 +38,17 @@ const ACESSOS = [
   ['Escola', 'As suas aulas', ['Aulas para você aprender no seu ritmo', 'Um acesso só seu, com senha', 'Para rever sempre que quiser']],
 ];
 
+// Modelo único (25/12/2026): só nome, foto e produto mudam de um cliente para o outro.
+const PRODUTO_PADRAO = 'Ecossistema 360';
+const ENTREGAS = [
+  ['CRM próprio', 'Contatos, conversas e reuniões em um lugar só'],
+  ['Conteúdo', 'Vídeos, shorts, carrosséis e textos para as suas redes'],
+  ['Redes ativadas', 'Instagram, WhatsApp, YouTube, TikTok, LinkedIn e blog'],
+  ['Assistente no Instagram', 'Responde comentário, direct e story'],
+  ['Assistente no WhatsApp', 'Tira as dúvidas e marca a reunião'],
+  ['Escola', 'As suas aulas, com um acesso só seu'],
+];
+
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
     precisa: 'Conta profissional (comercial ou criador de conteúdo).',
