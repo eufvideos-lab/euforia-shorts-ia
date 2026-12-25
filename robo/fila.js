@@ -111,9 +111,23 @@ function proxima(r) {
   const nomes = fs.readdirSync(path.join(r, 'fila')).filter((n) => n.endsWith('.json')).sort();
   for (const n of nomes) {
     if ((esperar[n] || 0) > Date.now()) continue;
-    if (fs.existsSync(path.join(r, 'feito', n))) { // já feito (pedido repetido): não publica duas vezes
-      try { fs.renameSync(path.join(r, 'fila', n), path.join(r, 'feito', n.replace(/\.json$/, '') + '.repetido.json')); } catch {}
-      continue;
+    const jaFeito = path.join(r, 'feito', n);
+    if (fs.existsSync(jaFeito)) {
+      // 25/12 (elis-0401-longo): pedido com o mesmo id de um que FALHOU é aceito de novo (o resultado da falha fica guardado).
+      // Só o que deu certo (ou foi barrado como duplicado) é descartado, e o descarte fica escrito com o motivo.
+      let antes = null; try { antes = JSON.parse(fs.readFileSync(jaFeito, 'utf8')); } catch {}
+      if (antes && antes.ok === false && !antes.duplicado) {
+        const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
+        try { fs.renameSync(jaFeito, path.join(r, 'feito', n.replace(/\.json$/, '') + `.falha-${carimbo}.json`)); } catch {}
+      } else {
+        let pedido = {}; try { pedido = JSON.parse(fs.readFileSync(path.join(r, 'fila', n), 'utf8')); } catch {}
+        const motivo = antes && antes.duplicado ? 'já barrado como duplicado' : 'já feito com sucesso';
+        try {
+          fs.writeFileSync(path.join(r, 'feito', n.replace(/\.json$/, '') + '.repetido.json'), JSON.stringify({ ...pedido, repetido: true, motivo: `pedido descartado: ${motivo} com este id (feito/${n}). Para fazer de novo, usar um id novo.`, em: new Date().toISOString() }, null, 2));
+          fs.rmSync(path.join(r, 'fila', n), { force: true });
+        } catch {}
+        continue;
+      }
     }
     const de = path.join(r, 'fila', n), para = path.join(r, 'fazendo', n);
     try {
