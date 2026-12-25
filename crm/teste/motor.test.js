@@ -20,7 +20,7 @@ test('WhatsApp oficial pede modelo fora da janela; o não oficial não puxa conv
   assert.equal(wa({ conexao: 'oficial', ultimaDoContato: T - 30 * R.HORA }).modo, 'modelo_aprovado');
   assert.equal(wa({ conexao: 'nao_oficial' }).pode, false);
   assert.equal(wa({ conexao: 'nao_oficial', ultimaDoContato: T - 1000 }).pode, true);
-  assert.equal(wa({ conexao: 'nao_oficial', ultimaDoContato: T - 1000, enviadasHoje: 60 }).pode, false);
+  assert.equal(wa({ conexao: 'nao_oficial', ultimaDoContato: T - 1000, enviadasHoje: 200 }).pode, false);
 });
 test('quem saiu ou está com uma pessoa não recebe robô', () => {
   assert.equal(wa({ conexao: 'oficial', ultimaDoContato: T, saiu: true }).pode, false);

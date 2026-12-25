@@ -30,3 +30,12 @@ test('oficial: confere o número e separa queda de pedido recusado', async () =>
   const vazia = await falso(() => []); vazia.fechar();
   await assert.rejects(zap.oficial(vazia).responder(c, { para: '1', texto: 'a' }), e => e.falha === 'sem_internet' && !e.incerta); // nem saiu daqui
 });
+
+test('a senha do aviso e a leitura da IA', async () => {
+  const { senhaVale } = require('../avisos');
+  assert.equal(senhaVale('a', 'a'), true); assert.equal(senhaVale('b', 'a'), false); assert.equal(senhaVale('', ''), false); assert.equal(senhaVale(undefined, undefined), false);
+  let pedido; const cliente = { messages: { create: async p => { pedido = p; return { stop_reason: p.messages[0].content, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '{}' }], usage: { input_tokens: 1, output_tokens: 2 } }; } } };
+  const ia = require('../ia')({ cliente });
+  assert.equal((await ia('i', 'end_turn')).texto, '{}'); assert.equal((await ia('i', 'refusal')).texto, ''); assert.equal((await ia('i', 'max_tokens')).texto, '');
+  assert.equal(pedido.system[0].cache_control.type, 'ephemeral');
+});

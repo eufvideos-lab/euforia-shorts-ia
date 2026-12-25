@@ -20,7 +20,7 @@
     janela: DIA,                  // Instagram e WhatsApp oficial: 24 h desde a última fala da pessoa
     privada: 7 * DIA,             // resposta privada a comentário: até 7 dias, uma por comentário
     lembretes: [4 * HORA, 22 * HORA], // dois lembretes, os dois dentro das 24 h
-    naoOficialDia: 60,            // freio nosso, não é número da Meta
+    naoOficialDia: 200,           // freio nosso, não é número do WhatsApp; o assistente só responde quem chamou
     seguidasSemResposta: 3
   };
 

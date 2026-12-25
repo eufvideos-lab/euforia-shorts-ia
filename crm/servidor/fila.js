@@ -19,9 +19,12 @@ module.exports = function fila({ banco, conexoes, redes }) {
     });
     if (!t) return null;
     // Cada mudança é gravada na hora, antes do próximo passo na rede.
-    const mudar = campos => banco.naEmpresa(empresaId, q => {
+    const mudar = campos => banco.naEmpresa(empresaId, async q => {
       const k = Object.keys(campos);
-      return q(`update crm.tarefas set ${k.map((x, i) => `${x}=$${i + 2}`).join(', ')} where id=$1`, [id, ...k.map(x => campos[x])]);
+      await q(`update crm.tarefas set ${k.map((x, i) => `${x}=$${i + 2}`).join(', ')} where id=$1`, [id, ...k.map(x => campos[x])]);
+      // a conversa mostra se a mensagem saiu mesmo
+      const estado = { feita: 'enviada', pessoa: 'erro', cancelada: 'erro' }[campos.situacao];
+      if (estado && t.corpo.mensagem) await q('update crm.mensagens set estado=$2, externo_id=coalesce(externo_id,$3) where id=$1', [t.corpo.mensagem, estado, campos.externo_id || null]);
     });
     const fim = (situacao, resultado, mais = {}) => mudar({ situacao, resultado, ...mais }).then(() => situacao);
     const depois = (espera, resultado, mais = {}) => fim('na_fila', resultado, { executar_em: new Date(agora + espera), ...mais });

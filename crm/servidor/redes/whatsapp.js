@@ -31,7 +31,7 @@ function naoOficial({ base } = {}) {
       if (estado === 'open') return {};
       throw new Falha(estado === 'connecting' ? 'sem_internet' : 'sessao_encerrada', `Situação: ${estado}`);
     },
-    responder: (c, { para, texto }) => pedir(c, 'message/sendText', { metodo: 'POST', grava: true, corpo: { number: digitos(para), text: texto } })
+    responder: (c, { para, texto }) => pedir(c, 'message/sendText', { metodo: 'POST', grava: true, corpo: { number: /@lid$/.test(para) ? para : digitos(para), text: texto } })
       .then(r => ({ externoId: r.key && r.key.id })),
     saiu: async () => null
   };

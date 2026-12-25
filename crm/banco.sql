@@ -93,6 +93,9 @@ create table crm.conversas (
   quem text not null default 'robo' check (quem in ('robo','pessoa')),
   motivo_pessoa text, ultima_do_contato timestamptz, lembretes int not null default 0,
   encerrada_em timestamptz,
+  destino text,                          -- para onde responder: número ou identificação da pessoa na rede
+  responder_em timestamptz,              -- a pessoa falou: responder depois desta hora (espera ela terminar de escrever)
+  ocupada_ate timestamptz, tentativas int not null default 0,
   unique (id, empresa_id), unique (contato_id, canal),
   foreign key (contato_id, empresa_id) references crm.contatos (id, empresa_id) on delete cascade
 );
@@ -102,12 +105,13 @@ create table crm.mensagens (
   empresa_id uuid not null, conversa_id uuid not null,
   de text not null check (de in ('contato','robo','pessoa','sistema')),
   texto text not null default '', midia jsonb, externo_id text,
-  estado text not null default 'recebida' check (estado in ('recebida','na_fila','enviada','entregue','lida','erro')),
+  estado text not null default 'recebida' check (estado in ('recebida','na_fila','enviada','erro')),
   criada_em timestamptz not null default now(),
   foreign key (conversa_id, empresa_id) references crm.conversas (id, empresa_id) on delete cascade
 );
 create unique index on crm.mensagens (empresa_id, externo_id) where externo_id is not null;
-create index on crm.mensagens (conversa_id, criada_em desc);
+create index on crm.mensagens (conversa_id, id desc);
+create index on crm.conversas (responder_em) where responder_em is not null;
 
 create table crm.negocios (
   id uuid primary key default gen_random_uuid(),
@@ -119,6 +123,7 @@ create table crm.negocios (
   foreign key (contato_id, empresa_id) references crm.contatos (id, empresa_id) on delete cascade
 );
 create index on crm.negocios (empresa_id, etapa);
+create unique index on crm.negocios (contato_id) where fechado_em is null; -- um negócio aberto por pessoa
 
 create extension if not exists btree_gist;
 create table crm.reunioes (
@@ -143,7 +148,7 @@ create table crm.regras (
 create table crm.eventos (
   empresa_id uuid not null references crm.empresas on delete cascade,
   externo_id text not null, gatilho text not null, corpo jsonb not null,
-  recebido_em timestamptz not null default now(), tratado_em timestamptz, resultado text,
+  recebido_em timestamptz not null default now(), tratado_em timestamptz, resultado text, falhas int not null default 0,
   primary key (empresa_id, externo_id)
 );
 create index on crm.eventos (recebido_em) where tratado_em is null;
@@ -164,8 +169,8 @@ create table crm.tarefas (
   conexao_id uuid not null,
   tipo text not null check (tipo in ('entrar','conferir','publicar','responder','ajustar_perfil')),
   corpo jsonb not null default '{}', chave text not null,
-  marcada_para timestamptz not null default now(), -- a hora combinada, não muda nas novas tentativas
-  executar_em timestamptz not null default now(),  -- a próxima tentativa
+  marcada_para timestamptz not null default clock_timestamp(), -- a hora combinada, não muda nas novas tentativas
+  executar_em timestamptz not null default clock_timestamp(),  -- a próxima tentativa
   vale_ate timestamptz,                            -- resposta fora do prazo da rede não sai mais
   situacao text not null default 'na_fila' check (situacao in ('na_fila','fazendo','feita','pessoa','cancelada')),
   tentativas int not null default 0, resultado text, externo_id text,
@@ -219,9 +224,25 @@ language sql security definer set search_path = crm, pg_temp as $$
   )
   update crm.tarefas t set situacao = 'fazendo', pego_em = now()
   where t.id in (select p.id from presas, lateral (
-    select id from crm.tarefas x where x.conexao_id = presas.id and x.situacao in ('na_fila','fazendo') and x.executar_em <= now()
+    select id from crm.tarefas x where x.conexao_id = presas.id and x.situacao in ('na_fila','fazendo') and x.executar_em <= clock_timestamp()
+      -- na mesma conversa, a segunda mensagem espera a primeira
+      and not exists (select 1 from crm.tarefas a where a.conexao_id = x.conexao_id and x.tipo = 'responder' and a.tipo = 'responder' and a.situacao in ('na_fila','fazendo')
+                      and a.corpo ->> 'para' = x.corpo ->> 'para' and a.marcada_para < x.marcada_para)
     order by (x.tipo = 'responder') desc, x.executar_em limit 1) p)
   returning t.empresa_id, t.id
+$$;
+
+create function crm.pegar_respostas(limite int) returns table (empresa_id uuid, conversa_id uuid)
+language sql security definer set search_path = crm, pg_temp as $$
+  update crm.conversas c set ocupada_ate = now() + interval '3 minutes'
+  where c.id in (select id from crm.conversas where responder_em <= now() and (ocupada_ate is null or ocupada_ate < now())
+                 order by responder_em limit limite for update skip locked)
+  returning c.empresa_id, c.id
+$$;
+
+create function crm.eventos_parados(limite int) returns table (empresa_id uuid, externo_id text)
+language sql stable security definer set search_path = crm, pg_temp as $$
+  select empresa_id, externo_id from crm.eventos where tratado_em is null order by recebido_em limit limite
 $$;
 
 create function crm.dono_da_conta(p_rede text, p_externo text) returns table (empresa_id uuid, conexao_id uuid)

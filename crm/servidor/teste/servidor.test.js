@@ -1,19 +1,11 @@
-// Precisa de um Postgres só para teste: CRM_TESTE_BANCO=postgres://dono@host/banco (o esquema crm dele é apagado).
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path'), { createHmac, randomBytes } = require('node:crypto');
-const url = process.env.CRM_TESTE_BANCO;
-if (!url) throw new Error('Defina CRM_TESTE_BANCO.');
+const { createHmac } = require('node:crypto');
 const MIN = 60e3, DIA = 86400e3;
 let dono, banco, cofre, ig, conexoes, fila, E, E2, C;
 
 before(async () => {
-  dono = require('../banco')(url);
-  await dono.fora('drop schema if exists crm cascade');
-  await dono.fora(fs.readFileSync(path.join(__dirname, '../../banco.sql'), 'utf8'));
-  await dono.fora(`do $$ begin if not exists (select from pg_roles where rolname='crm_teste') then create role crm_teste login in role crm_app; end if; end $$`);
-  const u = new URL(url); u.username = 'crm_teste'; banco = require('../banco')(u.href);
-  cofre = require('../cofre')(randomBytes(32).toString('base64'));
+  ({ dono, banco, cofre } = await require('./base')());
 });
 after(async () => { ig && ig.fechar(); await banco.fechar(); await dono.fechar(); });
 
@@ -188,7 +180,7 @@ test('porta: só aceita aviso assinado, guarda uma vez, na empresa certa, e diz 
   assert.deepEqual(e, [{ empresa_id: E, externo_id: 'c:c9', gatilho: 'comentario' }, { empresa_id: E, externo_id: 'm:m1', gatilho: 'resposta_story' }]);
   assert.equal((await fetch(`${b}/avisos/meta?hub.verify_token=errada&hub.challenge=1`)).status, 403);
   assert.equal(await (await fetch(`${b}/avisos/meta?hub.verify_token=abc&hub.challenge=42`)).text(), '42');
-  await conexoes.rodada(); await fila.rodada(); assert.equal((await fetch(`${b}/saude`)).status, 200);
+  await conexoes.rodada(); await fila.rodada(); await dono.fora(`insert into crm.batimentos values ('conversas', now()) on conflict (parte) do update set em=now()`); assert.equal((await fetch(`${b}/saude`)).status, 200);
   await dono.fora(`update crm.batimentos set em = now() - interval '1 hour' where parte='vigia'`);
   const r = await fetch(`${b}/saude`); assert.equal(r.status, 503); assert.equal(await r.text(), 'parado: vigia');
   s.closeAllConnections(); s.close();

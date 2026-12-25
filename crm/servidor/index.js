@@ -1,20 +1,21 @@
-// Servidor do CRM: recebe os avisos da Meta e mantém o vigia e a fila rodando.
+// Servidor do CRM: recebe os avisos das redes e mantém o vigia, a fila e as conversas rodando.
 const http = require('node:http');
-const avisos = require('./avisos-da-meta');
+const avisos = require('./avisos');
 const TAMANHO = 5e6;
 
-function porta({ banco, segredos = [], senhaMeta }) {
+function porta({ banco, segredos = [], senhaMeta, senhaZap }) {
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://local'), fim = (n, t = '') => { res.writeHead(n, { 'content-type': 'text/plain; charset=utf-8' }); res.end(t); };
     try {
       // Um vigia de fora confere este endereço: o servidor não consegue avisar que ele mesmo parou.
       if (u.pathname === '/saude') {
         const vivos = await banco.fora(`select parte from crm.batimentos where em > now() - interval '3 minutes'`);
-        const faltam = ['vigia', 'fila'].filter(p => !vivos.some(v => v.parte === p));
+        const faltam = ['vigia', 'fila', 'conversas'].filter(p => !vivos.some(v => v.parte === p));
         return fim(faltam.length ? 503 : 200, faltam.length ? `parado: ${faltam.join(', ')}` : 'ok');
       }
-      if (u.pathname !== '/avisos/meta') return fim(404);
-      if (req.method === 'GET') {
+      const zap = u.pathname === '/avisos/whatsapp';
+      if (u.pathname !== '/avisos/meta' && !zap) return fim(404);
+      if (req.method === 'GET' && !zap) {
         const certo = !!senhaMeta && u.searchParams.get('hub.verify_token') === senhaMeta;
         return certo ? fim(200, u.searchParams.get('hub.challenge') || '') : fim(403);
       }
@@ -22,9 +23,9 @@ function porta({ banco, segredos = [], senhaMeta }) {
       const partes = []; let n = 0;
       for await (const p of req) { if ((n += p.length) > TAMANHO) return fim(413); partes.push(p); }
       const bytes = Buffer.concat(partes);
-      if (!segredos.some(s => avisos.assinaturaVale(bytes, req.headers['x-hub-signature-256'], s))) return fim(401);
-      // Só responde 200 depois de guardar. Se o banco falhar, a Meta manda de novo.
-      await avisos.guardar(banco, avisos.separar(JSON.parse(bytes)));
+      if (!(zap ? avisos.senhaVale(req.headers['x-crm-senha'], senhaZap) : segredos.some(s => avisos.assinaturaVale(bytes, req.headers['x-hub-signature-256'], s)))) return fim(401);
+      // Só responde 200 depois de guardar. Se o banco falhar, a rede manda de novo.
+      await avisos.guardar(banco, (zap ? avisos.separarComum : avisos.separar)(JSON.parse(bytes)));
       return fim(200, 'ok');
     } catch (e) { console.error('porta:', e.message); return fim(500); }
   });
@@ -47,13 +48,14 @@ function montar(env) {
   // WhatsApp não oficial é o padrão do produto; o oficial entra quando o cliente escolhe. O número é sempre novo.
   if (env.EVOLUTION_URL) redes.whatsapp_nao_oficial = zap.naoOficial({ base: env.EVOLUTION_URL });
   const conexoes = require('./conexoes')({ banco, cofre, redes }), fila = require('./fila')({ banco, conexoes, redes });
-  return { banco, conexoes, fila, porta: porta({ banco, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
+  const conversas = require('./conversas')({ banco, fila, ia: require('./ia')({ modelo: env.CRM_MODELO || undefined }) });
+  return { banco, conexoes, fila, conversas, porta: porta({ banco, senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
 }
 
 if (require.main === module) {
   const s = montar(process.env);
   s.porta.listen(process.env.PORT || 3400);
-  const parar = [repetir('vigia', () => s.conexoes.rodada(), 15e3), repetir('fila', () => s.fila.rodada(), 5e3)];
+  const parar = [repetir('vigia', () => s.conexoes.rodada(), 15e3), repetir('fila', () => s.fila.rodada(), 2e3), repetir('conversas', () => s.conversas.rodada(), 1e3)];
   process.on('SIGTERM', () => { parar.forEach(f => f()); s.porta.close(); setTimeout(() => process.exit(0), 5e3).unref(); });
 }
 

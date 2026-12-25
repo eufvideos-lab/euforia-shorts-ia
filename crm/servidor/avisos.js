@@ -1,4 +1,4 @@
-// Recebe os avisos da Meta (comentário, direct, resposta e marcação em story). Guarda primeiro, trata depois.
+// Recebe os avisos das redes: Meta (comentário, direct, story, WhatsApp oficial) e WhatsApp comum. Guarda primeiro, trata depois.
 const { createHmac, timingSafeEqual } = require('node:crypto');
 
 /** Confere que o aviso veio mesmo da Meta. Usa os bytes como chegaram, antes de ler o conteúdo. */
@@ -29,12 +29,23 @@ function separar(corpo) {
   return saida;
 }
 
+/** Aviso do WhatsApp comum (Evolution): mensagem ou mudança na ligação. */
+function separarComum(corpo) {
+  const evento = String(corpo.event || '').toLowerCase().replace(/_/g, '.'), conta = String(corpo.instance || '');
+  if (evento === 'connection.update') return [{ rede: 'whatsapp_nao_oficial', conta, conferir: true }];
+  if (evento !== 'messages.upsert') return [];
+  return [].concat(corpo.data || []).filter(m => m.key && m.key.id && !/@(g\.us|broadcast|newsletter)$/.test(m.key.remoteJid || '')) // grupo, status e canal não são atendimento
+    .map(m => ({ rede: 'whatsapp_nao_oficial', conta, id: `w:${m.key.id}`, gatilho: m.key.fromMe ? 'enviada' : 'whatsapp_mensagem', corpo: m }));
+}
+
 /** Guarda na empresa certa. Repetido não entra. Conta que não é nossa é ignorada. */
 async function guardar(banco, lista) {
   let novos = 0;
   for (const a of lista) {
     const [dono] = await banco.fora('select * from crm.dono_da_conta($1,$2)', [a.rede, a.conta]);
     if (!dono) continue;
+    // a ligação mudou: o vigia confere agora, sem esperar a vez
+    if (a.conferir) { await banco.naEmpresa(dono.empresa_id, q => q('update crm.conexoes set proxima_em=now() where id=$1', [dono.conexao_id])); continue; }
     novos += (await banco.naEmpresa(dono.empresa_id, q => q(
       `insert into crm.eventos (empresa_id, externo_id, gatilho, corpo) values ($1,$2,$3,$4) on conflict do nothing returning 1`,
       [dono.empresa_id, a.id, a.gatilho, { ...a.corpo, conexao: dono.conexao_id }]))).length;
@@ -42,4 +53,7 @@ async function guardar(banco, lista) {
   return novos;
 }
 
-module.exports = { assinaturaVale, separar, guardar };
+/** Compara senhas sem revelar, pelo tempo, quantas letras estão certas. */
+const senhaVale = (veio, certa) => !!certa && timingSafeEqual(createHmac('sha256', 'x').update(String(veio || '')).digest(), createHmac('sha256', 'x').update(certa).digest());
+
+module.exports = { assinaturaVale, senhaVale, separar, separarComum, guardar };

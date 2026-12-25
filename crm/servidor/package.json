@@ -2,7 +2,15 @@
   "name": "crm-euforia-servidor",
   "private": true,
   "type": "commonjs",
-  "engines": { "node": ">=22" },
-  "scripts": { "start": "node index.js", "test": "node --test teste/*.test.js" },
-  "dependencies": { "pg": "^8.23.1" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test --test-concurrency=1 teste/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "pg": "^8.23.1"
+  }
 }
