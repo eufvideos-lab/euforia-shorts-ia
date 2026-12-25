@@ -13,6 +13,11 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.2 (25/12/2026)
+- Pedido com o mesmo id de um que falhou é aceito de novo (a falha fica em `feito\<id>.falha-<data>.json`); repetido de um que deu certo é descartado com motivo escrito.
+- Canal que já abriu pela troca de canal vai direto para a troca; sondar contas faz 1 tentativa de "sem permissão" (não 2). Link direto negado com o painel liberado: abre a tela pelo menu do Studio.
+- Abrir página tem teto de 4 min (`TRAVOU`): o robô renova o Chrome e tenta a tarefa mais uma vez, se nada subiu.
+
 ## 0.5.1 (25/12/2026)
 - Envio passa passo a passo até a Visibilidade (canal com Monetização tem 5 passos). Se o Studio pede a escolha de monetização, o robô põe **Desativada** (dá para ligar depois) e avisa. Nunca responde à autoclassificação de anúncios: para com erro `MONETIZACAO` e deixa o rascunho.
 - Campo opcional `playlist` (nome de uma playlist que já existe no canal) no `publicar`. Não achou: sobe igual e vira aviso.

@@ -84,6 +84,13 @@ srv.listen(9445, async () => {
   pub('Playlist errada', { playlist: 'Não existe' }); await r.rodada();
   const pe = porCliente('Playlist errada');
   ok(pe.ok && /playlist não entrou/.test(pe.aviso || '') && JSON.stringify(salvo()?.playlists) === '[]', 'playlist que não existe: sobe igual e vira aviso: ' + pe.aviso);
+  // 10) Chrome travado ao abrir o Studio (Além, 25/12): vira TRAVOU, renova o Chrome e a 2ª tentativa passa
+  process.env.ROBO_TETO_PAGINA_S = '3';
+  const abrirOrig = Studio.prototype.abrir; let travas = 0;
+  Studio.prototype.abrir = function (url) { if (travas++ === 0) return new Promise(() => {}); return abrirOrig.call(this, url); };
+  r.pedir({ tipo: 'conferir', canal, cliente: 'Chrome travado' }); await r.rodada();
+  Studio.prototype.abrir = abrirOrig; delete process.env.ROBO_TETO_PAGINA_S;
+  ok(porCliente('Chrome travado').ok && travas >= 2, 'página travada: renovou o Chrome e a 2ª tentativa deu certo');
   // 5) estado.json
   r.gravarEstado(); const est = JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'estado.json'), 'utf8'));
   ok(est.versao === require('./package.json').version && est.ultimo_ok && est.ultimo_erro && est.batida, 'estado.json com versão, último ok, último erro e batida');
