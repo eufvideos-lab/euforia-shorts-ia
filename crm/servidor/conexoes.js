@@ -1,5 +1,5 @@
 // Vigia das conexões: confere, renova, religa e avisa. As decisões ficam em motor/conexoes.js; aqui só rede e banco.
-const motor = require('../motor/conexoes');
+const motor = require('../motor/conexoes'), avisos = require('./avisos');
 const ms = d => (d ? new Date(d).getTime() : null), data = n => (n ? new Date(n) : null);
 const NOMES = { instagram: 'Instagram', whatsapp_oficial: 'WhatsApp', whatsapp_nao_oficial: 'WhatsApp', youtube: 'YouTube', tiktok: 'TikTok', linkedin: 'LinkedIn', blog: 'Blog' };
 const curta = rede => rede.replace(/_.*/, '');
@@ -96,6 +96,20 @@ module.exports = function conexoes({ banco, cofre, redes }) {
     });
   }
 
+  /** Busca comentários e directs das contas em que a Meta ainda não avisa sozinha. */
+  async function buscar(limite = 10) {
+    const lista = await banco.fora('select * from crm.pegar_buscas($1)', [limite]);
+    await Promise.all(lista.map(async x => {
+      try {
+        const l = await banco.naEmpresa(x.empresa_id, q => ler(q, x.conexao_id));
+        const r = await redes[l.rede].buscar(abrir(l), l.busca);
+        await avisos.guardar(banco, avisos.separar(r.corpo), { buscado: true }); // guarda antes de andar o ponto de leitura
+        await banco.naEmpresa(x.empresa_id, q => q('update crm.conexoes set busca=$2 where id=$1', [x.conexao_id, r.busca]));
+      } catch (e) { console.error('busca:', x.conexao_id, e.message); } // se a conta caiu, quem decide é o vigia
+    }));
+    return lista.length;
+  }
+
   async function rodada(limite = 20) {
     const lista = await banco.fora('select * from crm.pegar_conferencias($1)', [limite]);
     // uma conta com problema não pode segurar as outras
@@ -105,5 +119,5 @@ module.exports = function conexoes({ banco, cofre, redes }) {
     return lista.length;
   }
 
-  return { conferir, conectar, rodada, ler, abrir };
+  return { conferir, conectar, rodada, buscar, ler, abrir };
 };

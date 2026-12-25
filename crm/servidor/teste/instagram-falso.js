@@ -2,7 +2,7 @@
 const http = require('node:http');
 
 module.exports = async function instagramFalso() {
-  const m = { token: 'bom', usuario: '100', assinados: ['comments', 'messages'], rascunhos: {}, publicados: [], respostas: [], diretos: [], defeito: null, demora: 0, n: 0, pedidos: [] };
+  const m = { token: 'bom', usuario: '100', assinados: ['comments', 'messages'], rascunhos: {}, publicados: [], respostas: [], diretos: [], defeito: null, posts: [], comentarios: {}, conversas: [], demora: 0, n: 0, pedidos: [] };
   const erro = (res, status, code, sub, message = 'x') => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify({ error: { code, error_subcode: sub, message } })); };
   const s = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x'), partes = []; for await (const p of req) partes.push(p);
@@ -18,6 +18,9 @@ module.exports = async function instagramFalso() {
     if (chave === 'GET /me') return ok({ user_id: m.usuario, username: 'conta' });
     if (chave === 'GET /me/subscribed_apps') return ok({ data: m.assinados.length ? [{ subscribed_fields: m.assinados }] : [] });
     if (chave === 'POST /me/subscribed_apps') { m.assinados = u.searchParams.get('subscribed_fields').split(','); return ok({ success: true }); }
+    if (chave === 'GET /me/media') return ok({ data: m.posts });
+    if (chave === 'GET /me/conversations') return ok({ data: m.conversas });
+    if (/^GET .*\/comments$/.test(chave)) return ok({ data: m.comentarios[caminho.split('/')[1]] || [] });
     if (/\/media$/.test(caminho)) { const id = `r${++m.n}`; m.rascunhos[id] = { corpo, voltas: m.demora, publicado: false }; return ok({ id }); }
     let feito = null;
     if (/\/media_publish$/.test(caminho)) { m.rascunhos[corpo.creation_id].publicado = true; m.publicados.push(corpo.creation_id); feito = { id: `p${m.n}` }; }

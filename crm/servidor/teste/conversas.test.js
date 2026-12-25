@@ -11,7 +11,7 @@ beforeEach(async () => {
   fila = require('../fila')({ banco, conexoes: {}, redes: {} });
   conversas = require('../conversas')({ banco, fila, ia: async (i, c) => { pedidos.push(c); return typeof resposta === 'function' ? resposta() : resposta; } });
   const agenda = { dias: [1, 2, 3, 4, 5], blocos: [['09:00', '12:00'], ['14:00', '17:30']], duracao: 30, antecedenciaMin: 120, bloqueios: [] };
-  [{ id: E }] = await dono.fora(`insert into crm.empresas (nome, robo_ligado, agenda, robo) values ('Marina', true, $1, $2) returning id`, [agenda, { assistente: 'Lia', oferta: 'Mentoria por R$ 4.800', respostas: [], qualificar: ['tamanho da equipe'], tom: 'breve', reuniao: 'conversa', oque: 'x' }]);
+  [{ id: E }] = await dono.fora(`insert into crm.empresas (nome, assistente_em, agenda, robo) values ('Marina', '{instagram,whatsapp}', $1, $2) returning id`, [agenda, { assistente: 'Lia', oferta: 'Mentoria por R$ 4.800', respostas: [], qualificar: ['tamanho da equipe'], tom: 'breve', reuniao: 'conversa', oque: 'x' }]);
   [{ id: IG }] = await dono.fora(`insert into crm.conexoes (empresa_id, rede, conta, externo_id, situacao) values ($1,'instagram','marina','100','conectada') returning id`, [E]);
   [{ id: ZAP }] = await dono.fora(`insert into crm.conexoes (empresa_id, rede, conta, externo_id, situacao) values ($1,'whatsapp_nao_oficial','(81) 95555-0148','marina','conectada') returning id`, [E]);
   await dono.fora(`insert into crm.regras (empresa_id, nome, gatilho, palavras, resposta_publica, abertura, ativa) values ($1,'EQUIPE','comentario','{equipe}','{Te chamei no direct!}','Oi! Quantas pessoas você lidera?',true)`, [E]);
@@ -75,8 +75,8 @@ test('duas pessoas escolhem o mesmo horário ao mesmo tempo: uma fica, a outra r
 test('assuntos de pessoa, pedido para sair, áudio e equipe respondendo pelo celular', async () => {
   await chega(insta('quero falar com uma pessoa')); let k = await conversa('instagram'); assert.equal(k.quem, 'pessoa');
   await chega(insta('oi?')); await responde(); assert.equal(pedidos.length, 0); assert.equal((await saidas()).length, 1);
-  await chega(zap({ audioMessage: {} })); assert.match((await saidas()).pop().texto, /Pode me escrever/);
-  await chega(zap({ audioMessage: {} })); k = await conversa('whatsapp'); assert.equal(k.motivo_pessoa, 'prefere falar por áudio');
+  await chega(zap({ audioMessage: {} })); assert.match((await saidas()).pop().texto, /Não consegui ouvir.*Pode me escrever/);
+  await chega(zap({ audioMessage: {} })); k = await conversa('whatsapp'); assert.equal(k.motivo_pessoa, 'mandou áudios que não deu para ouvir');
   await dono.fora(`update crm.conversas set quem='robo'`);
   const nossa = (await saidas()).pop().texto, antes = (await dono.fora('select * from crm.mensagens')).length;
   await chega(zap({ conversation: nossa }, { fromMe: true })); assert.equal((await conversa('whatsapp')).quem, 'robo'); assert.equal((await dono.fora('select * from crm.mensagens')).length, antes);
@@ -87,7 +87,7 @@ test('assuntos de pessoa, pedido para sair, áudio e equipe respondendo pelo cel
 test('grupo, status e figurinha não viram atendimento; assistente desligado não responde', async () => {
   await chega([...zap({ conversation: 'oi' }, { remoteJid: '1@g.us' }), ...zap({ conversation: 'oi' }, { remoteJid: 'status@broadcast' }), ...zap({ stickerMessage: {} })]);
   assert.equal((await dono.fora('select * from crm.contatos')).length, 0);
-  await dono.fora('update crm.empresas set robo_ligado=false'); await chega(zap({ conversation: 'oi' })); await responde();
+  await dono.fora(`update crm.empresas set assistente_em='{}'`); await chega(zap({ conversation: 'oi' })); await responde();
   assert.equal((await saidas()).length, 0); assert.equal((await conversa('whatsapp')).motivo_pessoa, 'assistente desligado');
 });
 

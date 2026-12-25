@@ -10,7 +10,8 @@ create table crm.empresas (
   situacao text not null default 'implantacao' check (situacao in ('implantacao','ativa','pausada','encerrada')),
   robo jsonb not null default '{}',      -- nome da assistente, oferta, respostas, tom (lido pelo cerebro.js)
   agenda jsonb not null default '{}',    -- dias, blocos, duração, bloqueios (lido pelo agenda.js)
-  robo_ligado boolean not null default false,
+  assistente_em text[] not null default '{}', -- canais em que o assistente responde: instagram, whatsapp
+  marcos jsonb not null default '{}',    -- o que já foi combinado ou testado na implantação
   criada_em timestamptz not null default now()
 );
 
@@ -19,7 +20,7 @@ create table crm.usuarios (
   empresa_id uuid not null references crm.empresas on delete cascade,
   pessoa_id uuid,                        -- quem é no login único (fica fora deste esquema)
   nome text not null, email text not null,
-  papel text not null default 'atendente' check (papel in ('dono','atendente')),
+  papel text not null default 'atendente' check (papel in ('dono','atendente','euforia')),
   unique (empresa_id, email)
 );
 
@@ -37,8 +38,11 @@ create table crm.conexoes (
   conferida_em timestamptz, ok_em timestamptz, caiu_em timestamptz, tentar_em timestamptz,
   vence_em timestamptz, renova_sozinha boolean not null default false, avisos_dados int[] not null default '{}',
   proxima_em timestamptz not null default now(),  -- quando o vigia confere de novo
+  numero_novo boolean not null default false,     -- WhatsApp: número só para o atendimento
   renovar_em timestamptz,                         -- última tentativa de renovar a autorização
   ocupada_ate timestamptz,                        -- uma tarefa por conta de cada vez
+  aviso_em timestamptz,                           -- último aviso que a Meta mandou sozinha; vazio = o CRM precisa buscar
+  busca jsonb, buscar_em timestamptz not null default now(), -- até onde a busca já leu
   unique (rede, conta), unique (rede, externo_id), unique (id, empresa_id)
 );
 
@@ -113,6 +117,15 @@ create unique index on crm.mensagens (empresa_id, externo_id) where externo_id i
 create index on crm.mensagens (conversa_id, id desc);
 create index on crm.conversas (responder_em) where responder_em is not null;
 
+-- Áudio esperando virar texto. O som não é guardado: fica só o endereço dele na rede, até ouvir.
+create table crm.audios (
+  mensagem_id bigint primary key references crm.mensagens on delete cascade,
+  empresa_id uuid not null references crm.empresas on delete cascade, conversa_id uuid not null references crm.conversas on delete cascade, conexao_id uuid not null,
+  gatilho text not null, onde jsonb not null, nova boolean not null default false,
+  chegou_em timestamptz not null default now(), ouvir_em timestamptz not null default now(), tentativas int not null default 0
+);
+create index on crm.audios (ouvir_em);
+
 create table crm.negocios (
   id uuid primary key default gen_random_uuid(),
   empresa_id uuid not null, contato_id uuid not null,
@@ -128,9 +141,11 @@ create unique index on crm.negocios (contato_id) where fechado_em is null; -- um
 create extension if not exists btree_gist;
 create table crm.reunioes (
   id uuid primary key default gen_random_uuid(),
-  empresa_id uuid not null, contato_id uuid not null,
+  empresa_id uuid not null references crm.empresas on delete cascade,
+  contato_id uuid,                       -- vazio = horário bloqueado pela equipe
   inicio timestamptz not null, fim timestamptz not null check (fim > inicio),
   situacao text not null default 'marcada' check (situacao in ('marcada','confirmada','aconteceu','faltou','cancelada')),
+  avisada boolean not null default false,
   marcada_por text not null default 'robo', link text,
   foreign key (contato_id, empresa_id) references crm.contatos (id, empresa_id) on delete cascade,
   -- o banco impede dois compromissos no mesmo horário, mesmo com dois robôs marcando juntos
@@ -159,7 +174,8 @@ create table crm.conteudos (
   rede text not null, formato text not null, titulo text not null, palavra text,
   publicar_em timestamptz, situacao text not null default 'producao'
     check (situacao in ('producao','aprovar','programado','no_ar','erro')),
-  link text, gravacao text               -- a gravação de onde a peça saiu
+  link text, texto text, capa boolean not null default false,
+  gravacao text, sai text                -- de que vídeo e de que parte dele a peça saiu
 );
 
 -- Fila única do que precisa ser feito numa rede. O robô do PC e as ligações oficiais leem a mesma fila.
@@ -194,7 +210,7 @@ create table crm.uso (
 do $$
 declare t text;
 begin
-  foreach t in array array['usuarios','conexoes','credenciais','avisos','contatos','identidades','passes','conversas','mensagens','negocios','reunioes','regras','eventos','conteudos','tarefas','uso'] loop
+  foreach t in array array['usuarios','conexoes','credenciais','avisos','contatos','identidades','passes','conversas','mensagens','negocios','reunioes','regras','eventos','audios','conteudos','tarefas','uso'] loop
     execute format('alter table crm.%I enable row level security', t);
     execute format('create policy da_empresa on crm.%I using (empresa_id = nullif(current_setting(''crm.empresa'', true), '''')::uuid) with check (empresa_id = nullif(current_setting(''crm.empresa'', true), '''')::uuid)', t);
   end loop;
@@ -239,6 +255,33 @@ language sql security definer set search_path = crm, pg_temp as $$
                  order by responder_em limit limite for update skip locked)
   returning c.empresa_id, c.id
 $$;
+
+create function crm.pegar_audios(limite int) returns table (empresa_id uuid, mensagem_id bigint)
+language sql security definer set search_path = crm, pg_temp as $$
+  update crm.audios a set ouvir_em = now() + interval '6 minutes', tentativas = a.tentativas + 1  -- se o servidor cair no meio, outra rodada pega
+  where a.mensagem_id in (select mensagem_id from crm.audios where ouvir_em <= now() order by chegou_em limit limite for update skip locked)
+  returning a.empresa_id, a.mensagem_id
+$$;
+
+create function crm.pegar_buscas(limite int) returns table (empresa_id uuid, conexao_id uuid)
+language sql security definer set search_path = crm, pg_temp as $$
+  update crm.conexoes c set buscar_em = now() + interval '1 minute'
+  where c.id in (select id from crm.conexoes where rede = 'instagram' and situacao = 'conectada' and aviso_em is null and buscar_em <= now()
+                 order by buscar_em limit limite for update skip locked)
+  returning c.empresa_id, c.id
+$$;
+
+-- Quem entrou pelo login único: em quais empresas esta pessoa trabalha. O primeiro acesso liga a pessoa pelo e-mail.
+create function crm.empresas_da_pessoa(p_pessoa uuid, p_email text) returns table (empresa_id uuid, papel text)
+language sql security definer set search_path = crm, pg_temp as $$
+  with ligou as (
+    update crm.usuarios set pessoa_id = p_pessoa where pessoa_id is null and lower(email) = lower(p_email) returning id
+  )
+  select u.empresa_id, u.papel from crm.usuarios u where u.pessoa_id = p_pessoa or u.id in (select id from ligou)
+$$;
+
+create function crm.empresas_ativas() returns table (empresa_id uuid)
+language sql stable security definer set search_path = crm, pg_temp as $$ select id from crm.empresas where cardinality(assistente_em) > 0 $$;
 
 create function crm.eventos_parados(limite int) returns table (empresa_id uuid, externo_id text)
 language sql stable security definer set search_path = crm, pg_temp as $$

@@ -28,6 +28,16 @@ async function chamar(url, { metodo = 'GET', cabecalhos = {}, corpo, grava = fal
   throw new Falha(t.falha, t.texto || `Erro ${r.status}`, grava && (r.status >= 500 || t.falha === 'rede_fora'));
 }
 
+/** Baixa um arquivo pequeno (áudio de conversa) para a memória. */
+async function baixar(url, { cabecalhos = {}, maximo = 25e6, prazo = 60e3 } = {}) {
+  let r;
+  try { r = await fetch(url, { headers: cabecalhos, signal: AbortSignal.timeout(prazo) }); } catch { throw new Falha('sem_internet', 'O arquivo não baixou'); }
+  if (!r.ok) throw new Falha('pedido', `O arquivo não baixou: erro ${r.status}`);
+  const partes = []; let n = 0;
+  for await (const p of r.body) { if ((n += p.length) > maximo) throw new Falha('pedido', 'Arquivo grande demais'); partes.push(p); }
+  return Buffer.concat(partes);
+}
+
 /** Códigos de erro da Meta (Instagram e WhatsApp oficial). */
 function traduzirMeta(status, j) {
   const e = (j && j.error) || {}, c = e.code, sub = e.error_subcode, texto = [c && `código ${c}`, sub && `sub ${sub}`, e.message].filter(Boolean).join(' · ').slice(0, 300);
@@ -40,4 +50,4 @@ function traduzirMeta(status, j) {
   return f('pedido');
 }
 
-module.exports = { Falha, chamar, traduzirMeta };
+module.exports = { Falha, chamar, baixar, traduzirMeta };

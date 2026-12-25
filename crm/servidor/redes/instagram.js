@@ -1,8 +1,8 @@
 // Instagram pela API oficial (login do próprio Instagram). O token vai no cabeçalho, para não aparecer em registro de endereço.
-const { Falha, chamar, traduzirMeta } = require('./falha');
+const { Falha, chamar, baixar, traduzirMeta } = require('./falha');
 const CAMPOS = ['comments', 'messages'];
 
-module.exports = function instagram({ base = 'https://graph.instagram.com', versao = 'v26.0' } = {}) {
+module.exports = function instagram({ base = 'https://graph.instagram.com', versao = 'v27.0' } = {}) {
   const pedir = (c, caminho, { params, ...o } = {}) => chamar(`${base}/${versao}/${caminho}${params ? '?' + new URLSearchParams(params) : ''}`,
     { traduzir: traduzirMeta, cabecalhos: { authorization: `Bearer ${c.token}` }, ...o });
   const criar = (c, caminho, corpo) => pedir(c, caminho, { metodo: 'POST', corpo, grava: true });
@@ -24,6 +24,37 @@ module.exports = function instagram({ base = 'https://graph.instagram.com', vers
       const religou = !CAMPOS.every(x => tem.includes(x));
       if (religou) await pedir(c, 'me/subscribed_apps', { metodo: 'POST', params: { subscribed_fields: CAMPOS.join(',') } });
       return { externoId: String(eu.user_id), conta: eu.username, religou };
+    },
+
+    /**
+     * Lê comentários e directs novos, no mesmo formato do aviso da Meta. Serve enquanto a Meta não manda os avisos sozinha:
+     * eles só chegam depois da análise do aplicativo. Duas chamadas por volta, mais uma por post que ganhou comentário.
+     */
+    async buscar(c, antes) {
+      const agora = Date.now(), desde = antes ? antes.desde : agora, meu = u => !!u && (String(u.id) === c.externoId || u.username === c.conta);
+      const id = u => (meu(u) ? c.externoId : u && String(u.id)), novo = d => Date.parse(d) >= desde;
+      const posts = (await pedir(c, 'me/media', { params: { fields: 'id,comments_count', limit: 25 } })).data || [];
+      const contagem = Object.fromEntries(posts.map(p => [p.id, p.comments_count || 0]));
+      if (!antes) return { corpo: { object: 'instagram', entry: [] }, busca: { desde, contagem } }; // primeira volta: marca o ponto de partida, sem responder o que é antigo
+      const changes = [], messaging = [];
+      for (const p of posts) if (p.comments_count && p.comments_count !== antes.contagem[p.id])
+        for (const m of (await pedir(c, `${p.id}/comments`, { params: { fields: 'id,text,timestamp,from,username', limit: 50 } })).data || [])
+          if (novo(m.timestamp) && m.from) changes.push({ field: 'comments', em: Date.parse(m.timestamp), value: { id: m.id, text: m.text, from: { id: id(m.from), username: m.from.username || m.username }, media: { id: p.id } } });
+      const ks = await pedir(c, 'me/conversations', { params: { platform: 'instagram', limit: 20, fields: 'updated_time,messages.limit(10){id,created_time,from,to,message,attachments}' } });
+      for (const k of ks.data || []) for (const m of (k.messages && k.messages.data) || []) {
+        const para = m.to && m.to.data && m.to.data[0];
+        if (!novo(m.created_time) || !m.from || !para) continue;
+        const anexos = ((m.attachments && m.attachments.data) || []).map(a => ({ type: /^audio/.test(a.mime_type || '') ? 'audio' : 'file', payload: { url: a.file_url } }));
+        messaging.push({ sender: { id: id(m.from) }, recipient: { id: id(para) }, timestamp: Date.parse(m.created_time), message: { mid: m.id, text: m.message || undefined, ...(meu(m.from) && { is_echo: true }), ...(anexos.length && { attachments: anexos }) } });
+      }
+      changes.sort((a, b) => a.em - b.em); messaging.sort((a, b) => a.timestamp - b.timestamp);
+      // volta 5 minutos para não perder o que a rede demora a mostrar; repetido não entra
+      return { corpo: { object: 'instagram', entry: [{ id: c.externoId, changes, messaging }] }, busca: { desde: Math.max(antes.inicio || desde, agora - 5 * 60e3), inicio: antes.inicio || antes.desde, contagem } };
+    },
+
+    async audio(c, { url }) {
+      if (!/^https:/.test(url || '') && !/^http:\/\/127\.0\.0\.1:/.test(base)) throw new Falha('pedido', 'Áudio sem endereço');
+      return baixar(url);
     },
 
     async renovar(c) {

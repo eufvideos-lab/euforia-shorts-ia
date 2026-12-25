@@ -39,13 +39,15 @@ function separarComum(corpo) {
 }
 
 /** Guarda na empresa certa. Repetido não entra. Conta que não é nossa é ignorada. */
-async function guardar(banco, lista) {
+async function guardar(banco, lista, { buscado = false } = {}) {
   let novos = 0;
   for (const a of lista) {
     const [dono] = await banco.fora('select * from crm.dono_da_conta($1,$2)', [a.rede, a.conta]);
     if (!dono) continue;
     // a ligação mudou: o vigia confere agora, sem esperar a vez
     if (a.conferir) { await banco.naEmpresa(dono.empresa_id, q => q('update crm.conexoes set proxima_em=now() where id=$1', [dono.conexao_id])); continue; }
+    // a Meta passou a avisar sozinha: a busca desta conta para
+    if (!buscado && a.rede === 'instagram') await banco.naEmpresa(dono.empresa_id, q => q(`update crm.conexoes set aviso_em=now() where id=$1 and (aviso_em is null or aviso_em < now() - interval '1 hour')`, [dono.conexao_id]));
     novos += (await banco.naEmpresa(dono.empresa_id, q => q(
       `insert into crm.eventos (empresa_id, externo_id, gatilho, corpo) values ($1,$2,$3,$4) on conflict do nothing returning 1`,
       [dono.empresa_id, a.id, a.gatilho, { ...a.corpo, conexao: dono.conexao_id }]))).length;

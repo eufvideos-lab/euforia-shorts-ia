@@ -14,17 +14,19 @@ function ler(gatilho, c) {
     const m = c.message || {}, jid = [c.key.remoteJidAlt, c.key.senderPn, c.key.remoteJid].find(x => /@s\.whatsapp\.net$/.test(x || '')) || c.key.remoteJid;
     const texto = m.conversation || (m.extendedTextMessage && m.extendedTextMessage.text) || '';
     const tipo = texto ? 'texto' : m.audioMessage ? 'audio' : m.reactionMessage || m.stickerMessage || m.protocolMessage ? 'nada' : 'arquivo';
-    return { pessoa: jid, nome: c.key.fromMe ? undefined : c.pushName, telefone: /@s\./.test(jid) ? jid.replace(/\D/g, '') : null, texto, tipo, em: (+c.messageTimestamp || 0) * 1000 || Date.now() };
+    return { pessoa: jid, nome: c.key.fromMe ? undefined : c.pushName, telefone: /@s\./.test(jid) ? jid.replace(/\D/g, '') : null, texto, tipo, em: (+c.messageTimestamp || 0) * 1000 || Date.now(),
+      som: m.audioMessage && { chave: { id: c.key.id, remoteJid: c.key.remoteJid, fromMe: !!c.key.fromMe }, segundos: +m.audioMessage.seconds || 0 } };
   }
   if (c.contato || c.type) { // WhatsApp oficial
     const texto = c.text ? c.text.body : c.button ? c.button.text : '';
-    return { pessoa: c.from, nome: c.contato && c.contato.profile && c.contato.profile.name, telefone: c.from, texto, tipo: texto ? 'texto' : c.type === 'audio' ? 'audio' : ['reaction', 'sticker'].includes(c.type) ? 'nada' : 'arquivo', em: +c.timestamp * 1000 };
+    return { pessoa: c.from, nome: c.contato && c.contato.profile && c.contato.profile.name, telefone: c.from, texto, tipo: texto ? 'texto' : c.type === 'audio' ? 'audio' : ['reaction', 'sticker'].includes(c.type) ? 'nada' : 'arquivo', em: +c.timestamp * 1000, som: c.audio && { midia: c.audio.id } };
   }
   const g = c.message, a = (g.attachments || [])[0], eco = g.is_echo; // Instagram
-  return { pessoa: String(eco ? c.recipient.id : c.sender.id), texto: g.text || '', tipo: g.text ? 'texto' : !a || a.type === 'story_mention' ? 'nada' : a.type === 'audio' ? 'audio' : 'arquivo', em: +c.timestamp || Date.now() };
+  return { pessoa: String(eco ? c.recipient.id : c.sender.id), texto: g.text || '', tipo: g.text ? 'texto' : !a || a.type === 'story_mention' ? 'nada' : a.type === 'audio' ? 'audio' : 'arquivo', em: +c.timestamp || Date.now(),
+    som: a && a.type === 'audio' && a.payload && { url: a.payload.url } };
 }
 
-module.exports = function conversas({ banco, fila, ia }) {
+module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
   const anotar = (q, k, de, texto, mais = {}) => q(
     `insert into crm.mensagens (empresa_id, conversa_id, de, texto, externo_id, estado) values ($1,$2,$3,$4,$5,$6) on conflict do nothing returning id`,
     [k.empresa_id, k.id, de, texto, mais.externoId || null, mais.estado || 'recebida']).then(r => r[0] && r[0].id);
@@ -86,7 +88,7 @@ module.exports = function conversas({ banco, fila, ia }) {
         if (!regra) return fim('sem palavra combinada');
         const k = await abrir(q, empresaId, canal, p, ev.gatilho);
         await anotar(q, k, 'contato', p.texto, { externoId });
-        if (!emp.robo_ligado) { await passar(q, k, 'assistente desligado'); return fim('desligado'); }
+        if (!emp.assistente_em.includes(canal)) { await passar(q, k, 'assistente desligado'); return fim('desligado'); }
         // quem comenta em vários posts no mesmo dia recebe um convite só
         const [ja] = await q(`select 1 from crm.mensagens where conversa_id=$1 and de='robo' and criada_em > now() - interval '24 hours' limit 1`, [k.id]);
         if (ja) return fim('já convidado hoje');
@@ -102,34 +104,59 @@ module.exports = function conversas({ banco, fila, ia }) {
       if (p.tipo === 'nada' && ev.gatilho !== 'mencao_story') return fim('sem texto');
       const k = await abrir(q, empresaId, canal, p, ev.gatilho), em = new Date(Math.min(p.em, Date.now()));
       const texto = p.texto || (ev.gatilho === 'mencao_story' ? '(marcou o perfil no story)' : p.tipo === 'audio' ? '(mandou um áudio)' : '(mandou um arquivo)');
-      if (!(await anotar(q, k, 'contato', texto, { externoId }))) return fim('repetida');
+      const mensagem = await anotar(q, k, 'contato', texto, { externoId });
+      if (!mensagem) return fim('repetida');
       await q('update crm.conversas set ultima_do_contato=greatest(ultima_do_contato,$2), lembretes=0, encerrada_em=null where id=$1', [k.id, em]);
       k.ultima_do_contato = em;
       await q(`update crm.negocios n set etapa='conversando', etapa_desde=now() where contato_id=$1 and etapa='novo' and (select count(*) from crm.mensagens where conversa_id=$2 and de='contato') > 1`, [k.contato_id, k.id]);
 
-      const t = R.triagem(p.texto);
-      if (t.acao === 'sair') {
-        await q('update crm.contatos set saiu_em=now() where id=$1', [k.contato_id]); await q('update crm.conversas set responder_em=null where id=$1', [k.id]);
-        await anotar(q, k, 'sistema', 'Pediu para não receber mensagens. O assistente não escreve mais.'); return fim('saiu');
+      if (p.tipo === 'audio' && p.som && ouvir && !(p.som.segundos > ouvir.MAXIMO)) {
+        await q(`insert into crm.audios (mensagem_id, empresa_id, conversa_id, conexao_id, gatilho, onde, nova) values ($1,$2,$3,$4,$5,$6,$7)`, [mensagem, empresaId, k.id, conexao.id, ev.gatilho, p.som, k.nova]);
+        return fim('ouvindo');
       }
-      if (k.quem === 'pessoa') return fim('com a equipe');
-      if (!emp.robo_ligado) { await passar(q, k, 'assistente desligado'); return fim('desligado'); }
-      const x = await pode(q, k, conexao); if (!x.pode) { await passar(q, k, x.motivo); return fim(x.motivo); }
-      if (t.acao === 'humano') { await falar(q, k, conexao.id, 'Entendi. Já chamei uma pessoa da equipe para falar com você aqui mesmo.'); await passar(q, k, t.motivo); return fim('para a equipe'); }
-      if (p.tipo === 'arquivo') { await passar(q, k, 'mandou um arquivo'); return fim('para a equipe'); }
-      if (p.tipo === 'audio') {
-        const [antes] = await q(`select 1 from crm.mensagens where conversa_id=$1 and texto='(mandou um áudio)' offset 1`, [k.id]);
-        if (antes) { await passar(q, k, 'prefere falar por áudio'); return fim('para a equipe'); }
-        await falar(q, k, conexao.id, 'Ainda não consigo ouvir áudio por aqui. Pode me escrever?'); return fim('pediu texto');
-      }
-      if (k.passou) {
-        const [m] = await q(`select inicio from crm.reunioes where contato_id=$1 and inicio > now() and situacao in ('marcada','confirmada') order by inicio limit 1`, [k.contato_id]);
-        await falar(q, k, conexao.id, m ? `Achei você! Sua conversa está marcada para ${Agenda.rotulo(ms(m.inicio))}. Eu te lembro por aqui.` : 'Achei você! Continuamos por aqui.'); return fim('veio do Instagram');
-      }
-      if (k.nova && regra && regra.abertura) { await falar(q, k, conexao.id, regra.abertura); return fim('abertura'); }
-      if (ev.gatilho === 'mencao_story') return fim('marcou no story');
-      await q('update crm.conversas set responder_em=$2, tentativas=0 where id=$1', [k.id, new Date(Date.now() + ESPERA)]);
-      return fim('vai responder');
+      return fim(await seguir(q, k, conexao, emp, ev.gatilho, p));
+    });
+  }
+
+  /** O que fazer com uma mensagem já guardada: parar, passar para a equipe ou responder. Áudio ouvido entra aqui como texto. */
+  async function seguir(q, k, conexao, emp, gatilho, p) {
+    const canal = k.canal;
+    const regra = R.escolherRegra({ gatilho, texto: p.texto, post: p.post }, (await q('select * from crm.regras')).map(r => ({ ...r, post: r.post || undefined })));
+    const t = R.triagem(p.texto);
+    if (t.acao === 'sair') {
+      await q('update crm.contatos set saiu_em=now() where id=$1', [k.contato_id]); await q('update crm.conversas set responder_em=null where id=$1', [k.id]);
+      await anotar(q, k, 'sistema', 'Pediu para não receber mensagens. O assistente não escreve mais.'); return 'saiu';
+    }
+    if (k.quem === 'pessoa') return 'com a equipe';
+    if (!emp.assistente_em.includes(canal)) { await passar(q, k, 'assistente desligado'); return 'desligado'; }
+    const x = await pode(q, k, conexao); if (!x.pode) { await passar(q, k, x.motivo); return x.motivo; }
+    if (t.acao === 'humano') { await falar(q, k, conexao.id, 'Entendi. Já chamei uma pessoa da equipe para falar com você aqui mesmo.'); await passar(q, k, t.motivo); return 'para a equipe'; }
+    if (p.tipo === 'arquivo') { await passar(q, k, 'mandou um arquivo'); return 'para a equipe'; }
+    if (p.tipo === 'audio') {
+      const [antes] = await q(`select 1 from crm.mensagens where conversa_id=$1 and texto='(mandou um áudio)' offset 1`, [k.id]);
+      if (antes) { await passar(q, k, 'mandou áudios que não deu para ouvir'); return 'para a equipe'; }
+      await falar(q, k, conexao.id, 'Não consegui ouvir este áudio. Pode me escrever?'); return 'pediu texto';
+    }
+    if (k.passou) {
+      const [m] = await q(`select inicio from crm.reunioes where contato_id=$1 and inicio > now() and situacao in ('marcada','confirmada') order by inicio limit 1`, [k.contato_id]);
+      await falar(q, k, conexao.id, m ? `Achei você! Sua conversa está marcada para ${Agenda.rotulo(ms(m.inicio))}. Eu te lembro por aqui.` : 'Achei você! Continuamos por aqui.'); return 'veio do Instagram';
+    }
+    if (k.nova && regra && regra.abertura) { await falar(q, k, conexao.id, regra.abertura); return 'abertura'; }
+    if (gatilho === 'mencao_story') return 'marcou no story';
+    await q('update crm.conversas set responder_em=$2, tentativas=0 where id=$1', [k.id, new Date(Date.now() + ESPERA)]);
+    return 'vai responder';
+  }
+
+  /** Um áudio virou texto (ou não deu: texto vazio). A conversa segue como se a pessoa tivesse escrito. */
+  async function ouvida(empresaId, mensagemId, { texto, segundos }) {
+    return banco.naEmpresa(empresaId, async q => {
+      const [a] = await q('delete from crm.audios where mensagem_id=$1 returning *', [mensagemId]);
+      if (!a) return null; // outra rodada já cuidou
+      if (texto) await q('update crm.mensagens set texto=$2, midia=$3 where id=$1', [mensagemId, texto, { audio: true, segundos }]);
+      const [k] = await q('select * from crm.conversas where id=$1 for update', [a.conversa_id]), [conexao] = await q('select * from crm.conexoes where id=$1', [a.conexao_id]);
+      const [emp] = await q('select * from crm.empresas where id=$1', [empresaId]), [c] = await q('select saiu_em from crm.contatos where id=$1', [k.contato_id]);
+      if (c.saiu_em) return 'saiu';
+      return seguir(q, { ...k, nova: a.nova }, conexao, emp, a.gatilho, { texto, tipo: texto ? 'texto' : 'audio' });
     });
   }
 
@@ -150,12 +177,14 @@ module.exports = function conversas({ banco, fila, ia }) {
       const [k] = await q('select * from crm.conversas where id=$1', [id]);
       const [conexao] = await q(`select * from crm.conexoes where rede like $1 || '%' and situacao <> 'desligada' order by (situacao='conectada') desc limit 1`, [k.canal]);
       const [emp] = await q('select * from crm.empresas where id=$1', [empresaId]), [c] = await q('select * from crm.contatos where id=$1', [k.contato_id]);
-      const msgs = (await q('select * from (select id, de, texto from crm.mensagens where conversa_id=$1 order by id desc limit 25) x order by id', [id]));
+      const msgs = (await q('select * from (select id, de, texto, midia from crm.mensagens where conversa_id=$1 order by id desc limit 25) x order by id', [id]));
       const reunioes = await q(`select id, contato_id, inicio, fim from crm.reunioes where fim > now() and situacao in ('marcada','confirmada')`);
       const parar = async motivo => { if (motivo) await passar(q, k, motivo); await q('update crm.conversas set responder_em=null, ocupada_ate=null where id=$1', [id]); return null; };
       if (k.quem === 'pessoa' || c.saiu_em) return parar();
-      if (!emp.robo_ligado) return parar('assistente desligado');
+      if (!emp.assistente_em.includes(k.canal)) return parar('assistente desligado');
       if (!conexao) return parar('canal sem conexão');
+      // ainda há áudio desta pessoa por ouvir: responder agora seria responder pela metade
+      if ((await q('select 1 from crm.audios where conversa_id=$1 limit 1', [id])).length) { await q(`update crm.conversas set responder_em=now() + interval '3 seconds', ocupada_ate=null where id=$1`, [id]); return null; }
       const x = await pode(q, k, conexao); if (!x.pode) return parar(x.motivo);
       const horarios = emp.agenda.blocos ? Agenda.oferecer(emp.agenda, reunioes.map(r => ({ inicio: ms(r.inicio), fim: ms(r.fim) })), Date.now(), 6).map((t, i) => ({ codigo: 'h' + (i + 1), rotulo: Agenda.rotulo(t), inicio: t })) : [];
       return { k, conexao, emp, c, msgs, horarios, marcada: reunioes.find(r => r.contato_id === c.id) };
@@ -165,7 +194,7 @@ module.exports = function conversas({ banco, fila, ia }) {
     let r;
     try {
       const a = await ia(Cerebro.instrucoes(robo), Cerebro.contexto({ agora: Agenda.rotulo(Date.now()), canal: d.k.canal === 'instagram' ? 'direct do Instagram' : 'WhatsApp',
-        origem: (R.GATILHOS[d.c.origem_gatilho] || { nome: 'Mensagem' }).nome, nome: d.c.nome, marcada: d.marcada ? Agenda.rotulo(ms(d.marcada.inicio)) : '', horarios: d.horarios, mensagens: d.msgs.filter(m => m.de !== 'sistema') }));
+        origem: (R.GATILHOS[d.c.origem_gatilho] || { nome: 'Mensagem' }).nome, nome: d.c.nome, marcada: d.marcada ? Agenda.rotulo(ms(d.marcada.inicio)) : '', horarios: d.horarios, mensagens: d.msgs.filter(m => m.de !== 'sistema').map(m => (m.midia && m.midia.audio ? { ...m, texto: '(por áudio) ' + m.texto } : m)) }));
       await banco.naEmpresa(empresaId, q => q(`insert into crm.uso (empresa_id, dia, item, quantidade) select $1, (now() at time zone 'America/Recife')::date, key, value::bigint from jsonb_each_text($2)
         on conflict (empresa_id, dia, item) do update set quantidade = crm.uso.quantidade + excluded.quantidade`, [empresaId, a.uso]));
       r = Cerebro.conferir(a.texto, robo, d.horarios);
@@ -243,5 +272,5 @@ module.exports = function conversas({ banco, fila, ia }) {
     return lista.length;
   }
 
-  return { receber, responder, rodada };
+  return { receber, responder, ouvida, rodada };
 };

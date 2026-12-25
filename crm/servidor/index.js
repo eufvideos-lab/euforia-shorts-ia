@@ -3,14 +3,14 @@ const http = require('node:http');
 const avisos = require('./avisos');
 const TAMANHO = 5e6;
 
-function porta({ banco, segredos = [], senhaMeta, senhaZap }) {
+function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap }) {
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://local'), fim = (n, t = '') => { res.writeHead(n, { 'content-type': 'text/plain; charset=utf-8' }); res.end(t); };
     try {
       // Um vigia de fora confere este endereço: o servidor não consegue avisar que ele mesmo parou.
       if (u.pathname === '/saude') {
         const vivos = await banco.fora(`select parte from crm.batimentos where em > now() - interval '3 minutes'`);
-        const faltam = ['vigia', 'fila', 'conversas'].filter(p => !vivos.some(v => v.parte === p));
+        const faltam = ['vigia', 'fila', 'conversas', ...outras].filter(p => !vivos.some(v => v.parte === p));
         return fim(faltam.length ? 503 : 200, faltam.length ? `parado: ${faltam.join(', ')}` : 'ok');
       }
       const zap = u.pathname === '/avisos/whatsapp';
@@ -48,14 +48,20 @@ function montar(env) {
   // WhatsApp não oficial é o padrão do produto; o oficial entra quando o cliente escolhe. O número é sempre novo.
   if (env.EVOLUTION_URL) redes.whatsapp_nao_oficial = zap.naoOficial({ base: env.EVOLUTION_URL });
   const conexoes = require('./conexoes')({ banco, cofre, redes }), fila = require('./fila')({ banco, conexoes, redes });
-  const conversas = require('./conversas')({ banco, fila, ia: require('./ia')({ modelo: env.CRM_MODELO || undefined }) });
-  return { banco, conexoes, fila, conversas, porta: porta({ banco, senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
+  const enderecos = (env.CRM_OUVIDO || '').split(',').map(x => x.trim()).filter(Boolean);
+  const ouvir = enderecos.length ? require('./ouvir')({ banco, conexoes, redes, enderecos }) : null;
+  const conversas = require('./conversas')({ banco, fila, ouvir, ia: require('./ia')({ modelo: env.CRM_MODELO || undefined }) });
+  if (ouvir) ouvir.avisar = conversas.ouvida;
+  return { banco, conexoes, fila, conversas, ouvir, porta: porta({ banco, outras: ouvir ? ['ouvido'] : [], senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
 }
 
 if (require.main === module) {
   const s = montar(process.env);
   s.porta.listen(process.env.PORT || 3400);
-  const parar = [repetir('vigia', () => s.conexoes.rodada(), 15e3), repetir('fila', () => s.fila.rodada(), 2e3), repetir('conversas', () => s.conversas.rodada(), 1e3)];
+  const parar = [repetir('vigia', () => s.conexoes.rodada(), 15e3), repetir('fila', () => s.fila.rodada(), 2e3), repetir('conversas', () => s.conversas.rodada(), 1e3),
+    repetir('busca', () => s.conexoes.buscar(), 5e3)];
+  // um áudio por vez em cada ouvido: ele já usa o processador inteiro
+  if (s.ouvir) s.ouvir.enderecos.forEach(e => parar.push(repetir('ouvido', () => s.ouvir.rodada(e), 1e3)));
   process.on('SIGTERM', () => { parar.forEach(f => f()); s.porta.close(); setTimeout(() => process.exit(0), 5e3).unref(); });
 }
 
