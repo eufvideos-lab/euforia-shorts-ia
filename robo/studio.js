@@ -282,6 +282,13 @@ class Studio {
       if (!(await this.trocarPara(nome, au, alvo))) return false;
       await this.ir(au ? `${alvo}?authuser=${au}` : alvo); // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
       if (await this.noCanal(canal)) { this.auCanal = au; return true; }
+      // 25/12 (Junior Campos/KIAI na conta 4, Regina): depois da troca, com ?authuser o Studio volta para outro canal;
+      // SEM authuser ele abre o canal trocado. Tenta assim e, dando certo, as telas seguintes vão sem authuser.
+      if (au) {
+        this.auCanal = 0;
+        await this.ir(alvo);
+        if (await this.noCanal(canal)) { this.log('  · canal abriu pela troca sem authuser'); return true; }
+      }
       await this.garantirBase(au); // troca errada: volta ao canal pessoal antes de seguir
       return false;
     };
@@ -660,7 +667,7 @@ class Studio {
       if (/REVIEW|VISIBILITY/i.test(passo)) { await this.achar(S.vis.privado, 15000); break; }
       // Nunca responde à autoclassificação de anúncios (não dá para desfazer): para e deixa o rascunho.
       // 25/12 (shorts do Junior Campos): o questionário pode vir dentro do passo de Monetização; vale o texto da tela também.
-      const questionario = await this.js(`/Adequação (de anúncios|para publicidade)|Ad suitability|autoclassifica|não será possível alterar suas respostas|can't change your answers/i.test(((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)||'')`).catch(() => false);
+      const questionario = await this.js(`/não será possível alterar suas respostas|can't change your answers|contêm algum dos elementos abaixo|contain any of the following|autoclassifica/i.test(((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)||'')`).catch(() => false);
       if (/SUITAB|RATING|QUESTION|SELF_CERT/i.test(passo) || (questionario && !/DETAILS/i.test(passo)))
         throw new Error('MONETIZACAO: o canal pede a autoclassificação de anúncios; o robô não responde isso sozinho. Terminar o rascunho à mão no Studio');
       if (/MONETIZ/i.test(passo)) avisoMonet = (await this.etapa('monetização', () => this.monetizacao(t))) || avisoMonet;

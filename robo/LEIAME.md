@@ -13,6 +13,11 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.3 (25/12/2026)
+- Só conta como "dentro do canal" quando o nome do canal aparece no Studio sem o aviso de "sem permissão" (o aviso chegava segundos depois e o robô achava que tinha entrado).
+- Depois da troca de canal de outra conta, se o Studio com `?authuser` volta para outro canal, abre sem authuser (caso Junior Campos/KIAI na conta 4 e Regina).
+- Questionário "Adequação para publicidade" (passo CONTENT_RATINGS nos shorts): para com MONETIZACAO e o ID do rascunho.
+
 ## 0.5.2 (25/12/2026)
 - Pedido com o mesmo id de um que falhou é aceito de novo (a falha fica em `feito\<id>.falha-<data>.json`); repetido de um que deu certo é descartado com motivo escrito.
 - Canal que já abriu pela troca de canal vai direto para a troca; sondar contas faz 1 tentativa de "sem permissão" (não 2). Link direto negado com o painel liberado: abre a tela pelo menu do Studio.
