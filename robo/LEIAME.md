@@ -40,3 +40,19 @@ Sai `dist/Euforia Robô-<versão>-win.zip`: descompactar e abrir `Euforia Robô.
 - Primeiro teste real assistido (conferir 1 canal, publicar 1 vídeo privado) para acertar seletores do Studio de verdade.
 - Ligar a fila à grade (n8n grava o pedido quando o card fica "Aprovado" com vídeo, thumb e SEO prontos).
 - Limpeza completa de canal (playlists, banner, descrição) e PC dedicado.
+
+## TikTok (0.4.0, 11/12/2026)
+Mesmo robô, módulo `tiktok.js`. O TikTok não tem cargo de Editor: cada conta de cliente tem um **Chrome só dela**
+(`%LOCALAPPDATA%\EuforiaRobo\tiktok\<conta>`), logado UMA vez pelo QR code (o cliente lê com o celular). Sem senha.
+API oficial descartada por agora: sem auditoria só posta "Somente eu" e com a conta privada.
+```json
+{"tipo":"tiktok_logar","conta":"@usuario"}
+{"tipo":"tiktok_conferir","conta":"@usuario"}
+{"tipo":"tiktok_publicar","conta":"@usuario","cliente":"Nome","video":"@drive:EUFORIA MEDIA/...mp4","legenda":"texto #tag",
+ "visibilidade":"publico|amigos|privado","quando":"2026-12-12T18:00:00-03:00","comentarios":true,"simular":false}
+```
+- sem `quando`: publica na hora; `quando` de 16 min a 10 dias: agenda no TikTok; além de 10 dias (ou `"segurar":true`):
+  o pedido espera na fila e o robô publica na hora (PC ligado).
+- `simular`: faz tudo e para antes de Publicar.
+- Conta logada diferente da pedida = erro "conta errada" (nunca posta no perfil errado).
+- Teste: `node teste-tiktok.js` (TikTok Studio falso em `teste/tiktok-falso.js`).
