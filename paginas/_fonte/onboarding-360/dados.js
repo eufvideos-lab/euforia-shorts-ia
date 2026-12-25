@@ -49,15 +49,22 @@ const ENTREGAS = [
   ['Escola', 'As suas aulas, com um acesso só seu'],
 ];
 
+// Decisão da diretoria (25/12/2026): começamos pela conexão não oficial, sempre em número novo.
+const NUMERO = [
+  ['Por que um número novo', ['A automação usa o número o dia todo', 'O seu número pessoal fica fora disso', 'As conversas ficam organizadas']],
+  ['O risco que existe', ['A conexão pode cair', 'O WhatsApp pode limitar ou bloquear um número com automação']],
+  ['Como a gente cuida', ['Só respondemos quem chamou você', 'Nada de mensagem em massa', 'Se cair, a gente avisa e reconecta com você']],
+];
+
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
     precisa: 'Conta profissional (comercial ou criador de conteúdo).',
     passos: ['Clique em Cadastrar e escreva o @ dele.', 'O cliente entra na conta, no aparelho dele, e autoriza.', 'Confira se o @ é o certo e clique em Marcar como conectada.'],
     trava: 'A conta é pessoal? No app: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional.' },
-  { id: 'whatsapp', nome: 'WhatsApp', curto: 'Um número só para o atendimento',
-    precisa: 'Um número só para o atendimento, com o celular na mão. Não use o número pessoal do cliente.',
-    passos: ['Clique em Cadastrar e escreva o número do atendimento.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
-    trava: 'O QR code venceu? Gere outro e tente de novo. Sem número separado? Marque “Falta o cliente” e siga.' },
+  { id: 'whatsapp', nome: 'WhatsApp', curto: 'Um número novo, só para o atendimento',
+    precisa: 'Um número novo, só para a automação, com o celular na mão. Nunca o número pessoal nem o que a empresa já usa.',
+    passos: ['Mostre a tela 15 e explique o risco. Só siga se ele entendeu.', 'Clique em Cadastrar e escreva o número novo.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
+    trava: 'O QR code venceu? Gere outro e tente de novo. Ainda não tem o número novo? Não use outro no lugar. Marque “Falta o cliente” e siga.' },
   { id: 'youtube', nome: 'YouTube', curto: 'Convite de Editor',
     precisa: 'O cliente na conta dona do canal, de preferência no computador.',
     passos: ['Abra o YouTube Studio, Configurações, Permissões.', 'Clique em Convidar e escreva estrategia@euforiamedia.com.br.', 'Escolha a função Editor e salve.'],

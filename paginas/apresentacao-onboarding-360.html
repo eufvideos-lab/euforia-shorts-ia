@@ -113,15 +113,22 @@ const ENTREGAS = [
   ['Escola', 'As suas aulas, com um acesso só seu'],
 ];
 
+// Decisão da diretoria (25/12/2026): começamos pela conexão não oficial, sempre em número novo.
+const NUMERO = [
+  ['Por que um número novo', ['A automação usa o número o dia todo', 'O seu número pessoal fica fora disso', 'As conversas ficam organizadas']],
+  ['O risco que existe', ['A conexão pode cair', 'O WhatsApp pode limitar ou bloquear um número com automação']],
+  ['Como a gente cuida', ['Só respondemos quem chamou você', 'Nada de mensagem em massa', 'Se cair, a gente avisa e reconecta com você']],
+];
+
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
     precisa: 'Conta profissional (comercial ou criador de conteúdo).',
     passos: ['Clique em Cadastrar e escreva o @ dele.', 'O cliente entra na conta, no aparelho dele, e autoriza.', 'Confira se o @ é o certo e clique em Marcar como conectada.'],
     trava: 'A conta é pessoal? No app: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional.' },
-  { id: 'whatsapp', nome: 'WhatsApp', curto: 'Um número só para o atendimento',
-    precisa: 'Um número só para o atendimento, com o celular na mão. Não use o número pessoal do cliente.',
-    passos: ['Clique em Cadastrar e escreva o número do atendimento.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
-    trava: 'O QR code venceu? Gere outro e tente de novo. Sem número separado? Marque “Falta o cliente” e siga.' },
+  { id: 'whatsapp', nome: 'WhatsApp', curto: 'Um número novo, só para o atendimento',
+    precisa: 'Um número novo, só para a automação, com o celular na mão. Nunca o número pessoal nem o que a empresa já usa.',
+    passos: ['Mostre a tela 15 e explique o risco. Só siga se ele entendeu.', 'Clique em Cadastrar e escreva o número novo.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
+    trava: 'O QR code venceu? Gere outro e tente de novo. Ainda não tem o número novo? Não use outro no lugar. Marque “Falta o cliente” e siga.' },
   { id: 'youtube', nome: 'YouTube', curto: 'Convite de Editor',
     precisa: 'O cliente na conta dona do canal, de preferência no computador.',
     passos: ['Abra o YouTube Studio, Configurações, Permissões.', 'Clique em Convidar e escreva estrategia@euforiamedia.com.br.', 'Escolha a função Editor e salve.'],
@@ -182,6 +189,7 @@ const T=[
 ['e',()=>`<h2>Os seus dois acessos</h2><div class="g g2">${ACESSOS.map((a,i)=>`<div class="c" style="min-height:480px;${i?'background:var(--o);color:var(--p)':''}"><h3 style="font-size:84px">${a[0]}</h3><p style="font-size:40px;font-weight:600;margin-top:12px">${a[1]}</p><ul class="ls" style="margin-top:32px">${a[2].map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><p style="font-size:40px">A senha é só sua. Não mande no grupo.</p>`],
 ['f',()=>`<h1>Agora, mão na massa: vamos conectar</h1><p style="font-size:46px;font-weight:600">Você entra nas suas contas, no seu aparelho. A gente guia cada toque.</p>`],
 ['',()=>`<h2>As suas redes em um lugar só</h2><div class="g g3">${REDES.map(r=>`<button class="c tog ${st.redes[r.id]||''}" data-rede="${r.id}"><h3>${r.nome}</h3>${r.curto}<em>${RS[st.redes[r.id]||'']}</em></button>`).join('')}</div>`],
+['e',()=>`<h2>WhatsApp: um número novo, só para a automação</h2><div class="g g3">${NUMERO.map(x=>`<div class="c" style="min-height:470px"><h3 style="font-size:46px;color:var(--l)">${x[0]}</h3><ul class="ls" style="margin-top:28px">${x[1].map(y=>`<li>${y}</li>`).join('')}</ul></div>`).join('')}</div>`],
 ['f',()=>`<h2>Às vezes a conexão cai. É normal, e a gente reconecta.</h2><div class="g g3">${[['Por que cai',RECONEXAO.motivos],['O que para nessa rede',RECONEXAO.para],['O que a gente faz',RECONEXAO.passos]].map(x=>`<div class="c" style="min-height:470px;background:var(--p);color:var(--o)"><h3 style="font-size:46px;color:var(--l)">${x[0]}</h3><ul class="ls" style="margin-top:28px">${x[1].map(y=>`<li>${y}</li>`).join('')}</ul></div>`).join('')}</div><p style="font-size:44px;font-weight:600">Quanto antes você reconectar, antes tudo volta.</p>`],
 ['e',()=>`<h2 style="font-size:76px">Primeiro dia do assistente: o que ele precisa saber?</h2><div class="q">${PERGUNTAS.map((p,i)=>`<button data-q="${i}" class="${st.q[i]?'on':''}" aria-pressed="${!!st.q[i]}"><i>${st.q[i]?'✓':i+1}</i><span><b>${p[0]}</b>${p[1]}</span></button>`).join('')}</div>`],
 ['f',()=>`<h2 style="font-size:104px">Qual vai ser a sua palavra?</h2><p style="font-size:46px">É ela que a pessoa comenta no post para a conversa começar. Curta e fácil de escrever.</p><div class="g g3">${['QUERO','MÉTODO','AULA'].map(x=>`<div class="c" style="background:var(--p);color:var(--o);text-align:center"><b class="a" style="font-size:84px">${x}</b></div>`).join('')}</div>`],
