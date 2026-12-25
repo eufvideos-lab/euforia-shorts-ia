@@ -106,7 +106,7 @@ const ACESSOS = [
 const PRODUTO_PADRAO = 'Ecossistema 360';
 const ENTREGAS = [
   ['CRM próprio', 'Contatos, conversas e reuniões em um lugar só'],
-  ['Conteúdo', 'Vídeos, shorts, carrosséis e textos para as suas redes'],
+  ['Conteúdo', '4 vídeos por mês, e cada um vira shorts, carrossel e texto'],
   ['Redes ativadas', 'Instagram, WhatsApp, YouTube, TikTok, LinkedIn e blog'],
   ['Assistente no Instagram', 'Responde comentário, direct e story'],
   ['Assistente no WhatsApp', 'Tira as dúvidas e marca a reunião'],
@@ -120,6 +120,14 @@ const NUMERO = [
   ['Como a gente cuida', ['Só respondemos quem chamou você', 'Nada de mensagem em massa', 'Se cair, a gente avisa e reconecta com você']],
 ];
 
+// Entregas da manutenção, definidas pela diretoria em 25/12/2026.
+const MES = [
+  ['4', 'vídeos', 'YouTube'],
+  ['12', 'shorts, 3 de cada vídeo', 'Reels com capa, Shorts do YouTube e TikTok'],
+  ['4', 'carrosséis, 1 de cada vídeo', 'Instagram e LinkedIn'],
+  ['4', 'textos, do roteiro de cada vídeo', 'Blog e LinkedIn'],
+];
+
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
     precisa: 'Conta profissional (comercial ou criador de conteúdo).',
@@ -127,7 +135,7 @@ const REDES = [
     trava: 'A conta é pessoal? No app: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional.' },
   { id: 'whatsapp', nome: 'WhatsApp', curto: 'Um número novo, só para o atendimento',
     precisa: 'Um número novo, só para a automação, com o celular na mão. Nunca o número pessoal nem o que a empresa já usa.',
-    passos: ['Mostre a tela 15 e explique o risco. Só siga se ele entendeu.', 'Clique em Cadastrar e escreva o número novo.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
+    passos: ['Mostre a tela 16 e explique o risco. Só siga se ele entendeu.', 'Clique em Cadastrar e escreva o número novo.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
     trava: 'O QR code venceu? Gere outro e tente de novo. Ainda não tem o número novo? Não use outro no lugar. Marque “Falta o cliente” e siga.' },
   { id: 'youtube', nome: 'YouTube', curto: 'Convite de Editor',
     precisa: 'O cliente na conta dona do canal, de preferência no computador.',
@@ -183,6 +191,7 @@ const T=[
 ['e',()=>`<h2>Todas as redes levam para um lugar só: a reunião</h2><div class="cam"><div><b>Suas redes</b><p>YouTube, TikTok, LinkedIn e blog chamam a pessoa</p></div><div><b>Instagram</b><p>Ela comenta e o assistente responde</p></div><div><b>WhatsApp</b><p>Quem quer avançar tira as dúvidas</p></div><div><b>Reunião</b><p>Marcada na sua agenda</p></div><div><b>CRM</b><p>Tudo anotado para você</p></div></div>`],
 ['e',()=>`<div class="sim"><div class="cel">${SIM[st.sim][1]}</div><div><h2 style="font-size:76px;margin-bottom:44px">Do comentário até a reunião</h2><div class="et">${SIM.map((x,i)=>`<button data-sim="${i}" class="${i==st.sim?'on':''}">${i+1}. ${x[0]}</button>`).join('')}</div><p style="font-size:26px;margin-top:30px;color:#a8a299">Exemplo ilustrativo</p></div></div>`],
 ['',()=>`<h2>O que você recebe</h2><p style="font-size:44px;font-weight:600;margin-top:-24px">Produto: ${prod()}</p><div class="g g3">${ENTREGAS.map(x=>`<div class="c" style="min-height:260px"><h3>${x[0]}</h3><p style="font-size:34px">${x[1]}</p></div>`).join('')}</div>`],
+['e',()=>`<h2>Você grava uma vez. O vídeo rende em todas as redes.</h2><div class="g g4">${MES.map((x,i)=>`<div class="c" style="min-height:440px;display:grid;align-content:space-between;${i?'':'background:var(--l);color:var(--p)'}"><div><span class="big" style="font-size:150px;${i?'':'color:var(--p)'}">${x[0]}</span><h3 style="font-size:40px;margin-top:14px">${x[1]}</h3></div><p>${x[2]}</p></div>`).join('')}</div><p style="font-size:40px;font-weight:600">Isso é o que sai em um mês de manutenção.</p>`],
 ['',()=>{const s=SEMANAS[st.sem];return `${PRAZOS_APROVADOS?'':'<span class="pr">Prazos em proposta: não usar com cliente ainda</span>'}<h2>O seu cronograma: 4 semanas, uma etapa de cada vez</h2><div class="sem">${SEMANAS.map((x,i)=>`<button data-sem="${i}" class="${i==st.sem?'on':''}" aria-pressed="${i==st.sem}"><b>${x.n}. ${x.nome}</b><small>Dia útil ${x.dias[0]} ao ${x.dias[1]}</small></button>`).join('')}</div><div class="det"><div><h3>A sua parte</h3>${li(s.cliente)}</div><div><h3>A nossa parte</h3>${li(s.nos)}</div><div><h3>A etapa fecha quando</h3><p>${s.fecha.replace('O cliente aprovou','Você aprovou').replace('O cliente testou','Você testou')}</p></div></div>`}],
 ['f',()=>`<h2 style="font-size:104px">A próxima etapa só começa quando a anterior está pronta</h2><p style="font-size:46px">Assim nada vai ao ar pela metade. E você sempre sabe em que ponto estamos.</p>`],
 ['e',()=>`<div class="g" style="grid-template-columns:1fr 620px;gap:80px;align-items:center"><div class="g" style="gap:44px"><h2>Primeiro ele cria raiz. Depois, ninguém segura.</h2><p>É assim com o bambu, e é assim com as suas redes. Conectar, preparar e testar são a raiz. A constância desde o primeiro dia no ar é o que faz crescer.</p></div><svg viewBox="0 0 620 800" aria-hidden="true"><path d="M0 560h620v240H0z" fill="#C2410C"/><g fill="#F2EFEA"><path d="M250 20h46v120h-46zM250 150h46v120h-46zM250 280h46v130h-46zM250 420h46v140h-46zM390 200h38v110h-38zM390 320h38v110h-38zM390 440h38v120h-38zM130 330h34v100h-34zM130 440h34v120h-34z"/></g><g fill="#FF6518"><path d="M296 145q90-70 170-50-60 70-170 50zM250 275Q160 205 80 225q60 70 170 50zM428 315q70-55 130-40-45 60-130 40zM130 435Q70 385 14 400q46 55 116 35z"/></g><path d="M273 560c0 90-120 90-150 190M273 560c0 100 20 120 10 220M273 560c10 90 130 80 170 190M409 560c0 80 70 80 110 150M147 560c0 70-60 70-90 130" stroke="#F2EFEA" stroke-width="12" fill="none" stroke-linecap="round"/></svg></div>`],
