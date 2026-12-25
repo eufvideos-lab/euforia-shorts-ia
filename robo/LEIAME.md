@@ -13,6 +13,10 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.7 (25/12/2026)
+- Telas `/videos` (envio, conteúdo, shorts) não esperam o carregamento completo: seguem quando a navegação começa (até 45 s para o resto). Caso Dr. Gustavo 18h: "campo de arquivo não encontrado".
+- Envio: 3ª tentativa abre pelo botão Criar › Enviar vídeos.
+
 ## 0.5.6 (25/12/2026)
 - `ROBO\canais.json`: relê e junta antes de gravar (entrada escrita à mão com o robô aberto não some) e nunca apaga entrada.
 - Depois da troca de canal, confere painel, `/videos/short` (caminho do script do PC) e `/videos/upload`, com e sem authuser, e escreve no log o que abriu em cada um.
