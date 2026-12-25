@@ -2,7 +2,7 @@ import { workflow, node, trigger } from '@n8n/workflow-sdk';
 
 // Entrada | Links e cobrador (V1)
 // De hora em hora: cria o link pessoal do formulário para cliente novo (Fase 1. Onboarding, Situação Ativo,
-// entrada a partir de 15/12/2026, até 45 dias; a ficha TESTE Portal sempre tem link) e prepara a cobrança em escada (D+1, D+2, D+4, D+6) de quem não enviou.
+// contrato ou entrada a partir de 01/12/2026, até 45 dias, e ainda sem o formulário antigo respondido; a ficha TESTE Portal sempre tem link) e prepara a cobrança em escada (D+1, D+2, D+4, D+6) de quem não enviou.
 // MODO SOMBRA: a cobrança só vira rascunho na tabela entrada_cobranca. Nada é enviado por este fluxo.
 const PG = { postgres: { id: '2QBGXkxxr41tWTQw', name: 'Postgres account' } };
 
@@ -21,7 +21,8 @@ const rodar = node({ type: 'n8n-nodes-base.postgres', version: 2.6, config: { na
   WHERE db = 'clientes' AND NOT arquivado
     AND ((props->'Fase'->'select'->>'name' = '1. Onboarding'
     AND props->'Situação'->'select'->>'name' = 'Ativo'
-    AND (props->'Entrada (onboarding)'->'date'->>'start') >= greatest(to_char(now() - interval '45 days', 'YYYY-MM-DD'), '2026-12-15'))
+    AND greatest(props->'Entrada (onboarding)'->'date'->>'start', props->'📄 Contrato início'->'date'->>'start') >= greatest(to_char(now() - interval '45 days', 'YYYY-MM-DD'), '2026-12-01')
+    AND NOT EXISTS (SELECT 1 FROM setup_clientes s WHERE replace(s.notion_id, '-', '') = replace(notion_cache.id, '-', '') AND s.formulario_em IS NOT NULL))
     OR replace(id, '-', '') = '40598c0cdde081c78b98f3984e7009e8')
 ), ins AS (
   INSERT INTO entrada_link (cliente_id, token, cliente, plano)
