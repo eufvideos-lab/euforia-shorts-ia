@@ -91,6 +91,13 @@ srv.listen(9445, async () => {
   r.pedir({ tipo: 'conferir', canal, cliente: 'Chrome travado' }); await r.rodada();
   Studio.prototype.abrir = abrirOrig; delete process.env.ROBO_TETO_PAGINA_S;
   ok(porCliente('Chrome travado').ok && travas >= 2, 'página travada: renovou o Chrome e a 2ª tentativa deu certo');
+  // 11) leitura da página que nunca volta (Além, 15h25): vira TRAVOU em vez de ficar 20 min, renova e tenta de novo
+  process.env.ROBO_TETO_JS_S = '2';
+  const confOrig = Studio.prototype.conferir; let congela = 0;
+  Studio.prototype.conferir = function (t) { if (congela++ === 0) this.page.evaluate = () => new Promise(() => {}); return confOrig.call(this, t); };
+  const t11 = Date.now(); r.pedir({ tipo: 'conferir', canal, cliente: 'Leitura travada' }); await r.rodada();
+  Studio.prototype.conferir = confOrig; delete process.env.ROBO_TETO_JS_S;
+  ok(porCliente('Leitura travada').ok && congela >= 2 && Date.now() - t11 < 120000, 'leitura travada: TRAVOU em segundos, Chrome renovado e a 2ª tentativa deu certo (' + Math.round((Date.now() - t11) / 1000) + ' s)');
   // 5) estado.json
   r.gravarEstado(); const est = JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'estado.json'), 'utf8'));
   ok(est.versao === require('./package.json').version && est.ultimo_ok && est.ultimo_erro && est.batida, 'estado.json com versão, último ok, último erro e batida');

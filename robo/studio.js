@@ -77,17 +77,23 @@ class Studio {
 
   /** 25/12: o Studio às vezes navega sozinho no meio da leitura ("Execution context was destroyed"); espera a página e tenta de novo (até 3x). */
   async js(code) {
+    // 25/12 (Além, 15h25–15h48): com o Chrome travado o evaluate não volta nunca e o teto da página não pega.
+    // Cada leitura tem 60 s; estourou, a aba fica marcada como travada e tudo depois falha na hora (TRAVOU).
+    if (this.travado) throw new Error('TRAVOU: o Chrome do robô parou de responder');
     for (let i = 0; ; i++) {
-      try { return await this.page.evaluate(code); }
+      let teto;
+      const limite = new Promise((_, nao) => { teto = setTimeout(() => { this.travado = true; nao(new Error('TRAVOU: o Chrome do robô parou de responder (leitura da página passou de 60 s)')); }, (Number(process.env.ROBO_TETO_JS_S) || 60) * 1000); });
+      try { return await Promise.race([this.page.evaluate(code), limite]); }
       catch (e) {
         if (i >= 2 || !/Execution context was destroyed|Cannot find context|navigat/i.test(e.message)) throw e;
         await this.page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {});
         await espera(1500);
-      }
+      } finally { clearTimeout(teto); }
     }
   }
 
   async ir(url) {
+    if (this.travado) throw new Error('TRAVOU: o Chrome do robô parou de responder');
     // fix25 (22/12): canal aberto por outra conta (authuser) perde a conta nas telas seguintes; repõe o authuser
     if (this.auCanal && /studio\.youtube\.com\/channel\//.test(url) && !/[?&]authuser=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'authuser=' + this.auCanal;
     // 25/12 (Dr. Gustavo, Fatos, Elis): o Studio às vezes não termina de "carregar" em 90 s, mas a página já está lá.
@@ -95,7 +101,7 @@ class Studio {
     // 25/12 (Além, short de 06/01): o Chrome travou e a 2ª tentativa ficou 20 min parada. Teto de 4 min para abrir a página:
     // passou disso vira TRAVOU, o robô renova o Chrome e tenta a tarefa mais uma vez.
     let teto;
-    const travou = new Promise((_, nao) => { teto = setTimeout(() => nao(new Error('TRAVOU: a página do Studio não abriu em 4 min (Chrome travado)')), 4 * 60e3); });
+    const travou = new Promise((_, nao) => { teto = setTimeout(() => { this.travado = true; nao(new Error('TRAVOU: a página do Studio não abriu em 4 min (Chrome travado)')); }, (Number(process.env.ROBO_TETO_PAGINA_S) || 240) * 1000); });
     try { await Promise.race([this.abrir(url), travou]); } finally { clearTimeout(teto); }
     await espera(2500);
     const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
@@ -122,7 +128,7 @@ class Studio {
    *  "Voltar ao Studio" / "Ir ao Studio" entra normal. Clica no botão, espera e reabre a URL pedida (até 2 vezes). */
   async passarSemPermissao(url) {
     const negado = async () => /não tem permissão para acessar esta página|don't have permission to access this page/i.test(await this.js('document.body ? document.body.innerText.slice(0, 1500) : ""').catch(() => ''));
-    for (let i = 0; i < (this._sondando ? 1 : 2) && (await negado()); i++) {
+    for (let i = 0; i < (this._sondando === 'lembrado' ? 1 : this._sondando ? 0 : 2) && (await negado()); i++) {
       this.log('  · Studio disse "sem permissão": cliquei em ir ao Studio e tento de novo');
       const bt = this.page.locator('a, button, ytcp-button, tp-yt-paper-button').filter({ hasText: /Voltar ao Studio|Ir (para o|ao|para) (YouTube )?Studio|Go to (YouTube )?Studio|Back to Studio/i }).first();
       await bt.click({ timeout: 8000 }).catch(() => {});
@@ -296,9 +302,10 @@ class Studio {
     // 25/12 (Junior Campos): canal que já abriu pela troca vai direto para a troca (o link direto só dava "sem permissão").
     const trocaConhecida = !soDireto && m && m.nome;
     if (trocaConhecida && await tentar(m.nome, m.au || 0)) return 'troca';
-    this._sondando = true;
     try {
       for (const au of aus) {
+        // Sondar conta por conta: só a conta lembrada ganha 1 clique em "Ir ao Studio"; nas outras, "sem permissão" = não é aqui.
+        this._sondando = lembrado && lembrado.au === au ? 'lembrado' : true;
         await this.garantirBase(au);
         await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
         if (await this.noCanal(canal)) { this.auCanal = au; if (!lembrado || lembrado.au !== au) this.lembrar(canal, (lembrado && lembrado.nome) || '', au); return 'direto'; }
@@ -441,17 +448,22 @@ class Studio {
    *  t.lista = [{ canal: 'UC…', cliente: 'Nome' }] (vem das fichas ativas). */
   async canais(t) {
     const contas = await this.etapa('ler as contas logadas', () => this.contas());
-    const acesso = [], resto = [], falta = [];
+    const acesso = [], resto = [], falta = []; let presos = 0;
     // 1ª passada: só acesso direto (canal pessoal ativo); 2ª: troca para conta de marca, voltando ao pessoal no fim de cada uma.
     for (const c of (t.lista || [])) {
       this.passo = `direto ${c.cliente || c.canal}`;
-      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente, true), 4, c) }); }
-      catch (e) { if (/SEM_LOGIN|PRESO/.test(e.message)) throw e; resto.push(c); }
+      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente, true), 4, c) }); presos = 0; }
+      catch (e) {
+        if (/SEM_LOGIN|TRAVOU/.test(e.message)) throw e;
+        // 25/12 (Junior/Regina): na passada direta, estourar o tempo num canal não para a varredura; 2 seguidos = problema de login.
+        if (/PRESO/.test(e.message) && ++presos >= 2) throw e;
+        resto.push(c);
+      }
     }
     for (const c of resto) {
       this.passo = `troca ${c.cliente || c.canal}`;
-      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente), 4, c) }); }
-      catch (e) { if (/SEM_LOGIN|PRESO/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+      try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente), 6, c) }); }
+      catch (e) { if (/SEM_LOGIN|PRESO|TRAVOU/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
       try { await this.garantirBase(0); } catch {}
     }
     return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };
