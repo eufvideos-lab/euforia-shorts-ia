@@ -19,10 +19,17 @@ const SEMANAS = [
     nos: ['Editar o primeiro conteúdo', 'Reunião de Teste', 'Corrigir o que o teste mostrar'],
     fecha: 'O cliente testou e aprovou o assistente e o primeiro conteúdo.' },
   { n: 4, nome: 'Ativar', dias: [16, 20], frase: 'O conteúdo vai ao ar e o assistente começa a atender.',
-    cliente: ['Atender as reuniões marcadas', 'Olhar o CRM todo dia'],
+    cliente: ['Atender as reuniões marcadas', 'Olhar o CRM todo dia', 'Reconectar uma rede quando a gente avisar'],
     nos: ['Publicar o conteúdo', 'Ligar o assistente, uma rede por vez', 'Acompanhar as primeiras conversas'],
     fecha: 'Uma pessoa real comentou, recebeu a resposta e apareceu no CRM.' },
 ];
+
+// Pedido da diretoria (25/12/2026): o cliente sabe desde o onboarding que a conexão pode cair.
+const RECONEXAO = {
+  motivos: ['A senha da conta mudou', 'A autorização da rede venceu', 'A própria rede pediu para entrar de novo, por segurança'],
+  para: ['As postagens', 'Os ajustes no perfil', 'As respostas do assistente'],
+  passos: ['A gente avisa você no grupo', 'Você entra na conta de novo, no seu aparelho', 'A rede volta, e as publicações guardadas seguem'],
+};
 
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',

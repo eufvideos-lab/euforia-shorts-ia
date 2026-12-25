@@ -73,10 +73,17 @@ const SEMANAS = [
     nos: ['Editar o primeiro conteúdo', 'Reunião de Teste', 'Corrigir o que o teste mostrar'],
     fecha: 'O cliente testou e aprovou o assistente e o primeiro conteúdo.' },
   { n: 4, nome: 'Ativar', dias: [16, 20], frase: 'O conteúdo vai ao ar e o assistente começa a atender.',
-    cliente: ['Atender as reuniões marcadas', 'Olhar o CRM todo dia'],
+    cliente: ['Atender as reuniões marcadas', 'Olhar o CRM todo dia', 'Reconectar uma rede quando a gente avisar'],
     nos: ['Publicar o conteúdo', 'Ligar o assistente, uma rede por vez', 'Acompanhar as primeiras conversas'],
     fecha: 'Uma pessoa real comentou, recebeu a resposta e apareceu no CRM.' },
 ];
+
+// Pedido da diretoria (25/12/2026): o cliente sabe desde o onboarding que a conexão pode cair.
+const RECONEXAO = {
+  motivos: ['A senha da conta mudou', 'A autorização da rede venceu', 'A própria rede pediu para entrar de novo, por segurança'],
+  para: ['As postagens', 'Os ajustes no perfil', 'As respostas do assistente'],
+  passos: ['A gente avisa você no grupo', 'Você entra na conta de novo, no seu aparelho', 'A rede volta, e as publicações guardadas seguem'],
+};
 
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
@@ -144,6 +151,7 @@ const T=[
 ['e',()=>`<div class="g" style="grid-template-columns:1fr 620px;gap:80px;align-items:center"><div class="g" style="gap:44px"><h2>Primeiro ele cria raiz. Depois, ninguém segura.</h2><p>É assim com o bambu, e é assim com as suas redes. Conectar, preparar e testar são a raiz. A constância desde o primeiro dia no ar é o que faz crescer.</p></div><svg viewBox="0 0 620 800" aria-hidden="true"><path d="M0 560h620v240H0z" fill="#C2410C"/><g fill="#F2EFEA"><path d="M250 20h46v120h-46zM250 150h46v120h-46zM250 280h46v130h-46zM250 420h46v140h-46zM390 200h38v110h-38zM390 320h38v110h-38zM390 440h38v120h-38zM130 330h34v100h-34zM130 440h34v120h-34z"/></g><g fill="#FF6518"><path d="M296 145q90-70 170-50-60 70-170 50zM250 275Q160 205 80 225q60 70 170 50zM428 315q70-55 130-40-45 60-130 40zM130 435Q70 385 14 400q46 55 116 35z"/></g><path d="M273 560c0 90-120 90-150 190M273 560c0 100 20 120 10 220M273 560c10 90 130 80 170 190M409 560c0 80 70 80 110 150M147 560c0 70-60 70-90 130" stroke="#F2EFEA" stroke-width="12" fill="none" stroke-linecap="round"/></svg></div>`],
 ['f',()=>`<h1>Agora, mão na massa: vamos conectar</h1><p style="font-size:46px;font-weight:600">Você entra nas suas contas, no seu aparelho. A gente guia cada toque.</p>`],
 ['',()=>`<h2>As suas redes em um lugar só</h2><div class="g g3">${REDES.map(r=>`<button class="c tog ${st.redes[r.id]||''}" data-rede="${r.id}"><h3>${r.nome}</h3>${r.curto}<em>${RS[st.redes[r.id]||'']}</em></button>`).join('')}</div>`],
+['f',()=>`<h2>Às vezes a conexão cai. É normal, e a gente reconecta.</h2><div class="g g3">${[['Por que cai',RECONEXAO.motivos],['O que para nessa rede',RECONEXAO.para],['O que a gente faz',RECONEXAO.passos]].map(x=>`<div class="c" style="min-height:470px;background:var(--p);color:var(--o)"><h3 style="font-size:46px;color:var(--l)">${x[0]}</h3><ul class="ls" style="margin-top:28px">${x[1].map(y=>`<li>${y}</li>`).join('')}</ul></div>`).join('')}</div><p style="font-size:44px;font-weight:600">Quanto antes você reconectar, antes tudo volta.</p>`],
 ['e',()=>`<h2 style="font-size:76px">Primeiro dia do assistente: o que ele precisa saber?</h2><div class="q">${PERGUNTAS.map((p,i)=>`<button data-q="${i}" class="${st.q[i]?'on':''}" aria-pressed="${!!st.q[i]}"><i>${st.q[i]?'✓':i+1}</i><span><b>${p[0]}</b>${p[1]}</span></button>`).join('')}</div>`],
 ['f',()=>`<h2 style="font-size:104px">Qual vai ser a sua palavra?</h2><p style="font-size:46px">É ela que a pessoa comenta no post para a conversa começar. Curta e fácil de escrever.</p><div class="g g3">${['QUERO','MÉTODO','AULA'].map(x=>`<div class="c" style="background:var(--p);color:var(--o);text-align:center"><b class="a" style="font-size:84px">${x}</b></div>`).join('')}</div>`],
 ['',()=>`<h2>Como o assistente trabalha para você</h2><div class="g g2"><div class="c"><h3>Ele faz</h3><ul class="ls" style="margin-top:30px"><li>Responde quem comenta, manda direct ou responde o story</li><li>Fala do seu produto do jeito que você aprovou</li><li>Marca a reunião nos seus horários</li><li>Chama a sua equipe quando precisa</li></ul></div><div class="c"><h3>Ele não faz</h3><ul class="ls" style="margin-top:30px"><li>Não manda mensagem em massa</li><li>Não fala com quem só curtiu: o post convida a comentar</li><li>Não promete o que você não autorizou</li><li>Não finge ser uma pessoa</li></ul></div></div>`],
