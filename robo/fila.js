@@ -51,8 +51,32 @@ function aindaSincronizando(t) {
   return false;
 }
 
+/** A trava do selo liga com um arquivo chamado EXIGIR-SELO na pasta ROBO (sem reinstalar o robô). */
+function exigeSelo() {
+  try { return fs.existsSync(path.join(raiz(), 'EXIGIR-SELO')); } catch { return false; }
+}
+
+/** Selo do Juiz (VIDEO.mp4.selo.json, gravado por longos/juiz.py fechar): vale só para o arquivo exato que foi aprovado.
+ *  Devolve o motivo da recusa ou null. */
+function semSelo(video) {
+  let s;
+  try { s = JSON.parse(fs.readFileSync(`${video}.selo.json`, 'utf8')); } catch { return 'vídeo sem o selo do Juiz: passe pelo juiz.py antes de publicar'; }
+  if (!s.aprovado || !s.bastidor) return 'selo do Juiz sem a conferência de bastidor: passe de novo pelo juiz.py';
+  const MB = 1 << 20, n = fs.statSync(video).size;
+  const fd = fs.openSync(video, 'r');
+  try {
+    const h = require('node:crypto').createHash('sha256');
+    for (const ini of [0, Math.max(0, n - MB)]) {
+      const b = Buffer.alloc(Math.min(MB, n));
+      h.update(b.subarray(0, fs.readSync(fd, b, 0, b.length, ini)));
+    }
+    if (n !== s.bytes || h.digest('hex') !== s.sha256_pontas) return 'o vídeo mudou depois do selo do Juiz: passe de novo pelo juiz.py';
+  } finally { fs.closeSync(fd); }
+  return null;
+}
+
 /** Valida o pedido; devolve a lista de problemas (vazia = ok). */
-function validar(t) {
+function validar(t, cobrarSelo = exigeSelo()) {
   const erros = [];
   t.video = resolver(t.video); t.thumb = resolver(t.thumb);
   if (!TIPOS.includes(t.tipo)) erros.push(`tipo deve ser ${TIPOS.join('/')}`);
@@ -61,6 +85,7 @@ function validar(t) {
   if (t.tipo === 'publicar') {
     if (!t.video) erros.push('falta o caminho do vídeo');
     else if (!fs.existsSync(t.video)) erros.push(`vídeo não encontrado no PC: ${t.video}`);
+    else if (cobrarSelo && (t.visibilidade || 'privado') !== 'privado') { const m = semSelo(t.video); if (m) erros.push(m); }
     if (t.thumb && !fs.existsSync(t.thumb)) erros.push(`thumb não encontrada no PC: ${t.thumb}`);
     if (!t.titulo) erros.push('falta o título');
     if ((t.titulo || '').length > 100) erros.push('título passa de 100 caracteres');
@@ -125,4 +150,4 @@ function recuperar(r) {
   }
 }
 
-module.exports = { raiz, validar, proxima, concluir, recuperar, adiar, aindaSincronizando, resolver, TIPOS };
+module.exports = { raiz, validar, semSelo, proxima, concluir, recuperar, adiar, aindaSincronizando, resolver, TIPOS };

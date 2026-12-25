@@ -12,6 +12,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pipeline'))
 import emenda as EM
 import palavroes
+import bastidor
 from concurrent.futures import ThreadPoolExecutor
 
 pasta = sys.argv[1]
@@ -41,6 +42,12 @@ if _ruins:
         f'palavra {a}–{b} ({W[a]["start"]:.1f}s): "' + ' '.join(w['word'] for w in W[a:b + 1] if w['word'])[:90] + '"'
         for a, b in _fr) + '. Tire essas frases dos trechos (python3 longos/texto.py PASTA --limpar-plano faz sozinho) '
         'ou escolha outro trecho; se não for palavrão nesse contexto, ponha o índice em "palavroes_ok" no plano.')
+# Comando da equipe durante a gravação ("desce um pouco", 25/12/2026): sai sempre. Falso alarme: "bastidor_ok" no plano.
+_dir = bastidor.comandos([w['word'] for w in W], [(w['start'], w['end']) for w in W], _mantidas, plano.get('bastidor_ok', []))
+if _dir and plano.get('modelo') != 'podcast':
+    raise SystemExit('o plano mantém bastidor de gravação: ' + '; '.join(
+        f'palavra {a}–{b} "{t}" ({W[a]["start"]:.1f}s)' for a, b, t in _dir) + '. Tire do trecho o comando e a espera em '
+        'volta dele; se for fala de verdade, ponha a primeira palavra em "bastidor_ok" no plano.')
 _txt = palavroes.nos_textos({k: v for k, v in plano.items() if k not in ('brolls', 'fontes', 'paleta', 'trechos')})
 if _txt:
     raise SystemExit('palavrão no texto da tela: ' + ', '.join(f'{c}: "{w}"' for c, w in _txt) + '. Reescreva sem palavrão.')

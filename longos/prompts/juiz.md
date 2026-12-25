@@ -11,13 +11,24 @@ plano deste vídeo, pare e passe o parecer para um agente novo, entregando só a
 - `evidencias.json`: medidas (resolução, volume, quanto a voz fica acima do fundo), a lista de **suspeitas** (S1, S2...)
   que o código levantou, a lista das **folhas** e, se houver, a memória do `cliente` (cores, gostos, proibições).
 - `fala.txt`: tudo o que é dito no vídeo pronto, com o minuto.
-- `folha-NN.png`: quadros do vídeo com o minuto e a fala daquele momento. Três tipos:
+- `folha-NN.png`: quadros do vídeo com o minuto e a fala daquele momento. Os tipos:
   - **inserções** (B-roll, foto, cartão de tópico): um quadro de cada uma;
   - **cliente**: quadros do cliente falando ao longo do vídeo (os de rótulo vermelho têm suspeita);
+  - **bastidor**: três quadros de cada momento em que o código achou comando, tosse ou algo entrando no quadro;
   - **pausas**: o quadro do meio de cada trecho sem voz.
 
 ## Como julgar
 1. **Abra TODAS as folhas**, uma por uma. Folha não olhada = parecer recusado.
+1a. **Bastidor de gravação nunca vai ao ar** (Henrique, 25/12/2026). É `bastidor`, sempre `reprova`, nem que dure um
+   quadro: mão, braço ou pessoa da equipe, microfone ou equipamento entrando no quadro; tosse, pigarro ou espirro;
+   comando de gravação ("desce um pouco", "volta um pouquinho", "pode ir", "tá gravando"); a pessoa esperando,
+   recebendo orientação ou se ajeitando entre duas tomadas. As folhas **bastidor** trazem três quadros de cada momento
+   (antes, NO MOMENTO, fim). Compare os três: se o que entrou NÃO é do corpo de quem está falando (vem de fora,
+   desfocado, grande, perto da câmera), confirma. O braço da própria pessoa gesticulando, legenda, cartão ou B-roll
+   entrando não confirma. Você não ouve o vídeo: tosse e comando que o código achou só não confirmam se o quadro mostra
+   que é outra coisa (vídeo de arquivo, cena de B-roll). Confirmou um? Procure o par: a mão costuma vir com tosse,
+   silêncio ou frase repetida por perto. Vale também o que você vir em qualquer outra folha, inclusive alguém da
+   equipe parado no fundo, que o código não acha. Em `como_corrigir`, dê o começo e o fim do pedaço a tirar.
 2. **Inserções:** para cada quadro leia a fala embaixo e responda "esta imagem mostra o que a fala diz?". Reprove
    (`broll_sem_relacao`) quando a relação é só com uma palavra solta ou não existe (ventilador numa fala sobre
    emagrecer, xícara numa fala sobre relacionamento, impressora numa fala sobre liderança, criança comendo numa fala

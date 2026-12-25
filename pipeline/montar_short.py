@@ -14,6 +14,7 @@ Uso:
 import argparse, json, os, re, subprocess, sys, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import palavroes
+import bastidor
 
 PONTO_FINAL = ('.', '?', '!')
 FRACAS = {'a','o','as','os','e','de','do','da','dos','das','em','no','na','nos','nas','um','uma','que','para','pra','com','por','se','ao','mas','sem','sua','seu','tua','teu','meu','minha'}
@@ -191,6 +192,11 @@ def main():
         sys.exit('PLANO REJEITADO: tem palavrão na fala (' + ', '.join(f'palavra {i} "{w}"' for i, w in ruins) +
                  '). Tire a frase inteira em "remover" (' + ', '.join(f'[{a}, {b}]' for a, b in frases) +
                  ') ou escolha outro trecho; nunca bipe. Se não for palavrão nesse contexto, ponha o índice em "palavroes_ok".')
+    # Bastidor de gravação (25/12/2026): comando da equipe no meio da fala
+    dirs = bastidor.comandos(orig, [(p['s'], p['e']) for p in pal], idx, sh.get('bastidor_ok', []))
+    if dirs:
+        sys.exit('PLANO REJEITADO: bastidor de gravação na fala (' + ', '.join(f'{a} a {b} "{t}"' for a, b, t in dirs) +
+                 '). Tire em "remover" ou escolha outro trecho; se for fala de verdade, ponha a primeira palavra em "bastidor_ok".')
     texto_ruim = palavroes.nos_textos({k: v for k, v in sh.items() if k not in ('por_que', 'gancho', 'brolls')})
     if texto_ruim:
         sys.exit('PLANO REJEITADO: palavrão no texto do short (' + ', '.join(f'{c}: "{w}"' for c, w in texto_ruim) +

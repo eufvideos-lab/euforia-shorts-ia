@@ -105,7 +105,11 @@ bash instalar.sh   # instala Remotion e OpenCV (~15 s)
    - **Trava de saída (11/12/2026, erros que a Revisão IA mais pegou).** Para cada short rode
      `python3 longos/juiz.py examinar "<arquivo em saida/>" pedidos/<id-curto>/juiz_<n> --modelo short --memoria pedidos/<id-curto>/memoria.json --sem-transcrever`
      e leia `juiz_<n>/evidencias.json`. Refaça aquele short (até 2 vezes) se tiver: item "reprova", `trilha_alta`,
-     `audio_ruim` (o `produzir.py` já nivela em -14 LUFS; se ainda acusar, baixe a música) ou `tela_preta`. Olhe também
+     `audio_ruim` (o `produzir.py` já nivela em -14 LUFS; se ainda acusar, baixe a música) ou `tela_preta`.
+     **Bastidor (25/12/2026) nunca vai para entrega:** abra as folhas do tipo `bastidor` e olhe os três quadros de cada
+     momento. Mão, braço ou pessoa da equipe, equipamento, tosse, pigarro ou comando de gravação = tire o pedaço em
+     `remover` e refaça; se não der, não entregue aquele short e avise no #ia-status. Gesto do próprio cliente não conta.
+     Olhe também
      nos quadros: cartão ou legenda cortada na borda, legenda clara em cima de fundo claro, cartões/capa fora das
      cores da "Identidade shorts (IA)" (com identidade preenchida, nunca a paleta padrão), B-roll em desenho,
      ilustração ou imagem de IA (sai do plano), e o CTA do cliente no fim quando a memória pedir. No log: "Trava de

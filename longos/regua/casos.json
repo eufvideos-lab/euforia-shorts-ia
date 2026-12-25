@@ -55,7 +55,18 @@
   {"id": "valicir-12-0112", "cliente": "Valicir Trebien", "video": "1ivDm9rrkQoioaXH2GO11fc6QRluMUzP0", "revisor": "Lorena", "data": "2026-12-01",
    "itens": [{"minuto": "0:11", "criterio": "frame_solto", "texto": "frame dela pigarreando antes de falar"},
              {"minuto": "3:46", "criterio": "tomada_errada", "texto": "fala 'da próxima vez que pensar em contar' e repete"},
-             {"minuto": "4:02", "criterio": "tomada_errada", "texto": "fala, vai até a câmera e fala tudo de novo em 4:08"}]}
+             {"minuto": "4:02", "criterio": "tomada_errada", "texto": "fala, vai até a câmera e fala tudo de novo em 4:08"}]},
+  {"id": "gustavo-2612", "cliente": "Dr. Gustavo Bonfadini", "video": "12A-Us1TunPk7GiToNzyOXVgpDDZeHOAi", "revisor": "Revisão IA e trava de bastidor", "data": "2026-12-24", "itens": [
+     {"minuto": "0:50", "criterio": "bastidor", "texto": "mão da equipe e pigarro (ninguém tinha visto, só a trava)"},
+     {"minuto": "3:06", "criterio": "bastidor", "texto": "\"Desce um pouco\", tosse e mão da equipe"},
+     {"minuto": "4:40", "criterio": "bastidor", "texto": "mão da equipe"},
+     {"minuto": "7:02", "criterio": "bastidor", "texto": "mão da equipe"},
+     {"minuto": "7:59", "criterio": "bastidor", "texto": "mão da equipe"}]},
+  {"id": "gustavo-2412", "cliente": "Dr. Gustavo Bonfadini", "video": "1QFRX4CFrkYjKLOFPrzVg91btwfl0jeHh", "revisor": "Diretoria", "data": "2026-12-24", "itens": [
+     {"minuto": "5:10", "criterio": "bastidor", "texto": "mão da equipe, tosse e \"E aqui\" repetido"},
+     {"minuto": "7:30", "criterio": "bastidor", "texto": "\"volta um pouquinho\" e mão da equipe"},
+     {"minuto": "8:32", "criterio": "bastidor", "texto": "\"volta um pouquinho\" e mão da equipe"},
+     {"minuto": "11:40", "criterio": "bastidor", "texto": "mão da equipe, \"Oitavo ponto\" repetido"}]}
  ],
  "sem_video": [
   {"id": "valicir-10-2611", "cliente": "Valicir Trebien", "itens": [{"minuto": "2:48", "criterio": "imagem_deitada", "texto": "rosto deitado (girado 90 graus) de 2:48 a 3:35"}], "nota": "o arquivo reprovado não ficou no pedido"}

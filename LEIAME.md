@@ -47,6 +47,13 @@ o `palavras.txt` marca 🚫, `montar_short.py` e `longos/cortar.py` rejeitam o p
 sai, a emenda cai na pausa, nunca bipe), `conferir_fala.py` ouve o corte pronto e barra, `publicacao.py` barra título e
 descrição. Conferir qualquer arquivo: `python3 pipeline/palavroes.py transcricao.json`. Teste: `python3 longos/testes/teste_palavroes.py`.
 
+**Nenhum bastidor de gravação (25/12/2026, regra do Flau):** comando da equipe ("desce um pouco"), tosse, pigarro, mão ou
+pessoa da equipe em quadro, em longo e em short. `pipeline/bastidor.py` procura na fala, no som (YAMNet, em
+`longos/modelos/som`) e na imagem (4 quadros por segundo), de graça e na própria máquina. O `palavras.txt` marca 🎬,
+`montar_short.py` e `longos/cortar.py` rejeitam o plano, `conferir_fala.py` barra o corte e o Juiz recebe folhas próprias
+(antes, no momento, fim). Conferir qualquer vídeo: `python3 pipeline/bastidor.py video.mp4 [palavras.json]`. Teste:
+`python3 longos/testes/teste_bastidor.py`.
+
 ---
 
 # Máquina de Vídeos Longos (formato Padrão)
