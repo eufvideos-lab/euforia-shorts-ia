@@ -110,7 +110,7 @@ CSS = r"""
 html,body{width:1080px;height:1350px;overflow:hidden}
 body{font-family:var(--ft-texto),sans-serif;-webkit-font-smoothing:antialiased}
 .slide{--k:1;width:1080px;height:1350px;position:relative;overflow:hidden;display:flex;flex-direction:column;
-  padding:76px 84px 64px;background:var(--bg);color:var(--tx)}
+  padding:140px 96px 140px;background:var(--bg);color:var(--tx)}
 .claro{--bg:var(--c-claro);--tx:var(--c-tx-claro);--tx2:var(--c-tx2-claro);--d:var(--c-d-claro);--linha:var(--c-linha-claro)}
 .escuro{--bg:var(--c-escuro);--tx:var(--c-tx-escuro);--tx2:var(--c-tx2-escuro);--d:var(--c-d-escuro);--linha:var(--c-linha-escuro)}
 .destaque{--bg:var(--c-destaque);--tx:var(--c-tx-destaque);--tx2:var(--c-tx-destaque);--d:var(--c-tx-destaque);--linha:var(--c-tx-destaque)}
@@ -161,8 +161,8 @@ blockquote{font-size:calc(var(--k)*68px);font-style:var(--italico-citacao);borde
 .foto{position:absolute;inset:0;z-index:0}
 .foto img{width:100%;height:100%;object-fit:cover}
 .capa-foto{padding:0}
-.capa-foto .foto{bottom:auto;height:var(--alt-foto,57%)}
-.capa-foto .bloco{position:absolute;left:0;right:0;bottom:0;top:var(--alt-foto,57%);background:var(--bg);padding:48px 84px 60px;display:flex;flex-direction:column;z-index:2}
+.capa-foto .foto{bottom:auto;height:var(--alt-foto,54%)}
+.capa-foto .bloco{position:absolute;left:0;right:0;bottom:0;top:var(--alt-foto,54%);background:var(--bg);padding:40px 96px 140px;display:flex;flex-direction:column;z-index:2}
 .capa-foto .bloco .corpo{justify-content:flex-start;padding:0}
 .capa-foto h1{font-size:calc(var(--k)*82px)}
 .capa-foto .rot{font-size:22px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--d);margin-bottom:22px}
@@ -210,7 +210,7 @@ def montar_slide(sl, i, n, car, idt, base):
     paras = ''.join(f'<p>{marcar(p)}</p>' for p in (sl.get('texto') if isinstance(sl.get('texto'), list) else [sl.get('texto')] if sl.get('texto') else []))
     extra_cls = ''
     if tipo == 'capa' and foto:
-        alt = sl.get('altura_foto', 57)
+        alt = sl.get('altura_foto', 54)
         sub = f'<p class="sub">{t("subtitulo")}</p>' if sl.get('subtitulo') else ''
         return (f'<div class="slide capa-foto {tema}" style="--alt-foto:{alt}%">{fimg}<div class="bloco">'
                 f'<div class="corpo">{"<div class=rot>" + rot + "</div>" if rot else ""}<h1>{t("titulo")}</h1>{sub}</div>'
@@ -288,6 +288,28 @@ def visao_geral(pngs, destino, titulo):
         im = Image.open(p).convert('RGB').resize((th_w, th_h), Image.LANCZOS)
         folha.paste(im, (gap + (k % cols) * (th_w + gap), 60 + gap + (k // cols) * (th_h + gap)))
     folha.save(destino, quality=88)
+
+
+def _conferir_logo(pasta, idt, saida, grupos):
+    """Monta saida/conferencia-logo.jpg: logo original (esquerda) x recorte do rodapé de cada slide (direita).
+    Olhe: mesma forma, mesmas cores, mesma proporção. Logo recolorida (logo_cor_no_claro) ou ausente vira alerta."""
+    if idt.get('logo_cor_no_claro') and not idt.get('logo'):
+        print('ALERTA logo: versão recolorida da logo (assets/logo-no-claro.png). Confirme com o cliente ou use o arquivo original.')
+    nomes = [idt.get(k) for k in ('logo', 'logo_escuro') if idt.get(k)]
+    if not nomes:
+        print('ALERTA logo: sem logo original; sai o nome do cliente no rodapé. Avise no log.'); return
+    linhas = []
+    for n in nomes:
+        orig = Image.open(os.path.join(pasta, n)).convert('RGBA'); orig.thumbnail((420, 120))
+        fundo = Image.new('RGB', (440, 140), (128, 128, 128)); fundo.paste(orig, (10, 10), orig)
+        linhas.append(fundo)
+    pngs = grupos[0][3]
+    crops = [Image.open(pngs[i]).convert('RGB').crop((80, 1100, 560, 1230)) for i in (1, len(pngs) - 1) if i < len(pngs)]
+    folha = Image.new('RGB', (440 + 500 * len(crops), 150 * max(len(linhas), 1) + 10), (255, 255, 255))
+    for i, l in enumerate(linhas): folha.paste(l, (0, i * 150))
+    for j, c in enumerate(crops): folha.paste(c, (450 + j * 500, 5))
+    folha.save(os.path.join(saida, 'conferencia-logo.jpg'), quality=92)
+    print('Conferir a logo em', os.path.join(saida, 'conferencia-logo.jpg'))
 
 
 def main():
@@ -374,6 +396,12 @@ def main():
                 if f.endswith(('.png', '.txt')): z.write(os.path.join(saida, nome, f), f'{nome}/{f}')
         if os.path.exists(os.path.join(saida, 'roteiros.txt')): z.write(os.path.join(saida, 'roteiros.txt'), 'roteiros.txt')
     os.remove(jobs); os.remove(jobs + '.res')
+
+    # Conferência da logo (21/12/2026): a logo nunca é refeita; vai o arquivo original, só reduzido na mesma proporção.
+    try:
+        _conferir_logo(pasta, idt, saida, grupos)
+    except Exception as e:
+        print('ALERTA logo: não consegui montar a conferência da logo:', e)
     print(f'OK: {len(grupos)} carrossel(is), {len(trabalhos)} slides em {saida}')
     reduz = [f"{os.path.relpath(x['png'], saida)} ({x['k']})" for x in res if x.get('k', 1) < 0.85 and not x.get('estoura')]
     if reduz: print('Texto reduzido para caber (conferir):', ', '.join(reduz))
