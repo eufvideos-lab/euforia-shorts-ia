@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Guia do Onboarding 360</title>
+<meta name="claude:search" content="Guia de treinamento e de condução da reunião de onboarding do Ecossistema 360. A pessoa aprende o produto em seis lições curtas, conduz a reunião passo a passo com tempo e checklist, calcula o cronograma de quatro semanas e consulta respostas prontas.">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<style>
+/*FONTES*/
+:root{color-scheme:light;--preto:#050505;--off:#F2EFEA;--laranja:#FF6518;--brasa:#C2410C;--branco:#fff;--linha:#d9d4cc;--cinza:#5f5a54;--ok:#1b6b3c;--okf:#e2f2e8;--nao:#a92318;--naof:#fbe7e4}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--off);color:var(--preto);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.f{font-family:Archivo,system-ui,sans-serif;font-weight:850;line-height:1.06;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.6vw,38px)}h3{font-size:20px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--laranja);outline-offset:2px}
+.w{max-width:1120px;margin:auto;padding:0 20px}
+header{background:var(--preto);color:var(--off);position:sticky;top:0;z-index:9}
+header .w{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;padding-top:12px;padding-bottom:0}
+header img{height:26px;display:block}
+nav{display:flex;gap:4px;margin-left:auto;overflow-x:auto}
+nav a{color:#c9c3ba;text-decoration:none;font-weight:600;padding:12px 14px;border-bottom:4px solid transparent;white-space:nowrap}
+nav a.on{color:#fff;border-color:var(--laranja)}
+main.w{padding-top:36px;padding-bottom:90px}
+section[hidden]{display:none}
+.bt{background:var(--preto);color:#fff;border:2px solid var(--preto);border-radius:10px;padding:11px 20px;font-weight:700;min-height:48px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.bt.l{background:var(--laranja);border-color:var(--laranja);color:var(--preto)}.bt.v{background:transparent;color:var(--preto)}
+.bt[disabled]{opacity:.35;cursor:default}
+.linha{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.aviso{background:#ffe3d3;padding:12px 16px;border-radius:10px;margin:0 0 24px;font-size:16px}
+.fale{background:var(--preto);color:var(--off);border-radius:14px;padding:20px 22px;font-size:19px;line-height:1.45}
+.fale b{display:block;color:var(--laranja);font-family:Archivo;font-size:16px;margin-bottom:6px}
+.fale p+p{margin-top:10px}
+/* aprender */
+.trilha{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 26px}
+.trilha button{border:0;background:#e2ddd4;border-radius:10px;padding:10px 12px;text-align:left;font-weight:600;font-size:15px;line-height:1.2;min-height:64px}
+.trilha button.feita{background:var(--okf);color:var(--ok)}.trilha button.on{background:var(--preto);color:#fff}
+.licao{background:#fff;border-radius:18px;padding:clamp(20px,4vw,44px)}
+.licao>*+*{margin-top:20px}.licao p.g{font-size:20px;max-width:62ch}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.tres>div{background:var(--off);border-radius:14px;padding:18px}.tres h3{margin-bottom:6px}.tres svg{height:56px;display:block;margin-bottom:12px}
+.cam{display:flex;gap:6px;flex-wrap:wrap;padding:0;list-style:none}
+.cam li{flex:1 1 140px;background:var(--off);padding:16px;border-radius:12px;font-size:16px}
+.cam li b{display:block;font-family:Archivo;font-size:19px;margin-bottom:4px}.cam li:nth-child(2){background:var(--laranja)}.cam li:last-child{background:var(--preto);color:#fff}
+.quiz{border-top:2px solid var(--linha);padding-top:20px}
+.quiz .op{display:grid;gap:10px;margin-top:14px}
+.quiz .op button{background:#fff;border:2px solid #b9b2a7;border-radius:12px;padding:14px 16px;text-align:left;font-weight:600;min-height:48px}
+.quiz .op button.c{background:var(--okf);border-color:var(--ok)}.quiz .op button.e{background:var(--naof);border-color:var(--nao)}
+.ret{min-height:52px;margin-top:12px;font-weight:600}
+.pn{display:grid;gap:10px}.pn>div{display:grid;grid-template-columns:1fr auto;gap:6px 14px;align-items:center;background:var(--off);border-radius:12px;padding:14px 16px}
+.pn .bs{display:flex;gap:8px}.pn button{border:2px solid var(--preto);background:#fff;border-radius:9px;padding:8px 14px;font-weight:700;min-height:44px}
+.pn .r{grid-column:1/-1;font-size:16px;font-weight:600}.pn .c{color:var(--ok)}.pn .e{color:var(--nao)}
+.relogio{font:850 clamp(64px,13vw,120px)/1 Archivo;font-variant-numeric:tabular-nums}
+.ck{display:grid;gap:8px;list-style:none;padding:0}
+.ck label{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;background:var(--off);border-radius:10px;cursor:pointer}
+.ck input{width:24px;height:24px;accent-color:var(--laranja);flex:none}
+.ck label:has(:checked){background:var(--okf)}
+/* call */
+.barra{background:#fff;border-radius:14px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin:20px 0}
+.barra input{border:2px solid #8a837a;border-radius:9px;padding:10px 12px;min-height:46px;width:230px;max-width:100%;font-size:16px}
+.barra .f{font-size:28px;font-variant-numeric:tabular-nums}
+.call{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:start}
+.passos{display:grid;gap:6px;position:sticky;top:84px}
+.passos button{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:10px;font-weight:600;line-height:1.2}
+.passos i{font:850 18px Archivo;width:34px;height:34px;border-radius:50%;background:#e2ddd4;display:grid;place-items:center}
+.passos small{display:block;color:var(--cinza);font-weight:500;font-size:14px}
+.passos .on{background:var(--preto);color:#fff}.passos .on small{color:#c9c3ba}.passos .on i{background:var(--laranja);color:var(--preto)}
+.passos .ok i{background:var(--ok);color:#fff}
+.painel{background:#fff;border-radius:18px;padding:clamp(18px,3vw,34px)}.painel>*+*{margin-top:18px}
+.painel ol{padding-left:24px;display:grid;gap:8px}
+.trava{border-left:0;background:#ffe3d3;border-radius:12px;padding:14px 18px}.trava b{color:var(--brasa)}
+.rede{border:2px solid var(--linha);border-radius:14px}.rede+.rede{margin-top:10px}
+.rede summary{padding:14px 16px;font:800 19px Archivo;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;list-style:none}
+.rede summary::-webkit-details-marker{display:none}
+.rede summary span{margin-left:auto;font:600 15px Inter;color:var(--cinza)}
+.rede[data-s=ok]{border-color:var(--ok)}.rede[data-s=ok] summary span{color:var(--ok)}.rede[data-s=cliente] summary span,.rede[data-s=nos] summary span{color:var(--brasa)}
+.rede div.c{padding:0 16px 16px}.rede div.c>*+*{margin-top:10px}
+.sit{display:flex;gap:8px;flex-wrap:wrap}.sit button{border:2px solid var(--preto);background:#fff;border-radius:9px;padding:8px 14px;font-weight:700;min-height:44px}.sit button[aria-pressed=true]{background:var(--preto);color:#fff}
+textarea{width:100%;border:2px solid #8a837a;border-radius:10px;padding:12px;font-size:16px;min-height:76px;background:#fff}
+.perg{display:grid;gap:14px}.perg label b{display:block}.perg label small{color:var(--cinza);font-size:15px;display:block;margin-bottom:6px}
+#resumo{min-height:360px}
+/* cronograma */
+.sems{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.sem{background:#fff;border-radius:16px;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+.sem .t{background:var(--laranja);padding:16px 18px}.sem .t b{font:850 27px/1.05 Archivo;display:block}.sem .t span{font-weight:600;font-size:15px}
+.sem:nth-child(4) .t{background:var(--preto);color:#fff}
+.sem .m{padding:16px 18px;display:grid;gap:14px;align-content:start;font-size:16px}.sem ul{padding-left:18px}
+.sem .z{padding:14px 18px;background:var(--okf);font-size:15px}
+.dq{background:#fff;border-radius:12px}.dq+.dq{margin-top:10px}.dq summary{padding:15px 18px;font-weight:700;cursor:pointer}.dq p{padding:0 18px 16px;max-width:70ch}
+@media(max-width:860px){.call{grid-template-columns:minmax(0,1fr)}.passos{position:static;display:flex;overflow-x:auto;scroll-snap-type:x proximity}.passos button{flex:0 0 200px}.sems{grid-template-columns:1fr 1fr}.trilha{display:flex;overflow-x:auto}.trilha button{flex:0 0 150px}.tres{grid-template-columns:1fr}nav{margin:0 -20px;padding:0 12px;width:calc(100% + 40px)}}
+@media(max-width:560px){.sems{grid-template-columns:1fr}.pn>div{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style></head><body>
+<header><div class="w"><img src="%LOGOB%" alt="Grupo Euforia"><nav aria-label="Partes do guia"><a href="#aprender">Aprender</a><a href="#call">Na reunião</a><a href="#cronograma">Cronograma</a><a href="#duvidas">Dúvidas</a></nav></div></header>
+<main class="w">
+<section id="s-aprender">
+  <h1>Ecossistema 360: aprenda em 20 minutos</h1>
+  <p style="margin-top:12px;max-width:62ch">Oito lições curtas. No fim, você explica o produto em 1 minuto. Na hora da reunião, use a aba “Na reunião”: ela conduz você passo a passo.</p>
+  <div class="trilha" id="trilha"></div><article class="licao" id="licao" aria-live="polite"></article>
+</section>
+<section id="s-call" hidden>
+  <h1>Reunião de Onboarding, passo a passo</h1>
+  <div class="barra"><label>Cliente <input id="cli" autocomplete="off" placeholder="Nome do cliente"></label><button class="bt l" id="play">Começar o tempo</button><span class="f" id="tempo">00:00</span><span id="ritmo">Reunião de 1h30</span><button class="bt v" id="limpar" style="margin-left:auto">Novo cliente</button></div>
+  <div class="call"><div class="passos" id="passos"></div><article class="painel" id="painel"></article></div>
+</section>
+<section id="s-cronograma" hidden>
+  <h1>4 semanas, 4 palavras: conectar, preparar, testar, ativar</h1>
+  <p style="margin-top:12px;max-width:66ch">A semana só vira quando a linha verde está cumprida. Se algo atrasar, a semana espera. Nunca pule.</p>
+  <div class="sems" id="sems"></div>
+  <h2>Quando cai cada semana?</h2>
+  <p style="margin:8px 0 14px;max-width:66ch">Escolha o dia da reunião. A conta pula fim de semana, feriado nacional e recesso. É só para a sua organização: não passe estas datas ao cliente como promessa.</p>
+  <div class="linha"><label>Dia da reunião <input type="date" id="ini" style="border:2px solid #8a837a;border-radius:9px;padding:10px;min-height:46px;background:#fff"></label></div>
+  <div class="ck" id="datas" style="margin-top:16px"></div>
+</section>
+<section id="s-duvidas" hidden>
+  <h1>O cliente perguntou. E agora?</h1>
+  <p style="margin:12px 0 18px">Respostas prontas, com palavras simples.</p>
+  <input id="busca" type="search" placeholder="Procurar: senha, prazo, WhatsApp..." aria-label="Procurar dúvida" style="width:100%;border:2px solid #8a837a;border-radius:10px;padding:13px 16px;background:#fff;margin-bottom:16px">
+  <div id="dqs"></div>
+</section>
+</main>
+<script>
+/*DADOS*/
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
+const CH='onb360';let st={};
+try{st=JSON.parse(localStorage.getItem(CH))||{}}catch{}
+st=Object.assign({lic:0,feitas:[],passo:0,marcas:{},redes:{},resp:{},nome:'',ini:0,soma:0},window.claude?.hot?.data||{},st);
+const salva=()=>{try{localStorage.setItem(CH,JSON.stringify(st))}catch{}};
+window.claude?.hot?.snapshot?.(()=>st);
+const fale=(...p)=>`<div class="fale"><b>Fale assim</b>${p.map(x=>`<p>“${x}”</p>`).join('')}</div>`;
+const checks=(id,itens)=>`<ul class="ck">${itens.map((t,i)=>`<li><label><input type="checkbox" data-m="${id}-${i}" ${st.marcas[id+'-'+i]?'checked':''}><span>${t}</span></label></li>`).join('')}</ul>`;
+const pend=PRAZOS_APROVADOS?'':'<p class="aviso">Os prazos abaixo são uma proposta e ainda esperam o OK da diretoria.</p>';
+const ic={v:'<svg viewBox="0 0 80 56" aria-hidden="true"><path d="M4 6h72l-5 16H9z" fill="#FF6518"/><path d="M10 24h60v28H10z" fill="#050505"/><path d="M34 30l14 8-14 8z" fill="#F2EFEA"/></svg>',
+a:'<svg viewBox="0 0 80 56" aria-hidden="true"><path d="M6 4h50v30H26L14 44V34H6z" fill="#050505"/><path d="M34 18h40v26h-6v9L56 44H34z" fill="#FF6518"/></svg>',
+c:'<svg viewBox="0 0 80 56" aria-hidden="true"><path d="M12 2h52v52H12z" fill="#050505"/><path d="M20 12h36v7H20zM20 24h28v7H20zM20 36h18v7H20z" fill="#FF6518"/></svg>'};
+
+/* ---------- aprender ---------- */
+const LIC=[
+{t:'O que é',h:`<h2>É como cuidar de uma loja</h2><p class="g">Uma loja boa tem três coisas: uma vitrine que chama, alguém que atende na porta e um caderno com o nome dos clientes. O Ecossistema 360 faz isso na internet.</p>
+<div class="tres"><div>${ic.v}<h3>Conteúdo é a vitrine</h3><p>O cliente grava. A gente transforma em vídeos, shorts, carrosséis e textos.</p></div><div>${ic.a}<h3>Assistente é o atendente</h3><p>Ele responde no Instagram e no WhatsApp, apresenta o produto e marca a reunião.</p></div><div>${ic.c}<h3>CRM é o caderno</h3><p>Mostra quem chegou, o que conversou e quem marcou reunião.</p></div></div>
+<p class="g"><strong>E ainda tem a escola:</strong> a Formação Legado Digital, com as aulas do cliente. No onboarding, ele recebe um login só, que abre o CRM e a escola.</p>
+${fale('Você grava. O nosso sistema publica, responde quem se interessa e marca a reunião.')}`,
+q:['O cliente pergunta: “CRM é o quê?”. Qual é a melhor resposta?',['É um software de gestão de relacionamento.','É o caderno dos seus clientes: mostra quem chegou, a conversa e a reunião marcada.','É onde a gente posta os vídeos.'],1,'Fale do que ele ganha, com palavras do dia a dia.']},
+{t:'O caminho',h:`<h2>Toda rede leva para o Instagram. O Instagram leva para o WhatsApp.</h2><p class="g">Guarde este caminho. Se você souber contar essa história, você sabe o produto.</p>
+<ol class="cam"><li><b>Redes</b>YouTube, TikTok, LinkedIn e blog chamam a pessoa</li><li><b>Instagram</b>Ela comenta uma palavra e o assistente responde</li><li><b>WhatsApp</b>Quem quer avançar tira as dúvidas</li><li><b>Reunião</b>O assistente marca na agenda</li><li><b>CRM</b>Tudo fica anotado</li></ol>
+${fale('A Marina vê o seu vídeo e comenta QUERO. Na mesma hora ela recebe uma mensagem, conversa, vai para o WhatsApp e sai com a reunião marcada. Você só aparece para fechar.')}`,
+q:['Onde a conversa começa?',['No WhatsApp','No YouTube','No Instagram, quando a pessoa comenta ou responde'],2,'O post convida, a pessoa comenta, e o assistente começa a conversa.']},
+{t:'O que sai no mês',h:`<h2>Um vídeo vira conteúdo para todas as redes</h2><p class="g">O cliente grava 4 vídeos por mês. De cada vídeo saem 3 shorts, 1 carrossel e 1 texto.</p>
+<div class="tres" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${MES.map(x=>`<div><h3>${x[0]} ${x[1]}</h3><p>Vai para: ${x[2]}</p></div>`).join('')}</div>
+<p class="g"><strong>Para lembrar:</strong> o short é um só, mas aparece em três lugares: Reels, Shorts do YouTube e TikTok. No Instagram, ele sempre vai com capa.</p>
+${fale('Você grava 4 vídeos por mês. Cada vídeo vira 3 shorts, 1 carrossel e 1 texto. Assim, uma gravação aparece em todas as suas redes.')}`,
+q:['Quantos shorts saem em um mês?',['4','12','3'],1,'São 4 vídeos, com 3 shorts de cada um.']},
+{t:'As 4 semanas',h:`<h2>Conectar, preparar, testar, ativar</h2>${pend}<p class="g">É como abrir a loja. Primeiro as chaves, depois a arrumação, depois um ensaio, e só então a porta abre.</p>
+<ol class="cam" style="counter-reset:s">${SEMANAS.map(s=>`<li style="background:var(--off);color:inherit"><b>${s.n}. ${s.nome}</b>${s.frase}</li>`).join('')}</ol>
+<p class="g"><strong>A regra de ouro:</strong> a semana só vira quando o que fecha aquela semana está feito. Sem vídeo gravado, não existe semana 3.</p>
+${fale('São quatro semanas: conectar, preparar, testar e ativar. A gente só passa para a próxima quando a anterior está pronta. Assim nada vai ao ar pela metade.')}`,
+q:['O cliente não gravou o vídeo na semana 2. O que você faz?',['Vou para a semana 3 e gravo depois.','Fico na semana 2 e combino a gravação com ele.','Prometo que vai dar tempo.'],1,'A semana espera. É isso que protege o cliente e protege você.']},
+{t:'As 6 redes',h:`<h2>O que pedir em cada rede</h2><p class="g">Você não precisa decorar. Na reunião, o guia mostra o passo a passo de cada uma. Aqui, só entenda o que cada rede pede.</p>
+<div class="tres">${REDES.map(r=>`<div><h3>${r.nome}</h3><p>${r.precisa}</p></div>`).join('')}</div>
+<p class="g"><strong>Senha:</strong> o cliente digita no aparelho dele. Nunca peça senha no grupo e nunca anote.</p>
+${fale('Agora a gente liga as suas redes juntos. Você entra na sua conta aí, e eu vou te dizendo onde tocar.')}`,
+q:['O cliente escreveu: “vou te passar a senha aqui no grupo”. Você responde:',['Pode mandar.','Não precisa. Você mesmo digita aí no seu aparelho, e eu te guio.','Manda no meu número pessoal.'],1,'Senha fica com o cliente. Sempre.']},
+{t:'Se a conexão cair',h:`<h2>A conexão pode cair. O cliente precisa saber desde já.</h2><p class="g">É como o aplicativo do banco, que de vez em quando pede para você entrar de novo. É uma segurança das próprias redes e vai acontecer mais de uma vez.</p>
+<div class="tres"><div><h3>Por que cai</h3><ul>${RECONEXAO.motivos.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h3>O que para nessa rede</h3><ul>${RECONEXAO.para.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><h3>Quem faz o quê</h3><ul><li>Você avisa e guia</li><li>O cliente entra na conta dele</li><li>Você confere no CRM</li></ul></div></div>
+${fale('De vez em quando uma rede pede para entrar de novo. É normal, é a segurança dela. Quando acontecer, eu te aviso no grupo e a gente reconecta junto. Sem a conexão, a gente não consegue postar nem ajustar nada nessa rede.')}
+<h3>Caiu? Faça nesta ordem</h3><ol><li>Abra a tela <strong>Conexões</strong> do CRM. Ela mostra qual rede caiu, quem resolve e quantas publicações estão esperando.</li><li>Copie a mensagem abaixo (o CRM também tem um “Aviso para o cliente” pronto), troque o nome da rede e envie pelo painel, na aba Conversas.</li><li>Guie o cliente. O passo a passo de cada rede está na aba “Na reunião”, passo 4.</li><li>Confira se a conta é a certa e clique em <strong>Já entrou de novo</strong>.</li><li>Avise o cliente no grupo que voltou e que as publicações guardadas seguem.</li></ol><p><strong>Não prometa</strong> que nunca cai, nem a hora exata em que volta.</p>
+<textarea id="recon" readonly rows="9">Olá, [nome]! Tudo bem?
+
+O [nome da rede] pediu para entrar na conta de novo. É uma segurança da própria rede, como combinamos na nossa reunião.
+
+Enquanto isso, as postagens e os ajustes nessa rede ficam em pausa. Qual é o melhor horário hoje para a gente reconectar junto?
+
+Érica, time de suporte, Grupo Euforia</textarea><button class="bt" data-copia="recon">Copiar mensagem</button>`,
+q:['O Instagram do cliente caiu e tem post para sair hoje. O que você faz primeiro?',['Espero ele perceber.','Peço a senha dele para resolver mais rápido.','Aviso o cliente e reconecto junto com ele.'],2,'Sem conexão não tem post nem ajuste. Avise logo, e a senha continua só com ele.']},
+{t:'O que prometer',h:`<h2>Pode ou não pode dizer?</h2><p class="g">Toque na sua resposta. Estas oito frases evitam quase todo problema com cliente.</p><div class="pn" id="pn"></div>`},
+{t:'Treino',h:`<h2>Explique o produto em 1 minuto</h2><p class="g">Aperte começar e fale em voz alta, como se o cliente estivesse na sua frente. Depois marque o que você falou.</p>
+<div class="relogio" id="min">1:00</div><button class="bt l" id="treinar">Começar</button>
+<h3>Você falou sobre…</h3>${checks('t',['O cliente grava, e o sistema faz o resto','A pessoa comenta e o assistente responde','Do Instagram, ela vai para o WhatsApp','A reunião fica marcada','Tudo aparece no CRM','São 4 semanas: conectar, preparar, testar, ativar'])}
+<p class="g">Marcou os seis? Você está pronto para a reunião. Faltou algum? Volte na lição e tente de novo.</p>`}
+];
+const PN=[['Quem comentar a palavra no post recebe uma resposta no direct.',1,'Pode. É assim que a conversa começa.'],['Quem curtir a sua foto recebe mensagem.',0,'O Instagram não avisa os sistemas sobre curtidas. Diga: “o post convida a pessoa a comentar”.'],['A sua equipe pode assumir a conversa.',1,'Pode. O assistente chama uma pessoa quando combinarmos.'],['Dia 15 está tudo ligado.',0,'Não prometa data de ativação. Diga: “a gente passa de semana quando a anterior está pronta”.'],['Você vai ter 30 reuniões por mês.',0,'Não prometa resultado. Diga: “ninguém que se interessar fica sem resposta”.'],['Você acompanha tudo no CRM.',1,'Pode. Conversa e reunião ficam lá.'],['Dá para mandar mensagem para toda a sua lista de contatos.',0,'Disparo em massa derruba o número. O assistente responde quem chama.'],['É uma pessoa que responde.',0,'Nunca. Diga: “é o assistente automático da sua conta, e ele chama a sua equipe quando precisa”.']];
+function aprender(){
+ $('trilha').innerHTML=LIC.map((l,i)=>`<button data-l="${i}" class="${i==st.lic?'on':st.feitas.includes(i)?'feita':''}" ${i==st.lic?'aria-current="step"':''}>${i+1}. ${l.t}${st.feitas.includes(i)?' ✓':''}</button>`).join('');
+ const l=LIC[st.lic];
+ $('licao').innerHTML=l.h+(l.q?`<div class="quiz"><h3>${l.q[0]}</h3><div class="op">${l.q[1].map((o,i)=>`<button data-o="${i}">${o}</button>`).join('')}</div><p class="ret" id="ret" role="status"></p></div>`:'')+`<div class="linha"><button class="bt v" data-ir="-1" ${st.lic?'':'disabled'}>Voltar</button><button class="bt l" data-ir="1">${st.lic<LIC.length-1?'Entendi, próxima':'Ir para a reunião'}</button></div>`;
+ if($('pn'))$('pn').innerHTML=PN.map((p,i)=>`<div><span>“${p[0]}”</span><span class="bs"><button data-pn="${i}" data-v="1">Pode</button><button data-pn="${i}" data-v="0">Não pode</button></span></div>`).join('');
+}
+let tt;
+$('s-aprender').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.l){st.lic=+d.l;salva();aprender()}
+ else if(d.o){const q=LIC[st.lic].q,c=+d.o==q[2];b.className=c?'c':'e';$('ret').textContent=(c?'Isso! ':'Quase. Tente outra. ')+(c?q[3]:'')}
+ else if(d.copia)copia($(d.copia).value,b);
+ else if(d.pn){const p=PN[d.pn],c=+d.v==p[1],r=b.closest('.pn>div');r.querySelector('.r')?.remove();r.insertAdjacentHTML('beforeend',`<span class="r ${c?'c':'e'}">${c?'Certo. ':'Cuidado. '}${p[2]}</span>`)}
+ else if(d.ir){clearInterval(tt);if(d.ir>0&&!st.feitas.includes(st.lic))st.feitas.push(st.lic);if(d.ir>0&&st.lic==LIC.length-1){salva();location.hash='call';aprender();return}st.lic+=+d.ir;salva();aprender();scrollTo({top:0})}
+ else if(b.id=='treinar'){clearInterval(tt);let s=60;b.textContent='Começar de novo';$('min').textContent='1:00';tt=setInterval(()=>{s--;if(!$('min'))return clearInterval(tt);$('min').textContent='0:'+String(s).padStart(2,'0');if(!s)clearInterval(tt)},1000)}
+};
+
+/* ---------- na reunião ---------- */
+const SIT={ok:'Conectada',cliente:'Falta o cliente',nos:'Falta a Euforia',nao:'Não vai usar'};
+const n=()=>esc(st.nome.trim()||'[nome]');
+const PAS=[
+{t:'Antes da reunião',m:0,s:'No dia anterior',h:()=>`<h2>Antes da reunião</h2><p>Marque tudo antes de o cliente entrar.</p>${checks('p0',['Abri a ficha do cliente e li o formulário dele','O cliente já está cadastrado no CRM, e pedi o link de acesso dele à diretoria','Coloquei o nome, a foto e o produto dele na apresentação','Pedi para ele deixar o celular e o computador por perto','Pedi para ele providenciar um número novo de WhatsApp, só para a automação','Li a lição “O que prometer”'])}
+<h3>Mensagem para o cliente se preparar</h3><p>Copie e envie pelo painel, na aba Conversas.</p><textarea id="prep" readonly rows="9">Olá, ${n()}! Tudo bem?
+
+Para a nossa Reunião de Onboarding, deixe por perto:
+
+• O celular e o computador, com as suas redes abertas
+• Um número novo de WhatsApp, só para o atendimento automático (não use o seu pessoal)
+• Fotos suas e a sua logo
+
+Vamos ligar tudo juntos, passo a passo. Você não precisa preparar mais nada.
+
+Érica, time de suporte, Grupo Euforia</textarea><button class="bt" data-copia="prep">Copiar mensagem</button><h3>Apresentação: o modelo é igual para todos</h3><div class="tres" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div><h3>Você só muda</h3><ul><li>O nome do cliente</li><li>A foto dele, em alta</li><li>O produto escolhido</li></ul></div><div><h3>Nunca muda</h3><ul><li>As entregas</li><li>O cronograma</li><li>Os acessos: CRM e escola</li><li>Conectar as redes</li><li>O aviso de reconexão</li></ul></div></div><ol><li>Abra a apresentação e clique em <strong>Preparar para o cliente</strong>, na primeira tela.</li><li>Clique em <strong>Novo cliente</strong> para apagar o anterior.</li><li>Preencha o nome e o produto, escolha a foto e clique em Pronto.</li></ol><p>Você passa as telas com as setas do teclado.</p><a class="bt l" target="_blank" rel="noopener" href="${esc(location.hostname.endsWith('grupoeuforia.com.br')?APRESENTACAO.slug+'?cliente='+encodeURIComponent(st.nome):APRESENTACAO.previa)}">Abrir a apresentação</a>`},
+{t:'Boas-vindas',m:5,tl:'1 a 4',h:()=>`<h2>Boas-vindas</h2><ol><li>Abra a apresentação na primeira tela.</li><li>Agradeça e diga o que vai acontecer hoje.</li><li>Pergunte: “o que faria você dizer que valeu a pena?”. Anote a resposta.</li></ol>
+${fale(`${n()}, que bom ter você aqui. Hoje a gente vai fazer três coisas: mostrar o caminho, ligar as suas redes e ensinar o assistente a falar do seu produto.`)}
+<label><b>O que faria valer a pena para ele</b><textarea data-r="meta" id="r-meta">${esc(st.resp.meta||'')}</textarea></label>${checks('p1',['O cliente sabe o que vai acontecer hoje','Anotei o que faria valer a pena'])}`},
+{t:'Mostrar o caminho',m:10,tl:'5 a 9',h:()=>`<h2>Mostrar o caminho</h2><ol><li>Use a comparação da loja: vitrine, atendente e caderno.</li><li>Conte a história da Marina com a simulação do celular na tela.</li><li>Mostre a tela “O que você recebe” e leia as 6 entregas.</li><li>Na tela seguinte, explique o mês: 4 vídeos, 12 shorts, 4 carrosséis e 4 textos.</li><li>Peça para o cliente explicar com as palavras dele.</li></ol>
+${fale('A Marina vê o seu vídeo e comenta QUERO. O assistente responde na hora, tira as dúvidas dela e marca a reunião. Você acompanha tudo no CRM.','Agora me conta: como você explicaria isso para um amigo?')}
+${checks('p2',['Mostrei a simulação','O cliente explicou com as palavras dele','Mostrei as 6 entregas e o que sai em um mês'])}<div class="trava"><b>Se ele perguntar de curtida:</b> diga que o post convida a pessoa a comentar, e aí a conversa começa.</div>`},
+{t:'Cronograma',m:15,tl:'10 a 12',h:()=>`<h2>Cronograma: a parte mais importante</h2>${pend}<ol><li>Mostre as 4 semanas, uma por vez.</li><li>Em cada uma, diga a parte dele e a nossa parte.</li><li>Explique a regra: a semana só vira quando a anterior está pronta.</li><li>Combine agora o dia da gravação e a Reunião de Teste.</li></ol>
+${fale('São quatro semanas: conectar, preparar, testar e ativar.','Hoje a gente começa a primeira. A sua parte mais importante é gravar. Que dia da semana é melhor para você?')}
+<label><b>Dia e hora da gravação</b><textarea data-r="grava" id="r-grava" style="min-height:52px">${esc(st.resp.grava||'')}</textarea></label><label><b>Dia e hora da Reunião de Teste</b><textarea data-r="teste" id="r-teste" style="min-height:52px">${esc(st.resp.teste||'')}</textarea></label>
+${checks('p3',['O cliente repetiu as 4 palavras','Ele sabe qual é a parte dele','A gravação está marcada','A Reunião de Teste está marcada'])}<div class="trava"><b>Se ele pedir a data de tudo ligado:</b> “Cada semana depende da anterior, e o Instagram passa por uma liberação da própria Meta. Eu te aviso a cada etapa vencida.”</div>`},
+{t:'Acessos e redes',m:30,tl:'13 a 17',h:()=>`<h2>Primeiro os acessos, depois as redes</h2><h3>1. Entregue o acesso: um login só para CRM e escola</h3><p><strong>CRM:</strong> onde ele conecta as redes e vê conversas, contatos e reuniões. <strong>Escola:</strong> onde ficam as aulas dele.</p>${ESCOLA_PRONTA?'':'<p class="aviso">A escola já está no ar, mas ainda não envie o acesso ao cliente. Espere o aviso da diretoria.</p>'}<ol><li>Antes da reunião, peça para a diretoria gerar o link pessoal do cliente. O link vale 14 dias e funciona uma vez só.</li><li>O cliente abre o link no aparelho dele, cria uma senha com 8 caracteres ou mais e toca em <strong>Criar senha e entrar</strong>.</li><li>Peça para ele abrir o CRM e depois a escola, que no menu se chama <strong>Legado Digital</strong>.</li><li>Nas próximas vezes, ele entra em <strong>grupoeuforia.com.br/entrar</strong>, no botão Entrar.</li><li>A senha é só dele. Não peça e não mande no grupo.</li></ol>${fale('Você tem um login só, que abre dois lugares. O CRM é o seu painel do dia a dia, e a escola é onde ficam as suas aulas. Vamos entrar agora?')}<h3>2. Conecte as redes, uma por vez</h3><p>${CRM_PRONTO?'':'</p><p class="aviso">O CRM ainda está em construção. Treine com este passo, mas só faça com cliente depois do aviso da diretoria.</p><p>'}No CRM, abra a tela <strong>Conexões</strong>. Aqui no guia, toque em cada rede para ver o passo a passo e marque como ficou.</p>${REDES.map(r=>{const s=st.redes[r.id]||'';return `<details class="rede" data-rede="${r.id}" data-s="${s}" ${st.aberta==r.id?'open':''}><summary>${r.nome}<span>${SIT[s]||'Abrir'}</span></summary><div class="c"><p><strong>Precisa de:</strong> ${r.precisa}</p><ol>${r.passos.map(p=>`<li>${p}</li>`).join('')}</ol><div class="trava"><b>Travou?</b> ${r.trava}</div><p><strong>Como ficou?</strong></p><div class="sit">${Object.entries(SIT).map(([k,v])=>`<button data-sit="${k}" aria-pressed="${s==k}">${v}</button>`).join('')}</div></div></details>`}).join('')}
+<div class="trava"><b>Regra dos 5 minutos:</b> não resolveu em 5 minutos? Marque quem falta e vá para a próxima. A reunião não para por causa de uma rede.</div><h3>Antes de sair deste passo: avise que a conexão pode cair</h3><p>Mostre a tela 17 da apresentação. Este aviso é obrigatório.</p>${fale('De vez em quando uma rede vai pedir para entrar de novo. É normal. Eu te aviso no grupo, você entra na sua conta e a gente reconecta. Sem a conexão, a gente não consegue postar nem ajustar nada nessa rede. Combinado?')}${checks('p4',['As 6 redes têm uma situação marcada','Nenhuma senha foi passada para mim','O cliente sabe que a conexão pode cair e que ele precisa reconectar. No CRM, marquei “O cliente já sabe”','Ele entrou no CRM','Ele entrou na escola','O WhatsApp é um número novo, e o cliente entendeu o risco'])}`},
+{t:'Ensinar o assistente',m:20,tl:'18 a 20',h:()=>`<h2>Ensinar o assistente</h2><p>Faça as 8 perguntas e escreva do jeito que o cliente fala. O assistente aprende com isto. As perguntas estão na mesma ordem da tela <strong>Assistente</strong> do CRM.</p>${fale('Faz de conta que o assistente é um funcionário novo, no primeiro dia. O que ele precisa saber para falar bem do seu produto?')}
+<div class="perg">${PERGUNTAS.map((p,i)=>`<label><b>${i+1}. ${p[0]}</b><small>${p[1]}</small><textarea data-r="q${i}" id="r-q${i}">${esc(st.resp['q'+i]||'')}</textarea></label>`).join('')}<label><b>A palavra do convite</b><small>A palavra que a pessoa comenta no post. Curta e fácil: QUERO, MÉTODO, AULA</small><textarea data-r="palavra" id="r-palavra" style="min-height:52px">${esc(st.resp.palavra||'')}</textarea></label><label><b>Quem vai atender na empresa dele</b><small>Nome e e-mail de cada pessoa. Ela recebe um acesso de atendente, sem mexer nas redes nem no assistente</small><textarea data-r="atend" id="r-atend" style="min-height:52px">${esc(st.resp.atend||'')}</textarea></label><label><b>Dias e horários para reunião</b><small>Quando o assistente pode marcar</small><textarea data-r="agenda" id="r-agenda" style="min-height:52px">${esc(st.resp.agenda||'')}</textarea></label></div>
+<button class="bt" data-copiaresp>Copiar as respostas</button><p>No CRM: cole cada resposta na tela <strong>Assistente</strong> e clique em Salvar. A palavra vai em <strong>Criar palavra de convite</strong>. Os horários vão na tela <strong>Agenda</strong>, em Mudar horários.</p><div class="trava"><b>Ele não sabe responder?</b> Pergunte: “o que você disse para o último cliente que fechou?”. Escreva a resposta dele.</div>${checks('p5',['As 8 perguntas têm resposta','A palavra do convite está escolhida','Anotei nome e e-mail de quem atende quando o assistente chamar'])}`},
+{t:'Combinados',m:10,tl:'21 a 23',h:()=>`<h2>Combinados e despedida</h2><ol><li>Leia em voz alta o que falta da parte dele.</li><li>Confirme o dia da gravação e da Reunião de Teste.</li><li>Pergunte o que ele está achando do Grupo Euforia.</li><li>Agradeça e encerre.</li></ol>
+${fale('Para fechar: a gente já ligou o que dava hoje. Falta a sua parte, que vou mandar por escrito no grupo. O próximo passo é a semana de preparar.','O que você está achando do Grupo Euforia até agora?')}${checks('p6',['Li o que falta da parte dele','Ele confirmou a gravação e a Reunião de Teste','Perguntei o que ele está achando'])}`},
+{t:'Depois da reunião',m:0,s:'No mesmo dia',h:()=>`<h2>Depois da reunião</h2><p>Faça no mesmo dia, enquanto está fresco. O resumo abaixo já saiu do que você marcou.</p><h3>Resumo para o grupo</h3><textarea id="resumo">${esc(resumo())}</textarea><button class="bt l" data-copia="resumo">Copiar resumo</button>
+${checks('p7',['Li o resumo e enviei pelo painel, na aba Conversas','Preenchi a tela Assistente do CRM e deixei o assistente desligado','Conferi os 12 itens da lista “Implantação”, na tela Hoje do CRM','Montei o mês na tela Conteúdo, no botão “Montar o mês”, assim que os quatro assuntos foram definidos','Cada rede com “Falta a Euforia” virou um card no painel','A gravação e a Reunião de Teste estão na agenda'])}<div class="trava"><b>Algo deu erro?</b> Escreva só: “deu erro, a diretoria está resolvendo”. O Escritório cuida da parte técnica.</div>`}
+];
+function lista(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a.at(-1)}
+function resumo(){const g=k=>REDES.filter(r=>st.redes[r.id]==k).map(r=>r.nome),o=g('ok'),c=g('cliente'),e=g('nos'),L=[`Olá, ${st.nome.trim()||'[nome]'}! Obrigada pela reunião de hoje.`];
+ const ac=[st.marcas['p4-3']&&'ao CRM',st.marcas['p4-4']&&'à escola'].filter(Boolean);if(ac.length)L.push(`Você já tem acesso ${lista(ac)}.`);
+ if(o.length)L.push(`O que já está conectado: ${lista(o)}.`);
+ const f=c.map(x=>{const r=REDES.find(r=>r.nome==x);return `• ${x}: ${r.curto.toLowerCase().replace('editor','Editor').replace('tiktok','TikTok')}`});if(!st.marcas['p4-3'])f.push('• CRM: fazer o primeiro acesso');if(!st.marcas['p4-4'])f.push('• Escola: fazer o primeiro acesso');f.push('• Fotos suas e a sua logo, se ainda não mandou');
+ L.push('O que falta da sua parte:\n'+f.join('\n'));
+ L.push(`Com a gente: ${e.length?`cuidar de ${lista(e)} e `:''}ensinar o assistente com tudo o que você contou.`);
+ L.push('Um lembrete: de vez em quando uma rede pede para entrar na conta de novo. Quando isso acontecer, a gente avisa aqui e reconecta com você. Sem a conexão, as postagens e os ajustes nessa rede ficam em pausa.');
+ const d=[];if(st.resp.grava?.trim())d.push('• Gravação: '+st.resp.grava.trim());if(st.resp.teste?.trim())d.push('• Reunião de Teste: '+st.resp.teste.trim());if(d.length)L.push('Combinamos:\n'+d.join('\n'));
+ L.push('O próximo passo é a semana de preparar: você aprova os perfis e grava o primeiro vídeo.','Qualquer dúvida, é só chamar aqui.\n\nÉrica, time de suporte, Grupo Euforia');return L.join('\n\n')}
+const cheio=i=>{const k=Object.keys(st.marcas).filter(x=>x.startsWith(`p${i}-`)&&st.marcas[x]).length;return k&&k>=(PAS[i].h().match(/data-m="p/g)||[]).length};
+function passos(){let a=0;$('passos').innerHTML=PAS.map((p,i)=>{a+=p.m;return `<button data-p="${i}" class="${i==st.passo?'on':''} ${cheio(i)?'ok':''}" ${i==st.passo?'aria-current="step"':''}><i>${cheio(i)?'✓':i}</i><span>${p.t}<small>${p.s||p.m+' min · até '+a+' min'}</small></span></button>`}).join('')}
+function call(){passos();$('painel').innerHTML=PAS[st.passo].h().replace('</h2>',`</h2>${PAS[st.passo].tl?`<p><strong>Na apresentação: telas ${PAS[st.passo].tl}</strong></p>`:''}`)+`<div class="linha"><button class="bt v" data-pp="-1" ${st.passo?'':'disabled'}>Voltar</button><button class="bt l" data-pp="1" ${st.passo<PAS.length-1?'':'disabled'}>Próximo passo</button></div>`}
+function vai(i){st.passo=i;salva();call();const y=$('passos').getBoundingClientRect().top+scrollY-90;if(scrollY>y)scrollTo({top:y});if(innerWidth<861)$('passos').children[i].scrollIntoView({inline:'center',block:'nearest'})}
+async function copia(txt,b){const o=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copiado ✓'}catch{b.textContent='Selecione o texto e copie'}setTimeout(()=>b.textContent=o,2200)}
+$('s-call').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.p)vai(+d.p);else if(d.pp)vai(st.passo+ +d.pp);
+ else if(d.sit){const r=b.closest('.rede').dataset.rede;st.redes[r]=d.sit;st.aberta=REDES[REDES.findIndex(x=>x.id==r)+1]?.id||'';salva();const y=scrollY;call();scrollTo({top:y})}
+ else if(d.copia)copia($(d.copia).value,b);
+ else if('copiaresp'in d)copia(PERGUNTAS.map((p,i)=>`${p[0]}\n${st.resp['q'+i]||'(sem resposta)'}`).concat(`Palavra do convite\n${st.resp.palavra||'(sem resposta)'}`,`Quem vai atender\n${st.resp.atend||'(sem resposta)'}`,`Dias e horários para reunião\n${st.resp.agenda||'(sem resposta)'}`).join('\n\n'),b);
+ else if(b.id=='play'){if(st.ini){st.soma+=Date.now()-st.ini;st.ini=0}else st.ini=Date.now();salva();tique()}
+ else if(b.id=='limpar'){if(b.dataset.c){Object.assign(st,{passo:0,redes:{},resp:{},nome:'',ini:0,soma:0,aberta:''});for(const k in st.marcas)if(k[0]=='p')delete st.marcas[k];salva();$('cli').value='';delete b.dataset.c;b.textContent='Novo cliente';call();tique()}else{b.dataset.c=1;b.textContent='Apagar tudo? Toque de novo';setTimeout(()=>{delete b.dataset.c;b.textContent='Novo cliente'},3500)}}
+};
+document.addEventListener('change',e=>{const m=e.target.dataset.m;if(m){st.marcas[m]=e.target.checked;salva();if(m[0]=='p')passos()}});
+document.addEventListener('input',e=>{const r=e.target.dataset.r;if(r){st.resp[r]=e.target.value;salva()}});
+$('cli').value=st.nome;$('cli').oninput=e=>{st.nome=e.target.value;salva();call()};
+function tique(){const s=Math.floor((st.soma+(st.ini?Date.now()-st.ini:0))/1000),m=Math.floor(s/60);$('tempo').textContent=String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');$('play').textContent=st.ini?'Pausar':s?'Continuar':'Começar o tempo';
+ let a=0;for(let i=0;i<=st.passo;i++)a+=PAS[i].m;$('ritmo').textContent=!s?'Reunião de 1h30':PAS[st.passo].m&&m>=a?`Passou do tempo deste passo. Vá fechando.`:PAS[st.passo].m?`Faltam ${a-m} min para fechar este passo`:'';}
+setInterval(()=>st.ini&&tique(),1000);
+
+/* ---------- cronograma ---------- */
+const FER=['2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-27','2027-09-07','2027-10-12','2027-11-02','2027-11-15'];
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const util=d=>{const i=iso(d);return d.getDay()%6&&!FER.includes(i)&&!(i>='2026-12-23'&&i<='2026-12-27')&&!(i>='2026-12-31'&&i<='2027-01-03')};
+function soma(d,k){d=new Date(d);while(!util(d))d.setDate(d.getDate()+1);for(;k>1;k--)do d.setDate(d.getDate()+1);while(!util(d));return d}
+const br=d=>d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+$('sems').innerHTML=SEMANAS.map(s=>`<div class="sem"><div class="t"><b>${s.n}. ${s.nome}</b><span>Dia útil ${s.dias[0]} ao ${s.dias[1]}</span></div><div class="m"><p>${s.frase}</p><div><strong>Parte do cliente</strong><ul>${s.cliente.map(x=>`<li>${x}</li>`).join('')}</ul></div><div><strong>Nossa parte</strong><ul>${s.nos.map(x=>`<li>${x}</li>`).join('')}</ul></div></div><div class="z"><strong>Só vira quando:</strong> ${s.fecha}</div></div>`).join('');
+if(!PRAZOS_APROVADOS)$('sems').insertAdjacentHTML('beforebegin','<p class="aviso" style="margin:18px 0 0">Prazos em proposta, esperando o OK da diretoria.</p>');
+$('sems').insertAdjacentHTML('afterend','<p style="margin:0 0 34px;max-width:70ch"><strong>Depois das 4 semanas</strong> começa a rotina: todo mês saem 4 vídeos, 12 shorts, 4 carrosséis e 4 textos, com o sistema funcionando. Se a conexão de uma rede cair, avise o cliente e reconecte com ele no mesmo dia, se ele puder.</p>');
+function datas(){const v=$('ini').value;if(!v)return $('datas').innerHTML='';const[a,m,d]=v.split('-').map(Number),b=new Date(a,m-1,d);$('datas').innerHTML=(util(b)?'':'<p class="aviso" style="margin:0">Este dia não é útil. A conta começa no próximo dia útil.</p>')+SEMANAS.map(s=>`<div style="background:#fff;border-radius:10px;padding:12px 16px"><strong>${s.n}. ${s.nome}:</strong> ${br(soma(b,s.dias[0]))} a ${br(soma(b,s.dias[1]))}</div>`).join('')}
+$('ini').onchange=datas;$('ini').value=iso(soma(new Date(),1));datas();
+
+/* ---------- dúvidas ---------- */
+const DQ=[['Isso é um robô?','É o assistente automático da sua conta. Ele responde na hora, com as informações que você aprovou, e chama a sua equipe quando precisa.'],
+['Quando fica tudo pronto?','São quatro semanas de trabalho: conectar, preparar, testar e ativar. A gente passa para a próxima quando a anterior está pronta, e eu te aviso a cada etapa vencida. (Nunca dê a data de ativação.)'],
+['Por que o Instagram pode demorar mais?','O Instagram passa por uma liberação da própria Meta, a dona do aplicativo. A gente acompanha e avisa assim que sair.'],
+['E quem só curtiu ou começou a seguir?','O Instagram não avisa os sistemas sobre isso. Por isso todo post convida a pessoa a comentar uma palavra. Comentou, a conversa começa.'],
+['Posso usar o meu WhatsApp pessoal?','Não. Precisa ser um número novo, só para a automação. Todo número com automação tem um risco, e assim o seu pessoal fica fora disso.'],
+['Posso usar o número que a empresa já usa?','Também não. Se esse número tiver um problema, você perde o contato com os clientes de hoje. Por isso começamos com um número novo.'],
+['Essa é a versão oficial do WhatsApp?','Não. A gente começa conectando pelo QR code, que não é a versão oficial. Existe a versão oficial, que tem um custo por mensagem. Se você quiser, a Isabela, do administrativo, explica. (Não fale de valores.)'],
+['O WhatsApp pode ser bloqueado?','Pode, esse risco existe em todo número com automação. Por isso usamos um número novo, só respondemos quem chamou você e não fazemos disparo em massa. Se a conexão cair, a gente avisa e reconecta com você. (Nunca diga que é livre de bloqueio nem que sempre volta.)'],
+['Dá para mandar mensagem para a minha lista?','O assistente atende quem chama você. Disparo em massa coloca o número em risco, então não fazemos.'],
+['O assistente entende áudio?','Entende. Se não der para ouvir bem, ele pede para a pessoa escrever.'],
+['A minha equipe também pode entrar no CRM?','Pode. Cada pessoa tem um acesso de atendente: vê conversas, funil, agenda, contatos, conteúdo e resultado. As conexões e o assistente ficam só com você. (Anote nome e e-mail e passe para a diretoria.)'],
+['E se o assistente falar algo errado?','Você testa antes de ligar, na semana 3. O que não estiver bom a gente ajusta. E a sua equipe pode assumir a conversa.'],
+['Preciso passar a minha senha?','Não. Você mesmo entra na sua conta, no seu aparelho, e eu te guio.'],
+['O meu link de acesso não abre.','Ele vale 14 dias e funciona uma vez só. Vou pedir um novo para você. (Peça à diretoria.) Se você já criou a senha, entre em grupoeuforia.com.br/entrar.'],
+['O que é a escola?','É onde ficam as suas aulas. Você entra com o mesmo login do CRM e assiste no seu ritmo. São 24 aulas para ler, mais aulas em vídeo sobre o canal. O nome é Formação Legado Digital. (Não prometa vídeo novo nem data.)'],
+['Esqueci a senha do CRM ou da escola.','Sem problema, vou pedir um link novo para você criar outra senha. (Peça o link à diretoria. Nunca peça nem mande senha.)'],
+['A minha rede desconectou. O que houve?','É normal. De vez em quando a rede pede para entrar de novo, por segurança, ou porque a senha mudou. A gente reconecta junto: você entra na sua conta e eu te guio. (Siga a lição “Se a conexão cair”.)'],
+['Por que o meu post não saiu hoje?','(Antes de responder, veja no CRM se a rede está conectada.) Se ela caiu: a rede pediu para entrar na conta de novo, e sem isso a gente não consegue postar nela. Vamos reconectar agora? (Se está conectada, confira com o Escritório.)'],
+['Não tenho todas essas redes. E agora?','Sem problema. A gente começa pelas que você tem e anota as que faltam.'],
+['Já uso outra ferramenta de resposta automática.','Ótimo, você já sabe o valor de responder rápido. Aqui vem junto o conteúdo que traz as pessoas, o WhatsApp e o CRM. Para as duas não responderem ao mesmo tempo, a gente desliga a antiga quando ligar a nova.'],
+['Quantos vídeos e posts eu recebo?','Na manutenção, são 4 vídeos por mês no YouTube. De cada vídeo saem 3 shorts, 1 carrossel e 1 texto. Os shorts vão para Reels, Shorts do YouTube e TikTok. O carrossel vai para Instagram e LinkedIn. O texto vai para o blog e o LinkedIn.'],
+['Quanto custa? Posso mudar o plano?','Quem cuida dessa parte é a Isabela, do administrativo. Vou pedir para ela falar com você.'],
+['Não tenho tempo para gravar.','A gente separa um dia só para gravar vários vídeos de uma vez. Qual dia da semana é mais tranquilo para você?'],
+['Quero cancelar ou estou insatisfeito.','Obrigado por me contar. Vou levar para a direção agora. (Não discuta e não prometa nada. Avise a diretoria na hora.)']];
+const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function dq(){const q=nz($('busca').value.trim()),a=DQ.filter(d=>nz(d.join(' ')).includes(q));$('dqs').innerHTML=a.map(d=>`<details class="dq" ${q?'open':''}><summary>${d[0]}</summary><p>${d[1]}</p></details>`).join('')||'<p>Não achei. Diga ao cliente: “vou confirmar e te respondo no grupo”, e pergunte ao Escritório.</p>'}
+$('busca').oninput=dq;
+
+/* ---------- abas ---------- */
+const AB=['aprender','call','cronograma','duvidas'];
+function rota(){const h=AB.includes(location.hash.slice(1))?location.hash.slice(1):AB[0];for(const a of AB)$('s-'+a).hidden=a!=h;document.querySelectorAll('nav a').forEach(a=>{const o=a.hash=='#'+h;a.classList.toggle('on',o);o?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});scrollTo({top:0})}
+addEventListener('hashchange',rota);aprender();call();tique();dq();rota();
+}
+</script></body></html>
