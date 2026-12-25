@@ -75,7 +75,17 @@ class Studio {
     for (const k of Object.keys(this.mapa)) if (!this.mapa[k] || typeof this.mapa[k] !== 'object' || !this.mapa[k].ok) delete this.mapa[k];
   }
 
-  js(code) { return this.page.evaluate(code); }
+  /** 25/12: o Studio às vezes navega sozinho no meio da leitura ("Execution context was destroyed"); espera a página e tenta de novo (até 3x). */
+  async js(code) {
+    for (let i = 0; ; i++) {
+      try { return await this.page.evaluate(code); }
+      catch (e) {
+        if (i >= 2 || !/Execution context was destroyed|Cannot find context|navigat/i.test(e.message)) throw e;
+        await this.page.waitForLoadState('domcontentloaded', { timeout: 30000 }).catch(() => {});
+        await espera(1500);
+      }
+    }
+  }
 
   async ir(url) {
     // fix25 (22/12): canal aberto por outra conta (authuser) perde a conta nas telas seguintes; repõe o authuser
