@@ -67,7 +67,7 @@ dialog .bs{display:flex;flex-wrap:wrap;gap:10px}dialog button{border:2px solid v
 const PRAZOS_APROVADOS = true;
 // O CRM ainda é prévia (25/12/2026). Trocar para true quando ligar as redes de verdade.
 const CRM_PRONTO = false;
-// A escola está sendo montada. Trocar para true quando o acesso do cliente funcionar.
+// A escola está no ar (25/12/2026). Trocar para true quando a direção aprovar o envio do acesso ao cliente.
 const ESCOLA_PRONTA = false;
 const APRESENTACAO = { slug: '/apresentacao-onboarding-360', previa: 'https://claude.ai/artifact/KwBobVunsKA7pCjnrXQKPA' };
 
@@ -99,7 +99,7 @@ const RECONEXAO = {
 
 const ACESSOS = [
   ['CRM', 'O seu painel do dia a dia', ['As suas redes conectadas', 'As conversas e os contatos', 'As reuniões marcadas']],
-  ['Escola', 'As suas aulas', ['Aulas para você aprender no seu ritmo', 'O mesmo login do CRM', 'Para rever sempre que quiser']],
+  ['Legado Digital', 'A sua escola', ['24 aulas para ler no seu ritmo', 'Aulas em vídeo sobre o seu canal', 'O mesmo login do CRM']],
 ];
 
 // Modelo único (25/12/2026): só nome, foto e produto mudam de um cliente para o outro.
@@ -110,7 +110,7 @@ const ENTREGAS = [
   ['Redes ativadas', 'Instagram, WhatsApp, YouTube, TikTok, LinkedIn e blog'],
   ['Assistente no Instagram', 'Responde comentário, direct e story'],
   ['Assistente no WhatsApp', 'Tira as dúvidas e marca a reunião'],
-  ['Escola', 'As suas aulas, com o mesmo login do CRM'],
+  ['Formação Legado Digital', 'A sua escola, com o mesmo login do CRM'],
 ];
 
 // Decisão da diretoria (25/12/2026): começamos pela conexão não oficial, sempre em número novo.
