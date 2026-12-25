@@ -17,5 +17,6 @@ python3 -c "import cv2, numpy, PIL" 2>/dev/null || python3 -m pip install --brea
 # O PIL do sistema às vezes importa mas quebra no uso (versão de outro Python): testa de verdade e reinstala.
 python3 -c "from PIL import Image, ImageDraw, ImageFont; ImageDraw.Draw(Image.new('RGB', (8, 8))).text((0, 0), 'a', font=ImageFont.load_default())" 2>/dev/null \
   || python3 -m pip install --break-system-packages -q --upgrade --force-reinstall pillow
+python3 -c "import markdown" 2>/dev/null || python3 -m pip install --break-system-packages -q markdown  # Máquina de Blogs
 which ffmpeg >/dev/null || { echo "ffmpeg ausente"; exit 1; }
 echo "máquina pronta em $DIR"
