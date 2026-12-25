@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acessos | Euforia</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#050505">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC00IDE1OCAxMzAiPjxwYXRoIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAsMCkgc2NhbGUoMSkiIGZpbGw9IiNGRjY1MTgiIGQ9Ik0xNSwwTDc5LjI4LDBBOCw4IDAgMCAxIDgzLjc3LDEuMzhMMTA2LjA4LDE2LjVBNy4zOSw3LjM5IDAgMCAxIDEwMS45NCwzMEwxNSwzMEExNSwxNSAwIDAgMSAxNSwwWiBNMTUsNDZMMTI1LjQxLDQ2QTgsOCAwIDAgMSAxMjkuOSw0Ny4zOEwxNDAuMjMsNTQuMzhBOCw4IDAgMCAxIDE0MC4yMyw2Ny42MkwxMjkuOSw3NC42MkE4LDggMCAwIDEgMTI1LjQxLDc2TDE1LDc2QTE1LDE1IDAgMCAxIDE1LDQ2WiBNMTUsOTJMMTAxLjk0LDkyQTcuMzksNy4zOSAwIDAgMSAxMDYuMDgsMTA1LjVMODMuNzcsMTIwLjYyQTgsOCAwIDAgMSA3OS4yOCwxMjJMMTUsMTIyQTE1LDE1IDAgMCAxIDE1LDkyWiIvPjwvc3ZnPg=="><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Inter:wght@400;500;600;700&display=swap">
+<style>:root{--bg:#050505;--card:#141110;--linha:#2a2522;--fg:#F2EFEA;--mut:#a8a29b;--or:#FF6518;--br:#C2410C}
+*{box-sizing:border-box}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.6 'Inter',system-ui,sans-serif;min-height:100vh}
+[hidden]{display:none!important}
+h1,h2,h3,.tit{font-family:'Archivo',sans-serif;font-stretch:118%;font-weight:900;text-transform:uppercase;line-height:1.02;letter-spacing:-.01em;margin:0;text-wrap:balance}
+a{color:inherit}button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+.logo{display:flex;align-items:center;gap:10px;font:800 13px 'Archivo',sans-serif;font-stretch:125%;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.logo svg{width:24px;height:auto;display:block;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 20px;border:0;border-radius:6px;background:var(--or);color:#050505;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--fg)}
+.btn.sec{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px #4a433e}
+.btn.sec:hover{box-shadow:inset 0 0 0 1px var(--fg)}
+.btn[disabled]{opacity:.55;cursor:progress}
+label{display:grid;gap:6px;font-weight:600;font-size:15px}
+input{width:100%;min-height:50px;padding:12px 14px;border-radius:6px;border:1px solid #4a433e;background:#0d0b0a;color:var(--fg);font:400 16px 'Inter',sans-serif}
+input:focus{border-color:var(--or);outline:none}
+.erro{margin:0;color:#ffb08a;font-weight:600;font-size:15px}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+main,.topo{max-width:1080px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+.topo{display:flex;align-items:center;gap:20px;min-height:68px}.topo a:last-child{margin-left:auto;color:var(--mut)}
+main{padding-bottom:60px;display:grid;gap:36px}
+h1{font-size:clamp(30px,4.4vw,48px);margin-top:20px}h2{font-size:21px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.cx{background:var(--card);border:1px solid var(--linha);border-radius:8px;padding:22px;display:grid;gap:14px}.cx p{margin:0}
+textarea{width:100%;min-height:150px;padding:12px 14px;border-radius:6px;border:1px solid #4a433e;background:#0d0b0a;color:var(--fg);font:400 16px/1.5 'Inter',sans-serif;resize:vertical}
+textarea:focus{border-color:var(--or);outline:none}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--linha)}
+.li b,.li span{overflow-wrap:anywhere}.li small{display:block;color:var(--mut);font-size:14px}
+.bs{display:flex;gap:8px;flex-wrap:wrap}.bs .btn{min-height:42px;padding:8px 14px;font-size:15px}
+.num{display:flex;gap:28px;flex-wrap:wrap}.num b{display:block;font:900 30px/1 'Archivo',sans-serif;font-stretch:118%}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 15px/1.55 'Inter',sans-serif;background:#0d0b0a;border-radius:6px;padding:14px;color:#ddd8d1}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:#050505;font-weight:600;border-radius:6px;padding:11px 18px;z-index:9}
+@media (max-width:760px){.dois,.li{grid-template-columns:1fr}}
+</style></head><body>
+<header class="topo"><a class="logo" href="/entrar"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 158 130"><path transform="translate(0,0) scale(1)" fill="#FF6518" d="M15,0L79.28,0A8,8 0 0 1 83.77,1.38L106.08,16.5A7.39,7.39 0 0 1 101.94,30L15,30A15,15 0 0 1 15,0Z M15,46L125.41,46A8,8 0 0 1 129.9,47.38L140.23,54.38A8,8 0 0 1 140.23,67.62L129.9,74.62A8,8 0 0 1 125.41,76L15,76A15,15 0 0 1 15,46Z M15,92L101.94,92A7.39,7.39 0 0 1 106.08,105.5L83.77,120.62A8,8 0 0 1 79.28,122L15,122A15,15 0 0 1 15,92Z"/></svg>Euforia</a><a href="/escola">Ver a escola</a></header>
+<main id="app"><p class="mut">Abrindo…</p></main><div class="toast" id="toast" role="status" hidden></div>
+<script>
+(function(){
+var API='https://n8n.grupoeuforia.tech/webhook/euforia-gestao-acessos',K='euforia-sessao',app=document.getElementById('app'),D,T,copias=[];
+function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function $(i){return document.getElementById(i)}
+function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(T);T=setTimeout(function(){e.hidden=true},2600)}
+function chamar(o){try{o.sessao=localStorage.getItem(K)}catch(e){}return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){if(!r.ok&&(r.motivo==='sessao'||r.motivo==='produto')){location.replace('/entrar?para=gestao');throw 1}return r})}
+var REDE='Não consegui agora. Confira a internet e tente de novo.';
+function msg(n,u,turma){return 'Oi'+(n?', '+n.split(' ')[0]:'')+'! O seu acesso à Formação Legado Digital está pronto.\n\nAbra o link, '+(turma?'preencha o seu nome e e-mail e crie a sua senha':'crie a sua senha')+' e comece pela primeira aula:\n'+u+'\n\n'+(turma?'O link vale por 14 dias.':'O link é só seu e vale por 14 dias.')+' Depois, é só entrar em grupoeuforia.com.br/entrar com o seu e-mail e a sua senha.'}
+function pronta(n,u,turma){var i=copias.push(msg(n,u,turma))-1;return '<pre>'+h(copias[i])+'</pre><div class="bs"><button class="btn" data-c="'+i+'">Copiar mensagem</button><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(copias[i])+'">Abrir no WhatsApp</a></div>'}
+function dia(d){return new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Recife'})}
+function pinta(){
+ var P=D.pessoas,at=P.filter(function(p){return p.ativa});
+ app.innerHTML='<h1>Acessos da escola</h1><div class="num"><div><b>'+at.length+'</b>liberados</div><div><b>'+at.filter(function(p){return p.entrou}).length+'</b>já entraram</div><div><b>'+at.filter(function(p){return !p.entrou}).length+'</b>ainda não entraram</div></div>'+
+ '<div class="dois"><form class="cx" id="ft"><h2>Um link para todos</h2><p class="mut">Você manda o mesmo link e cada pessoa cria o próprio acesso. Bom para grupo ou turma. Fecha sozinho quando acabam as vagas ou em 14 dias.</p><label for="tn">Nome da turma<input id="tn" maxlength="60" placeholder="Black Euforia"></label><label for="tv">Quantas pessoas podem entrar<input id="tv" inputmode="numeric" maxlength="3"></label><p class="erro" role="alert" hidden></p><button class="btn">Criar link da turma</button><div id="rt"></div></form>'+
+ '<form class="cx" id="fl"><h2>Um link para cada pessoa</h2><p class="mut">Só entra quem você escolher. Cole um por linha, com nome e e-mail.</p><label for="ls">Pessoas<textarea id="ls" placeholder="Maria Souza, maria@email.com"></textarea></label><p class="erro" role="alert" hidden></p><button class="btn">Gerar os links</button><div id="rl"></div></form></div>'+
+ (D.turmas.length?'<section><h2>Links de turma</h2><div style="margin-top:12px">'+D.turmas.map(function(t){return '<div class="li"><span><b>'+h(t.nome)+'</b><small>'+t.usadas+' de '+t.vagas+' vagas usadas. '+(t.aberta?'Aberto até '+dia(t.expira):'Fechado')+'.</small></span>'+(t.aberta?'<div class="bs"><button class="btn sec" data-f="'+t.id+'">Fechar link</button></div>':'')+'</div>'}).join('')+'</div></section>':'')+
+ '<section><h2>Pessoas</h2><div id="ps" style="margin-top:12px">'+(P.length?P.map(function(p,i){return '<div class="li" id="p'+i+'"><span><b>'+h(p.nome)+'</b><small>'+h(p.email)+'</small><small>'+(!p.ativa?'Acesso cortado':p.entrou?(p.ultimo?'Último acesso em '+dia(p.ultimo):'Já criou a senha')+', '+p.aulas+(p.aulas===1?' aula concluída':' aulas concluídas'):'Ainda não entrou')+(p.convidada_por?'. Segundo acesso de '+h(p.convidada_por):p.origem?'. '+h(p.origem):'')+'</small></span>'+(p.gestao?'<small>Diretoria</small>':'<div class="bs"><button class="btn sec" data-n="'+i+'">'+(p.ativa?p.entrou?'Link para nova senha':'Novo link':'Liberar de novo')+'</button>'+(p.ativa?'<button class="btn sec" data-x="'+i+'">Cortar acesso</button>':'')+'</div>')+'</div>'}).join(''):'<p class="mut">Ninguém liberado ainda.</p>')+'</div></section>';
+ $('ft').onsubmit=function(e){e.preventDefault();var f=this,n=$('tn').value.trim(),v=$('tv').value.trim();if(n.length<2)return erro(f,'Dê um nome para a turma.');if(!/^\d{1,3}$/.test(v)||+v<1||+v>500)return erro(f,'Coloque de 1 a 500 pessoas.');
+  ocupar(f,1);chamar({acao:'turma',nome:n,vagas:v}).then(function(r){if(!r.ok)throw 0;return atualiza().then(function(){$('rt').innerHTML='<div style="display:grid;gap:12px"><b>Link pronto. Copie agora, porque ele não aparece de novo.</b>'+pronta('',location.origin+'/entrar#t='+r.turma,1)+'</div>'})}).catch(function(x){if(x!==1){ocupar(f,0);erro(f,REDE)}})};
+ $('fl').onsubmit=function(e){e.preventDefault();var f=this,ruim=[],L=$('ls').value.split('\n').map(function(l){l=l.trim();if(!l)return null;var m=l.match(/[^\s,;<>()]+@[^\s,;<>()]+\.[^\s,;<>()]+/),n=m?l.replace(m[0],' ').replace(/[,;<>()\t]+/g,' ').replace(/\s+/g,' ').trim():'';if(!m||n.length<2){ruim.push(l);return null}return{n:n,e:m[0]}}).filter(Boolean);
+  if(ruim.length)return erro(f,'Falta nome ou e-mail em: '+ruim.join(' | '));if(!L.length)return erro(f,'Cole pelo menos uma pessoa.');
+  ocupar(f,1);var S=[],ruins=[];
+  L.reduce(function(q,x){return q.then(function(){return chamar({acao:'liberar',nome:x.n,email:x.e}).then(function(r){r.ok?S.push('<div style="display:grid;gap:10px"><b>'+h(x.n)+'</b>'+pronta(x.n,location.origin+'/entrar#c='+r.convite)+'</div>'):ruins.push(x)},function(e){if(e===1)throw 1;ruins.push(x)})})},Promise.resolve()).then(atualiza).then(function(){$('rl').innerHTML='<div style="display:grid;gap:24px"><b>'+S.length+(S.length===1?' link pronto. Copie agora, porque ele não aparece':' links prontos. Copie agora, porque eles não aparecem')+' de novo.</b>'+S.join('')+'</div>';if(ruins.length){$('ls').value=ruins.map(function(x){return x.n+', '+x.e}).join('\n');erro($('fl'),'Estes não foram gerados. Confira e tente de novo.')}}).catch(function(x){if(x!==1){ocupar(f,0);erro(f,REDE)}})};
+}
+function erro(f,t){var e=f.querySelector('.erro');e.textContent=t;e.hidden=false}
+function ocupar(f,v){f.querySelector('.btn').disabled=!!v;f.querySelector('.erro').hidden=true}
+function atualiza(){return chamar({acao:'listar'}).then(function(r){D=r;pinta()})}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+ if(d.c)(navigator.clipboard?navigator.clipboard.writeText(copias[+d.c]):Promise.reject()).then(function(){toast('Mensagem copiada')},function(){toast('Selecione o texto e copie')});
+ else if(d.n){var p=D.pessoas[+d.n];b.disabled=true;chamar({acao:'liberar',nome:p.nome,email:p.email}).then(function(r){if(!r.ok)throw 0;b.closest('.li').insertAdjacentHTML('beforeend','<div style="grid-column:1/-1;display:grid;gap:10px">'+pronta(p.nome,location.origin+'/entrar#c='+r.convite)+'</div>')}).catch(function(x){if(x!==1){b.disabled=false;toast(REDE)}})}
+ else if(d.x||d.f){if(!d.ok){d.ok=1;b.textContent='Toque de novo para confirmar';setTimeout(function(){if(b.isConnected){delete d.ok;b.textContent=d.x?'Cortar acesso':'Fechar link'}},4000);return}
+  b.disabled=true;chamar(d.x?{acao:'cortar',email:D.pessoas[+d.x].email}:{acao:'fechar',id:d.f}).then(function(r){if(!r.ok)throw 0;return atualiza()}).then(function(){toast(d.x?'Acesso cortado':'Link fechado')}).catch(function(x){if(x!==1){b.disabled=false;toast(REDE)}})}});
+function abre(){atualiza().catch(function(x){if(x===1)return;app.innerHTML='<p>'+REDE+'</p><button class="btn" id="dn" style="justify-self:start">Tentar de novo</button>';$('dn').onclick=abre})}
+abre();
+})();
+</script></body></html>

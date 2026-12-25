@@ -41,5 +41,23 @@ BEGIN
   PERFORM acesso.chamar(jsonb_build_object('acao','sair','sessao',s)); ASSERT acesso.conferir(s) IS NULL;
   ASSERT acesso.cortar('beto@teste.com') = 1; ASSERT acesso.conferir(s2) IS NULL;
   ASSERT acesso.chamar('{"acao":"entrar","email":"beto@teste.com","senha":"senha-beto-1"}') ->> 'motivo' = 'dados';
+  -- tela de acessos: só gestao; não mexe em outra gestao nem dá esse poder
+  ASSERT acesso.gerir(jsonb_build_object('acao','listar','sessao',r->>'sessao')) ->> 'motivo' = 'produto';
+  ASSERT acesso.gerir('{"acao":"listar"}') ->> 'motivo' = 'sessao';
+  r := acesso.liberar('Dona','dona@teste.com',NULL,ARRAY['escola','gestao']); s := acesso.chamar(jsonb_build_object('acao','criar_senha','convite',r->>'convite','senha','senha-dona-1')) ->> 'sessao';
+  r := acesso.gerir(jsonb_build_object('acao','liberar','sessao',s,'nome','Gil','email','gil@teste.com')); ASSERT length(r->>'convite') = 64;
+  ASSERT (SELECT array_agg(produto) FROM acesso.produtos x JOIN acesso.pessoas y ON y.id = x.pessoa_id WHERE y.email = 'gil@teste.com') = ARRAY['escola'];
+  ASSERT acesso.gerir(jsonb_build_object('acao','liberar','sessao',s,'nome','Dona','email','dona@teste.com')) ->> 'motivo' = 'gestao';
+  ASSERT acesso.gerir(jsonb_build_object('acao','cortar','sessao',s,'email','dona@teste.com')) ->> 'motivo' = 'gestao';
+  ASSERT (acesso.gerir(jsonb_build_object('acao','cortar','sessao',s,'email','gil@teste.com')) ->> 'ok')::bool;
+  -- turma: vagas, e-mail repetido, fechar
+  ASSERT acesso.gerir(jsonb_build_object('acao','turma','sessao',s,'nome','Black','vagas','0')) ->> 'motivo' = 'vagas';
+  c := acesso.gerir(jsonb_build_object('acao','turma','sessao',s,'nome','Black','vagas','1')) ->> 'turma';
+  ASSERT acesso.chamar(jsonb_build_object('acao','cadastrar','turma',c,'nome','Gil','email','GIL@teste.com','senha','senha-gil-1')) ->> 'motivo' = 'existe', 'cortado não volta pela turma';
+  r := acesso.chamar(jsonb_build_object('acao','cadastrar','turma',c,'nome','Hugo','email','hugo@teste.com','senha','senha-hugo-1')); ASSERT r->'produtos' = '["escola"]';
+  ASSERT acesso.chamar(jsonb_build_object('acao','turma','turma',c)) ->> 'motivo' = 'turma', 'vagas esgotadas';
+  c := acesso.gerir(jsonb_build_object('acao','turma','sessao',s,'nome','Black','vagas','5')) ->> 'turma'; ASSERT (acesso.chamar(jsonb_build_object('acao','turma','turma',c)) ->> 'ok')::bool;
+  PERFORM acesso.gerir(jsonb_build_object('acao','fechar','sessao',s,'id',(SELECT max(id) FROM acesso.turmas)));
+  ASSERT acesso.chamar(jsonb_build_object('acao','turma','turma',c)) ->> 'motivo' = 'turma', 'turma fechada';
   RAISE NOTICE 'BANCO OK';
 END $t$;

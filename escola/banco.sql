@@ -56,6 +56,18 @@ CREATE TABLE IF NOT EXISTS escola.progresso (
   PRIMARY KEY (pessoa_id, aula)
 );
 
+-- Link de turma: um link só, com número de vagas e validade; cada pessoa cria o próprio acesso.
+CREATE TABLE IF NOT EXISTS acesso.turmas (
+  id serial PRIMARY KEY,
+  resumo text NOT NULL UNIQUE,
+  nome text NOT NULL,
+  vagas int NOT NULL CHECK (vagas BETWEEN 1 AND 500),
+  usadas int NOT NULL DEFAULT 0,
+  expira timestamptz NOT NULL,
+  aberta boolean NOT NULL DEFAULT true,
+  criada_em timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE OR REPLACE FUNCTION acesso.resumo(t text) RETURNS text LANGUAGE sql IMMUTABLE AS
 $f$ SELECT encode(sha256(convert_to(coalesce(t,''),'UTF8')),'hex') $f$;
 
@@ -117,10 +129,10 @@ BEGIN
   RETURN n;
 END $f$;
 
--- Porta da internet para a entrada: entrar, convite, criar_senha, quem, sair.
+-- Porta da internet para a entrada: entrar, convite, criar_senha, turma, cadastrar, quem, sair.
 CREATE OR REPLACE FUNCTION acesso.chamar(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $f$
 DECLARE
-  a text := p->>'acao'; pes acesso.pessoas; q jsonb; v uuid; nova text; conf boolean;
+  a text := p->>'acao'; pes acesso.pessoas; q jsonb; v uuid; nova text; conf boolean; tu acesso.turmas; e text;
 BEGIN
   IF a = 'entrar' THEN
     SELECT * INTO pes FROM acesso.pessoas WHERE lower(email) = lower(trim(coalesce(p->>'email',''))) FOR UPDATE;
@@ -151,6 +163,22 @@ BEGIN
     nova := acesso.abrir_sessao(v);
     RETURN acesso.conferir_nova(nova);
 
+  ELSIF a IN ('turma', 'cadastrar') THEN
+    SELECT * INTO tu FROM acesso.turmas WHERE resumo = acesso.resumo(p->>'turma') AND aberta AND expira > now() AND usadas < vagas FOR UPDATE;
+    IF tu.id IS NULL THEN RETURN jsonb_build_object('ok', false, 'motivo', 'turma'); END IF;
+    IF a = 'turma' THEN RETURN jsonb_build_object('ok', true); END IF;
+    e := lower(trim(coalesce(p->>'email','')));
+    IF e !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+\Z' OR length(e) > 120 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'email'); END IF;
+    IF length(trim(coalesce(p->>'nome',''))) NOT BETWEEN 2 AND 60 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'nome'); END IF;
+    IF length(coalesce(p->>'senha','')) < 8 OR octet_length(p->>'senha') > 72 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'senha'); END IF;
+    INSERT INTO acesso.pessoas (nome, email, cliente, senha, vagas_extra) VALUES (trim(p->>'nome'), e, tu.nome, crypt(p->>'senha', gen_salt('bf', 10)), 1)
+      ON CONFLICT DO NOTHING RETURNING id INTO v;
+    IF v IS NULL THEN RETURN jsonb_build_object('ok', false, 'motivo', 'existe'); END IF;
+    INSERT INTO acesso.produtos (pessoa_id, produto) VALUES (v, 'escola');
+    UPDATE acesso.turmas SET usadas = usadas + 1 WHERE id = tu.id;
+    nova := acesso.abrir_sessao(v);
+    RETURN acesso.conferir_nova(nova);
+
   ELSIF a = 'quem' THEN
     q := acesso.conferir(p->>'sessao');
     IF q IS NULL THEN RETURN jsonb_build_object('ok', false, 'motivo', 'sessao'); END IF;
@@ -165,6 +193,48 @@ END $f$;
 
 CREATE OR REPLACE FUNCTION acesso.conferir_nova(p_sessao text) RETURNS jsonb LANGUAGE sql VOLATILE AS
 $f$ SELECT acesso.conferir(p_sessao) || jsonb_build_object('ok', true, 'sessao', p_sessao) $f$;
+
+-- Porta da internet para a tela de acessos. Só quem tem o produto "gestao", que nunca é dado por aqui.
+CREATE OR REPLACE FUNCTION acesso.gerir(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $f$
+DECLARE q jsonb := acesso.conferir(p->>'sessao'); a text := p->>'acao'; e text := lower(trim(coalesce(p->>'email',''))); t text; n int;
+BEGIN
+  IF q IS NULL THEN RETURN jsonb_build_object('ok', false, 'motivo', 'sessao'); END IF;
+  IF NOT (q->'produtos') ? 'gestao' THEN RETURN jsonb_build_object('ok', false, 'motivo', 'produto'); END IF;
+
+  IF a = 'listar' THEN
+    RETURN jsonb_build_object('ok', true,
+      'pessoas', coalesce((SELECT jsonb_agg(jsonb_build_object('nome', x.nome, 'email', x.email, 'origem', x.cliente, 'entrou', x.senha IS NOT NULL, 'ativa', x.ativa,
+          'ultimo', x.ultimo_acesso, 'aulas', (SELECT count(*) FROM escola.progresso g WHERE g.pessoa_id = x.id),
+          'gestao', EXISTS (SELECT 1 FROM acesso.produtos r WHERE r.pessoa_id = x.id AND r.produto = 'gestao'),
+          'convidada_por', (SELECT nome FROM acesso.pessoas y WHERE y.id = x.convidada_por)) ORDER BY x.criada_em DESC) FROM acesso.pessoas x), '[]'::jsonb),
+      'turmas', coalesce((SELECT jsonb_agg(jsonb_build_object('id', id, 'nome', nome, 'vagas', vagas, 'usadas', usadas, 'expira', expira,
+          'aberta', aberta AND expira > now() AND usadas < vagas) ORDER BY id DESC) FROM acesso.turmas), '[]'::jsonb));
+
+  ELSIF a = 'liberar' THEN
+    IF length(e) > 120 OR length(trim(coalesce(p->>'nome',''))) NOT BETWEEN 2 AND 60 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'nome'); END IF;
+    IF EXISTS (SELECT 1 FROM acesso.pessoas x JOIN acesso.produtos r ON r.pessoa_id = x.id AND r.produto = 'gestao' WHERE lower(x.email) = e) THEN
+      RETURN jsonb_build_object('ok', false, 'motivo', 'gestao'); END IF;
+    -- Convidado do ingresso duplo não ganha vaga extra ao ter o link refeito.
+    n := CASE WHEN EXISTS (SELECT 1 FROM acesso.pessoas WHERE lower(email) = e AND convidada_por IS NOT NULL) THEN 0 ELSE 1 END;
+    RETURN acesso.liberar(p->>'nome', e, NULL, ARRAY['escola'], n);
+
+  ELSIF a = 'cortar' THEN
+    IF e = lower(q->>'email') THEN RETURN jsonb_build_object('ok', false, 'motivo', 'gestao'); END IF;
+    RETURN jsonb_build_object('ok', acesso.cortar(e) = 1);
+
+  ELSIF a = 'turma' THEN
+    IF coalesce(p->>'vagas','') !~ '^[0-9]{1,3}\Z' OR (p->>'vagas')::int NOT BETWEEN 1 AND 500 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'vagas'); END IF;
+    IF length(trim(coalesce(p->>'nome',''))) NOT BETWEEN 2 AND 60 THEN RETURN jsonb_build_object('ok', false, 'motivo', 'nome'); END IF;
+    t := acesso.novo_token();
+    INSERT INTO acesso.turmas (resumo, nome, vagas, expira) VALUES (acesso.resumo(t), trim(p->>'nome'), (p->>'vagas')::int, now() + interval '14 days');
+    RETURN jsonb_build_object('ok', true, 'turma', t);
+
+  ELSIF a = 'fechar' THEN
+    UPDATE acesso.turmas SET aberta = false WHERE id::text = p->>'id';
+    RETURN jsonb_build_object('ok', FOUND);
+  END IF;
+  RETURN jsonb_build_object('ok', false, 'motivo', 'acao');
+END $f$;
 
 -- Porta da internet para a escola: abrir, vista, convidar.
 CREATE OR REPLACE FUNCTION escola.chamar(p jsonb) RETURNS jsonb LANGUAGE plpgsql AS $f$

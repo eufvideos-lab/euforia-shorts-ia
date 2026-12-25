@@ -27,13 +27,13 @@ form{display:grid;gap:16px}
 (function(){
 var API='https://n8n.grupoeuforia.tech/webhook/euforia-acesso', K='euforia-sessao';
 // Endereço de cada produto. Vazio = ainda não aparece na escolha.
-var LUGAR={escola:{u:'/escola',t:'Escola',d:'As suas aulas e o kit de mensagens'},crm:{u:'',t:'CRM',d:'Os seus contatos, conversas e redes'}};
+var LUGAR={escola:{u:'/escola',t:'Escola',d:'As suas aulas e o kit de mensagens'},crm:{u:'',t:'CRM',d:'Os seus contatos, conversas e redes'},gestao:{u:'/acessos',t:'Acessos',d:'Liberar, acompanhar e cortar pessoas'}};
 var cx=document.getElementById('cx');
 function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function ler(){try{return localStorage.getItem(K)}catch(e){return window.__s||null}}
 function por(v){try{v?localStorage.setItem(K,v):localStorage.removeItem(K)}catch(e){window.__s=v}}
 function chamar(o){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;return r.json()})}
-var M={dados:'E-mail ou senha não conferem. Tente de novo.',travado:'Muitas tentativas seguidas. Espere 15 minutos e tente de novo.',convite:'Este link já foi usado ou venceu.',senha:'A senha precisa ter pelo menos 8 caracteres.'};
+var M={dados:'E-mail ou senha não conferem. Tente de novo.',travado:'Muitas tentativas seguidas. Espere 15 minutos e tente de novo.',convite:'Este link já foi usado ou venceu.',existe:'Este e-mail já tem cadastro. Entre com a sua senha ou peça um link novo ao time de suporte.',email:'Confira o e-mail.',nome:'Escreva o seu nome.',turma:'Este convite não está mais aberto. Fale com o time de suporte da Euforia.',senha:'A senha precisa ter pelo menos 8 caracteres.'};
 var REDE='Não consegui conectar agora. Confira a internet e tente de novo.';
 function campoSenha(id,rot,ac){return '<label for="'+id+'">'+rot+'<span class="senha"><input id="'+id+'" type="password" autocomplete="'+ac+'" required maxlength="72"><button type="button" class="ver" aria-pressed="false">Mostrar</button></span></label>'}
 cx.addEventListener('click',function(e){var b=e.target.closest('.ver');if(!b)return;var i=b.parentNode.querySelector('input'),v=i.type==='password';i.type=v?'text':'password';b.textContent=v?'Esconder':'Mostrar';b.setAttribute('aria-pressed',v)});
@@ -54,13 +54,20 @@ function login(aviso){
 }
 function criar(c,r){
  cx.innerHTML='<h1>Crie a sua senha</h1><p class="mut">Olá, '+h(r.nome.split(' ')[0])+'. O seu e-mail de entrada é <b style="color:var(--fg);overflow-wrap:anywhere">'+h(r.email)+'</b>.</p><form novalidate><input type="hidden" autocomplete="username" value="'+h(r.email)+'">'+campoSenha('s1','Senha (8 caracteres ou mais)','new-password')+campoSenha('s2','Repita a senha','new-password')+'<p class="erro" role="alert" hidden></p><button class="btn">Criar senha e entrar</button></form>';
- enviar(cx.querySelector('form'),function(){var a=cx.querySelector('#s1').value,b=cx.querySelector('#s2').value;return a.length<8?M.senha:a!==b?'As duas senhas estão diferentes.':{acao:'criar_senha',convite:c,senha:a}},function(x){history.replaceState(null,'',location.pathname);dentro(x)});
+ enviar(cx.querySelector('form'),function(){var a=cx.querySelector('#s1').value,b=cx.querySelector('#s2').value;return a.length<8?M.senha:a!==b?'As duas senhas estão diferentes.':{acao:'criar_senha',convite:c,senha:a}},function(x){history.replaceState(null,'',location.pathname+location.search);dentro(x)});
+}
+function cadastro(t){
+ cx.innerHTML='<h1>Crie o seu acesso</h1><p class="mut">Preencha uma vez. Depois você entra com o seu e-mail e a sua senha.</p><form novalidate><label for="no">Nome<input id="no" autocomplete="name" maxlength="60"></label><label for="em">E-mail<input id="em" type="email" inputmode="email" autocomplete="username" maxlength="120"></label>'+campoSenha('s1','Senha (8 caracteres ou mais)','new-password')+'<p class="erro" role="alert" hidden></p><button class="btn">Criar acesso e entrar</button></form><button class="lnk" id="ja">Já tenho acesso</button>';
+ document.getElementById('ja').onclick=function(){history.replaceState(null,'',location.pathname);login()};
+ enviar(cx.querySelector('form'),function(){var n=cx.querySelector('#no').value.trim(),e=cx.querySelector('#em').value.trim(),a=cx.querySelector('#s1').value;return n.length<2?M.nome:!e?M.email:a.length<8?M.senha:{acao:'cadastrar',turma:t,nome:n,email:e,senha:a}},function(x){history.replaceState(null,'',location.pathname+location.search);dentro(x)});
 }
 function falhou(){cx.innerHTML='<h1>Entrar</h1><p class="erro" role="alert">'+REDE+'</p><button class="btn">Tentar de novo</button>';cx.querySelector('.btn').onclick=comecar}
 function comecar(){
  // O convite vem depois do # para nunca ficar registrado em servidor.
  var c=(location.hash.match(/^#c=([0-9a-f]{64})$/)||[])[1];
  if(c)return chamar({acao:'convite',convite:c}).then(function(r){r.ok?criar(c,r):(history.replaceState(null,'',location.pathname),login('Este link já foi usado ou venceu. Se você já criou a senha, entre abaixo.'))},falhou);
+ var t=(location.hash.match(/^#t=([0-9a-f]{64})$/)||[])[1];
+ if(t)return chamar({acao:'turma',turma:t}).then(function(r){r.ok?cadastro(t):login(M.turma)},falhou);
  var s=ler();if(!s)return login();
  chamar({acao:'quem',sessao:s}).then(function(r){if(r.ok)return dentro(r);por(null);login()},falhou);
 }
