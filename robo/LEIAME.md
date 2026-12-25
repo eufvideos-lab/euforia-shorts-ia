@@ -13,6 +13,11 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.6 (25/12/2026)
+- `ROBO\canais.json`: relê e junta antes de gravar (entrada escrita à mão com o robô aberto não some) e nunca apaga entrada.
+- Depois da troca de canal, confere painel, `/videos/short` (caminho do script do PC) e `/videos/upload`, com e sem authuser, e escreve no log o que abriu em cada um.
+- Varredura de acesso: canal sem acesso sai com print, endereço e começo do texto da tela.
+
 ## 0.5.5 (25/12/2026)
 - Para saber se entrou no canal, confere o painel e, se ele negar, a tela Conteúdo (cargo limitado pode ver Conteúdo sem ver o painel).
 - Passada pela troca (varredura e 2ª tentativa) não repete o caminho direto; durante a troca, "sem permissão" ganha só 1 clique.

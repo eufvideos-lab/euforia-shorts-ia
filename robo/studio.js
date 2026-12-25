@@ -285,21 +285,23 @@ class Studio {
     const lembrado = this.mapa[canal];
     if (lembrado && Number.isInteger(lembrado.au)) aus = [lembrado.au, ...aus.filter((a) => a !== lembrado.au)];
     // 25/12 (Regina): com cargo limitado o painel do canal pode dar "sem permissão" e a tela Conteúdo abrir. Confere as duas.
-    const entrar = async (au) => {
-      for (const tela of ['', '/videos/upload']) {
+    const entrar = async (au, falar) => {
+      for (const tela of ['', '/videos/short', '/videos/upload']) { // /videos/short = o caminho do script do PC
         await this.ir((au ? `${alvo}${tela}?authuser=${au}` : `${alvo}${tela}`));
         if (await this.noCanal(canal)) return true;
+        if (falar) { let p = ''; try { const x = new URL(this.page.url()); p = x.pathname + x.search; } catch {} this.log(`    ${tela || 'painel'}${au ? ' com authuser=' + au : ' sem authuser'}: não entrou (abriu ${p.slice(0, 90)})`); }
       }
       return false;
     };
     const tentar = async (nome, au) => {
-      if (!(await this.trocarPara(nome, au, alvo))) return false;
+      this.log(`  · troca de canal: "${nome}" na conta ${au}`);
+      if (!(await this.trocarPara(nome, au, alvo))) { this.log('    não achei esse nome na troca de canal'); return false; }
       const antes = this._sondando; this._sondando = 'lembrado';
       try {
-        if (await entrar(au)) { this.auCanal = au; return true; } // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
+        if (await entrar(au, true)) { this.auCanal = au; return true; } // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
         // 25/12 (Junior Campos/KIAI na conta 4): depois da troca, com ?authuser o Studio volta para outro canal;
         // SEM authuser ele abre o canal trocado. Tenta assim e, dando certo, as telas seguintes vão sem authuser.
-        if (au) { this.auCanal = 0; if (await entrar(0)) { this.log('  · canal abriu pela troca sem authuser'); return true; } }
+        if (au) { this.auCanal = 0; if (await entrar(0, true)) { this.log('  · canal abriu pela troca sem authuser'); return true; } }
       } finally { this._sondando = antes; }
       await this.garantirBase(au); // troca errada: volta ao canal pessoal antes de seguir
       return false;
@@ -317,7 +319,6 @@ class Studio {
       }
     } finally { this._sondando = false; }
     if (soDireto === true) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
-    if (m) { delete this.mapa[canal]; this.lembrar(''); }
     const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     // Nome parecido: todas as palavras do cliente (até 2 primeiras com 4+ letras) no nome do canal. Sempre conferido pelo ID.
     const palavras = sem(dica).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !['consultoria', 'instituto', 'assessoria'].includes(w)).slice(0, 2);
@@ -361,9 +362,16 @@ class Studio {
     return lista;
   }
 
+  /** Grava um caminho no ROBO\canais.json. 25/12: relê o arquivo e junta antes de gravar (entrada escrita à mão com o
+   *  robô aberto não some) e nunca apaga entrada: troca que falhou fica no arquivo e é tentada de novo na próxima vez. */
   lembrar(canal, nome, au = 0) {
-    if (canal) this.mapa = { ...(this.mapa || {}), [canal]: { nome, au, ok: true } };
-    try { fs.writeFileSync(path.join(this.prints, '..', 'canais.json'), JSON.stringify(this.mapa, null, 2)); } catch {}
+    if (!canal) return;
+    const arq = path.join(this.prints, '..', 'canais.json');
+    let disco = {}; try { disco = JSON.parse(fs.readFileSync(arq, 'utf8')) || {}; } catch {}
+    const antigo = disco[canal] || (this.mapa || {})[canal] || {};
+    disco[canal] = { ...antigo, nome: nome || antigo.nome || '', au, ok: true };
+    this.mapa = { ...(this.mapa || {}), ...disco };
+    try { fs.writeFileSync(arq, JSON.stringify(disco, null, 2)); } catch {}
   }
 
   /** Campo contenteditable do Studio (título/descrição): apaga e escreve. */
@@ -468,7 +476,12 @@ class Studio {
     for (const c of resto) {
       this.passo = `troca ${c.cliente || c.canal}`;
       try { acesso.push({ ...c, como: await this.comLimite(this.ativarCanal(c.canal, c.cliente, 'pular'), 6, c) }); }
-      catch (e) { if (/SEM_LOGIN|PRESO|TRAVOU/.test(e.message)) throw e; falta.push({ ...c, erro: e.message }); }
+      catch (e) {
+        if (/SEM_LOGIN|PRESO|TRAVOU/.test(e.message)) throw e;
+        // 25/12: falta com print, endereço e o começo do texto da tela, para ver o que o Studio mostrou.
+        const tela = { url: this.page.url(), texto: (await this.js('document.body ? document.body.innerText.replace(/\\s+/g, " ").slice(0, 300) : ""').catch(() => '')), print: await this.print(`canais-falta-${c.canal}`) };
+        falta.push({ ...c, erro: e.message, tela });
+      }
       try { await this.garantirBase(0); } catch {}
     }
     return { ok: true, contas: contas.map((c) => ({ email: c.email, canais: c.canais.length, nomes: c.canais })), acesso, falta };
