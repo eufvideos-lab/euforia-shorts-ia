@@ -67,11 +67,11 @@ const MES = [
 const REDES = [
   { id: 'instagram', nome: 'Instagram', curto: 'Conta profissional',
     precisa: 'Conta profissional (comercial ou criador de conteúdo).',
-    passos: ['Clique em Cadastrar e escreva o @ dele.', 'O cliente entra na conta, no aparelho dele, e autoriza.', 'Confira se o @ é o certo e clique em Marcar como conectada.'],
+    passos: ['Em Conexões, clique em Conectar. Depois, em Entrar agora, ou em Copiar link para mandar ao cliente. O link vale 7 dias.', 'O cliente entra na página do próprio Instagram, no aparelho dele, e autoriza. Peça para deixar todas as permissões marcadas.', 'Confira se o @ é o certo. Se ele entrar com outra conta, o CRM recusa e avisa.'],
     trava: 'A conta é pessoal? No app: Configurações, Tipo de conta e ferramentas, Mudar para conta profissional.' },
   { id: 'whatsapp', nome: 'WhatsApp', curto: 'Um número novo, só para o atendimento',
     precisa: 'Um número novo, só para a automação, com o celular na mão. Nunca o número pessoal nem o que a empresa já usa.',
-    passos: ['Mostre a tela 16 e explique o risco. Só siga se ele entendeu.', 'No CRM, clique em Cadastrar e escreva o número novo. Se o WhatsApp já estiver cadastrado, use Editar.', 'Deixe “Ligação comum (padrão)” e marque a caixa “É um número novo, só para o atendimento”. Sem ela, o CRM não conecta.', 'No WhatsApp desse número, o cliente abre Dispositivos conectados e toca em Conectar dispositivo.', 'Ele aponta a câmera para o QR code da tela.'],
+    passos: ['Mostre a tela 16 e explique o risco. Só siga se ele entendeu.', 'No CRM, clique em Cadastrar e escreva o número novo. Se o WhatsApp já estiver cadastrado, use Editar.', 'Deixe “Ligação comum (padrão)” e marque a caixa “É um número novo, só para o atendimento”. Sem ela, o CRM não conecta.', 'Clique em Conectar. O QR code aparece na tela.', 'No celular do número novo, o cliente abre Aparelhos conectados, toca em Conectar aparelho e aponta a câmera para o código.', 'Se outro número ler o código, o CRM desconecta e avisa. É só repetir com o celular certo.'],
     trava: 'O QR code venceu? Gere outro e tente de novo. Ainda não tem o número novo? Não use outro no lugar. Marque “Falta o cliente” e siga.' },
   { id: 'youtube', nome: 'YouTube', curto: 'Convite de Editor',
     precisa: 'O cliente na conta dona do canal, de preferência no computador.',
