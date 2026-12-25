@@ -13,6 +13,8 @@ Se o cliente trocar um arquivo, a máquina pega o novo pelo nome; atualize esta 
 
 ## Além do CNPJ (04) · modelo Podcast (cortes)
 - marca: `OVERLAYS/ALÉM DO CNPJ-OVERLAY-VÍDEOS LONGOS.png` (4000x2250, logo no canto de baixo à direita; a máquina reduz)
+  O episódio do vMix (pasta `<EP> - <CONVIDADO>/01 - PODCAST`) JÁ VEM com esse logo gravado: nesse bruto, sem `marca` (ficaria duplicado; teste EP 187, 02/12/2026).
+- Bruto dos cortes: o episódio inteiro em `<EP> - <CONVIDADO>/01 - PODCAST`. Os cortes da equipe vão em `04 - VÍDEOS LONGOS`.
 - tela_final: `TELA FINAL/[ALÉM DO CNPJ] TELA FINAL.mp4` (8 s)
 - `TELA COM LOGO/Além do CNPJ - Intro.mp4` (5 s): só no episódio completo, nunca nos cortes (os cortes de hoje não têm).
 - Patrocinadores (`PATROCINADORES/ALÉM DO CNPJ-PATROCINADORES.txt`) aparecem na TV do estúdio: nada cobre a TV.
