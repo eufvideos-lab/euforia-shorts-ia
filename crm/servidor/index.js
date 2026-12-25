@@ -3,7 +3,7 @@ const http = require('node:http');
 const avisos = require('./avisos');
 const corpo = require('./corpo');
 
-function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap, api = null }) {
+function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap, api = null, entrada = null }) {
   return http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://local'), fim = (n, t = '') => { res.writeHead(n, { 'content-type': 'text/plain; charset=utf-8' }); res.end(t); };
     try {
@@ -14,6 +14,13 @@ function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap, api = n
         return fim(faltam.length ? 503 : 200, faltam.length ? `parado: ${faltam.join(', ')}` : 'ok');
       }
       if (api && u.pathname.startsWith('/api/')) return await api(req, res, u);
+      if (entrada && u.pathname === '/entrar/instagram' && req.method === 'GET') {
+        // a pessoa volta do Instagram para cá, no navegador dela
+        let titulo = 'Instagram conectado', texto = 'Pode fechar esta página. Está tudo certo.', codigo = 200;
+        try { await entrada.voltar(u.searchParams); } catch (e) { codigo = e.codigo || 500; titulo = 'Ainda não conectou'; texto = e.codigo ? e.message : 'Não deu certo agora. Abra o link e tente de novo.'; if (!e.codigo) console.error('entrada:', e.message); }
+        res.writeHead(codigo, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" });
+        return res.end(PAGINA(titulo, texto));
+      }
       const zap = u.pathname === '/avisos/whatsapp';
       if (u.pathname !== '/avisos/meta' && !zap) return fim(404);
       if (req.method === 'GET' && !zap) {
@@ -29,6 +36,9 @@ function porta({ banco, outras = [], segredos = [], senhaMeta, senhaZap, api = n
     } catch (e) { console.error('porta:', e.message); return fim(500); }
   });
 }
+
+const seguro = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const PAGINA = (titulo, texto) => `<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${seguro(titulo)}</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#050505;color:#F2EFEA;font:18px/1.5 Inter,system-ui,sans-serif"><main style="max-width:30em;padding:24px"><h1 style="font-size:32px;line-height:1.1;margin:0 0 12px">${seguro(titulo)}</h1><p style="margin:0">${seguro(texto)}</p></main></body></html>`;
 
 /** Repete sem encavalar: a próxima volta só começa quando a anterior termina. Uma volta com erro não para o relógio. */
 function repetir(nome, fn, cada) {
@@ -51,17 +61,20 @@ function montar(env) {
   const ia = require('./ia')({ modelo: env.CRM_MODELO || undefined });
   const ouvir = enderecos.length ? require('./ouvir')({ banco, conexoes, redes, enderecos }) : null;
   const conversas = require('./conversas')({ banco, fila, ouvir, ia });
+  const lembretes = require('./lembretes')({ banco, conversas });
   if (ouvir) ouvir.avisar = conversas.ouvida;
   const telas = require('./telas')({ banco, conexoes, conversas, ia, entrar: require('./acesso')(env.CRM_ACESSO || env.CRM_BANCO) });
-  const api = require('./api')({ telas, origens: (env.CRM_ORIGEM || 'https://grupoeuforia.com.br').split(',').map(x => x.trim()) });
-  return { banco, conexoes, fila, conversas, ouvir, telas, porta: porta({ banco, api, outras: ouvir ? ['ouvido'] : [], senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
+  const entrada = require('./entrada')({ banco, cofre, conexoes, chave: env.CRM_CHAVE, endereco: (env.CRM_ENDERECO || '').replace(/\/$/, ''), instagram: { appId: env.INSTAGRAM_APP, segredo: env.META_SEGREDO_INSTAGRAM },
+    whatsapp: { base: env.EVOLUTION_URL, chave: env.EVOLUTION_CHAVE, senhaAvisos: env.WHATSAPP_SENHA_AVISOS } });
+  const api = require('./api')({ telas, entrada, origens: (env.CRM_ORIGEM || 'https://grupoeuforia.com.br').split(',').map(x => x.trim()) });
+  return { banco, conexoes, fila, conversas, lembretes, ouvir, telas, porta: porta({ banco, api, entrada, outras: ['lembretes', ...(ouvir ? ['ouvido'] : [])], senhaZap: env.WHATSAPP_SENHA_AVISOS, segredos: [env.META_SEGREDO_INSTAGRAM, env.META_SEGREDO_WHATSAPP].filter(Boolean), senhaMeta: env.META_SENHA_AVISOS }) };
 }
 
 if (require.main === module) {
   const s = montar(process.env);
   s.porta.listen(process.env.PORT || 3400);
   const parar = [repetir('vigia', () => s.conexoes.rodada(), 15e3), repetir('fila', () => s.fila.rodada(), 2e3), repetir('conversas', () => s.conversas.rodada(), 1e3),
-    repetir('busca', () => s.conexoes.buscar(), 5e3)];
+    repetir('busca', () => s.conexoes.buscar(), 5e3), repetir('lembretes', () => s.lembretes.rodada(), 60e3)];
   // um áudio por vez em cada ouvido: ele já usa o processador inteiro
   if (s.ouvir) s.ouvir.enderecos.forEach(e => parar.push(repetir('ouvido', () => s.ouvir.rodada(e), 1e3)));
   process.on('SIGTERM', () => { parar.forEach(f => f()); s.porta.close(); setTimeout(() => process.exit(0), 5e3).unref(); });

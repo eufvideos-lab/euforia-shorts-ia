@@ -84,10 +84,11 @@ module.exports = function conexoes({ banco, cofre, redes }) {
   }
 
   /** Primeiro acesso ou novo acesso. Só guarda o token depois de provar que ele abre a conta certa. */
-  async function conectar(empresaId, id, { token, venceEm = null, renovaSozinha = false }, agora = Date.now()) {
+  async function conectar(empresaId, id, { token, venceEm = null, renovaSozinha = false, conferirConta = () => {} }, agora = Date.now()) {
     const l = await banco.naEmpresa(empresaId, q => ler(q, id));
     if (!l) throw new Error('Conexão não encontrada.');
     const achou = await redes[l.rede].conferir({ id, conta: l.conta, externoId: l.externo_id, token }); // erro aqui não mexe no acesso atual
+    conferirConta(achou.conta);
     return banco.naEmpresa(empresaId, async q => {
       await q(`insert into crm.credenciais (conexao_id, empresa_id, cifrado) values ($1,$2,$3)
                on conflict (conexao_id) do update set cifrado=excluded.cifrado, trocada_em=clock_timestamp()`, [id, empresaId, cofre.fechar(token, id)]);

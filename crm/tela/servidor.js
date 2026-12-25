@@ -59,6 +59,8 @@ const Servidor = (() => {
   const desfazer = m => { CRMSincronia.aplicar(E(), m); };
   const conferir = rede => { avisar('Conferindo…'); return enfileirar(() => pedir('conferir', { empresa: D.atual, rede })); };
 
+  const conectar = rede => pedir('entrar', { empresa: D.atual, rede });
+
   async function abrir() {
     if (!sessao()) return sair();
     document.addEventListener('input', ev => { if (ev.target.closest('#ensinar')) ensinando = true; });
@@ -74,5 +76,5 @@ const Servidor = (() => {
     };
     await inicio();
   }
-  return { abrir, salvar, inverso, desfazer, conferir, vazia, saiu: () => { ensinando = false; } };
+  return { abrir, salvar, inverso, desfazer, conferir, conectar, atualizar: () => { marca = null; return enfileirar(() => pedir('estado', { empresa: D.atual })); }, vazia, saiu: () => { ensinando = false; } };
 })();

@@ -13,7 +13,8 @@ Prévia navegável do CRM com assistente de atendimento. Dados fictícios; nenhu
   `conexoes` (vigia: confere, renova, religa, avisa), `fila` (publica e responde sem perder nem repetir),
   `avisos` (o que chega das redes), `conversas` (guarda, espera a pessoa terminar, responde, marca reunião, passa para a equipe),
   `ia` (escreve a resposta; o motor confere antes de sair), `redes/` (Instagram oficial, WhatsApp comum e oficial),
-  `ouvir` (áudio vira texto), `cofre` (tokens cifrados) e `index` (portas `/avisos/meta`, `/avisos/whatsapp` e `/saude`).
+  `ouvir` (áudio vira texto), `telas` e `api` (o que as telas leem e mudam, com o papel de cada pessoa), `acesso` (login único),
+  `entrada` (autorização do Instagram e QR code do WhatsApp), `lembretes`, `cofre` (tokens cifrados) e `index` (portas `/avisos/meta`, `/avisos/whatsapp` e `/saude`).
 - Testes do servidor, com um Postgres só para teste: `CRM_TESTE_BANCO=postgres://… npm test` dentro de `servidor/`.
 
 - `ouvido/`: o Whisper aberto da OpenAI (large-v3-turbo) na nossa máquina, o mesmo das máquinas de vídeo. Sem custo por áudio e sem guardar o som.
@@ -26,8 +27,18 @@ Ambiente do servidor: `CRM_BANCO` (usuário com o papel `crm_app`), `CRM_CHAVE` 
 `META_SEGREDO_INSTAGRAM`, `META_SEGREDO_WHATSAPP`, `EVOLUTION_URL`, `WHATSAPP_SENHA_AVISOS`
 (a Evolution manda no cabeçalho `x-crm-senha`), `ANTHROPIC_API_KEY`, `CRM_MODELO` (padrão Sonnet 5.6),
 `CRM_OUVIDO` (endereço do ouvido; vazio = pede para a pessoa escrever), `PORT`. Nenhum valor entra no repositório.
+Para as telas e as conexões: `CRM_ACESSO` (endereço da entrada única ou do banco com o esquema `acesso`; vazio = o mesmo banco), `CRM_ORIGEM` (site das telas,
+padrão grupoeuforia.com.br), `CRM_ENDERECO` (endereço público deste servidor), `INSTAGRAM_APP` (número do aplicativo) e `EVOLUTION_CHAVE` (chave geral da Evolution).
+Na Meta, cadastrar `CRM_ENDERECO/entrar/instagram` como endereço de retorno.
+
+Telas com dados de verdade: `CRM_API=https://endereço node crm/montar.js` cria `crm/app.html`, para publicar em grupoeuforia.com.br (a sessão do login mora nesse site).
+Sem `CRM_API`, sai a prévia. As telas mandam só o que mudou (`motor/sincronia.js`) e o servidor confere cada campo de novo. Papéis: `euforia` (tudo e cadastra cliente),
+`dono` (tudo da empresa) e `atendente` (conversas, funil, agenda e conteúdo).
 
 Decidido em 25/12/2026: o WhatsApp começa pela ligação comum (não oficial), sempre com um número novo só para o atendimento.
 A oficial é opção, com o custo dentro do valor do produto. A entrada do cliente é única (esquema `acesso`, feito com a escola).
 
-Falta: ligar as telas ao banco, a entrada do cliente, os lembretes no servidor e o envio dos avisos de queda.
+Nunca rodou com rede de verdade: tudo foi testado com Instagram e WhatsApp simulados, Postgres real e Whisper real.
+Conferir na primeira ligação: os formatos da Evolution em `entrada.js` (escritos de memória, a documentação é bloqueada no ambiente de trabalho).
+
+Falta: mandar para fora os avisos de queda, ligar o arquivo pronto (vídeo ou imagem) a cada peça do Conteúdo para a fila publicar, e o servidor.

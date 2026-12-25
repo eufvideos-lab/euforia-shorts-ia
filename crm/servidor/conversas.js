@@ -295,6 +295,16 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
     await falar(q, k, conexao.id, texto, {}, null, 'pessoa'); return null;
   }
 
+  /** Lembrete que sai sozinho. Devolve o motivo quando não pode sair. */
+  async function lembrar(q, k, texto, { reuniao = false } = {}) {
+    const [conexao] = await q(`select * from crm.conexoes where rede like $1 || '%' and situacao='conectada' limit 1`, [k.canal]);
+    if (!conexao) return 'Este canal não está conectado.';
+    // com reunião marcada a pessoa espera o lembrete, mesmo que a equipe esteja cuidando da conversa
+    const x = await pode(q, k, conexao, reuniao ? { humano: false, seguidas: 0 } : {});
+    if (!x.pode) return x.motivo; if (x.modo === 'modelo_aprovado') return 'Só com um modelo aprovado.';
+    await falar(q, k, conexao.id, texto); return null;
+  }
+
   async function rodada(limite = 20) {
     // em ordem de chegada, um de cada vez: a conversa não pode ficar fora de ordem
     for (const e of await banco.fora('select * from crm.eventos_parados($1)', [100])) await receber(e.empresa_id, e.externo_id).catch(async x => {
@@ -308,5 +318,5 @@ module.exports = function conversas({ banco, fila, ia, ouvir = null }) {
     return lista.length;
   }
 
-  return { receber, responder, ouvida, rodada, dono, equipe };
+  return { receber, responder, ouvida, rodada, dono, equipe, lembrar, passar };
 };

@@ -146,7 +146,7 @@ create table crm.reunioes (
   inicio timestamptz not null, fim timestamptz not null check (fim > inicio),
   situacao text not null default 'marcada' check (situacao in ('marcada','confirmada','aconteceu','faltou','cancelada')),
   avisada boolean not null default false,
-  marcada_por text not null default 'robo', link text,
+  marcada_por text not null default 'robo', link text, criada_em timestamptz not null default now(),
   foreign key (contato_id, empresa_id) references crm.contatos (id, empresa_id) on delete cascade,
   -- o banco impede dois compromissos no mesmo horário, mesmo com dois robôs marcando juntos
   exclude using gist (empresa_id with =, tstzrange(inicio, fim) with &&) where (situacao in ('marcada','confirmada'))
