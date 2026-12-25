@@ -14,7 +14,9 @@
   },
   "devDependencies": {
     "electron": "33.2.1",
-    "electron-builder": "25.1.8"
+    "electron-builder": "25.1.8",
+    "resedit": "2.0.3",
+    "pe-library": "1.0.1"
   },
   "build": {
     "appId": "br.com.grupoeuforia.robo",
@@ -29,7 +31,8 @@
       "preload.js",
       "package.json",
       "ui/**",
-      "node_modules/**"
+      "node_modules/**",
+      "build/icon.png"
     ],
     "directories": {
       "output": "dist"
@@ -42,7 +45,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": true,
