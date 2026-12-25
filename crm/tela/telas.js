@@ -90,7 +90,7 @@ const bolhas = (l, x) => l.msgs.map((m, i) => m.de === 'sistema' ? `<p class="no
 function papo(e, l) {
   const p = Robo.pode(e, l, { humano: false, seguidas: 0 });
   return `<section class="papo"><header><button class="bt voltar" data-a="voltar" aria-label="Voltar para a lista">Voltar</button><span class="av">${ini(l.nome)}</span><div><h2>${esc(l.nome)}</h2><p class="sub">${l.canal === 'instagram' ? 'Instagram' : 'WhatsApp'}</p></div>${l.saiu ? '<span class="tag">Não quer receber</span>' : l.quem === 'pessoa' ? '<button class="bt" data-a="devolver">Devolver ao assistente</button>' : '<button class="bt" data-a="assumir">Assumir</button>'}<button class="bt fichabt" data-a="ficha">Ficha</button></header>
-  <div class="msgs" data-fim>${bolhas(l)}</div><div class="escreve">${p.pode ? '' : `<p class="sub">${esc(p.motivo)}</p>`}<form id="enviar"><textarea id="msg" aria-label="Mensagem" placeholder="${l.quem === 'pessoa' ? 'Escreva como equipe' : 'Escrever aqui tira o assistente da conversa'}"${p.pode ? '' : ' disabled'}>${esc(rasc[l.id] || '')}</textarea><button class="bt pri"${p.pode ? '' : ' disabled'}>Enviar</button></form></div></section>`;
+  <div class="msgs" data-fim>${bolhas(l)}</div><div class="escreve">${p.pode ? '' : `<p class="sub">${esc(p.motivo)}</p>`}<form id="enviar"><textarea id="msg" aria-label="Mensagem" placeholder="${l.quem === 'pessoa' ? 'Escreva como equipe' : 'Escreva para assumir'}"${p.pode ? '' : ' disabled'}>${esc(rasc[l.id] || '')}</textarea><button class="bt pri"${p.pode ? '' : ' disabled'}>Enviar</button></form></div></section>`;
 }
 function ficha(e, l) {
   const r = reuniao(l), px = Robo.proximo(e, l);
