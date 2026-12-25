@@ -188,7 +188,18 @@ class Studio {
   async noCanal(canal) {
     const url = this.page.url();
     if (!url.includes(`/channel/${canal}`)) return false;
-    return !/não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""'));
+    const negado = async () => /não tem permissão|don't have permission|you don't have access|não tem acesso/i.test(await this.js('document.body ? document.body.innerText.slice(0, 3000) : ""').catch(() => ''));
+    if (process.env.ROBO_STUDIO) return !(await negado());
+    // 25/12 (Junior Campos/KIAI): o "sem permissão" às vezes aparece segundos depois de a página abrir, e o robô achava que
+    // tinha entrado. Só vale como dentro do canal quando o nome do canal aparece no Studio e o aviso não veio.
+    const nome = () => this.js(`(() => { const e = document.querySelector('#entity-name, ytcp-navigation-drawer #channel-title'); return e ? (e.innerText || '').trim() : ''; })()`).catch(() => '');
+    for (let i = 0; i < 12; i++) {
+      if (await negado()) return false;
+      if (await nome()) { await espera(1500); return !(await negado()) && this.page.url().includes(`/channel/${canal}`); }
+      await espera(1000);
+    }
+    this.log('  · o Studio abriu, mas não mostrou o nome do canal em 12 s: conto como sem acesso por esta conta');
+    return false;
   }
 
   /** Clica no canal de nome EXATO no seletor da conta au, com next= para o Studio do canal pedido. */
@@ -648,7 +659,9 @@ class Studio {
       const passo = await passoAtual();
       if (/REVIEW|VISIBILITY/i.test(passo)) { await this.achar(S.vis.privado, 15000); break; }
       // Nunca responde à autoclassificação de anúncios (não dá para desfazer): para e deixa o rascunho.
-      if (/SUITAB|RATING|QUESTION/i.test(passo) || (await this.js(`/Adequação de anúncios|Ad suitability|autoclassifica/i.test(((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)||'')`).catch(() => false) && !/MONETIZ|DETAILS/i.test(passo)))
+      // 25/12 (shorts do Junior Campos): o questionário pode vir dentro do passo de Monetização; vale o texto da tela também.
+      const questionario = await this.js(`/Adequação (de anúncios|para publicidade)|Ad suitability|autoclassifica|não será possível alterar suas respostas|can't change your answers/i.test(((document.querySelector('ytcp-uploads-dialog')||document.body).innerText)||'')`).catch(() => false);
+      if (/SUITAB|RATING|QUESTION|SELF_CERT/i.test(passo) || (questionario && !/DETAILS/i.test(passo)))
         throw new Error('MONETIZACAO: o canal pede a autoclassificação de anúncios; o robô não responde isso sozinho. Terminar o rascunho à mão no Studio');
       if (/MONETIZ/i.test(passo)) avisoMonet = (await this.etapa('monetização', () => this.monetizacao(t))) || avisoMonet;
       await this.etapa(`avançar (${passo ? passo.toLowerCase() : i + 1})`, async () => {
