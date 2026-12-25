@@ -1,8 +1,8 @@
 {
   "name": "euforia-robo",
   "productName": "Euforia Robô",
-  "version": "0.5.7",
-  "description": "Robô do YouTube Studio da Euforia: publica, agenda e confere vídeos dos clientes num navegador próprio, já logado",
+  "version": "0.6.2",
+  "description": "Robô da Euforia: publica e confere vídeos no YouTube, TikTok, Instagram e LinkedIn dos clientes, num navegador próprio já logado",
   "main": "main.js",
   "author": "Grupo Euforia",
   "license": "UNLICENSED",
@@ -10,7 +10,9 @@
   "scripts": {
     "dev": "electron .",
     "teste": "node teste.js",
-    "windows": "electron-builder --win --x64 --publish never"
+    "windows": "electron-builder --win --x64 --publish never",
+    "teste-redes": "node teste-redes.js",
+    "teste-quase-real": "node teste-quase-real.js"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -29,6 +31,8 @@
       "duplicado.js",
       "studio.js",
       "chrome.js",
+      "redes/**",
+      "navegador.js",
       "preload.js",
       "package.json",
       "ui/**",

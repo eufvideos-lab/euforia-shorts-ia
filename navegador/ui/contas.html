@@ -1,0 +1,36 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Contas</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; img-src 'self' data:">
+<link rel="stylesheet" href="base.css">
+<style>
+body{user-select:none}
+main{width:min(1000px,100% - 80px);margin:0 auto;padding:52px 0 60px}
+h1{font-size:40px;line-height:1.05;margin:0 0 10px}
+.sub{color:var(--texto);font-size:15px;margin:0 0 28px;max-width:64ch;text-wrap:pretty}
+form{display:flex;gap:10px;margin-bottom:34px}
+form input,form select,.filtro{height:46px;border-radius:10px;border:1px solid #3a3835;background:var(--p1);color:var(--off);padding:0 14px;font:inherit;font-size:15px;outline:0}
+form input{flex:1;min-width:0}form input:focus,form select:focus,.filtro:focus{border-color:var(--laranja)}
+::placeholder{color:#8a847e}
+form .b1{height:46px;padding:0 20px;font-size:14.5px;border-radius:10px;white-space:nowrap}
+.filtro{width:100%;margin-bottom:14px}
+.c{border:1px solid var(--linha);border-radius:14px;background:var(--p1);margin-bottom:12px;overflow:hidden}
+.c header{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:14px 16px 14px 18px}
+.c header>svg{width:22px;height:22px;color:var(--laranja)}
+.c .nome{width:100%;background:none;border:0;border-bottom:1px solid transparent;outline:0;font:750 16.5px Archivo,sans-serif;padding:0;text-overflow:ellipsis;user-select:text}
+.c .nome:hover{border-color:#3a3835}.c .nome:focus{border-color:var(--laranja)}
+.c small{color:var(--cinza);font-size:12.5px;display:flex;align-items:center;gap:7px;margin-top:2px}
+.c small i{width:7px;height:7px;border-radius:50%;background:var(--laranja)}.c.on small i{background:var(--verde)}
+.abre{min-width:78px}
+.sai{color:var(--cinza);font-size:13px;padding:6px 8px;border-radius:7px}.sai:hover{color:var(--off);background:var(--p3)}
+.k{border-top:1px solid var(--linha);display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));padding:8px}
+.k div{display:flex;border-radius:8px}.k div:hover{background:var(--p3)}
+.k .ir{flex:1;min-width:0;text-align:left;padding:9px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.k .x{width:32px;display:grid;place-items:center;color:var(--cinza);opacity:0}.k div:hover .x,.k .x:focus-visible{opacity:1}.k .x svg{width:12px;height:12px}
+.dica{border-top:1px solid var(--linha);padding:12px 18px;color:var(--cinza);font-size:13px}
+.vazio{border-top:1px solid var(--linha);padding:26px 0;color:var(--cinza)}
+</style></head><body><main>
+<h1 class="tit">Contas</h1>
+<p class="sub">Entre uma vez em cada conta, na página do próprio site. Ela fica guardada neste PC, separada das outras. O Cronos não vê nem guarda a senha.</p>
+<form id="f"><select id="s" aria-label="Site"><option value="google">Google e YouTube</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option></select>
+<input id="n" placeholder="Nome ou e-mail da conta" maxlength="60" autocomplete="off" aria-label="Nome ou e-mail da conta"><button class="b1">Adicionar e entrar</button></form>
+<input class="filtro" id="q" placeholder="Achar canal ou conta" autocomplete="off" aria-label="Achar canal ou conta" hidden>
+<div id="l"></div></main><script src="atalhos.js"></script><script src="contas.js"></script></body></html>

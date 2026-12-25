@@ -22,7 +22,7 @@ srv.listen(9445, async () => {
   const canal = 'UC' + 'a'.repeat(22);
   r.pedir({ tipo: 'conferir', canal, cliente: 'Primeiro' });
   await r.rodada();
-  let feitos = () => fs.readdirSync(path.join(process.env.ROBO_PASTA, 'feito')).sort().map((n) => JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'feito', n))));
+  let feitos = () => fs.readdirSync(path.join(process.env.ROBO_PASTA, 'feito')).map((n) => JSON.parse(fs.readFileSync(path.join(process.env.ROBO_PASTA, 'feito', n)))).sort((a, b) => String(a.quando_feito).localeCompare(String(b.quando_feito))); // ordem em que terminaram (o nome do arquivo tem sufixo aleatório)
   ok(feitos()[0]?.ok === true, 'com o Chrome preso, o robô liberou o perfil e fez a tarefa: ' + (feitos()[0]?.erro || feitos()[0]?.canal_nome));
   ok(solto.exitCode !== null || solto.signalCode !== null, 'o Chrome preso foi fechado (pedido normal, sem forçar)');
   // 3) reaproveita a conexão
