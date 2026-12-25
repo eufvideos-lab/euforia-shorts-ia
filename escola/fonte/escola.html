@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formação Legado Digital | Euforia</title><meta name="robots" content="noindex"><meta name="theme-color" content="#050505">
+{{ICONE}}{{FONTES}}
+<style>{{CSS}}
+body{background:#0d0b0a}
+.larg{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+.topo{position:sticky;top:0;z-index:20;background:#0d0b0a;border-bottom:1px solid var(--linha)}
+.topo .larg{display:flex;align-items:center;gap:24px;min-height:64px}
+.nav{display:flex;gap:22px;margin-right:auto}
+.nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:18px 0;border-bottom:2px solid transparent;white-space:nowrap}
+.nav a:hover,.nav a[aria-current]{color:var(--fg)}.nav a[aria-current]{border-color:var(--or)}
+.conta{position:relative}
+.av{width:40px;height:40px;border-radius:50%;border:0;background:var(--or);color:#050505;font-weight:700;font-size:14px;cursor:pointer}
+.menu{position:absolute;right:0;top:50px;min-width:230px;background:var(--card);border:1px solid var(--linha);border-radius:8px;padding:8px;display:grid}
+.menu b{padding:8px 12px;overflow-wrap:anywhere}
+.menu a,.menu button{padding:11px 12px;border:0;background:none;text-align:left;text-decoration:none;border-radius:5px;cursor:pointer;font-size:15px}
+.menu a:hover,.menu button:hover{background:var(--linha)}
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--linha)}
+.hf{position:absolute;inset:0 0 0 auto;width:64%;background:url({{HERO}}) center/cover}
+.hf:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d0b0a 0%,rgba(13,11,10,.55) 30%,rgba(13,11,10,0) 62%)}
+.ht{position:relative;min-height:min(62vh,540px);display:grid;align-content:center;justify-items:start;gap:16px;padding-block:44px}
+.ht>*{max-width:560px}
+.ht h1{font-size:clamp(34px,5.2vw,66px);line-height:.97}
+.ht p{margin:0;color:#cfc9c2;font-size:18px}
+.prog{display:flex;align-items:center;gap:12px;font-size:14px;color:#cfc9c2}
+.prog s,.pb{display:block;width:200px;height:6px;border-radius:3px;background:#3a3430;overflow:hidden}
+.prog i,.pb i{display:block;height:100%;background:var(--or)}
+.olho{font:800 12.5px 'Archivo',sans-serif;font-stretch:120%;letter-spacing:.1em;text-transform:uppercase;color:var(--or)}
+.ex{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.ex a{background:var(--card);border-left:3px solid var(--or);border-radius:6px;padding:20px;text-decoration:none}.ex a:hover{background:#1d1917}.ex h3{font-size:17px}.ex p{margin:8px 0 0;color:var(--mut);font-size:15px}
+.faixa{padding-block:36px 8px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-bottom:16px}
+.sh h2{font-size:clamp(20px,2.4vw,28px)}.sh span{color:var(--mut);font-size:15px}
+.capas{display:grid;grid-template-columns:repeat(7,1fr);gap:14px}
+.capa{position:relative;display:block;border-radius:6px;overflow:hidden;background:var(--card);transition:transform .2s}
+.capa:hover{transform:translateY(-5px)}
+.capa img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.capa .pb{position:absolute;left:0;right:0;bottom:0;width:auto;border-radius:0}
+.selo{position:absolute;top:8px;right:8px;background:var(--or);color:#050505;font-size:12px;font-weight:700;border-radius:20px;padding:3px 10px}
+.lista{display:grid;gap:8px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.it{display:grid;grid-template-columns:34px 1fr 24px;gap:12px;align-items:center;padding:14px;border-radius:6px;background:var(--card);border:1px solid var(--linha);text-decoration:none}
+.it:hover{border-color:#5a524c}.it[aria-current]{border-color:var(--or)}
+.it .n{font:900 18px 'Archivo',sans-serif;font-stretch:120%;color:var(--or)}
+.it .t{font-weight:600;line-height:1.35}.it small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid #5a524c;display:grid;place-items:center}
+.ck svg{display:none;width:14px}.feita .ck{background:var(--or);border-color:var(--or)}.feita .ck svg{display:block}
+.mt{display:grid;grid-template-columns:150px 1fr;gap:26px;align-items:center;padding-block:32px 24px}
+.mt img{width:150px;border-radius:6px;display:block}.mt h1{font-size:clamp(24px,3.6vw,44px)}.mt p{margin:10px 0 0;color:var(--mut)}
+.voltar{display:inline-block;color:var(--mut);text-decoration:none;padding-block:18px 0;font-size:15px}.voltar:hover{color:var(--fg)}
+.aula{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:36px;padding-block:14px 48px;align-items:start}
+.tela{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+.tela iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.breve{aspect-ratio:auto;display:grid;grid-template-columns:120px 1fr;gap:22px;align-items:center;background:var(--card);border:1px solid var(--linha);padding:20px}
+.breve img{width:120px;border-radius:5px;display:block}.breve b{display:block;font-size:18px}.breve p{margin:4px 0 0;color:var(--mut)}
+.corpo{display:grid;gap:22px;margin-top:26px}
+.corpo h1{font-size:clamp(26px,3.6vw,42px)}
+.leva{margin:0;font-size:clamp(19px,2vw,23px);line-height:1.4;font-weight:600;border-left:4px solid var(--or);padding-left:18px}
+.txt{display:grid;gap:16px;max-width:68ch;font-size:18px;line-height:1.7;color:#ddd8d1}.txt p{margin:0}
+.tarefa{background:var(--fg);color:#050505;border-radius:8px;padding:20px 22px;max-width:68ch}
+.tarefa b{font:800 15px 'Archivo',sans-serif;font-stretch:118%;text-transform:uppercase;color:var(--br)}.tarefa p{margin:6px 0 0;font-size:17px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+aside h2{font-size:18px;margin-bottom:14px}
+.kit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.kc{background:var(--card);border:1px solid var(--linha);border-radius:8px;padding:20px;display:grid;gap:12px;justify-items:start}
+.kc h3{font:700 17px/1.35 'Inter',sans-serif;text-transform:none;letter-spacing:0}
+.kc pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:400 16px/1.6 'Inter',sans-serif;color:#ddd8d1}
+.kc .btn{min-height:42px;padding:8px 16px;font-size:15px}
+.cv>*{max-width:560px;width:100%}.cv{display:grid;gap:18px;padding-block:32px 60px}.cv h1{font-size:clamp(26px,3.6vw,42px)}.cv p{margin:0}.cv form{display:grid;gap:16px}
+.rod{border-top:1px solid var(--linha);margin-top:40px;padding-block:24px 40px;color:var(--mut);font-size:14px}
+.rod p{margin:0;max-width:80ch}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--fg);color:#050505;font-weight:600;border-radius:6px;padding:11px 18px;z-index:60;max-width:90vw}
+.espera{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}
+@media (max-width:980px){.aula{grid-template-columns:1fr}.capas{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:820px){.topo .larg{flex-wrap:wrap;gap:0 16px;padding-top:12px}.logo{margin-right:auto}.nav{order:3;width:100%;overflow-x:auto;scrollbar-width:none}.nav{gap:18px}.nav a{padding:12px 0;font-size:14px}
+.hf{width:100%;opacity:.38}.kit,.ex{grid-template-columns:1fr}}
+@media (max-width:560px){.capas{grid-template-columns:repeat(2,1fr);gap:10px}.mt{grid-template-columns:96px 1fr;gap:16px}.mt img{width:96px}.txt{font-size:17px}.acoes .btn{width:100%}.breve{grid-template-columns:76px 1fr;gap:16px;padding:16px}.breve img{width:76px}.prog s{width:120px}}
+</style></head><body>
+<div id="app"><div class="espera"><p class="mut">Abrindo a sua escola…</p></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script>
+(function(){
+var API='https://n8n.grupoeuforia.tech/webhook/euforia-escola',ENTRA='https://n8n.grupoeuforia.tech/webhook/euforia-acesso',K='euforia-sessao';
+var CAPA={{CAPAS}},LOGO={{LOGOJS}};
+var app=document.getElementById('app'),D=null,T,V={},ord=[],mods=[],ia,kit=[];
+var CK='<span class="ck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#050505" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+function h(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function ler(){try{return localStorage.getItem(K)}catch(e){return null}}
+function limpar(){try{localStorage.removeItem(K)}catch(e){}}
+function fora(){limpar();location.replace('/entrar?para=escola')}
+function chamar(o,u){o.sessao=ler();return fetch(u||API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(r){if(!r.ok&&r.motivo==='sessao'){fora();throw 1}return r})}
+function toast(t){var e=document.getElementById('toast');e.textContent=t;e.hidden=false;clearTimeout(T);T=setTimeout(function(){e.hidden=true},2600)}
+function vistas(m){return m.aulas.filter(function(a){return V[a.id]}).length}
+function pct(a,b){return Math.round(b?a/b*100:0)}
+function item(a,i,on){return '<a class="it'+(V[a.id]?' feita':'')+'" href="#/aula/'+a.id+'"'+(on?' aria-current="true"':'')+'><span class="n">'+('0'+(i+1)).slice(-2)+'</span><span class="t">'+h(a.t)+'<small>'+(V[a.id]?'Concluída':a.video?'Vídeo':'Leitura de '+a.min+' min')+'</small></span>'+CK+'</a>'}
+function topo(on){
+ var L=[['','Início'],['modulos','Módulos'],['auloes','Aulões de IA'],['aovivo','Ao vivo'],['kit','Kit de mensagens'],['canal','Seu canal']];
+ var ini=D.nome.trim().split(/\s+/);ini=(ini[0][0]+(ini.length>1?ini[ini.length-1][0]:'')).toUpperCase();
+ return '<header class="topo"><div class="larg"><a class="logo" href="#/">'+LOGO+'Legado Digital</a><nav class="nav" aria-label="Escola">'+L.map(function(l){return '<a href="#/'+l[0]+'"'+(l[0]===on?' aria-current="page"':'')+'>'+l[1]+'</a>'}).join('')+'</nav><div class="conta"><button class="av" id="av" aria-expanded="false" aria-label="Minha conta">'+h(ini)+'</button><div class="menu" id="menu" hidden><b>'+h(D.nome)+'</b>'+(D.vagas>0?'<a href="#/segundo">Segundo acesso</a>':'')+(D.produtos.length>1?(D.produtos.indexOf('gestao')>=0?'<a href="/acessos">Acessos</a>':'')+(D.produtos.indexOf('crm')>=0?'<a href="/entrar">Trocar de produto</a>':''):'')+'<button id="sair">Sair</button></div></div></div></header>';
+}
+var ROD='<footer class="larg"><div class="rod"><p>Os exemplos e as metas das aulas servem para ensinar o método. Os resultados variam conforme o seu mercado, a sua oferta e a sua execução.</p></div></footer>';
+function pag(on,m,tit){app.innerHTML=topo(on)+'<main>'+m+'</main>'+ROD;document.title=(tit?tit+' | ':'')+'Formação Legado Digital';scrollTo(0,0)}
+function capas(){return '<div class="capas">'+mods.concat(ia).map(function(m,i){var v=vistas(m);return '<a class="capa" href="#/modulo/'+m.id+'"><img src="'+CAPA[m.id]+'" alt="Módulo '+(i+1)+': '+h(m.t)+'">'+(m.aulas.length&&v===m.aulas.length?'<span class="selo">Concluído</span>':'')+'<span class="pb"><i style="width:'+pct(v,m.aulas.length)+'%"></i></span></a>'}).join('')+'</div>'}
+function sm(){return '<section class="larg faixa"><div class="sh"><h2>Módulos da formação</h2><span>'+(mods.length+1)+' módulos, '+mods.reduce(function(n,m){return n+m.aulas.length},0)+' aulas e aulões de IA</span></div>'+capas()+'</section>'}
+function extras(){return '<section class="larg faixa"><div class="ex">'+[['kit','Kit de mensagens prontas','Os textos de abertura, retomada e fechamento para copiar e usar no WhatsApp.'],['auloes','Aulões de IA','Sempre que sair uma grande novidade da IA, um aulão novo com as estratégias.'],['aovivo','Encontro ao vivo','Com a nossa equipe, para tirar dúvidas e destravar o seu plano. '+(D.conteudo.aovivo?h(D.conteudo.aovivo.quando)+'.':'')]].map(function(x){return '<a href="#/'+x[0]+'"><h3>'+x[1]+'</h3><p>'+x[2]+'</p></a>'}).join('')+'</div></section>'}
+function auloes(){pag('auloes','<div class="larg"><div class="mt"><img src="'+CAPA.m7+'" alt=""><div><h1>'+h(ia.t)+'</h1><p>'+h(ia.sobre)+'</p></div></div>'+(ia.aulas.length?'<div class="lista">'+ia.aulas.map(function(a,i){return item(a,i)}).join('')+'</div>':'<div class="kc"><h3>O primeiro aulão vai aparecer aqui</h3><p class="mut" style="margin:0">Quando sair uma grande novidade da IA, a gente explica na prática, ao vivo ou em aula gravada, e deixa aqui para você ver quando quiser.</p></div>')+'</div>','Aulões de IA')}
+function scanal(){var n=0;return '<section class="larg faixa"><div class="sh"><h2>Seu canal com a Euforia</h2><span>Aulas curtas em vídeo sobre o nosso trabalho juntos</span></div><div class="grade">'+D.conteudo.trilhas[1].modulos.map(function(m){return m.aulas.map(function(a){return item(a,n++)}).join('')}).join('')+'</div></section>'}
+function inicio(){
+ var f=[];mods.forEach(function(m){f=f.concat(m.aulas)});
+ var v=f.filter(function(a){return V[a.id]}).length,p=f.filter(function(a){return !V[a.id]})[0],m=p?ord[p.id].m:mods[0];
+ pag('','<section class="hero"><div class="hf" aria-hidden="true"></div><div class="larg ht">'+(p?'<span class="olho">'+(v?'Continue de onde parou':'Comece por aqui')+', módulo 0'+(mods.indexOf(m)+1)+'</span>':'')+'<h1>'+(p?h(m.t):'Formação concluída')+'</h1><p>'+(p?h(m.sobre):'Você passou por todas as aulas. Volte sempre que um passo travar.')+'</p>'+(p?'<a class="btn" href="#/aula/'+p.id+'">'+(v?'Continuar: ':'Começar: ')+h(p.t)+'</a>':'<a class="btn" href="#/modulos">Rever os módulos</a>')+'<div class="prog"><s><i style="width:'+pct(v,f.length)+'%"></i></s><span>'+v+' de '+f.length+' aulas</span></div></div></section>'+sm()+extras()+scanal());
+}
+function modulo(id){if(id==='m7')return auloes();var m=mods.filter(function(x){return x.id===id})[0];if(!m)return inicio();
+ pag('modulos','<div class="larg"><a class="voltar" href="#/modulos">Voltar aos módulos</a><div class="mt"><img src="'+CAPA[m.id]+'" alt=""><div><h1>'+h(m.t)+'</h1><p>'+h(m.sobre)+'</p></div></div><div class="lista">'+m.aulas.map(function(a,i){return item(a,i)}).join('')+'</div></div>',m.t)}
+function aula(id){var o=ord[id];if(!o)return inicio();var a=o.a,m=o.m,i=m.aulas.indexOf(a),px=ord.seq[ord.seq.indexOf(a)+1],c=CAPA[m.id];
+ if(px&&ord[px.id].tr!==o.tr)px=null;
+ var bk=['modulos','canal','auloes'][o.tr];var vid=/^[A-Za-z0-9_-]{11}$/.test(a.video||'')?'<div class="tela"><iframe src="https://www.youtube-nocookie.com/embed/'+a.video+'?rel=0" title="'+h(a.t)+'" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>':'<div class="tela breve">'+(c?'<img src="'+c+'" alt="">':'')+'<div><b>O vídeo desta aula está em produção</b><p>A aula completa já está aqui embaixo, para você ler e aplicar.</p></div></div>';
+ pag(bk,'<div class="larg"><a class="voltar" href="'+(o.tr?'#/'+bk:'#/modulo/'+m.id)+'">Voltar</a><div class="aula"><article>'+vid+'<div class="corpo"><h1>'+h(a.t)+'</h1><p class="leva">'+h(a.leva)+'</p><div class="txt">'+a.txt.map(function(p){return '<p>'+h(p)+'</p>'}).join('')+'</div>'+(a.tarefa?'<div class="tarefa"><b>Sua tarefa</b><p>'+h(a.tarefa)+'</p></div>':'')+'<div class="acoes"><button class="btn'+(V[id]?' sec':'')+'" id="ok">'+(V[id]?'Marcar como não concluída':px?'Concluir e ir para a próxima':'Concluir aula')+'</button>'+(V[id]&&px?'<a class="btn" href="#/aula/'+px.id+'">Próxima aula</a>':'')+(o.tr?'':'<a class="btn sec" href="#/kit">Abrir o kit</a>')+'</div></div></article><aside><h2>'+h(m.t)+'</h2><div class="lista">'+m.aulas.map(function(x,j){return item(x,j,x===a)}).join('')+'</div></aside></div></div>',a.t);
+ document.getElementById('ok').onclick=function(){var b=this,n=!V[id];b.disabled=true;chamar({acao:'vista',aula:id,vista:n}).then(function(r){if(!r.ok)throw 0;if(n)V[id]=1;else delete V[id];if(n&&px)location.hash='#/aula/'+px.id;else{aula(id);if(n)toast('Aula concluída')}}).catch(function(e){if(e===1)return;b.disabled=false;toast('Não consegui salvar. Tente de novo.')})};
+}
+function kitp(){var n=0;kit=[];
+ pag('kit','<div class="larg"><div class="mt" style="display:block"><h1>Kit de mensagens</h1><p>Copie, troque o que está entre colchetes e deixe com o seu jeito de falar. Uma mensagem por vez, escrita para uma pessoa.</p></div>'+D.conteudo.kit.map(function(g){return '<section style="margin-bottom:36px"><div class="sh"><h2>'+h(g.t)+'</h2></div><div class="kit">'+g.itens.map(function(x){kit.push(x.txt);return '<div class="kc"><h3>'+h(x.t)+'</h3><pre>'+h(x.txt)+'</pre><button class="btn sec" data-c="'+(n++)+'">Copiar</button></div>'}).join('')+'</div></section>'}).join('')+'</div>','Kit de mensagens')}
+function segundo(link){
+ if(!D.vagas)return inicio();var c=D.convidados||[],livre=c.length<D.vagas;
+ pag('x','<div class="larg cv"><h1>Segundo acesso</h1><p class="mut">O seu acesso vale para mais '+(D.vagas===1?'uma pessoa':D.vagas+' pessoas')+'. Ela entra com o próprio e-mail e a própria senha.</p>'+(link?'<div class="kc"><h3>Link pronto</h3><pre>'+h(link)+'</pre><button class="btn" data-l="'+h(link)+'">Copiar link</button><p class="mut">Mande só para essa pessoa. Ele vale por 14 dias e funciona uma vez.</p></div>':'')+c.map(function(x,i){return '<div class="kc"><h3>'+h(x.nome)+'</h3><span class="mut" style="overflow-wrap:anywhere">'+h(x.email)+'</span><span>'+(x.entrou?'Já criou a senha.':'Ainda não entrou.')+'</span>'+(x.entrou||link?'':'<button class="btn sec" data-r="'+i+'">Gerar o link de novo</button>')+'</div>'}).join('')+(livre?'<form novalidate><label for="n2">Nome<input id="n2" autocomplete="off" maxlength="60"></label><label for="e2">E-mail<input id="e2" type="email" autocomplete="off" maxlength="120"></label><p class="erro" role="alert" hidden></p><button class="btn">Gerar o link de acesso</button></form>':'')+'</div>','Segundo acesso');
+ var f=app.querySelector('form');if(f)f.onsubmit=function(e){e.preventDefault();convidar(f.querySelector('#n2').value,f.querySelector('#e2').value,f.querySelector('.btn'),function(t){var p=f.querySelector('.erro');p.textContent=t;p.hidden=false})};
+}
+function convidar(n,e,b,err){var M={email:'Confira o e-mail.',nome:'Escreva o nome da pessoa.',vagas:'O segundo acesso já foi usado.',existe:'Esse e-mail já tem acesso ou não pode ser usado aqui. Fale com o time de suporte.'};
+ b.disabled=true;chamar({acao:'convidar',nome:n,email:e}).then(function(r){b.disabled=false;if(!r.ok)return err(M[r.motivo]||'Não consegui agora. Tente de novo.');var k=e.trim().toLowerCase();if(!D.convidados.some(function(x){return x.email===k}))D.convidados.push({nome:n.trim(),email:k,entrou:false});segundo(location.origin+'/entrar#c='+r.convite)}).catch(function(x){if(x===1)return;b.disabled=false;err('Não consegui agora. Tente de novo.')})}
+function aovivo(){var a=D.conteudo.aovivo;if(!a)return inicio();pag('aovivo','<div class="larg cv"><h1>'+h(a.t)+'</h1><p class="olho">'+h(a.quando)+'</p><p>'+h(a.txt)+'</p>'+(/^https:\/\//.test(a.link||'')?'<p><a class="btn" href="'+h(a.link)+'" rel="noopener">'+h(a.botao||'Entrar no encontro')+'</a></p>':'')+'</div>',a.t)}
+function copiar(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copiado')},function(){toast('Selecione o texto e copie')})}
+app.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ if(b.id==='av'){var m=document.getElementById('menu');m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden)}
+ else if(b.id==='sair'){chamar({acao:'sair'},ENTRA).catch(function(){}).then(fora)}
+ else if(b.dataset.c)copiar(kit[+b.dataset.c]);else if(b.dataset.l)copiar(b.dataset.l);
+ else if(b.dataset.r){var x=D.convidados[+b.dataset.r];convidar(x.nome,x.email,b,toast)}});
+function rota(){if(!D)return;var p=location.hash.replace(/^#\/?/,'').split('/');
+ p[0]==='modulo'?modulo(p[1]):p[0]==='aula'?aula(p[1]):p[0]==='kit'?kitp():p[0]==='segundo'?segundo():p[0]==='aovivo'?aovivo():p[0]==='auloes'?auloes():p[0]==='modulos'?pag('modulos',sm(),'Módulos'):p[0]==='canal'?pag('canal',scanal(),'Seu canal'):inicio()}
+function abrir(){if(!ler())return fora();
+ chamar({acao:'abrir'}).then(function(r){if(!r.ok||!r.conteudo){app.innerHTML='<div class="espera"><h1 style="font-size:28px">Escola ainda não liberada</h1><p class="mut">Fale com o time de suporte da Euforia no seu grupo.</p><a class="btn" href="/entrar">Voltar</a></div>';return}
+  D=r;V={};r.vistas.forEach(function(x){V[x]=1});mods=r.conteudo.trilhas[0].modulos;ia=r.conteudo.trilhas[2].modulos[0];ord={seq:[]};
+  r.conteudo.trilhas.forEach(function(t,i){t.modulos.forEach(function(m){m.aulas.forEach(function(a){ord[a.id]={a:a,m:m,tr:i};ord.seq.push(a)})})});rota();
+ }).catch(function(e){if(e===1)return;app.innerHTML='<div class="espera"><p>Não consegui abrir a escola agora. Confira a internet.</p><button class="btn" id="dn">Tentar de novo</button></div>';document.getElementById('dn').onclick=abrir})}
+addEventListener('hashchange',rota);abrir();
+})();
+</script></body></html>
