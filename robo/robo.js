@@ -77,6 +77,13 @@ class Robo {
       if (fila.aindaSincronizando(t)) { this.log(`  … ${t.id}: vídeo ainda sincronizando no Drive, tento de novo em 3 min`); fila.adiar(this.raiz, t); return; }
       const problemas = fila.validar(t);
       res = problemas.length ? { ok: false, erro: 'pedido inválido: ' + problemas.join('; ') } : await this.executar(t);
+      // 25/12 (Além, short de 06/01): Chrome travado ao abrir o Studio. Se nada subiu ainda, renova o Chrome e tenta 1 vez mais.
+      if (/^TRAVOU/.test(res.erro || '') && !/rascunho no canal/.test(res.erro || '')) {
+        this.log('  ! o Chrome travou ao abrir o Studio: renovo o Chrome e tento esta tarefa de novo');
+        try { await chrome.fecharGracioso(); } catch (e) { this.log(`  ! não renovei o Chrome: ${e.message}`); }
+        res = await this.executar(t);
+        if (!res.ok && res.erro) res.erro += ' (já na 2ª tentativa, com o Chrome renovado)';
+      }
       fila.concluir(this.raiz, t, res);
       await this.depois(t, res);
     } catch (e) {
@@ -138,7 +145,7 @@ class Robo {
     if (/crash|Target (page, context or browser )?closed|Target closed/i.test(res.erro || '')) this.precisaRenovar = true;
     if (/SEM_LOGIN/.test(res.erro || '')) this.loginCaiu();
     // Tarefa presa ou estourada costuma ser login caído sem a tela de login aparecer: testa já.
-    else if (/^(TEMPO|PRESO)/.test(res.erro || '') && !(await this.testarLogin())) this.loginCaiu();
+    else if (/^(TEMPO|PRESO|TRAVOU)/.test(res.erro || '') && !(await this.testarLogin())) this.loginCaiu();
   }
 
   registrar(t, res) {

@@ -92,6 +92,18 @@ class Studio {
     if (this.auCanal && /studio\.youtube\.com\/channel\//.test(url) && !/[?&]authuser=/.test(url)) url += (url.includes('?') ? '&' : '?') + 'authuser=' + this.auCanal;
     // 25/12 (Dr. Gustavo, Fatos, Elis): o Studio às vezes não termina de "carregar" em 90 s, mas a página já está lá.
     // Timeout: se a tela já abriu no endereço pedido, segue; senão tenta mais uma vez esperando só o início da navegação.
+    // 25/12 (Além, short de 06/01): o Chrome travou e a 2ª tentativa ficou 20 min parada. Teto de 4 min para abrir a página:
+    // passou disso vira TRAVOU, o robô renova o Chrome e tenta a tarefa mais uma vez.
+    let teto;
+    const travou = new Promise((_, nao) => { teto = setTimeout(() => nao(new Error('TRAVOU: a página do Studio não abriu em 4 min (Chrome travado)')), 4 * 60e3); });
+    try { await Promise.race([this.abrir(url), travou]); } finally { clearTimeout(teto); }
+    await espera(2500);
+    const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
+    if (/accounts\.google\.com|ServiceLogin|signin/i.test(u)) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
+    if (/studio\.youtube\.com\/channel\//.test(url)) await this.passarSemPermissao(url);
+  }
+
+  async abrir(url) {
     try { await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }); }
     catch (e) {
       if (!/Timeout/i.test(String(e && e.message))) throw e;
@@ -104,17 +116,13 @@ class Studio {
         await this.page.waitForLoadState('domcontentloaded', { timeout: 60000 }).catch(() => {});
       }
     }
-    await espera(2500);
-    const u = (() => { try { const x = new URL(this.page.url()); return x.host + x.pathname; } catch { return this.page.url(); } })(); // só host+caminho: a busca do Gmail tem "accounts.google.com" no #
-    if (/accounts\.google\.com|ServiceLogin|signin/i.test(u)) throw new Error('SEM_LOGIN: a conta saiu do perfil do robô; clicar em "Logar conta" no robô e entrar de novo');
-    if (/studio\.youtube\.com\/channel\//.test(url)) await this.passarSemPermissao(url);
   }
 
   /** fix24 (19/12, Henrique): o Studio às vezes mostra "Ops, você não tem permissão" mesmo com acesso; clicar em
    *  "Voltar ao Studio" / "Ir ao Studio" entra normal. Clica no botão, espera e reabre a URL pedida (até 2 vezes). */
   async passarSemPermissao(url) {
     const negado = async () => /não tem permissão para acessar esta página|don't have permission to access this page/i.test(await this.js('document.body ? document.body.innerText.slice(0, 1500) : ""').catch(() => ''));
-    for (let i = 0; i < 2 && (await negado()); i++) {
+    for (let i = 0; i < (this._sondando ? 1 : 2) && (await negado()); i++) {
       this.log('  · Studio disse "sem permissão": cliquei em ir ao Studio e tento de novo');
       const bt = this.page.locator('a, button, ytcp-button, tp-yt-paper-button').filter({ hasText: /Voltar ao Studio|Ir (para o|ao|para) (YouTube )?Studio|Go to (YouTube )?Studio|Back to Studio/i }).first();
       await bt.click({ timeout: 8000 }).catch(() => {});
@@ -124,6 +132,38 @@ class Studio {
       if (canal && this.page.url().includes(`/channel/${canal}`) && !(await negado())) return;
       await this.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
       await espera(4000);
+    }
+    if (!this._sondando && (await negado())) await this.pelaNavegacao(url, negado);
+  }
+
+  /** 25/12 (Junior Campos/KIAI, conta 4): o painel do canal abre, mas o link direto de outra tela dá "sem permissão".
+   *  Abre o painel e chega na tela pelo menu do próprio Studio (Conteúdo, aba Shorts, Criar › Enviar vídeos). */
+  async pelaNavegacao(url, negado) {
+    const m = url.match(/\/channel\/(UC[\w-]{22})(\/[^?#]*)?/);
+    if (!m || !m[2] || m[2] === '/') return;
+    const resto = m[2];
+    const painel = `${BASE}/channel/${m[1]}${this.auCanal ? `?authuser=${this.auCanal}` : ''}`;
+    await this.page.goto(painel, { waitUntil: 'domcontentloaded', timeout: 90000 }).catch(() => {});
+    await espera(5000);
+    if (await negado()) return;
+    this.log(`  · o link direto deu "sem permissão"; abro ${resto} pelo menu do Studio`);
+    if (/^\/videos/.test(resto)) {
+      const menu = this.page.locator('ytcp-navigation-drawer a[href*="/videos"], #menu-paper-icon-item-1').first();
+      await menu.click({ timeout: 10000 }).catch(() => {});
+      await espera(5000);
+      if (/\/videos\/short/.test(resto)) {
+        await this.page.locator('#tabsContent tp-yt-paper-tab, tp-yt-paper-tab, [role="tab"]').filter({ hasText: /^\s*Shorts\s*$/i }).first().click({ timeout: 8000 }).catch(() => {});
+        await espera(4000);
+      }
+      if (/[?&]d=ud\b/.test(url)) {
+        await this.page.locator('ytcp-button#create-icon, #create-icon').first().click({ timeout: 10000 }).catch(() => {});
+        await espera(1500);
+        await this.page.locator('tp-yt-paper-item#text-item-0, tp-yt-paper-item').filter({ hasText: /Enviar vídeos|Upload videos/i }).first().click({ timeout: 10000 }).catch(() => {});
+        await espera(3000);
+      }
+    } else {
+      await this.page.locator(`ytcp-navigation-drawer a[href*="${resto.split('/')[1]}"]`).first().click({ timeout: 10000 }).catch(() => {});
+      await espera(5000);
     }
   }
 
@@ -227,12 +267,6 @@ class Studio {
     // 25/12 (Dr. Gustavo, conta 2): a conta que já abriu este canal vai primeiro; cada conta errada custava ~1 min de "sem permissão".
     const lembrado = this.mapa[canal];
     if (lembrado && Number.isInteger(lembrado.au)) aus = [lembrado.au, ...aus.filter((a) => a !== lembrado.au)];
-    for (const au of aus) {
-      await this.garantirBase(au);
-      await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
-      if (await this.noCanal(canal)) { this.auCanal = au; if (!lembrado || lembrado.au !== au) this.lembrar(canal, (lembrado && lembrado.nome) || '', au); return 'direto'; }
-    }
-    if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
     const tentar = async (nome, au) => {
       if (!(await this.trocarPara(nome, au, alvo))) return false;
       await this.ir(au ? `${alvo}?authuser=${au}` : alvo); // fix23 (19/12): canal de outra conta (ex.: operacional = 2) precisa do authuser
@@ -241,7 +275,18 @@ class Studio {
       return false;
     };
     const m = this.mapa[canal];
-    if (m && m.nome && await tentar(m.nome, m.au || 0)) return 'troca';
+    // 25/12 (Junior Campos): canal que já abriu pela troca vai direto para a troca (o link direto só dava "sem permissão").
+    const trocaConhecida = !soDireto && m && m.nome;
+    if (trocaConhecida && await tentar(m.nome, m.au || 0)) return 'troca';
+    this._sondando = true;
+    try {
+      for (const au of aus) {
+        await this.garantirBase(au);
+        await this.ir(au ? `${alvo}?authuser=${au}` : alvo);
+        if (await this.noCanal(canal)) { this.auCanal = au; if (!lembrado || lembrado.au !== au) this.lembrar(canal, (lembrado && lembrado.nome) || '', au); return 'direto'; }
+      }
+    } finally { this._sondando = false; }
+    if (soDireto) throw new Error('não abre direto (pode ser conta de marca: tentar pela troca)');
     if (m) { delete this.mapa[canal]; this.lembrar(''); }
     const sem = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     // Nome parecido: todas as palavras do cliente (até 2 primeiras com 4+ letras) no nome do canal. Sempre conferido pelo ID.
