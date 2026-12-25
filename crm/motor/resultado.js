@@ -25,6 +25,7 @@
     const r = e.robo, viva = k => !!e.redes[k] && e.redes[k].situacao === 'conectada';
     return [
       ['Conectar o Instagram', viva('instagram'), 'cliente', 'conexoes'],
+      ['Separar um número novo só para o atendimento', !!e.redes.whatsapp && (e.redes.whatsapp.caminho === 'oficial' || !!e.redes.whatsapp.numeroNovo), 'cliente', 'conexoes'],
       ['Conectar o WhatsApp', viva('whatsapp'), 'cliente', 'conexoes'],
       ['Conectar as redes de postagem', ['youtube', 'tiktok', 'linkedin', 'blog'].some(k => e.redes[k]) && ['youtube', 'tiktok', 'linkedin', 'blog'].every(k => !e.redes[k] || viva(k)), 'cliente', 'conexoes'],
       ['Explicar que a rede às vezes pede novo acesso', !!e.cienteReconexao, 'euforia', 'conexoes'],

@@ -13,5 +13,5 @@ test('implantação começa vazia e só marca o que existe', () => {
   const e = { robo: { respostas: [] }, redes: {}, regras: [], ligado: {}, conteudos: [] };
   assert.ok(V.implantacao(e).every(i => !i.feito));
   e.redes = { youtube: { situacao: 'conectada' }, tiktok: { situacao: 'falta_cliente' } };
-  assert.equal(V.implantacao(e)[2].feito, false); e.redes.tiktok.situacao = 'conectada'; assert.equal(V.implantacao(e)[2].feito, true);
+  assert.equal(V.implantacao(e)[3].feito, false); e.redes.tiktok.situacao = 'conectada'; assert.equal(V.implantacao(e)[3].feito, true);
 });

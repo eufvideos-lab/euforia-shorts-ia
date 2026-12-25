@@ -3,7 +3,7 @@ const PASSOS_CADASTRO = [
   ['O cliente', () => `<label>Nome<input name="nome" required></label><label>O que faz<input name="oque" required placeholder="Ex.: nutricionista esportiva"></label><label>Para quem é<input name="paraQuem" placeholder="Ex.: corredores amadores"></label>`],
   ['O que ele vende', () => `<label>Oferta e preço <small>O assistente só fala os valores escritos aqui</small><textarea name="oferta" required></textarea></label><label>O que nunca dizer<textarea name="nuncaDizer" rows="2"></textarea></label>`],
   ['O assistente', () => `<div class="pares"><label>Nome do assistente<input name="assistente" required value="Lia"></label><label>Jeito de falar<input name="tom" value="próximo e breve"></label></div><label>Reunião que ele marca<input name="reuniao" required value="conversa de 30 minutos por vídeo"></label><label>Palavra de convite <small>A pessoa comenta e o assistente chama no direct</small><input name="palavra" required maxlength="20" pattern="[^ ]+" title="Use uma palavra só"></label>`],
-  ['As redes', () => `<p class="sub">Preencha as que o cliente já tem. As outras podem entrar depois em Conexões.</p>${REDES.map(r => `<label>${r[1]}<input name="rede_${r[0]}" placeholder="${r[4]}"></label>`).join('')}<label class="marca"><input type="checkbox" name="ciente">O cliente já sabe que as redes às vezes pedem para entrar de novo</label>`]];
+  ['As redes', () => `<p class="sub">Preencha as que o cliente já tem. As outras podem entrar depois em Conexões.</p>${REDES.map(r => `<label>${r[1]}<input name="rede_${r[0]}" placeholder="${r[4]}"></label>${r[0] === 'whatsapp' ? '<label class="marca"><input type="checkbox" name="numeroNovo">É um número novo, só para o atendimento</label>' : ''}`).join('')}<label class="marca"><input type="checkbox" name="ciente">O cliente já sabe que as redes às vezes pedem para entrar de novo</label>`]];
 function novaEmpresa() {
   const v = {}; let i = 0; const d = $('#janela');
   const passo = () => {
@@ -20,7 +20,7 @@ function novaEmpresa() {
 function criarEmpresa(v) {
   mudar('Cliente cadastrado', () => {
     const id = 'c' + Date.now(), w = v.palavra.trim().toLowerCase(), redes = {};
-    REDES.forEach(([k]) => { const c = v['rede_' + k].trim(); if (c) redes[k] = { conta: c, caminho: k === 'whatsapp' || k === 'blog' ? 'servidor' : 'robo_pc', situacao: 'falta_cliente' }; });
+    REDES.forEach(([k]) => { const c = v['rede_' + k].trim(); if (c) redes[k] = { conta: c, caminho: k === 'whatsapp' || k === 'blog' ? 'servidor' : 'robo_pc', situacao: 'falta_cliente', ...(k === 'whatsapp' && { numeroNovo: !!v.numeroNovo }) }; });
     D.empresas.push({ id, nome: v.nome.trim(), oque: v.oque, ligado: { instagram: false, whatsapp: false }, redes, leads: [], reunioes: [], conteudos: [], cienteReconexao: !!v.ciente,
       agenda: { dias: [1, 2, 3, 4, 5], blocos: [['09:00', '12:00'], ['14:00', '17:30']], duracao: 30, antecedenciaMin: 120, folga: 0, bloqueios: [] },
       robo: { assistente: v.assistente, tom: v.tom, reuniao: v.reuniao, oferta: v.oferta, paraQuem: v.paraQuem, nuncaDizer: v.nuncaDizer, respostas: [], qualificar: ['o que você quer resolver', 'para quando precisa'] },
