@@ -13,6 +13,10 @@ Pedido do Henrique (08/12/2026): a postagem e a limpeza dos canais saem da equip
   o passo em que parou). Prints de cada envio em `prints/`. Log em `robo.log`. Sem webhook, sem credencial.
 - Abre com o Windows; fechar a janela só minimiza.
 
+## 0.5.4 (25/12/2026)
+- Toda leitura da página tem 60 s (antes podia ficar 20 min com o Chrome travado): vira TRAVOU, o robô renova o Chrome e tenta 1 vez mais.
+- Varredura de acesso (canais): ao sondar contas, "sem permissão" numa conta que não é a lembrada não gasta clique; 1 canal estourado na passada direta não para a varredura (2 seguidos param); a passada pela troca tem 6 min por canal.
+
 ## 0.5.3 (25/12/2026)
 - Só conta como "dentro do canal" quando o nome do canal aparece no Studio sem o aviso de "sem permissão" (o aviso chegava segundos depois e o robô achava que tinha entrado).
 - Depois da troca de canal de outra conta, se o Studio com `?authuser` volta para outro canal, abre sem authuser (caso Junior Campos/KIAI na conta 4 e Regina).

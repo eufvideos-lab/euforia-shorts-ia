@@ -108,7 +108,7 @@ class Robo {
       st = new Studio(page, path.join(this.raiz, 'prints'), (m) => { this.log(m); if (this.atual) this.atual.passo = st?.passo || ''; });
       let r;
       try { r = await st[t.tipo](t); }
-      catch (e) { r = { ok: false, erro: `${e.message}`, ...(e.duplicado ? { status: 'duplicado', duplicado: e.duplicado } : {}), passo: st.passo, print: estourou ? '' : await st.print(`${t.id}-erro`) }; }
+      catch (e) { if (st.travado && !/^TRAVOU/.test(e.message)) e.message = `TRAVOU: o Chrome do robô parou de responder (${e.message})`; r = { ok: false, erro: `${e.message}`, ...(e.duplicado ? { status: 'duplicado', duplicado: e.duplicado } : {}), passo: st.passo, print: estourou ? '' : await st.print(`${t.id}-erro`) }; }
       // Toda tarefa termina com o canal pessoal ativo (canal de marca ativo derruba a próxima tarefa de Editor).
       if (!estourou && !process.env.ROBO_STUDIO && !/SEM_LOGIN/.test(r.erro || '')) {
         try { await st.garantirBase(0, true); } catch (e) { this.log(`  ! não voltei ao canal pessoal: ${e.message}`); }
