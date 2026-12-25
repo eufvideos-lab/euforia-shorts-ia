@@ -139,3 +139,4 @@ fieldset{border:1px solid var(--linha);border-radius:8px;padding:6px 12px;margin
 .rede header{flex-wrap:wrap}.rede header>div{flex:1 1 130px!important}
 .meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 18px;font-size:14px}
 .cab>.r{display:flex;flex-wrap:wrap;gap:8px}
+a.bt{display:grid;place-items:center;text-decoration:none;border-radius:8px}
